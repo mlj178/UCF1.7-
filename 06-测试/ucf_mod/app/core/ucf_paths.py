@@ -2,18 +2,21 @@
 # -*- coding: utf-8 -*-
 r"""工程端 / 部署端 / 地图数据 的路径解析 —— 全工具唯一的路径真相。
 
-一图一夹（2026-11-27 起；此前 ① 备份 / ② 开发 / 草稿 / 标记 分在 navdata\ 下四处）：
+一图一夹（2026-11-27 起；2026-11-29 把编辑中收进 edit\）：
 
     data\maps\
         00_公共\                      names.json / _index.json / INDEX.md / SHA256SUMS.txt / .frozen.json
-        01_TransportShip运输船\        同一张图的所有东西都在这一个文件夹里：
-            map.json                  点图元数据（指纹 / 点数 / bbox）
-            navmesh.bin               可走面（原生没有 NavMeshGraph 的图就没有这个文件）
-            <指纹>.txt                 点图草稿（编辑中档读写这里）
-            markers.txt               蹲守点 / 守卫区 / 守卫点 / 标签 / 出生点
-            manifest.json             草稿状态（谁建的 / 什么时候 / grow|keep）
-            native\                    ① 冻结副本：map.json + navmesh.bin（只读）
-            final\<指纹>.txt           成品（成品档读这里，只读）
+        01_TransportShip运输船\        同一张图的所有东西都在这一个文件夹里，三档各占一个子目录：
+            native\                    ① 备份（只读）：map.json + navmesh.bin
+            edit\                      ② 编辑中（可写），下面这些全在 edit 里：
+                map.json               点图元数据（指纹 / 点数 / bbox）
+                navmesh.bin            可走面（原生没有 NavMeshGraph 的图就没有这个文件）
+                <指纹>.txt              点图草稿（编辑中档读写这里）
+                markers.txt            蹲守点 / 守卫区 / 守卫点 / 标签 / 出生点
+                manifest.json          草稿状态（谁建的 / 什么时候 / grow|keep）
+                nogen.txt              空图标记（不自动铺点）
+                导出\                   导出证据（tidy_vis 归位）
+            final\<指纹>.txt           ③ 成品（成品档读这里，只读）
         04_NY_TM胜利广场\              原生没有点图，只有 navmesh.bin（native\ 里也是）
         07_DeathRing死亡擂台\          同上
         _inbox\                       插件写出来的可走面导出 / 录制轨迹（派生，可重建）
@@ -24,8 +27,9 @@ r"""工程端 / 部署端 / 地图数据 的路径解析 —— 全工具唯一�
   ---------------------------------------------------------------------------
   三档启动（控制台底部按钮决定，都从 data\maps 读，游戏目录不存数据）：
       成品    UCF_PACK_DIR=data\maps + UCF_NAV_SEARCH=1 + UCF_NAV_SUB=final
-              插件按当前图指纹找 <图>\final\<指纹>.txt，markers 也跟着 <图>\markers.txt；只读
-      编辑中  UCF_PACK_DIR=data\maps + UCF_PACK=<图>   一张图一个草稿，可写
+              插件按当前图指纹找 <图>\final\<指纹>.txt，markers 读 <图>\edit\markers.txt；只读
+      编辑中  UCF_PACK_DIR=data\maps + UCF_PACK=<图>\edit
+              一张图一个草稿，可写
       原版    插件总开关关                              插件待机，什么都不读
 
    ---------------------------------------------------------------------------
@@ -325,9 +329,9 @@ def _resolve_env_dir(env_name, default):
 
 
 # 插件三档启动注入的三个根。一图一夹之后三者可以指向同一个 data\maps：
-#   草稿  = <根>\<图>\<指纹>.txt        （UCF_PACK_DIR + UCF_PACK=<图>）
-#   标记  = <根>\<图>\markers.txt        （UCF_MARKERS_DIR + UCF_PACK=<图>）
-#   成品  = <根>\<图>\final\<指纹>.txt   （UCF_PACK_DIR=<根> + UCF_NAV_SEARCH=1，按指纹找图）
+#   草稿  = <根>\<图>\edit\<指纹>.txt        （UCF_PACK_DIR + UCF_PACK=<图>\edit）
+#   标记  = <根>\<图>\edit\markers.txt        （UCF_MARKERS_DIR + UCF_PACK=<图>\edit）
+#   成品  = <根>\<图>\final\<指纹>.txt        （UCF_PACK_DIR=<根> + UCF_NAV_SEARCH=1，按指纹找图）
 EXPORT = _resolve_env_dir("UCF_EXPORT_DIR", INBOX)
 PACKS_DIR = _resolve_env_dir("UCF_PACK_DIR", MAPS)
 MARKERS = _resolve_env_dir("UCF_MARKERS_DIR", MAPS)
@@ -357,9 +361,10 @@ NATIVE_VERTS = {
     "level6": 559, "level7": 919, "level10": 944, "level11": 60,
 }
 
-COMMON = "00_公共"          # 公共文件（names / _index / 清单）：不属于任何一张图
+COMMON = "00_公共"          # 公共文件（names / 清单 / 台账）不属于任何一张图
 MAP_JSON = "map.json"       # 图文件夹里的点图（原 maps\NN_中文名.json）
 NAVMESH = "navmesh.bin"     # 图文件夹里的可走面（原 vis\navmesh_nm<顶点>-<指纹>.bin）
+EDIT_SUB = "edit"           # ② 编辑中：<图>\edit\（map.json / 草稿 / 标记 / manifest 都在这）
 
 _FOLDER = {}
 
@@ -388,17 +393,25 @@ def folder_dir(name, root=None):
 
 
 def native_dir(name, root=None):
-    r"""① 冻结副本：<图>\native\。"""
+    r"""① 备份：<图>\native\。"""
     return os.path.join(folder_dir(name, root), NATIVE_SUB)
 
 
+def edit_dir(name, root=None):
+    r"""② 编辑中：<图>\edit\。"""
+    return os.path.join(folder_dir(name, root), EDIT_SUB)
+
+
 def final_dir(name, root=None):
-    r"""成品：<图>\final\。"""
+    r"""③ 成品：<图>\final\。"""
     return os.path.join(folder_dir(name, root), FINAL_SUB)
 
 
 def folder_names(root=None):
-    r"""所有地图文件夹名（有 map.json 的才算；跳过 _inbox / _archive / 00_公共）。"""
+    r"""所有地图文件夹名（有 map.json 的才算；跳过 _inbox / _archive / 00_公共）。
+
+    map.json 在 edit\ 里算新布局，在根下算还没迁移的旧布局，两种都认。
+    """
     root = root or MAPS
     out = []
     try:
@@ -408,7 +421,8 @@ def folder_names(root=None):
     for name in names:
         if name.startswith((".", "_")) or name == COMMON:
             continue
-        if os.path.isfile(os.path.join(root, name, MAP_JSON)):
+        if (os.path.isfile(os.path.join(root, name, EDIT_SUB, MAP_JSON))
+                or os.path.isfile(os.path.join(root, name, MAP_JSON))):
             out.append(name)
     return out
 
@@ -436,7 +450,7 @@ def native_navmesh_files(root=None):
 def is_folders(root):
     r"""这个数据根是不是「一张图一个文件夹」的新布局。
 
-    判据：有 00_公共\，或者已经有某个 <图>\map.json。都没有 = 旧布局。
+    判据：有 00_公共\，或者已经有某个 <图>\edit\map.json / <图>\map.json。都没有 = 旧布局。
     """
     if not root or not os.path.isdir(root):
         return False
@@ -444,7 +458,8 @@ def is_folders(root):
         return True
     try:
         for name in os.listdir(root):
-            if os.path.isfile(os.path.join(root, name, MAP_JSON)):
+            if (os.path.isfile(os.path.join(root, name, EDIT_SUB, MAP_JSON))
+                    or os.path.isfile(os.path.join(root, name, MAP_JSON))):
                 return True
     except OSError:
         pass
@@ -452,8 +467,18 @@ def is_folders(root):
 
 
 def map_dir(root, level):
-    """一张图的数据文件夹（不一定存在）。"""
-    return os.path.join(root, map_folder(level))
+    r"""一张图的编辑中数据目录：<图>\edit\。
+
+    老布局还没迁移的图退回 <图>\ 根下，迁移前照样能读；连图文件夹都没有时
+    按新布局返回 <图>\edit\，调用方 makedirs 就建在正确位置。
+    """
+    base = os.path.join(root, map_folder(level))
+    ed = os.path.join(base, EDIT_SUB)
+    if os.path.isdir(ed):
+        return ed
+    if os.path.isdir(base):
+        return base
+    return ed
 
 
 def map_json(root, level):
@@ -502,8 +527,8 @@ def index_path(root):
 def map_files(root=None, sub=""):
     r"""[(相对路径, 绝对路径)] —— 这个根下的所有地图 JSON。
 
-    根 = data\maps，sub="" 读开发版（<图>\map.json），sub="native" 读 ① 冻结副本
-    （<图>\native\map.json）。相对路径一律是「<图>/map.json」，搬过 native 之后
+    根 = data\maps，sub="" 读编辑中（<图>\edit\map.json，旧布局退回 <图>\map.json），
+    sub="native" 读 ① 备份（<图>\native\map.json）。相对路径一律是「<图>/map.json」，
     调用方不用关心物理层级。
     """
     root = root or MAPS
@@ -517,9 +542,15 @@ def map_files(root=None, sub=""):
     for name in names:
         if name.startswith((".", "_")):
             continue
-        p = os.path.join(root, name, sub, MAP_JSON) if sub else os.path.join(root, name, MAP_JSON)
-        if os.path.isfile(p):
-            out.append((name + "/" + MAP_JSON, p))
+        if sub:
+            cands = [os.path.join(root, name, sub, MAP_JSON)]
+        else:
+            cands = [os.path.join(root, name, EDIT_SUB, MAP_JSON),
+                     os.path.join(root, name, MAP_JSON)]
+        for p in cands:
+            if os.path.isfile(p):
+                out.append((name + "/" + MAP_JSON, p))
+                break
     if out:
         return out
     legacy = os.path.join(root, "maps")          # 迁移前的平铺
@@ -560,8 +591,8 @@ def _fingerprint_of(root, level):
 def navmesh_file(root, level):
     r"""这张图的可走面文件（.bin）；没有就 None。
 
-    新布局：<图>\navmesh.bin（也认 navmesh_nm*.bin）；
-    旧布局：<根>\vis\navmesh_<指纹>.bin 或 vis\navmesh\ 里同名文件。
+    新布局：<图>\edit\navmesh.bin（旧布局退回 <图>\navmesh.bin，也认 navmesh_nm*.bin）；
+    更旧的：<根>\vis\navmesh_<指纹>.bin 或 vis\navmesh\ 里同名文件。
     """
     d = map_dir(root, level)
     if os.path.isdir(d):
@@ -595,8 +626,8 @@ def navmesh_file(root, level):
 def navmesh_files(root=None, sub=""):
     r"""[(相对路径, 绝对路径)] —— 这个根下的全部可走面（比对 / 统计用）。
 
-    sub="" 读 <图>\navmesh.bin；sub="native" 读 <图>\native\navmesh.bin。
-    相对路径一律是「<图>/navmesh.bin」。
+    sub="" 读编辑中（<图>\edit\navmesh.bin，旧布局退回 <图>\navmesh.bin）；
+    sub="native" 读 <图>\native\navmesh.bin。相对路径一律是「<图>/navmesh.bin」。
     """
     root = root or MAPS
     out = []
@@ -609,19 +640,27 @@ def navmesh_files(root=None, sub=""):
     for name in names:
         if name.startswith((".", "_")) or name == COMMON:
             continue
-        d = os.path.join(root, name, sub) if sub else os.path.join(root, name)
-        if not os.path.isdir(d):
-            continue
-        for fn in sorted(os.listdir(d)):
-            if fn.startswith("navmesh") and fn.lower().endswith(".bin"):
+        if sub:
+            dirs = [os.path.join(root, name, sub)]
+        else:
+            dirs = [os.path.join(root, name, EDIT_SUB), os.path.join(root, name)]
+        for d in dirs:
+            if not os.path.isdir(d):
+                continue
+            bins = [fn for fn in sorted(os.listdir(d))
+                    if fn.startswith("navmesh") and fn.lower().endswith(".bin")]
+            for fn in bins:
                 out.append((name + "/" + fn, os.path.join(d, fn)))
+            if bins and not sub:
+                break               # 编辑中那份优先，别再重复数旧位置
     return out
 
 
 def route_files(root):
     r"""[(指纹, 路径)] —— 这个数据根里的路线 txt。
 
-    新布局：<图>\<指纹>.txt；旧布局：nav\<指纹>.txt。
+    新布局：<图>\edit\<指纹>.txt（旧布局退回 <图>\<指纹>.txt）；更旧的：nav\<指纹>.txt。
+    edit\ 排在前面，同指纹两边都有时以编辑中那份为准。
     """
     out, seen = [], set()
     fp_re = re.compile(r"^n\d+-[0-9a-fA-F]{16}$")      # 路线文件就叫 <指纹>.txt
@@ -629,9 +668,15 @@ def route_files(root):
     if is_folders(root):
         try:
             for name in sorted(os.listdir(root)):
-                d = os.path.join(root, name)
-                if os.path.isdir(d) and not name.startswith(("_", ".")):
-                    roots.append(d)
+                if name.startswith(("_", ".")):
+                    continue
+                base = os.path.join(root, name)
+                if not os.path.isdir(base):
+                    continue
+                ed = os.path.join(base, EDIT_SUB)
+                if os.path.isdir(ed):
+                    roots.append(ed)
+                roots.append(base)
         except OSError:
             pass
     roots.append(os.path.join(root, "nav"))

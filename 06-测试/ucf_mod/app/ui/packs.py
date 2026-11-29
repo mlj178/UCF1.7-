@@ -35,10 +35,11 @@ _CMD_SEQ = 0
 
 
 def prepare_final_root():
-    r"""成品开跑前补齐两件事（幂等，每次启动游戏前调一次）：
+    r"""成品开跑前补齐三件事（幂等，每次启动游戏前调一次）：
 
       1) nogen.txt —— 编辑中的 grow/keep 草稿都带这个文件（空图不自动铺点），成品要一致；
-      2) *.txt 设只读 —— 成品不允许游戏内保存（DLL 的 fopen("w") 会失败）。
+      2) *.txt 设只读 —— 成品不允许游戏内保存（DLL 的 fopen("w") 会失败）；
+      3) navmesh.bin 设只读 —— 可走面发布进成品后同样不许改。
 
     一图一夹（2026-11-27）：成品在 <图>\final\<指纹>.txt，没有"一个大 final 目录"了。
     返回成品根（= data\maps，给控制台的 UCF_PACK_DIR 用）；一份成品都没有就返回空串。
@@ -54,9 +55,10 @@ def prepare_final_root():
                 with open(ng, "w", encoding="utf-8", newline="\n") as f:
                     f.write("")
             for fn in os.listdir(d):
-                if _FINAL_FP_RE.match(fn):
+                if _FINAL_FP_RE.match(fn) or fn.lower() == P.NAVMESH.lower():
                     os.chmod(os.path.join(d, fn), 0o444)
-                    n += 1
+                    if _FINAL_FP_RE.match(fn):
+                        n += 1
         except OSError:
             pass
     return FINAL_ROOT if n else ""
@@ -130,9 +132,15 @@ def pack_id_ok(pid):
 def pack_dir(pid):
     r"""包 id → 目录：TransportShip/blank_b → packs\TransportShip\blank_b。
 
-    老布局（packs\blank_b，没分类）也认，旧包和自检脚本还能直接用。
+    一图一夹（2026-11-29）：单层 id 就是图文件夹名，草稿在 <图>\edit\；
+    还没迁移的旧布局退回 <图>\ 根下。老布局（packs\blank_b，没分类）也认。
     """
-    return os.path.join(PACKS, *[s for s in str(pid).replace("\\", "/").split("/") if s])
+    parts = [s for s in str(pid).replace("\\", "/").split("/") if s]
+    if len(parts) == 1:
+        base = os.path.join(PACKS, parts[0])
+        ed = os.path.join(base, P.EDIT_SUB)
+        return ed if os.path.isdir(ed) else base
+    return os.path.join(PACKS, *parts)
 
 
 def _is_pack_dir(path):
@@ -147,7 +155,7 @@ def _is_pack_dir(path):
 
 
 def _is_map_root(path):
-    r"""这个目录是不是「一张图的文件夹」：点图 / 可走面 / 标记 / native\ / final\ 有一个就行。
+    r"""这个目录是不是「一张图的文件夹」：点图 / 可走面 / 标记 / edit\ / native\ / final\ 有一个就行。
 
     2026-11-27 一图一夹以后草稿就在图文件夹里。老版本的 load_packs() 只认 manifest.json /
     <指纹>.txt，于是删完草稿的图文件夹会被当成「老布局的图/包」继续往下找，
@@ -156,7 +164,7 @@ def _is_map_root(path):
     for fn in ("map.json", "navmesh.bin", "markers.txt"):
         if os.path.isfile(os.path.join(path, fn)):
             return True
-    for sub in (P.NATIVE_SUB, P.FINAL_SUB):
+    for sub in (P.EDIT_SUB, P.NATIVE_SUB, P.FINAL_SUB):
         if os.path.isdir(os.path.join(path, sub)):
             return True
     return False
@@ -250,7 +258,12 @@ def write_nav_cmd(cmd, name="", fp="", extra=None):
 
     seq 必须单调递增：同一毫秒点两下也不能被插件当成同一条。
     extra 是附加行（例如 brush=normal / menu=on），插件按 key=value 读。
+    name 传的是图文件夹名：一图一夹会自动补成「<图>\edit」，插件据此找草稿和 markers。
     """
+    if name and "/" not in name and "\\" not in name:
+        base = os.path.join(PACKS, name)
+        if os.path.isdir(os.path.join(base, P.EDIT_SUB)):
+            name = name + "\\" + P.EDIT_SUB
     global _CMD_SEQ
     ms = int(time.time() * 1000)
     _CMD_SEQ = ms if ms > _CMD_SEQ else (_CMD_SEQ + 1)
@@ -287,8 +300,11 @@ def load_packs():
         d = os.path.join(PACKS, entry)
         if not os.path.isdir(d):
             continue
+        if _is_pack_dir(os.path.join(d, P.EDIT_SUB)):
+            out.append(entry)                      # 新布局：草稿在 <图>\edit\
+            continue
         if _is_pack_dir(d):
-            out.append(entry)                      # 老布局：直接放在根目录
+            out.append(entry)                      # 旧布局：草稿直接放在 <图>\ 根下
             continue
         if _is_map_root(d):
             continue                               # 图文件夹：native\ / final\ 是图数据，不是包
@@ -550,9 +566,13 @@ class PackMixin:
     # 2026-11-25 用户问「守卫区怎么删了还在」：这些标记根本不在草稿 txt 里 ——
     # 草稿只装路点/边/跳跃；标记由插件每次进图重放 markers\<图>\markers.txt。
     def marker_path(self):
-        r"""当前地图的编辑标记文件：② data\navdata\dev\markers\<地图文件夹>\markers.txt。"""
+        r"""当前地图的编辑标记文件：② data\maps\<地图文件夹>\edit\markers.txt（旧布局退回根下）。"""
         folder = self.current_folder() if hasattr(self, "opt_map") else ""
-        return os.path.join(MARKERS, folder, "markers.txt") if folder else ""
+        if not folder:
+            return ""
+        base = os.path.join(MARKERS, folder)
+        ed = os.path.join(base, P.EDIT_SUB)
+        return os.path.join(ed if os.path.isdir(ed) else base, "markers.txt")
 
     def marker_counts(self):
         r"""当前图标记条数 {area/nanopos/crouch/tag/spawn: n}；没文件全 0。"""
@@ -606,9 +626,9 @@ class PackMixin:
                 ["「%s」的编辑标记整份清掉。" % (self.folder_label(folder) or folder),
                  "",
                  "现有：" + summary,
-                 "文件：markers\\%s\\markers.txt" % folder.replace("/", "\\"),
+                 "文件：%s\\edit\\markers.txt" % folder.replace("/", "\\"),
                  "",
-                 "守卫区 / 守卫点 / 蹲守点 / 标签 / 出生点 都存在 markers\\，不在草稿里；",
+                 "守卫区 / 守卫点 / 蹲守点 / 标签 / 出生点 都存在 edit\\markers.txt 里，不在草稿里；",
                  "所以删草稿不会带走它们。标记按图存、不分档：清空后成品档和原版也一起没有。",
                  "文件先挪到 archive\\markers_trash\\，误清可以挪回来。",
                  "",

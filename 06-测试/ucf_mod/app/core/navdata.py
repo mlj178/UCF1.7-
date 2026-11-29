@@ -1,37 +1,38 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""navdata.py —— 地图数据「一图一夹」管理：① 冻结副本  ② 开发数据  ③ 部署端
+r"""navdata.py —— 地图数据「一图一夹」管理：① 备份  ② 编辑中  ③ 部署端
 
   ---------------------------------------------------------------------------
-  ① 冻结副本  data/maps/<图>/native/   UCF 原版点图 + 可走面，只读、永不编辑
+  ① 备份      data/maps/<图>/native/   UCF 原版点图 + 可走面，只读、永不编辑
                                         清单：00_公共/SHA256SUMS.txt + .frozen.json
-  ② 开发数据  data/maps/<图>/          唯一数据源（控制台三档启动都读这里）
+  ② 编辑中    data/maps/<图>/edit/     唯一数据源（控制台三档启动都读这里）
                                          map.json / navmesh.bin / <指纹>.txt / markers.txt
                                          manifest.json；成品在 <图>/final/<指纹>.txt
   派生目录    data/maps/_inbox/        插件写出来的导出收件箱
               data/maps/_archive/      删草稿 / 清标记 / 发布前快照 / 迁移日志
   ③ 游戏目录                          运行时：winhttp.dll / winhttp_orig.dll + 本体补丁
                                         （2026-11-25 起不建 ucf_mod/）
-  流水线：游戏导出 -> _inbox ->（import 整理）-> <图>/map.json ->（pack promote）-> <图>/final/
+  流水线：游戏导出 -> _inbox ->（import 整理）-> <图>/edit/ ->（pack promote）-> <图>/final/
   ---------------------------------------------------------------------------
 
   三档启动（控制台底部按钮，不往游戏目录搬数据）：
       成品    按指纹找 <图>/final/<指纹>.txt（UCF_PACK_DIR=data/maps + UCF_NAV_SEARCH=1
-              + UCF_NAV_SUB=final），markers 也跟着 <图>/markers.txt；只读靠文件属性
-      编辑中  UCF_PACK=<图>，读写 <图>/<指纹>.txt（可写）  调图、试路线、游戏内存回草稿
+              + UCF_NAV_SUB=final），markers 读 <图>/edit/markers.txt；只读靠文件属性
+      编辑中  UCF_PACK=<图> + UCF_NAV_SUB=edit，读写 <图>/edit/<指纹>.txt（可写）
+              调图、试路线、游戏内存回草稿
       原版    插件待机，什么都不读                        对照原生行为
 
 常用命令（在 app/core/ 下跑）：
 
     python navdata.py status              # ①②③ 各自在哪、各有几个文件、是否只读
-    python navdata.py verify              # 校验冻结副本没被动过（SHA256 清单）
-    python navdata.py restore             # 开发数据 <- 冻结副本（丢掉开发改动）
-    python navdata.py import              # 整理收件箱：vis 归位 + 原始导出 -> <图>/map.json
-    python navdata.py diff                # 开发数据 vs 冻结副本差在哪 + 成品里有几张图
-    python navdata.py freeze --force      # 用当前数据重建「冻结副本」（确认要重新冻结时才用）
+    python navdata.py verify              # 校验备份没被动过（SHA256 清单）
+    python navdata.py restore             # 编辑中 <- 备份（丢掉开发改动）
+    python navdata.py import              # 整理收件箱：导出归位 + 原始导出 -> <图>/edit/
+    python navdata.py diff                # 编辑中 vs 备份差在哪 + 成品里有几张图
+    python navdata.py freeze --force      # 用当前数据重建「备份」（确认要重新冻结时才用）
 
-  草稿 = 编辑中：一份只对某一张图生效的路线改动，就在那张图的文件夹里
-  （data/maps/<序号_场景名中文名>/<指纹>.txt，序号见《地图对照表》）；
+  草稿 = 编辑中：一份只对某一张图生效的路线改动，就在那张图的 edit\ 里
+  （data/maps/<序号_场景名中文名>/edit/<指纹>.txt，序号见《地图对照表》）；
   插件用 UCF_PACK / UCF_FP 读它，别的一张图一个字节都不动。
 
     python navdata.py pack list                     # 有哪些草稿
@@ -592,14 +593,33 @@ _FP_FOLDER = {}
 
 
 def _fp_to_folder():
-    r"""{指纹: 图文件夹名} —— 成品要落到 <图>inal，靠每张图 map.json 里的指纹认图。"""
+    r"""{指纹: 图文件夹名} —— 成品要落到 <图>\final，靠每张图 map.json 里的指纹认图。
+
+    原生 0 点的图（飓风危城）map.json 指纹是空的，运行期指纹在 manifest.json /
+    草稿文件名里（n0-0000000000000000），这里一并认出来，否则发布时「认不出是哪张图」。
+    """
     out = {}
     for name in P.folder_names():
+        d = P.edit_dir(name)
+        if not os.path.isdir(d):
+            d = P.folder_dir(name)        # 还没迁移的旧布局
         try:
-            doc = read_json(os.path.join(P.folder_dir(name), P.MAP_JSON))
+            doc = read_json(os.path.join(d, P.MAP_JSON))
         except Exception:                  # noqa: BLE001  读不了就跳过，不影响别的图
-            continue
+            doc = {}
         fp = str((doc.get("map") or {}).get("fingerprint") or "")
+        if not fp:
+            try:
+                fp = str((read_json(os.path.join(d, "manifest.json")) or {}).get("fp") or "")
+            except Exception:              # noqa: BLE001
+                fp = ""
+        if not fp:
+            try:
+                hits = [fn[:-4] for fn in os.listdir(d)
+                        if re.match(r"^n\d+-[0-9a-fA-F]{16}\.txt$", fn)]
+            except OSError:
+                hits = []
+            fp = hits[0] if len(hits) == 1 else ""
         if fp:
             out[fp] = name
     return out
@@ -690,7 +710,11 @@ def _store_prune_prev(d, keep=5):
 
 
 def final_store_publish(pid, note=""):
-    r"""草稿 -> 成品：覆盖同指纹的那一份，返回 (fp, 路径, 点数, 边数, sha256)。"""
+    r"""草稿 -> 成品：覆盖同指纹的那一份，返回 (fp, 路径, 点数, 边数, sha256)。
+
+    可走面（edit\navmesh.bin）也一起进成品：final\navmesh.bin（只读）。
+    原版没有 NavMeshGraph 的图没有这个文件，跳过即可。
+    """
     pdir, man, fp = find_pack(pid)
     src = os.path.join(pdir, fp + ".txt")
     if not os.path.isfile(src):
@@ -699,12 +723,18 @@ def final_store_publish(pid, note=""):
     if not dst:
         sys.exit("认不出 %s 是哪张图（map.json 里没有这个指纹）" % fp)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
+    nb = os.path.join(pdir, P.NAVMESH)
+    ndst = os.path.join(os.path.dirname(dst), P.NAVMESH)
+    stamp = time.strftime("%Y%m%d_%H%M%S")
     if os.path.isfile(dst):
         bdir = os.path.join(FINAL_PREV, fp)
         try:
             os.makedirs(bdir, exist_ok=True)
             make_writable(dst)
-            shutil.copy2(dst, os.path.join(bdir, time.strftime("%Y%m%d_%H%M%S") + ".txt"))
+            shutil.copy2(dst, os.path.join(bdir, stamp + ".txt"))
+            if os.path.isfile(ndst):
+                make_writable(ndst)
+                shutil.copy2(ndst, os.path.join(bdir, stamp + ".navmesh.bin"))
             _store_prune_prev(bdir, 5)
         except OSError:
             pass
@@ -713,6 +743,11 @@ def final_store_publish(pid, note=""):
     shutil.copyfile(src, tmp)
     os.replace(tmp, dst)
     make_readonly(dst)
+    if os.path.isfile(nb):                 # 可走面跟着进成品（有就带，没有就跳过）
+        ntmp = ndst + ".tmp"
+        shutil.copyfile(nb, ntmp)
+        os.replace(ntmp, ndst)
+        make_readonly(ndst)
     final_ensure_nogen(os.path.dirname(dst))
     now = time.strftime("%Y-%m-%d %H:%M:%S")
     nd, ed = edit_counts(dst)
@@ -741,8 +776,10 @@ def final_store_remove(fp):
     p = final_store_map(fp)
     if not p or not os.path.isfile(p):
         return False
-    make_writable(p)
-    os.remove(p)
+    for target in (p, os.path.join(os.path.dirname(p), P.NAVMESH)):
+        if os.path.isfile(target):
+            make_writable(target)
+            os.remove(target)
     idx = _store_index_read()
     idx["maps"].pop(str(fp), None)
     _store_index_write(idx)
@@ -1162,10 +1199,20 @@ def native_readme(frozen, sums):
 
 # ---------------------------------------------------------------- ② verify
 def _native_rel_map():
-    r"""{清单里的相对路径: 绝对路径} —— <图>/native/<文件>（SHA256SUMS 就是按这个写的）。"""
+    r"""{清单里的相对路径: 绝对路径} —— <图>/native/<文件>（SHA256SUMS 就是按这个写的）。
+
+    按目录扫，不用 folder_names()：胜利广场 / 死亡擂台原生只有可走面、没有 map.json，
+    按「有点图」筛图会把它们的 native\navmesh.bin 漏掉，verify 就报「丢了」。
+    """
     out = {}
-    for name in P.folder_names():
-        d = P.native_dir(name)
+    try:
+        names = sorted(os.listdir(P.MAPS))
+    except OSError:
+        return out
+    for name in names:
+        if name.startswith((".", "_")):
+            continue
+        d = os.path.join(P.MAPS, name, P.NATIVE_SUB)
         if not os.path.isdir(d):
             continue
         for fn in sorted(os.listdir(d)):
@@ -1272,7 +1319,7 @@ def rebuild_index(root):
 
 
 def cmd_restore(args):
-    r"""② 开发数据 <- ① 冻结副本：把 <图>\native\ 里的 map.json / navmesh.bin 抄回 <图>\ 根下。
+    r"""② 编辑中 <- ① 冻结副本：把 <图>\native\ 里的 map.json / navmesh.bin 抄回 <图>\edit\。
 
     草稿（<指纹>.txt）/ markers.txt / manifest.json 都不动 —— 那些不是"原生数据"。
     """
@@ -1287,7 +1334,11 @@ def cmd_restore(args):
         want[parts[0] + "/" + "/".join(parts[2:])] = srcp
     copied = 0
     for rel, srcp in sorted(want.items()):
-        dst = os.path.join(P.MAPS, rel.replace("/", os.sep))
+        folder, rest = rel.split("/", 1)
+        base = P.edit_dir(folder)
+        if not os.path.isdir(base) and os.path.isdir(P.folder_dir(folder)):
+            base = P.folder_dir(folder)       # 旧布局：map.json 原来在根下
+        dst = os.path.join(base, rest.replace("/", os.sep))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         if os.path.exists(dst):
             make_writable(dst)
@@ -1399,7 +1450,8 @@ def cmd_status(args):
     print("")
     infos = [
         ("① 备份版（每张图的 native\\，只读）", P.MAPS, P.NATIVE_SUB, "只读，永不编辑；restore 从这里抄回"),
-        ("② 开发数据（每张图的根目录）", P.MAPS, "", "map.json / navmesh.bin / 草稿 / markers.txt 都在这"),
+        ("② 编辑中（每张图的 edit\\，可写）", P.MAPS, P.EDIT_SUB,
+         "map.json / navmesh.bin / 草稿 / markers.txt 都在这"),
         ("③ 游戏目录（运行时·不放数据）", P.game_dir_of(), "", 
          "只放加载器 + 本体补丁；插件 / 配置 / 日志 / 标记在工程端"),
     ]
@@ -1457,6 +1509,20 @@ def packs_root():
     return P.PACKS_DIR
 
 
+def draft_dir(folder):
+    r"""图文件夹名 -> 编辑中目录：<图>\edit\；还没迁移的旧布局退回 <图>\ 根下。
+
+    连图文件夹都没有时按新布局返回 <图>\edit\，pack new 建出来就在正确位置。
+    """
+    base = os.path.join(packs_root(), folder)
+    ed = os.path.join(base, P.EDIT_SUB)
+    if os.path.isdir(ed):
+        return ed
+    if os.path.isdir(base):
+        return base
+    return ed
+
+
 # 删草稿不真删：草稿三件挪进 archive\pack_trash\（和发布前快照 final_prev\ 一个思路），
 # 界面上不出现，误删能从那儿挪回来。UCF_PACK_TRASH 只给自检指临时目录用。
 PACK_TRASH = (os.environ.get("UCF_PACK_TRASH", "").strip()
@@ -1470,6 +1536,15 @@ def _is_pack(path):
         return any(re.match(r"^n\d+-[0-9a-fA-F]{16}\.txt$", fn) for fn in os.listdir(path))
     except OSError:
         return False
+
+
+def _resolve_draft(pdir):
+    r"""草稿目录可能是 <图>\（旧布局）或 <图>\edit\（新布局），返回真正放草稿的那一层。"""
+    if os.path.isdir(pdir) and not _is_pack(pdir):
+        cand = os.path.join(pdir, P.EDIT_SUB)
+        if _is_pack(cand):
+            return cand
+    return pdir
 
 
 # 草稿文件：manifest.json / nogen.txt / <指纹>.txt（外加插件写的 <指纹>.txt.bak-* 备份）
@@ -1503,7 +1578,7 @@ def pack_draft_files(pdir):
 
 
 def is_map_folder(pdir):
-    r"""这个目录是不是「一张图的文件夹」：有点图 / 可走面 / 冻结副本 / 成品 / 标记。
+    r"""这个目录是不是「一张图的文件夹」：有点图 / 可走面 / 冻结副本 / 成品 / 标记 / edit\。
 
     判据故意放宽：运输船那张图的 map.json 2026-11-27 被误搬走过，只看 map.json 会把
     「图文件夹」当成「老布局的包目录」，于是又整份挪走一次。
@@ -1511,7 +1586,7 @@ def is_map_folder(pdir):
     for fn in ("map.json", "navmesh.bin", "markers.txt"):
         if os.path.isfile(os.path.join(pdir, fn)):
             return True
-    for sub in (P.NATIVE_SUB, P.FINAL_SUB):
+    for sub in (P.EDIT_SUB, P.NATIVE_SUB, P.FINAL_SUB):
         if os.path.isdir(os.path.join(pdir, sub)):
             return True
     return False
@@ -1531,11 +1606,11 @@ def _pack_trash_dst(pdir):
 
 
 def pack_ids():
-    r"""packs\ 下有草稿的地图文件夹（一张图一个草稿）。
+    r"""有草稿的地图文件夹（一张图一个草稿）。
 
-    2026-11-24 起不再有「包名」这一层：packs\<地图文件夹>\ 里直接放
-    manifest.json + <指纹>.txt + nogen.txt，所以这里只返回目录名。
-    兼容旧的 packs\<图>\<包>\：如果发现这种布局，也返回「图/包」。
+    2026-11-29 起草稿在图文件夹的 edit\ 里；旧布局（草稿直接躺在 <图>\ 根下）也认。
+    2026-11-24 起不再有「包名」这一层，所以这里只返回目录名；
+    更老的 packs\<图>\<包>\ 布局如果还在，也返回「图/包」。
     """
     root = packs_root()
     out = []
@@ -1546,6 +1621,9 @@ def pack_ids():
     for entry in entries:
         d = os.path.join(root, entry)
         if entry.startswith("_") or not os.path.isdir(d):
+            continue
+        if _is_pack(os.path.join(d, P.EDIT_SUB)):     # 新布局：<图>\edit\
+            out.append(entry)
             continue
         if _is_pack(d):
             out.append(entry)
@@ -1609,19 +1687,28 @@ def write_json(path, obj):
 def find_pack(name):
     r"""按地图文件夹名（或旧写法「图/包」）找草稿目录。
 
-    2026-11-24 起一张图只有一个草稿，所以 name 就是 packs\ 下的一级目录名；
+    2026-11-24 起一张图只有一个草稿，2026-11-29 起草稿在 <图>\edit\ 里；
     只给中文名/关卡名时先在 pack_ids 里按尾名匹配一次，匹配不到就报错。
     """
     root = packs_root()
     name = str(name or "").replace("\\", "/").strip("/")
     pdir = os.path.join(root, *[s for s in name.split("/") if s]) if name else ""
-    if not pdir or not os.path.isdir(pdir):
+    if pdir and os.path.isdir(pdir):
+        if not _is_pack(pdir):
+            cand = os.path.join(pdir, P.EDIT_SUB)
+            if _is_pack(cand):
+                pdir = cand
+    else:
         tail = name.split("/")[-1]
         hits = [x for x in pack_ids() if x == tail or x.endswith("/" + tail)]
         if len(hits) > 1:
             sys.exit("有多个同名草稿，请写全「地图文件夹/包名」：%s" % ", ".join(hits))
         if hits:
             pdir = os.path.join(root, *hits[0].split("/"))
+            if not _is_pack(pdir):
+                cand = os.path.join(pdir, P.EDIT_SUB)
+                if _is_pack(cand):
+                    pdir = cand
     if not pdir or not os.path.isdir(pdir):
         sys.exit("这张图还没有草稿：%r。先看 python navdata.py pack list" % name)
     man = {}
@@ -1650,7 +1737,7 @@ def cmd_pack_list(args):
     print("| 地图文件夹 | 名称（含创建日期） | 地图 | 指纹 | 改动 | 创建 |")
     print("| --- | --- | --- | --- | --- | --- |")
     for n in names:
-        pdir = os.path.join(root, *n.split("/"))
+        pdir = _resolve_draft(os.path.join(root, *n.split("/")))
         try:
             man = read_json(os.path.join(pdir, "manifest.json")) or {}
         except (OSError, ValueError):
@@ -1690,7 +1777,7 @@ def cmd_pack_new(args):
     if not fp:
         sys.exit("%s 没有指纹（这张图没有路点图，草稿对它没有意义）" % args.level)
     folder = map_table.folder_name(info["level"], info.get("scene") or "", info.get("label") or "")
-    pdir = os.path.join(packs_root(), folder)
+    pdir = draft_dir(folder)
     if os.path.isdir(pdir) and _is_pack(pdir) and not getattr(args, "force", False):
         sys.exit("这张图已经有草稿：%s\n要重做请加 --force（只覆盖草稿，成品不受影响）" % pdir)
     os.makedirs(pdir, exist_ok=True)
@@ -1866,11 +1953,11 @@ def final_delete_dir(d):
 def pack_store_remove(name, hard=False):
     r"""删掉一张图的草稿 —— 只搬草稿三件，图数据原地不动。
 
-    2026-11-27 一图一夹以后，草稿和图数据在同一个文件夹里：
+    2026-11-29 起编辑中收进 <图>\edit\，草稿和图数据仍在同一层：
 
-        <图>\manifest.json  <图>\nogen.txt  <图>\<指纹>.txt   ← 草稿，搬走
-        <图>\map.json  <图>\navmesh.bin  <图>\markers.txt      ← 图数据，一个字节都不动
-        <图>\native\（① 冻结副本）  <图>\final\（成品）         ← 也都不动
+        <图>\edit\manifest.json  <图>\edit\nogen.txt  <图>\edit\<指纹>.txt   ← 草稿，搬走
+        <图>\edit\map.json  <图>\edit\navmesh.bin  <图>\edit\markers.txt      ← 图数据，一个字节都不动
+        <图>\native\（① 备份）  <图>\final\（成品）                           ← 也都不动
 
     老行为是「整份目录挪进回收站」，一图一夹之后等于把 map.json 一起搬走，
     运输船 / 小型工厂在控制台里就成了「地图没了、下拉里选不到」。
@@ -1882,7 +1969,8 @@ def pack_store_remove(name, hard=False):
     """
     pdir, _man, fp = find_pack(name)
     nd, ed = edit_counts(os.path.join(pdir, fp + ".txt"))
-    whole = not is_map_folder(pdir)      # 老布局的包目录：里面本来就没有点图，整份挪
+    # 新布局 pdir 是 <图>\edit\，父级 <图>\ 才是图文件夹；老布局的包目录整份挪
+    whole = not (is_map_folder(pdir) or is_map_folder(os.path.dirname(pdir)))
     draft = [] if whole else pack_draft_files(pdir)
     if not whole and not draft:
         sys.exit("这张图没有草稿文件可删（manifest.json / <指纹>.txt / nogen.txt）：%s" % pdir)

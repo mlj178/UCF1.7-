@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""地图总览的数据层：把 11 张图的备份① / 草稿 / 成品 / 游戏加载状态算成一份只读快照。
+r"""地图总览的数据层：把 11 张图的备份① / 编辑中 / 成品 / 游戏加载状态算成一份只读快照。
 
 这里不写任何文件，也不启动子进程：
-  * ① 备份 = navdata\native\<图>\map.json（没有 map.json 的图只有可走面）+ 发布快照份数
-  * 编辑中 = navdata\dev\packs\<图>\ 下唯一草稿
-  * 成品   = navdata\dev\final\<指纹>.txt（平铺，一张图一份）
+  * ① 备份 = <图>\native\map.json（没有 map.json 的图只有可走面）+ 发布快照份数
+  * 编辑中 = <图>\edit\ 下唯一草稿
+  * 成品   = <图>\final\<指纹>.txt（一张图一份）
   * 游戏   = 当前启动档（成品 / 编辑中）下，这张图实际会被加载哪一份
 
 界面层（tabs/overview.py）只负责把本模块返回的 rows 画成矩阵 / 卡片 / 看板。
@@ -16,7 +16,7 @@ import os
 import re
 import time
 
-from ui.env import DEV, NATIVE, PACKS, ND, P, map_folder_name, map_table_rows
+from ui.env import NATIVE, PACKS, ND, P, map_folder_name, map_table_rows
 
 NAV_FP_RE = re.compile(r"^n\d+-[0-9a-f]{16}\.txt$", re.I)
 
@@ -154,18 +154,23 @@ def status_for(has_map, draft, final):
 
 
 def _native_info(folder, level):
-    r"""原生底图：map.json 的指纹与点数/边数；没有 map.json 的图只有 navmesh。"""
+    r"""① 备份：<图>\native\ 里的 map.json 指纹与点数/边数；没有 map.json 的图只有可走面。
+
+    2026-11-29 起必须读 native\ 子目录（此前 NATIVE 常量指向 maps 根，
+    实际读到的是编辑中那份底图，列出的不是冻结副本）。
+    """
     doc = {}
     path = ""
-    for root in (NATIVE, DEV):
-        p = os.path.join(root, folder, "map.json")
+    cands = [os.path.join(NATIVE, folder, "native", "map.json"),
+             os.path.join(NATIVE, folder, "map.json")]
+    for p in cands:
         doc = _read_json(p)
         if doc:
             path = p
             break
     navmesh = ""
-    for root in (NATIVE, DEV):
-        p = os.path.join(root, folder, P.NAVMESH)
+    for p in (os.path.join(NATIVE, folder, "native", P.NAVMESH),
+              os.path.join(NATIVE, folder, P.NAVMESH)):
         if os.path.isfile(p):
             navmesh = p
             break
@@ -207,8 +212,13 @@ def _navmesh_name(level):
 
 
 def _draft_info(folder, fp, native):
-    r"""一张图唯一草稿：manifest.json + <指纹>.txt；没有 txt 当作没有草稿。"""
-    pdir = os.path.join(PACKS, folder)
+    r"""一张图唯一草稿：manifest.json + <指纹>.txt；没有 txt 当作没有草稿。
+
+    草稿在 <图>\edit\（2026-11-29 起）；还没迁移的旧布局在 <图>\ 根下。
+    """
+    pdir = os.path.join(PACKS, folder, "edit")
+    if not os.path.isdir(pdir):
+        pdir = os.path.join(PACKS, folder)
     if not os.path.isdir(pdir):
         return None
     man = _read_json(os.path.join(pdir, "manifest.json"))

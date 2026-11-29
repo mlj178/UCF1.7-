@@ -34,7 +34,7 @@
 1. 复制 `00_模板\` → `NN_<场景名><中文名>\`；
 2. 改 `map.json`：`no / level / scene / label / skeleton / game_mode`；
 3. 原始资源（GLB/FBX/贴图）丢 `src\`；
-4. Unity 2020.3.30f1c1 打开工程，Scene 建好（**不能加 -batchmode**，见《新增地图_完整工作流》§3.2）；
+4. Unity 2020.3.30f1c1 打开工程，Scene 建好（**不能加 -batchmode**，见《新增地图（龙城）_完整工作流》§3.2）；
 5. 跑 `tools\` 里的构建脚本 → 产物进 `run\gamepatch\NN_...\UnityCrossFire_Data\`；
 6. 跑字节补丁脚本（外部依赖名 / .resS 路径），把补丁结果写进 `patch.json`；
 7. `tools\verify.py`（或手算哈希）核对：对象数、名册条数、每件文件的 sha256；

@@ -72,18 +72,18 @@ class OverviewTab:
         left.pack(side="left")
         ctk.CTkLabel(left, text="地图总览", font=("Microsoft YaHei UI", 15, "bold"),
                      anchor="w", height=24).pack(side="left")
-        self.ov_last_lbl = ctk.CTkLabel(left, text="", font=("Consolas", 9),
-                                        text_color="#6f7883", anchor="w", height=14)
+        self.ov_last_lbl = ctk.CTkLabel(left, text="", font=("Consolas", 11),
+                                        text_color="#6f7883", anchor="w", height=20)
         self.ov_last_lbl.pack(side="left", padx=(8, 0))
-        self.ov_sum_lbl = ctk.CTkLabel(left, text="", font=("Microsoft YaHei UI", 9),
-                                       text_color="#8f98a2", anchor="w", height=14)
+        self.ov_sum_lbl = ctk.CTkLabel(left, text="", font=("Microsoft YaHei UI", 12),
+                                       text_color="#8f98a2", anchor="w", height=20)
         self.ov_sum_lbl.pack(side="left", padx=(10, 0))
         btns = ctk.CTkFrame(head, fg_color="transparent")
         btns.pack(side="right")
-        ctk.CTkLabel(btns, text="视图", font=("Microsoft YaHei UI", 9),
+        ctk.CTkLabel(btns, text="视图", font=("Microsoft YaHei UI", 12),
                      text_color="#8f98a2").pack(side="left")
         self.ov_view_seg = ctk.CTkSegmentedButton(
-            btns, values=list(VIEWS), width=190, height=26, font=("Microsoft YaHei UI", 11),
+            btns, values=list(VIEWS), width=190, height=28, font=("Microsoft YaHei UI", 12),
             selected_color="#2f6fdb", selected_hover_color="#255bb4",
             unselected_color="#2a2f36", unselected_hover_color="#343a42",
             command=self.ov_on_view)
@@ -149,16 +149,17 @@ class OverviewTab:
         leg = ctk.CTkFrame(foot, fg_color="transparent")
         leg.pack(fill="x")
         for key in ("drafting", "publish", "sync", "finalonly", "idle", "nograph"):
-            ctk.CTkLabel(leg, text="●", font=("Microsoft YaHei UI", 10),
+            ctk.CTkLabel(leg, text="●", font=("Microsoft YaHei UI", 12),
                          text_color=STATUS_STYLE[key][0]).pack(side="left")
-            ctk.CTkLabel(leg, text=STATUS_LABEL[key], font=("Microsoft YaHei UI", 9),
+            ctk.CTkLabel(leg, text=STATUS_LABEL[key], font=("Microsoft YaHei UI", 12),
                          text_color="#7d8792").pack(side="left", padx=(2, 10))
         ctk.CTkLabel(
             foot,
-            text="备份① = 原生底图 + 发布快照（每图最多 5 份）；部署 / 游戏加载按当前启动档算，"
+            text="备份 / native = 原生底图 + 发布快照（每图最多 5 份）；编辑中 / edit 是草稿，"
+                 "成品 / final 是发布后游戏读的那份；部署 / 游戏加载按当前启动档算，"
                  "不是把地图复制进游戏目录。",
-            font=("Microsoft YaHei UI", 9), text_color="#646d78", anchor="w",
-            justify="left", wraplength=760).pack(fill="x", pady=(4, 0))
+            font=("Microsoft YaHei UI", 12), text_color="#646d78", anchor="w",
+            justify="left", wraplength=900).pack(fill="x", pady=(4, 0))
 
         self.after(120, self.refresh_overview)
 
@@ -167,19 +168,19 @@ class OverviewTab:
         card = ctk.CTkFrame(parent, corner_radius=8, fg_color="#232323",
                             border_width=1, border_color="#33383f")
         card.grid(row=0, column=col, sticky="nsew", padx=(0, 6))
-        ctk.CTkLabel(card, text=label, font=("Microsoft YaHei UI", 8), height=12,
+        ctk.CTkLabel(card, text=label, font=("Microsoft YaHei UI", 12), height=18,
                      text_color="#727b86", anchor="w").pack(fill="x", padx=8, pady=(3, 0))
         row = ctk.CTkFrame(card, fg_color="transparent")
         row.pack(fill="x", padx=8)
-        dot = ctk.CTkLabel(row, text="●", width=10, height=14,
-                           font=("Microsoft YaHei UI", 9), text_color="#737b85")
+        dot = ctk.CTkLabel(row, text="●", width=14, height=20,
+                           font=("Microsoft YaHei UI", 12), text_color="#737b85")
         dot.pack(side="left")
-        main = ctk.CTkLabel(row, text="—", font=("Microsoft YaHei UI", 11, "bold"),
-                            anchor="w", height=17)
+        main = ctk.CTkLabel(row, text="—", font=("Microsoft YaHei UI", 14, "bold"),
+                            anchor="w", height=20)
         main.pack(side="left", padx=(3, 0))
-        sub = ctk.CTkLabel(card, text="", font=("Microsoft YaHei UI", 8), height=13,
+        sub = ctk.CTkLabel(card, text="", font=("Microsoft YaHei UI", 12), height=18,
                            text_color="#7d858f", anchor="w", justify="left",
-                           wraplength=230)
+                           wraplength=260)
         sub.pack(fill="x", padx=8, pady=(0, 3))
         return dot, main, sub
 
@@ -187,14 +188,14 @@ class OverviewTab:
         card = ctk.CTkFrame(parent, corner_radius=8, fg_color="#232323",
                             border_width=1, border_color="#33383f")
         card.grid(row=0, column=col, sticky="nsew", padx=(0, 6))
-        ctk.CTkLabel(card, text=label, font=("Microsoft YaHei UI", 8), height=12,
+        ctk.CTkLabel(card, text=label, font=("Microsoft YaHei UI", 12), height=18,
                      text_color="#727b86", anchor="w").pack(fill="x", padx=8, pady=(3, 0))
-        main = ctk.CTkLabel(card, text="—", font=("Microsoft YaHei UI", 11, "bold"),
-                            anchor="w", height=17)
+        main = ctk.CTkLabel(card, text="—", font=("Microsoft YaHei UI", 14, "bold"),
+                            anchor="w", height=20)
         main.pack(fill="x", padx=8)
-        sub = ctk.CTkLabel(card, text="", font=("Microsoft YaHei UI", 8), height=13,
+        sub = ctk.CTkLabel(card, text="", font=("Microsoft YaHei UI", 12), height=18,
                            text_color="#7d858f", anchor="w", justify="left",
-                           wraplength=230)
+                           wraplength=260)
         sub.pack(fill="x", padx=8, pady=(0, 3))
         return main, sub
 
@@ -419,24 +420,21 @@ class OverviewTab:
 
 
     # ---- A 矩阵 ----
-    def _ov_matrix_row_frame(self, parent, bg):
-        row = ctk.CTkFrame(parent, fg_color="#3a3f47", corner_radius=0)
-        row.pack(fill="x", pady=(0, 1))
-        row.grid_columnconfigure(0, minsize=194, weight=0)
-        for c in range(1, 5):
-            row.grid_columnconfigure(c, minsize=128, weight=1)
+    def _ov_matrix_cells(self, parent, grid_row, bg):
+        r"""一行 5 个格子，全部 grid 到同一个父容器：列宽跨行共享，表头和数据不会错位。"""
         cells = []
         for c in range(5):
-            cell = ctk.CTkFrame(row, fg_color=bg, corner_radius=0)
-            cell.grid(row=0, column=c, sticky="nsew", padx=(0, 1 if c < 4 else 0))
+            cell = ctk.CTkFrame(parent, fg_color=bg, corner_radius=0)
+            cell.grid(row=grid_row, column=c, sticky="nsew",
+                      padx=(0, 1 if c < 4 else 0), pady=(0, 1))
             cells.append(cell)
-        return row, cells
+        return cells
 
     def _ov_hcell(self, cell, main, hint=""):
-        ctk.CTkLabel(cell, text=main, font=("Microsoft YaHei UI", 10, "bold"), height=15,
+        ctk.CTkLabel(cell, text=main, font=("Microsoft YaHei UI", 12, "bold"), height=18,
                      text_color="#bac2cc", anchor="w").pack(fill="x", padx=8, pady=(4, 0))
         if hint:
-            ctk.CTkLabel(cell, text=hint, font=("Microsoft YaHei UI", 8), height=11,
+            ctk.CTkLabel(cell, text=hint, font=("Microsoft YaHei UI", 12), height=17,
                          text_color="#707985", anchor="w").pack(fill="x", padx=8, pady=(0, 3))
 
     def _ov_build_matrix(self):
@@ -444,12 +442,15 @@ class OverviewTab:
         self._ov_row_widgets = {}
         box = ctk.CTkFrame(self.ov_holder, fg_color="#3a3f47", corner_radius=6)
         box.pack(fill="x", pady=(0, 2))
-        hrow, cells = self._ov_matrix_row_frame(box, "#2b3138")
+        box.grid_columnconfigure(0, minsize=194, weight=0)
+        for c in range(1, 5):
+            box.grid_columnconfigure(c, minsize=128, weight=1)
+        cells = self._ov_matrix_cells(box, 0, "#2b3138")
         for c, (main, hint) in enumerate((
                 ("地图", ""),
-                ("① 备份 / 原生", "快照也在这"),
-                ("编辑中", "packs"),
-                ("成品", "final"),
+                ("备份 / native", "快照也在这"),
+                ("编辑中 / edit", "草稿在这"),
+                ("成品 / final", "发布后在这"),
                 ("部署 / 游戏加载", "按启动档"))):
             self._ov_hcell(cells[c], main, hint)
         if not rows:
@@ -457,14 +458,17 @@ class OverviewTab:
                          font=FONT_S, text_color="#7d8792", anchor="w").pack(
                 fill="x", padx=10, pady=14)
             return
+        grid_row = 1
         for idx, r in enumerate(rows):
-            row = self._ov_matrix_data(box, r, "#242424" if idx % 2 == 0 else "#1f1f1f")
-            self._ov_row_widgets[r["level"]] = row
+            self._ov_matrix_data(box, r, "#242424" if idx % 2 == 0 else "#1f1f1f", grid_row)
+            self._ov_row_widgets[r["level"]] = box
+            grid_row += 1
             if self.ov_expanded == r["level"]:
-                self._ov_detail(box, r)
+                self._ov_detail(box, r, grid_row)
+                grid_row += 1
 
-    def _ov_matrix_data(self, box, r, bg):
-        row, cells = self._ov_matrix_row_frame(box, bg)
+    def _ov_matrix_data(self, box, r, bg, grid_row=1):
+        cells = self._ov_matrix_cells(box, grid_row, bg)
         native = r["native"]
         draft = r.get("draft")
         final = r.get("final")
@@ -474,17 +478,17 @@ class OverviewTab:
         # 地图
         top = ctk.CTkFrame(cells[0], fg_color="transparent")
         top.pack(fill="x", padx=8, pady=(5, 0))
-        ctk.CTkLabel(top, text="%02d" % r["no"], font=("Consolas", 9), height=15,
-                     text_color="#7c8793", width=20, anchor="w").pack(side="left")
+        ctk.CTkLabel(top, text="%02d" % r["no"], font=("Consolas", 11), height=18,
+                     text_color="#7c8793", width=24, anchor="w").pack(side="left")
         ctk.CTkLabel(top, text=_cut(r["label"], 8),
                      font=("Microsoft YaHei UI", 12, "bold"), height=18,
                      text_color="#eef1f4", anchor="w").pack(side="left", padx=(3, 4))
         ctk.CTkLabel(top, text=STATUS_LABEL.get(r["status"], ""),
-                     font=("Microsoft YaHei UI", 9, "bold"),
-                     fg_color=st_bg, text_color=st_sc, corner_radius=8,
-                     height=18, width=46, anchor="center").pack(side="right")
+                     font=("Microsoft YaHei UI", 11, "bold"),
+                     fg_color=st_bg, text_color=st_sc, corner_radius=9,
+                     height=20, width=56, anchor="center").pack(side="right")
         ctk.CTkLabel(cells[0], text="%s · %s" % (r["level"], r["scene"]),
-                     font=("Consolas", 9), height=12, text_color="#6f7883", anchor="w").pack(
+                     font=("Consolas", 11), height=17, text_color="#6f7883", anchor="w").pack(
             fill="x", padx=8, pady=(0, 3))
 
         # 备份①
@@ -531,17 +535,18 @@ class OverviewTab:
                       main_color=GAME_STYLE.get(game.get("state"), "#cfd6de"),
                       sub_color="#717b86")
 
-        self._ov_bind_row(row, r["level"])
-        return row
+        for c in cells:
+            self._ov_bind_row(c, r["level"])
+        return cells
 
     def _ov_cell(self, cell, main, sub, main_muted=False, main_color="",
                  sub_color="#717b86"):
         ctk.CTkLabel(cell, text=_cut(main, 12),
-                     font=("Microsoft YaHei UI", 12, "bold"), height=17,
+                     font=("Microsoft YaHei UI", 12, "bold"), height=18,
                      text_color=("#7b848e" if main_muted else (main_color or "#e4e8ec")),
                      anchor="w").pack(fill="x", padx=8, pady=(4, 0))
         ctk.CTkLabel(cell, text=_cut(sub, 19),
-                     font=("Microsoft YaHei UI", 9), height=13,
+                     font=("Microsoft YaHei UI", 12), height=18,
                      text_color=sub_color, anchor="w").pack(fill="x", padx=8, pady=(0, 3))
 
     def _ov_bind_row(self, widget, level):
@@ -549,13 +554,13 @@ class OverviewTab:
         for child in widget.winfo_children():
             self._ov_bind_row(child, level)
 
-    def _ov_detail(self, box, r):
+    def _ov_detail(self, box, r, grid_row=1):
         native = r["native"]
         draft = r.get("draft")
         final = r.get("final")
         snaps = r.get("snapshots") or []
         detail = ctk.CTkFrame(box, fg_color="#1b1f24", corner_radius=0)
-        detail.pack(fill="x", pady=(0, 1))
+        detail.grid(row=grid_row, column=0, columnspan=5, sticky="ew", pady=(0, 1))
         inner = ctk.CTkFrame(detail, fg_color="transparent")
         inner.pack(fill="x", padx=10, pady=(7, 4))
         for c in range(3):
@@ -563,16 +568,16 @@ class OverviewTab:
 
         items = []
         if draft:
-            items.append(("编辑中 · packs",
+            items.append(("编辑中 · edit",
                           draft.get("path") or draft.get("dir") or "",
                           "%s 点 / %s 边 · %s 写入" % (
                               _num(draft.get("nodes")), _num(draft.get("edges")),
                               draft.get("at", "-"))))
         elif native.get("has_map"):
-            items.append(("编辑中 · packs", os.path.join(PACKS, r["folder"]),
+            items.append(("编辑中 · edit", os.path.join(PACKS, r["folder"], "edit"),
                           "还没有草稿；去人机路点开始编辑"))
         else:
-            items.append(("编辑中 · packs", "", "无点图，不能编辑"))
+            items.append(("编辑中 · edit", "", "无点图，不能编辑"))
 
         items.append(("成品 · final",
                       final.get("path") if final else "",
@@ -593,12 +598,12 @@ class OverviewTab:
         for c, (label, path, meta) in enumerate(items[:3]):
             boxi = ctk.CTkFrame(inner, fg_color="transparent")
             boxi.grid(row=0, column=c, sticky="nsew", padx=(0, 8))
-            ctk.CTkLabel(boxi, text=label, font=("Microsoft YaHei UI", 8), height=12,
+            ctk.CTkLabel(boxi, text=label, font=("Microsoft YaHei UI", 12), height=18,
                          text_color="#6f7985", anchor="w").pack(fill="x")
             ctk.CTkLabel(boxi, text=compact_path(path, 46) if path else "—",
-                         font=("Consolas", 9), height=14,
+                         font=("Consolas", 11), height=18,
                          text_color="#aab3be", anchor="w").pack(fill="x")
-            ctk.CTkLabel(boxi, text=_cut(meta, 46), font=("Microsoft YaHei UI", 8), height=12,
+            ctk.CTkLabel(boxi, text=_cut(meta, 46), font=("Microsoft YaHei UI", 12), height=18,
                          text_color="#68727d", anchor="w").pack(fill="x")
 
         bar = ctk.CTkFrame(detail, fg_color="transparent")
@@ -630,7 +635,7 @@ class OverviewTab:
         ctk.CTkLabel(bar, text="当前启动档：%s · 游戏加载 %s" % (
             "编辑中" if self.ov_data and self.ov_data.get("start_mode") == "edit" else "成品",
             r["game"].get("label", "—")),
-            font=("Microsoft YaHei UI", 9), text_color="#737d88", anchor="e").pack(
+            font=("Microsoft YaHei UI", 12), text_color="#737d88", anchor="e").pack(
             side="right")
 
 
@@ -638,9 +643,9 @@ class OverviewTab:
     def _ov_status_chip(self, parent, status):
         fg, bg = STATUS_STYLE.get(status, STATUS_STYLE["idle"])
         return ctk.CTkLabel(parent, text=STATUS_LABEL.get(status, ""),
-                            font=("Microsoft YaHei UI", 9, "bold"),
-                            fg_color=bg, text_color=fg, corner_radius=8,
-                            height=18, width=46, anchor="center")
+                            font=("Microsoft YaHei UI", 11, "bold"),
+                            fg_color=bg, text_color=fg, corner_radius=9,
+                            height=20, width=56, anchor="center")
 
     def _ov_build_cards(self):
         rows = self._ov_visible_rows()
@@ -670,14 +675,14 @@ class OverviewTab:
 
         head = ctk.CTkFrame(card, fg_color="transparent")
         head.pack(fill="x", padx=(10, 7), pady=(7, 1))
-        ctk.CTkLabel(head, text="%02d" % r["no"], font=("Consolas", 9), height=15,
-                     text_color="#7c8793", width=20, anchor="w").pack(side="left")
+        ctk.CTkLabel(head, text="%02d" % r["no"], font=("Consolas", 11), height=18,
+                     text_color="#7c8793", width=24, anchor="w").pack(side="left")
         ctk.CTkLabel(head, text=_cut(r["label"], 7),
                      font=("Microsoft YaHei UI", 12, "bold"), height=18,
                      text_color="#eef1f4", anchor="w").pack(side="left", padx=(2, 4))
         self._ov_status_chip(head, r["status"]).pack(side="right")
         ctk.CTkLabel(card, text="%s · %s" % (r["level"], r["scene"]),
-                     font=("Consolas", 8), height=12, text_color="#6f7883", anchor="w").pack(
+                     font=("Consolas", 11), height=17, text_color="#6f7883", anchor="w").pack(
             fill="x", padx=(10, 7), pady=(0, 2))
 
         rail = ctk.CTkFrame(card, fg_color="transparent")
@@ -704,33 +709,33 @@ class OverviewTab:
             fval, fsub = "—", "未发布"
         dsub2 = {"ok": "游戏加载", "warn": "草稿未发", "edit": "当前档",
                  "native": "原生", "nograph": "无点图"}.get(game.get("state"), "原生")
-        vals = (("备份①", bval, bsub, "#737b85"),
-                ("编辑中", dval, dsub, "#82aef0" if draft else "#737b85"),
-                ("成品", fval, fsub, "#d6b676" if final else "#737b85"),
+        vals = (("备份 / native", bval, bsub, "#737b85"),
+                ("编辑中 / edit", dval, dsub, "#82aef0" if draft else "#737b85"),
+                ("成品 / final", fval, fsub, "#d6b676" if final else "#737b85"),
                 ("部署", game.get("label", "—"), dsub2,
                  GAME_STYLE.get(game.get("state"), "#cfd6de")))
         for c, (lab, val, sub, color) in enumerate(vals):
             mini = ctk.CTkFrame(rail, fg_color="transparent")
             mini.grid(row=0, column=c, sticky="nsew", padx=(0, 2))
-            ctk.CTkLabel(mini, text="●", font=("Microsoft YaHei UI", 7), height=9,
+            ctk.CTkLabel(mini, text="●", font=("Microsoft YaHei UI", 11), height=13,
                          text_color=color, anchor="w").pack(fill="x")
-            ctk.CTkLabel(mini, text=lab, font=("Microsoft YaHei UI", 8), height=11,
+            ctk.CTkLabel(mini, text=lab, font=("Microsoft YaHei UI", 12), height=17,
                          text_color="#7f8994", anchor="w").pack(fill="x")
             ctk.CTkLabel(mini, text=_cut(val, 8),
-                         font=("Microsoft YaHei UI", 10, "bold"), height=14,
+                         font=("Microsoft YaHei UI", 12, "bold"), height=18,
                          text_color="#dfe4e9", anchor="w").pack(fill="x")
-            ctk.CTkLabel(mini, text=_cut(sub, 9), font=("Microsoft YaHei UI", 7), height=10,
+            ctk.CTkLabel(mini, text=_cut(sub, 9), font=("Microsoft YaHei UI", 12), height=17,
                          text_color="#69737e", anchor="w").pack(fill="x")
 
         foot = ctk.CTkFrame(card, fg_color="transparent")
         foot.pack(fill="x", padx=(10, 7), pady=(4, 7))
-        ctk.CTkLabel(foot, text="游戏加载：", font=("Microsoft YaHei UI", 8), height=14,
+        ctk.CTkLabel(foot, text="游戏加载：", font=("Microsoft YaHei UI", 12), height=18,
                      text_color="#7d8792").pack(side="left")
         ctk.CTkLabel(foot, text=game.get("label", "—"),
-                     font=("Microsoft YaHei UI", 9, "bold"), height=14,
+                     font=("Microsoft YaHei UI", 12, "bold"), height=18,
                      text_color=GAME_STYLE.get(game.get("state"), "#cfd6de")).pack(
             side="left")
-        ctk.CTkButton(foot, text="查看", width=46, height=22, font=("Microsoft YaHei UI", 9),
+        ctk.CTkButton(foot, text="查看", width=54, height=24, font=("Microsoft YaHei UI", 12),
                       fg_color="#3a3f47", hover_color="#4a5058",
                       command=lambda lv=r["level"]: self.ov_show_in_matrix(lv)).pack(
             side="right")
@@ -770,16 +775,16 @@ class OverviewTab:
             ctk.CTkFrame(col, fg_color=color, height=2, corner_radius=0).pack(fill="x")
             head = ctk.CTkFrame(col, fg_color="transparent")
             head.pack(fill="x", padx=7, pady=(6, 1))
-            ctk.CTkLabel(head, text=title, font=("Microsoft YaHei UI", 10, "bold"), height=16,
+            ctk.CTkLabel(head, text=title, font=("Microsoft YaHei UI", 12, "bold"), height=18,
                          text_color="#dce2e9", anchor="w").pack(side="left")
-            ctk.CTkLabel(head, text=str(len(items)), font=("Consolas", 9),
-                         text_color="#aab3bd", fg_color="#2a3038", corner_radius=8,
-                         height=17, width=24, anchor="center").pack(side="left", padx=(5, 0))
-            ctk.CTkLabel(col, text=hint, font=("Microsoft YaHei UI", 8), height=13,
+            ctk.CTkLabel(head, text=str(len(items)), font=("Consolas", 11),
+                         text_color="#aab3bd", fg_color="#2a3038", corner_radius=9,
+                         height=20, width=28, anchor="center").pack(side="left", padx=(5, 0))
+            ctk.CTkLabel(col, text=hint, font=("Microsoft YaHei UI", 12), height=18,
                          text_color="#68727d", anchor="w", justify="left",
-                         wraplength=165).pack(fill="x", padx=7, pady=(0, 4))
+                         wraplength=220).pack(fill="x", padx=7, pady=(0, 4))
             if not items:
-                ctk.CTkLabel(col, text="这个筛选下没有", font=("Microsoft YaHei UI", 8),
+                ctk.CTkLabel(col, text="这个筛选下没有", font=("Microsoft YaHei UI", 12),
                              text_color="#626c77", anchor="center").pack(
                     fill="x", padx=7, pady=12)
                 continue
@@ -792,7 +797,7 @@ class OverviewTab:
                     ctk.CTkFrame(col, fg_color="#2e343d", height=1).pack(
                         fill="x", padx=7, pady=(3, 5))
                     ctk.CTkLabel(col, text="只有可走面 · 不可编辑",
-                                 font=("Microsoft YaHei UI", 8),
+                                 font=("Microsoft YaHei UI", 12),
                                  text_color="#6f7984", anchor="w").pack(
                         fill="x", padx=7, pady=(0, 4))
                 for r in nog:
@@ -811,10 +816,10 @@ class OverviewTab:
         card.pack(fill="x", padx=6, pady=(0, 6))
         top = ctk.CTkFrame(card, fg_color="transparent")
         top.pack(fill="x", padx=7, pady=(6, 0))
-        ctk.CTkLabel(top, text="%02d" % r["no"], font=("Consolas", 8), height=14,
-                     text_color="#7c8793", width=18, anchor="w").pack(side="left")
+        ctk.CTkLabel(top, text="%02d" % r["no"], font=("Consolas", 11), height=18,
+                     text_color="#7c8793", width=24, anchor="w").pack(side="left")
         ctk.CTkLabel(top, text=_cut(r["label"], 7),
-                     font=("Microsoft YaHei UI", 10, "bold"), height=16,
+                     font=("Microsoft YaHei UI", 12, "bold"), height=18,
                      text_color="#eef1f4", anchor="w").pack(side="left", padx=(2, 0))
         delta = ""
         if status in ("publish", "drafting"):
@@ -824,7 +829,7 @@ class OverviewTab:
             else:
                 delta = "NEW"
         if delta:
-            ctk.CTkLabel(top, text=delta, font=("Consolas", 9),
+            ctk.CTkLabel(top, text=delta, font=("Consolas", 11),
                          text_color="#f0b95d", anchor="e").pack(side="right")
 
         if status in ("publish", "drafting"):
@@ -851,18 +856,18 @@ class OverviewTab:
             mid = "原生 %s 点 · 无草稿" % _num(native.get("nodes"))
             sub = "还没开始编辑" if native.get("has_map") else "只有可走面"
 
-        ctk.CTkLabel(card, text=_cut(mid, 22), font=("Microsoft YaHei UI", 9), height=14,
+        ctk.CTkLabel(card, text=_cut(mid, 22), font=("Microsoft YaHei UI", 12), height=18,
                      text_color="#a4adb8", anchor="w").pack(fill="x", padx=7, pady=(3, 0))
-        ctk.CTkLabel(card, text=_cut(sub, 24), font=("Microsoft YaHei UI", 8), height=12,
+        ctk.CTkLabel(card, text=_cut(sub, 24), font=("Microsoft YaHei UI", 12), height=17,
                      text_color="#6f7984", anchor="w").pack(fill="x", padx=7, pady=(0, 0))
         if native.get("has_map"):
             b = "备份 %s · 快照 %d" % (_num(native.get("nodes")),
                                       len(r.get("snapshots") or []))
-            ctk.CTkLabel(card, text=b, font=("Microsoft YaHei UI", 8), height=11,
+            ctk.CTkLabel(card, text=b, font=("Microsoft YaHei UI", 12), height=17,
                          text_color="#737d88", anchor="w").pack(
                 fill="x", padx=7, pady=(1, 0))
         game = r["game"]
         ctk.CTkLabel(card, text="游戏加载：%s" % game.get("label", "—"),
-                     font=("Microsoft YaHei UI", 8), height=11, text_color="#7d8792",
+                     font=("Microsoft YaHei UI", 12), height=17, text_color="#7d8792",
                      anchor="w").pack(fill="x", padx=7, pady=(1, 5))
         self._ov_bind_click(card, lambda lv=r["level"]: self.ov_show_in_matrix(lv))

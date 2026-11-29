@@ -5634,6 +5634,11 @@ static void mk_set_path(void) {
   ucf_mkdir_p(base);
   snprintf(dir, sizeof dir, "%s\\%s", base, name);
   ucf_mkdir_p(dir);
+  if (g_navSearch) {
+    /* 成品档：markers 属于编辑中数据，在 <图>\edit\ 里（成品只读，读出来照常生效） */
+    snprintf(dir + strlen(dir), sizeof(dir) - strlen(dir), "\\edit");
+    ucf_mkdir_p(dir);
+  }
   snprintf(g_file, sizeof g_file, "%s\\markers.txt", dir);
 }
 
@@ -5641,6 +5646,13 @@ static int save_file(void) {
   FILE* f;
   int i, t, c1 = 0, c2 = 0, c3 = 0, c5 = 0, c6 = 0, c7 = 0, sa = 0, sd = 0;
   if (!g_file[0]) return 0;
+  if (g_navReadOnly) {          /* 成品档：守卫点 / 区 / 蹲守 / 标签一律不许游戏内落盘 */
+    if (!g_saveWarned) {
+      g_saveWarned = 1;
+      elog("markers: save blocked - this launch is read-only (UCF_NAV_READONLY)");
+    }
+    return 0;
+  }
   CreateDirectoryA(g_dir, 0);
   {
     char dir[MAX_PATH];
@@ -7016,16 +7028,36 @@ static int nav_tok(const char* line, const char* tok) {
   return !strncmp(line, tok, n) &&
          (line[n] == 0 || line[n] == ' ' || line[n] == '\r' || line[n] == '\n');
 }
+/* 成品档：按指纹在 <root>\<图>\<sub>\<指纹>.txt 里找（实现在 pack 段，这里先声明）。 */
+static int nav_find_fp_file(const char* root, const char* sub, const char* fp,
+                            char* path, int cap, char* folder, int folderCap);
+
 /* 0 节点图（飓风危城）：只有空白地图（grow）能套——它不需要原生槽位。
- * 进图初期图可能还没扫出来，所以只在「测试包 + 文件里有 grow/keep」时放行，
- * 其它 0 节点情况继续等下一帧。 */
+ * 进图初期图可能还没扫出来，所以只在「有草稿 + 文件里有 grow/keep」时放行，
+ * 其它 0 节点情况继续等下一帧。
+ * 2026-11-29：编辑中（UCF_PACK）和成品（UCF_NAV_SEARCH）两档都认 —— 成品档先按指纹
+ * 去 <图>\final\ 找文件，找到就把图名当包名，后面的 grow 链路照旧。 */
 static int nav_zero_grow_ready(void) {
   char path[MAX_PATH], line[64];
   FILE* f;
   int grow = 0;
-  if (!g_packName[0] || !g_navDir[0]) return 0;
+  if (!g_navDir[0]) return 0;
   nav_fp(g_nedFp, sizeof(g_nedFp));
-  sprintf(path, "%s\\%s.txt", g_navDir, g_nedFp);
+  if (g_navSearch) {
+    if (!g_nedPath[0]) {
+      char folder[160] = {0};
+      if (!nav_find_fp_file(g_packRoot, g_navSub, g_nedFp, g_nedPath, sizeof g_nedPath,
+                            folder, sizeof folder)) return 0;
+      /* 只补包名给 grow 链路用；g_mapDirName 留给 nav_edit_tick 的成品分支去设，
+       * 那边设完会调 mk_set_path() 把 markers 路径指到 <图>\edit\ —— 这里先设了
+       * 那边就会因为「图名没变」跳过，markers 永远停在 _未分类。 */
+      if (!g_packName[0]) snprintf(g_packName, sizeof g_packName, "%s", folder);
+    }
+    snprintf(path, sizeof path, "%s", g_nedPath);
+  } else {
+    if (!g_packName[0]) return 0;
+    sprintf(path, "%s\\%s.txt", g_navDir, g_nedFp);
+  }
   f = fopen(path, "r");
   if (!f) return 0;
   while (fgets(line, sizeof line, f)) {
@@ -7047,11 +7079,10 @@ static int nav_save(void) {
   if (!g_nedPath[0]) { elog("naved: save skipped (no edit file for this map)"); return 0; }
   /* 四版纪律：正式版 nav\ 只允许控制台从 ② 开发版推过来，游戏内不许直接写 ③。
    * 想边玩边改就先选一个测试包（④ packs），或去网页编辑器改 ②。 */
-  if (g_navReadOnly && !g_packName[0]) {
+  if (g_navReadOnly) {
     if (!g_saveWarned) {
       g_saveWarned = 1;
-      elog("naved: save blocked - official nav\\ is read-only (UCF_NAV_READONLY); "
-           "use a test pack or the web editor (navdata\\dev)");
+      elog("naved: save blocked - this launch is read-only (UCF_NAV_READONLY)");
     }
     return 0;
   }
@@ -9498,12 +9529,12 @@ static void wp_place(void) {
 /* ---- 测试包：把环境变量翻译成「读哪个目录」+ 日志一行数据来源 ------------ */
 static void pack_stat(void) {
   const char* want = g_packFpLabel[0] ? g_packFpLabel : g_packFp;
-  if (!g_packName[0]) {
-    if (g_navSearch)
-      snprintf(g_packStat, sizeof g_packStat, "数据 成品（各图 %s\\，按指纹找）%s",
-               g_navSub[0] ? g_navSub : ".", g_mapDirName[0] ? g_mapDirName : " · 当前图无成品");
-    else
-      snprintf(g_packStat, sizeof g_packStat, "数据 正式版（nav）");
+  if (g_navSearch) {
+    /* 成品档：g_packName 已经由图名补上（给 grow 链路用），日志仍按成品说 */
+    snprintf(g_packStat, sizeof g_packStat, "数据 成品（各图 %s\\，按指纹找）%s",
+             g_navSub[0] ? g_navSub : ".", g_mapDirName[0] ? g_mapDirName : " · 当前图无成品");
+  } else if (!g_packName[0]) {
+    snprintf(g_packStat, sizeof g_packStat, "数据 正式版（nav）");
   } else if (!g_packFp[0]) {
     snprintf(g_packStat, sizeof g_packStat, "数据 测试包 %s · 不限图%s",
              g_packName, g_nedBlank ? " · 空白地图" : "");
@@ -10424,7 +10455,7 @@ static void nav_edit_tick(void) {
   if (!ed_init()) return;
   g = navfix_point_graph();
   nav_cmd_tick(g);            /* 控制台命令：运行中切包 / 重读 / 保存 */
-  if (!g && (g_packName[0] || nav_pg_test())) {
+  if (!g && (g_packName[0] || g_navSearch || nav_pg_test())) {
     /* 2026-11-27 纯面图（胜利广场 / 死亡擂台）：场景 A* 里连 PointGraph 都没有，
      * 插件没有 AddNode 的地方。选着测试包（或 UCF_PG_TEST=1 试验）时现场补一张，
      * 补上之后就和飓风危城一样是「0 点图 + grow」。 */
@@ -12386,6 +12417,13 @@ static void nm_load_tick(void) {
   if (g_mapDirName[0]) snprintf(dir, sizeof dir, "%s", g_mapDirName);
   else if (g_packName[0]) snprintf(dir, sizeof dir, "%s", g_packName);
   else return;
+  /* 成品档：dir 只有图名（<图>），可走面在 <图>\edit\ 里 —— 和 markers 同一套。
+   * 编辑中档 g_packName 本身就带 \edit，这里不要重复加。 */
+  if (g_navSearch) {
+    size_t dl = strlen(dir);
+    if (dl < 5 || _stricmp(dir + dl - 5, "\\edit") != 0)
+      snprintf(dir + dl, sizeof(dir) - dl, "\\edit");
+  }
   if (stage == 0) {
     int nv = 0, nt = 0;
     P mesh;

@@ -61,13 +61,13 @@ GAME_EXE = os.path.join(os.path.dirname(DEPLOY), "UnityCrossFire.exe")
 NAVSERVER = os.path.join(APP, "workbench", "navserver.py")
 NAVDATA = os.path.join(P.CORE, "navdata.py")   # 数据版本命令（部署/还原/校验/状态），库在 core/
 TIDY = P.tool("tidy_vis.py")                   # 整理 ② vis：raw/<地图>/ + navmesh/ + _state/
-PACKS = PACKS_DIR                              # 草稿根 = data\maps（<图>\<指纹>.txt + manifest.json）
+PACKS = PACKS_DIR                              # 草稿根 = data\maps（草稿在 <图>\edit\ 里）
 TEST_VIS = P.INBOX                             # 导出收件箱 data\maps\_inbox（和递给游戏的那个路径一致）
 #: 开发直读：控制台启动游戏时把 UCF_MOD_DLL 指到这里，游戏直接加载最新编译的插件
 BUILD_DLL = os.path.join(UCF_ROOT, "run", "build", "ucf_mod.dll")
 #: 干净检出 / 没编译过时的兜底：部署弹药库里那份插件（仍是工程端文件，游戏目录不读）
 PAYLOAD_DLL = os.path.join(UCF_ROOT, "run", "payload", "ucf_mod", "ucf_mod.dll")
-#: 编辑标记根目录 = data\maps（标记在 <图>\markers.txt）；启动时用 UCF_MARKERS_DIR 注入插件
+#: 编辑标记根目录 = data\maps（标记在 <图>\edit\markers.txt）；启动时用 UCF_MARKERS_DIR 注入插件
 MARKERS = P.MARKERS
 REC_RAW = os.path.join(TEST_VIS, "rec")        # 录制原始轨迹：_inbox\rec\*.jsonl
 FINAL_ROOT = P.MAPS                            # 成品：每张图一份 <图>\final\<指纹>.txt（没有版本）

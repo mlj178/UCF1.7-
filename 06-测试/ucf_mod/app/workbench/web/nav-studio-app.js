@@ -682,16 +682,19 @@ function drawCompass(c, v) {
   drawCompassRose(c, v.w - pad, v.h - pad, R, 0);
 }
 
-/* ---- 可走面（A* NavMeshGraph）：插件导出的 UCFNM3，格式同 navview.html ----
- *   "UCFNM3\0" | int32 nv | int32 索引数 | int32 ntile | uint8 flags[4]
- *   | float matrix[16] | float translation[3]
- *   | int32 verts[nv*3] | int32 gverts[nv*3] | tris[nt*3]
- * 顶点 1/1000 m，已是世界坐标；索引是绝对下标。 */
+/* ---- 可走面（A* NavMeshGraph）：两种格式都认 ----
+ * 旧：UCFNM3\0 | int32 nv | int32 索引数 | int32 ntile | uint8 flags[4]
+ *     | float matrix[16] | float translation[3]
+ *     | int32 verts[nv*3] | int32 gverts[nv*3] | tris[nt*3]     顶点 1/1000 m
+ * 新（2026-11-28 起插件 / 离线烘焙）：UCFN | u32 ver=2 | u32 jsonLen | u32 nv | u32 三角形数
+ *     | json | float verts[nv*3] | u32 tris[nt*3]               顶点已是世界坐标（米） */
 function parseNavm(buf) {
   var dv = new DataView(buf);
+  var m4 = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
+  if (m4 === 'UCFN' && dv.getUint32(4, true) === 2) return parseNavm2(dv);
   var magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2),
                                    dv.getUint8(3), dv.getUint8(4), dv.getUint8(5));
-  if (magic !== 'UCFNM3') throw new Error('文件头不是 UCFNM3');
+  if (magic !== 'UCFNM3') throw new Error('文件头不是 UCFNM3 / UCFN v2');
   var nv = dv.getInt32(7, true), nti = dv.getInt32(11, true), ntile = dv.getInt32(15, true);
   if (nv <= 0 || nti <= 0 || nv > 3000000 || nti > 9000000) throw new Error('顶点/索引数不合理');
   var nt = Math.floor(nti / 3);
@@ -710,6 +713,28 @@ function parseNavm(buf) {
   var idx = new Uint32Array(nt * 3);
   for (var k = 0; k < nt * 3; k++) idx[k] = dv.getUint32(off + k * 4, true);
   return { nv: nv, tri: nt, ntile: ntile, verts: verts, idx: idx, lo: lo, hi: hi };
+}
+
+/* UCFN v2：头 20 字节 + json，顶点 float32、索引 u32 */
+function parseNavm2(dv) {
+  var jl = dv.getUint32(8, true), nv = dv.getUint32(12, true), nt = dv.getUint32(16, true);
+  if (nv <= 0 || nt <= 0 || nv > 2000000 || nt > 4000000) throw new Error('顶点/三角形数不合理');
+  var off = 20 + jl;
+  if (off + nv * 12 + nt * 12 > dv.byteLength) throw new Error('可走面文件不完整');
+  var verts = new Float32Array(nv * 3);
+  var lo = [1e9, 1e9], hi = [-1e9, -1e9];
+  for (var i = 0; i < nv * 3; i += 3) {
+    var x = dv.getFloat32(off + i * 4, true);
+    var y = dv.getFloat32(off + (i + 1) * 4, true);
+    var z = dv.getFloat32(off + (i + 2) * 4, true);
+    verts[i] = x; verts[i + 1] = y; verts[i + 2] = z;
+    if (x < lo[0]) lo[0] = x; if (x > hi[0]) hi[0] = x;
+    if (z < lo[1]) lo[1] = z; if (z > hi[1]) hi[1] = z;
+  }
+  off += nv * 12;
+  var idx = new Uint32Array(nt * 3);
+  for (var k = 0; k < nt * 3; k++) idx[k] = dv.getUint32(off + k * 4, true);
+  return { nv: nv, tri: nt, ntile: 1, verts: verts, idx: idx, lo: lo, hi: hi };
 }
 
 function loadNavmesh(level) {

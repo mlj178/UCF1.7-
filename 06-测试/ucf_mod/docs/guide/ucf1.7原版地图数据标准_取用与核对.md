@@ -1,9 +1,9 @@
-# 地图数据标准 · 取用与核对
+# UCF 1.7 原版地图数据标准 · 取用与核对
 
 > **类型**：写（规范）+ 查（数据）——以后任何程序要「地图点位 / 坐标 / 可走面」，一律从这里取数、按这里核对。
 > **给谁看**：写工具的、做对接的、要拿点位做二次开发的，也包括以后忘了细节的自己。
 > **怎么来的**：2026-11-23 把现有几路数据源做了一次全量交叉验证（原版场景 ↔ 运行时点图 ↔ 可走面 ↔ 离线网格 ↔ 第三方 AssetRipper），把结论固化成标准。
-> **一句话**：**点位/坐标以 data/navdata/native/（冻结快照）为准；坐标的终极裁判是原版场景文件；data/navdata/dev/ 和 geo/ 都是可改或派生的，不是标准。**
+> **一句话**：**点位/坐标以 `data/maps/<图>/native/`（备份）为准；坐标的终极裁判是原版场景文件；`data/maps/<图>/edit/` 和 `geo/` 都是可改或派生的，不是标准。**
 > **不回答什么**：每张图的点/边明细（[07-地图对照表.md](07-地图对照表.md)）、点与面为什么混用（[04-点图与可走面_为什么每张图不一样.md](04-点图与可走面_为什么每张图不一样.md)）、游戏里怎么改点（[09-人机与路线设计.md](09-人机与路线设计.md)）。
 
 ---
@@ -11,27 +11,50 @@
 ## 0. 三条硬规则
 
 1. **只读 + 有哈希 + 能重算**，三条都满足才能叫标准；缺一条只能当参考。
-2. **程序先读 native，再读 dev**；dev 里是「我们改过的」，不是原版。
+2. **程序先读 `<图>/native/`，再读 `<图>/edit/`**；edit 里是「我们改过的」，不是原版。
 3. **坐标一律是 Unity 世界坐标**（左手系、Y 向上、单位米），**不要自己加偏移**；显示需要抬升时在渲染层做，别写回数据。
 
 ---
 
 ## 1. 数据分级
 
+### 1.1 这是什么分析
+
+这是数据对账。同一张地图的点位和可走面，项目里存在多份副本，来源不同、时期不同、能否修改也不同。分级就是把这些副本按可信度、可改性、裁判资格排成顺序，再逐份比对字节和坐标，定出哪份为准。
+
+### 1.2 为什么要做
+
+**改坏了要能重来。** 编辑档里改节点、加守卫区、画蹲守点，试错是常态。`native/` 提供底账：只读、带 SHA256、冻结在 2026-11-17，随时能从它抄一份重新开始。
+
+**数字对不上要有裁判。** 控制台读 `edit/`、游戏读 `final/`、工作台读 `map.json`、插件采集写 `_inbox/`。读数不一致时，按分级顺序判定谁对，排查才有结论。
+
+### 1.3 这批数据干什么用
+
+| 数据 | 内容 | 用途 |
+|---|---|---|
+| 点图 | 节点世界坐标 + 节点之间的边 | 人机寻路主干；控制台编辑、插件铺点 |
+| 可走面 | 三角形网格（顶点 + 索引） | 插件显示、工作台 2D/3D 浏览 |
+| 特征点 | 出生点、入口、跳点、蹲守点、守卫区 | 游戏内 F2 菜单、人机行为分配 |
+| 3D 灰模 | 静态网格（无 UV） | 工作台 3D 预览，纯展示用 |
+
+实际目标是这条链：**原版底账 → 编辑中改点 → 发布成品 → 部署进游戏 → 人机按新路线跑**。分级保证这条链每一步读的都是该读的那份，出问题能退到上一步。
+
+### 1.4 分级表
+
 | 级别 | 位置 | 状态 | 能核什么 |
 |---|---|---|---|
 | **S0 唯一真源** | 游戏 1.7.1 原版 `UnityCrossFire_Data\`（level0–11、`resources.assets`、`sharedassets*`） | 出厂字节，永不改 | 场景物体、网格、贴图、烘焙 navmesh 网格 |
-| **S1 冻结快照** | `data/navdata/native/` | 2026-11-17 冻结、只读、带 SHA256 | **点图（节点/边/特征点）+ 可走面** 的核对基准 |
+| **S1 冻结快照** | `data/maps/<图>/native/` | 2026-11-17 冻结、只读、带 SHA256 | **点图（节点/边/特征点）+ 可走面** 的核对基准 |
 | **S1′ 场景副本** | `docs/guide/原始地图标准数据/maps/levelN-*/levelN` | 原文件拷贝、MD5 已核 | 路点物体坐标、区域、NodeLink |
 | **S2 派生文档** | `点位与区域标准.md` + 每图 md | 由 S0 解析 | 人读、查表；**不当裁判** |
-| **S3 运行时采集** | `data/navdata/dev/<图>/导出/*.json` | 可增 | 新采集，用来和 S1 比指纹 / diff |
+| **S3 运行时采集** | `data/maps/_inbox/`（`rec/*.jsonl`、`navmesh_*.bin`） | 可增 | 新采集，用来和 S1 比指纹 / diff |
 | **S4 第三方** | AssetRipper（本机 60840，已加载全量） | 独立读取器 | 网格 / 贴图争议裁决 |
-| **非标准** | `data/navdata/dev/<图>/map.json`、`data/geo/*.npz`、`data/geo/web/*.bin`、`packs/`、`ucf_mod\nav\*.txt` | 可编辑 / 派生 | 只能由 S0/S1 重算，不给下游当输入 |
+| **非标准** | `data/maps/<图>/edit/`、`data/maps/<图>/final/`、`data/maps/_archive/`、`data/geo/*.npz`、`data/geo/web/*.bin` | 可编辑 / 派生 | 只能由 S0/S1 重算，不给下游当输入 |
 
 凭据位置：
 
-- 冻结清单：`data/navdata/native/00_公共/.frozen.json`（每图 nodes / edges / fp）
-- 校验和：`data/navdata/native/00_公共/SHA256SUMS.txt`（18 个文件）
+- 冻结清单：`data/maps/00_公共/.frozen.json`（每图 nodes / edges / fp）
+- 校验和：`data/maps/00_公共/SHA256SUMS.txt`（18 个文件）
 - 场景 MD5：`docs/guide/原始地图标准数据/点位与区域标准.md` §1
 
 ---
@@ -49,7 +72,7 @@
 | level6 | GrimReaperKM | 刀锋寨 | 18 | 9 | 34 | n18-1976c65d7f7ef2db | nm559（559 / 846） |
 | level7 | DesertFort | 沙漠要塞 | 12 | 7 | 46 | n12-17a93cfb246913e1 | nm919（919 / 1259） |
 | level8 | NanoResort | 生化酒店 | 3063 | 5584 | 118 | n3063-b04b59b2593bfae4 | — |
-| level9 | Nano30_Storm | 飓风危城 | 0 | 0 | 0 | 空档（native-empty） | — |
+| level9 | Nano30_Storm | 飓风危城 | 0 | 0 | 0 | 空档（原生为空） | — |
 | level10 | Nano_DawnVillage | 新寂静村 | 180 | 98 | 105 | n180-03b43b7ee737fcdc | nm944（944 / 1236） |
 | level11 | DeathRing | 死亡擂台 | — | — | — | — | nm60（60 / 94） |
 
@@ -66,12 +89,22 @@
 
 ```text
 06-测试/ucf_mod/
-├─ data/navdata/native/<图>/map.json      冻结基线（只读）
-├─ data/navdata/native/<图>/navmesh.bin   冻结可走面（只读）
-├─ data/navdata/dev/<图>/map.json         开发版（可编辑）
-├─ data/navdata/dev/<图>/导出/*.json      插件原始导出（采集证据）
-├─ geo/<level>.npz                   离线几何缓存（内部，v7）
-├─ data/geo/web/<level>.bin               3D 显示用（派生）
+├─ data/maps/<序号_场景中文>/
+│  ├─ native/map.json           ① 备份（只读，核对基准）
+│  ├─ native/navmesh.bin        备份可走面（只读）
+│  ├─ edit/map.json             ② 编辑中：底图（可编辑）
+│  ├─ edit/navmesh.bin          编辑中：可走面
+│  ├─ edit/markers.txt          编辑中：蹲守点 / 守卫区 / 标签 / 出生点
+│  ├─ edit/manifest.json        编辑中：草稿元信息（名称/关卡/指纹/来源/备注）
+│  ├─ edit/nogen.txt            编辑中：空图标记
+│  ├─ edit/<指纹>.txt           编辑中：路线草稿
+│  ├─ edit/导出/                编辑中：导出证据（tidy_vis 归位）
+│  └─ final/<指纹>.txt          ③ 成品（只读，游戏读这份）
+├─ data/maps/00_公共/           冻结清单 .frozen.json、SHA256SUMS、names、索引
+├─ data/maps/_inbox/            插件导出收件箱（rec/*.jsonl、navmesh_*.bin）
+├─ data/maps/_archive/          回收站（删草稿、清标记、发布前快照）
+├─ data/geo/<level>.npz         离线几何缓存（内部，v7）
+├─ data/geo/web/<level>.bin     3D 显示用（派生）
 └─ docs/guide/原始地图标准数据/maps/  场景标准副本
 ```
 
@@ -84,7 +117,7 @@
 | `map.name` | 场景名相关（如 `level1_TransportShip`） |
 | `map.level` | `level1`…`level11` |
 | `map.fingerprint` | `n<节点数>-<哈希>`，判定「是不是同一张图」的唯一凭据 |
-| `map.source` | `game` = 游戏自己 Scan；`ours`/`practice` = 我们造的；`native-empty` = 原生为空 |
+| `map.source` | `game` = 游戏自己 Scan；`native` = 原生为空；`ours`/`practice` = 我们造的 |
 | `map.original` | `true` = 未被编辑过 |
 | `map.bbox` | 节点包围盒（米，2 位小数） |
 | `counts` | nodes / edges / features / spawn / jump … |
@@ -204,14 +237,14 @@ AssetRipper 导出同名 mesh / 贴图，比顶点数、三角数、bbox、像�
 
 | 工具 | 命令 | 作用 |
 |---|---|---|
-| `app/core/navdata.py` | `status` / `verify` / `restore` / `diff` / `import` / `freeze` / `pack …` | 三区管理、校验冻结版、还原开发版、测试包 |
+| `app/core/navdata.py` | `status` / `verify` / `restore` / `diff` / `import` / `freeze` / `pack …` | 一图一夹管理：冻结副本、工作版、成品、收件箱、回收站 |
 | `app/tools/data/scan_native_nav.py` | `python scan_native_nav.py --json out.json` | **离线**读场景：原生点图、navmesh 网格统计 |
 | `app/tools/geo/geo2web.py` | `python geo2web.py [level] --force` | npz → `data/geo/web/*.bin`（分块取舍 + 路点当尺子） |
 | `app/tools/geo/extract_geo.py` | 库 | 资源包 → npz（UnityPy），带 UV / 材质 / 贴图元信息 |
 | `app/workbench/navserver.py` + `app/workbench/web/navview.html` | 控制台「路点工作台（查看）」 | 2D / 3D 浏览、`/api/geo`、`/api/navmesh` |
 | `app/tools/data/check_jumps.py` | `python check_jumps.py` | 跳链体检（两端都要是图上的点且连着） |
-| `app/tools/data/tidy_vis.py` | `python tidy_vis.py` | 整理 `vis/` 收件箱，归到 `<图>\导出\` |
-| `tests/test_mapfolders.py` | `python test_mapfolders.py` | 目录规范自检 |
+| `app/tools/data/tidy_vis.py` | `python tidy_vis.py` | 整理 `_inbox/` 收件箱，归到 `<图>/edit/导出/` |
+| `app/tests/test_mapfolders.py` | `python test_mapfolders.py` | 目录规范自检 |
 | `app/core/map_table.py` | 库 | 地图对照表（序号 / 关卡 / 中文 / 场景）唯一来源 |
 | `app/core/ucf_paths.py` | 库 | 全局路径常量 |
 | AssetRipper GUI | `127.0.0.1:60840` | 第三方读取器，导出网格 / 贴图 / 场景 |
@@ -229,7 +262,7 @@ AssetRipper 导出同名 mesh / 贴图，比顶点数、三角数、bbox、像�
 7. **运输船船头（x 51…70）没有点**：原生如此，不是错位。
 8. **3D 灰模只含场景静态网格**：运行时道具 / 可破坏物不在，点看起来悬空 ≠ 坐标错。
 9. **navmesh.bin 索引段写了 3 倍长**：只有前 `nt` 个有效，后 2/3 是未初始化内存，读取必须截断。
-10. **dev 的 map.json 可能被编辑过**：要原版去 native；dev 只给工作台用。
+10. **`<图>/edit/` 里的 map.json 可能被编辑过**：要原版去 `native/`；edit 那份只给控制台和工作台用。
 
 ---
 
@@ -240,4 +273,19 @@ AssetRipper 导出同名 mesh / 贴图，比顶点数、三角数、bbox、像�
             6 步交叉验证 SOP、工具索引、10 条已知陷阱。
             依据：11 张图逐一核对；6 张有场景路点的图逐点 0.000 m（其余差异 = inactive）、
             8 个 navmesh.bin 长度公式实测、AssetRipper 独立复读。
+
+2026-11-29  「三档各一个子目录」：编辑中数据从图文件夹根下收进 <图>/edit/，
+            根下只剩 native/（备份）、edit/（编辑中）、final/（成品）三个文件夹；
+            插件编辑中档改用 UCF_PACK=<图>\edit 读写草稿和 markers；
+            地图总览「备份」列改为读 native/（此前误读编辑中那份底图）。
+
+2026-11-29  同步「一图一夹」结构：data/navdata/native|dev 已并进 data/maps/<图>/，
+            冻结副本在 native/、工作版在根下、成品在 final/、导出收件箱 _inbox/、
+            回收站 _archive/；凭据、分级表、目录树、陷阱 10 一并更新；
+            目录自检脚本改到 app/tests/test_mapfolders.py。
+
+2026-11-29  第 1 节补写三小节：1.1 这是什么分析（数据对账）、1.2 为什么要做
+            （改坏了能重来 / 数字对不上有裁判）、1.3 这批数据干什么用（四类数据
+            用途表 + 原版底账到部署的链条）；分级表顺延为 1.4，
+            同时修复 S1 / S1′ 两行粘连导致的表格渲染错位。
 ```

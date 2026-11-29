@@ -81,19 +81,19 @@ def main():
     check(os.path.isfile(os.path.join(P.MAPS, P.COMMON, ".frozen.json")),
           ".frozen.json 在 00_公共/")
 
-    print("== 4) 编辑标记在 <图>/markers.txt")
+    print("== 4) 编辑标记在 <图>/edit/markers.txt")
     n_mk = 0
     for name in P.folder_names(P.MAPS):
-        if os.path.isfile(os.path.join(P.folder_dir(name, P.MAPS), "markers.txt")):
+        if os.path.isfile(os.path.join(P.edit_dir(name, P.MAPS), "markers.txt")):
             n_mk += 1
-    check(n_mk <= len(P.folder_names(P.MAPS)), "markers.txt 都挂在图文件夹根下（%d 张有）" % n_mk)
+    check(n_mk <= len(P.folder_names(P.MAPS)), "markers.txt 都在 <图>/edit/ 里（%d 张有）" % n_mk)
 
     print("== 5) 草稿 / 成品都在图文件夹里")
     import navdata as N
     ids = N.pack_ids()
-    check(all("/" not in x for x in ids), "草稿是 <图>/<指纹>.txt（没有 图/包 两层；实际 %s）" % (ids or "空"))
+    check(all("/" not in x for x in ids), "草稿是 <图>/edit/<指纹>.txt（没有 图/包 两层；实际 %s）" % (ids or "空"))
     for pid in ids:
-        p = os.path.join(P.MAPS, pid)
+        p = N.draft_dir(pid)
         check(os.path.isfile(os.path.join(p, "manifest.json")), "%s 有 manifest.json" % pid)
         fps = [fn for fn in os.listdir(p) if fn.startswith("n") and fn.endswith(".txt")]
         check(fps, "%s 有点图文件 %s" % (pid, fps[:2]))

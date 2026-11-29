@@ -22,13 +22,14 @@ UnityCrossFire 1.7.1（Unity + IL2CPP）的文件化插件。
 
 ```
 ① 冻结副本（只读） 工程端 data\maps\<图>\native     只有 navdata.py freeze 会写
-② 开发数据（唯一源）工程端 data\maps\<图>\          编辑器 / 插件导出 / 控制台「整理导出」「发布到成品」
+② 编辑中（唯一源） 工程端 data\maps\<图>\edit       编辑器 / 插件导出 / 控制台「整理导出」「发布到成品」
 ③ 游戏目录         游戏目录（不再有 ucf_mod\）       只放加载器 + 本体补丁（2026-11-25 起）
 运行时状态          工程端 run\runtime\              ucf_mod.json / ucf_navcmd.txt / deploy 清单
 ```
 
-**一张图一个文件夹**（2026-11-27 起，见 §二）：点图 `map.json`、可走面 `navmesh.bin`、草稿 `<指纹>.txt`、
-编辑标记 `markers.txt`、成品 `final\<指纹>.txt`、冻结副本 `native\` 全在同一张图的文件夹里。
+**一张图一个文件夹**（2026-11-27 起，2026-11-29 分三个子目录）：`native\` 是备份（只读）、
+`edit\` 是编辑中（点图 `map.json`、可走面 `navmesh.bin`、草稿 `<指纹>.txt`、标记 `markers.txt`、
+草稿信息 `manifest.json` 都在这里）、`final\<指纹>.txt` 是成品。
 `_inbox\` 是导出收件箱，`_archive\` 是回收站（都挂在 `data\maps\` 下，不属于任何一张图）。
 
 ### 三档启动（控制台底部按钮）
@@ -36,16 +37,16 @@ UnityCrossFire 1.7.1（Unity + IL2CPP）的文件化插件。
 | 档 | 插件读哪 | 能写吗 |
 |---|---|---|
 | 成品 | `UCF_PACK_DIR=data\maps` + `UCF_NAV_SEARCH=1` + `UCF_NAV_SUB=final`（按当前图指纹找 `<图>\final\<指纹>.txt`） | 不能（文件带只读属性） |
-| 编辑中 | `UCF_PACK_DIR=data\maps` + `UCF_PACK=<地图文件夹>`（读 `<图>\<指纹>.txt`） | 可写，游戏内存回草稿 |
+| 编辑中 | `UCF_PACK_DIR=data\maps` + `UCF_PACK=<地图文件夹>\edit`（读 `<图>\edit\<指纹>.txt`） | 可写，游戏内存回草稿 |
 | 原版 | 插件待机 | — |
 
 成品是**一张图一份**（没有版本号）：发布 = 覆盖 `<图>\final\<指纹>.txt`，覆盖前旧成品自动进 `_archive\final_prev\`（每图最近 5 份）。
-成品档和编辑中走完全相同的加载逻辑，所以 grow / keep / 增量发布过去后行为一致；草稿就在 `<图>\` 根下，一张图只有一个。
-成品档不设 `UCF_PACK`（没有"唯一一张图"），插件按场景指纹去各图文件夹里找 —— 一次启动照样能玩全部图。
+成品档和编辑中走完全相同的加载逻辑，所以 grow / keep / 增量发布过去后行为一致；草稿在 `<图>\edit\` 里，一张图只有一个。
+成品档不设 `UCF_PACK`（没有"唯一一张图"），插件按场景指纹去各图文件夹里找，一次启动照样能玩全部图。
 
-数据流：**游戏导出 → _inbox →（整理导出）→ `<图>\map.json`；草稿做完 →（发布这张图）→ `<图>\final\<指纹>.txt` → 成品档**。
+数据流：**游戏导出 → _inbox →（整理导出）→ `<图>\edit\map.json`；草稿做完 →（发布这张图）→ `<图>\final\<指纹>.txt` → 成品档**。
 
-**日志（2026-11-23 起，2026-11-27 全部集中）**：唯一位置是**工程端** `log\` —— 控制台启动游戏时用环境变量
+**日志（2026-11-23 起，2026-11-27 全部集中）**：唯一位置是**工程端** `log\`，控制台启动游戏时用环境变量
 `UCF_LOG_DIR` 指过去，所以**游戏目录里不生成日志**。现在一处的文件：
 
 | 文件 | 谁写的 | 说明 |
@@ -127,8 +128,9 @@ ucf_mod/
 │   ├── geo/                 *.npz 地形源；web/、tex/ 由脚本生成（gitignore）
 │   └── maps/                ★ 一图一夹（2026-11-27）：同上 11 张图，每张一个文件夹
 │       ├── 00_公共/          names.json / _index.json / INDEX.md / SHA256SUMS.txt / .frozen.json
-│       ├── 01_TransportShip运输船/      map.json  navmesh.bin  <指纹>.txt  markers.txt
-│       │                              native\（冻结只读）  final\<指纹>.txt（成品）
+│       ├── 01_TransportShip运输船/      native\（备份只读）
+│       │                              edit\（map.json  navmesh.bin  <指纹>.txt  markers.txt  manifest.json）
+│       │                              final\<指纹>.txt（成品）
 │       ├── …（02 / 03 / 05 / 06 / 08 / 09 / 10 / 11）
 │       ├── 04_NY_TM胜利广场/  07_DeathRing死亡擂台/  原生没有点图，只有 navmesh.bin
 │       ├── _inbox/          可走面导出 / 录制轨迹（派生，可重建）
@@ -218,7 +220,7 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
 
 ## 四、控制台（`app\控制台.pyw`，双击根目录 `启动控制台.bat`）
 
-**身份决定看到几页**（2026-11-24）——右上角身份牌，旁边「切换身份」（会重启一下）：
+**身份决定看到几页**（2026-11-24），右上角身份牌，旁边「切换身份」（会重启一下）：
 
 | 身份 | 页签 | 说明 |
 |---|---|---|
@@ -232,7 +234,7 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
 | **插件开关** | 地图 · 可视化 | 进游戏后插件画什么、有哪些开关；改完重启生效 |
 | **路点数据** | 地图总览 · 人机路点 · 录制 · 数据 | 先看 11 张图的状态，再做路点：选图编辑 → 录制补充 → 发布 / 还原 / 校验 |
 | **部署与测试** | 部署 · 车测 | 把插件装进游戏，再让它自己逐图跑一遍验收 |
-| **开发调试** | 开发者选项 | 坐标记录、原始轨迹——给离线分析用的取证入口 |
+| **开发调试** | 开发者选项 | 坐标记录、原始轨迹，给离线分析用的取证入口 |
 
 - **身份存哪**：`ucf_mod.json` 的 `ui.role`（`user` / `dev`）；`UCF_ROLE=user|dev` 环境变量优先，脚本和快捷方式用。
 - **切换为什么重启**：用户身份根本不建那 8 页，动态换页签会把控件状态全丢；重启约 1 秒，并且回到该身份上次那一页。
@@ -260,7 +262,7 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
   **纯面图**（胜利广场 / 死亡擂台）也列进地图下拉、带「· 纯面图」后缀：场景里的 A* 只有 NavMeshGraph、
   没有 PointGraph（`app/tools/data/scan_native_nav.py` 实读场景可证）。点「开始编辑这张图」建空白草稿后，
   插件进图会**现场补一张 0 节点的 PointGraph**（`src/navfix.c` 的 `navfix_add_point_graph`），grow 时再把这张图的
-  可走面（NavMeshGraph）摘掉 —— 人机改走你画的点，和飓风危城一样。限制：只能停在「编辑中」
+  可走面（NavMeshGraph）摘掉，人机改走你画的点，和飓风危城一样。限制：只能停在「编辑中」
   （飓风危城 / 胜利广场 / 死亡擂台 三张 0 点图指纹都是 `n0-…`，成品档按指纹找文件会撞车），发布按钮是灰的。
 
 ### 游戏内 F2 菜单要点
@@ -274,7 +276,7 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
   W/A/S/D、空格、Shift、Ctrl 仍交给游戏。
 - **热键（2026-11-26 精简）**：游戏里只剩 F2 菜单、`Ctrl+S` 保存、`Ctrl+V` 可视化总开关、`Delete` 删准星最近标记。
   原来的 `Ctrl+0`~`Ctrl+9`（编辑模式那一套）、`Ctrl+Shift+A/N/J/D/Z/R`、`Ctrl+Shift+6/+7`、
-  `Ctrl+E`（手动导出 JSON）、`Ctrl+Shift+X`（只读采集）全部下线 —— 前两组做的事 F2 菜单里都有，
+  `Ctrl+E`（手动导出 JSON）、`Ctrl+Shift+X`（只读采集）全部下线，前两组做的事 F2 菜单里都有，
   后两个功能连代码一起删了（导出页、export_* 开关、collect.flag 都不在了）。
 - **可视化实时下发**：控制台「插件开关 → 可视化」的勾选会在游戏运行时写一条 `ucf_navcmd.txt`（`cmd=vis`），
   插件 0.5 s 内应用，**不用重进图、不用重开游戏**。
@@ -322,9 +324,9 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
   **整函数替换 `MapManager.GetSpawnPoint`**（入口 5 字节 `E9`，2026-11-27）：
   初始化时预读 markers 的 `spawn / spawndel`，钩子里按队返回"新增优先 + 原生去删除"的点，
   第一波和复活都走它；不碰 Player/Transform。`ucf_mod.json: "spawn_hook": false` 可一键关）。
-  **高度**：新增点不是「地面 + 5 cm」，而是从本图原生出生点反推「地面 + 原生高度」
-  （`spawn_height_gap`），历史存的低点在进图后自动回填 —— 以前重生会穿地板/掉进虚空。
-  为什么要有中立：`GameManager.AddPlayer` 按 `GameMode` 定队 —— 团队/特殊战用 `ClientData.joinTeam`（BL/GR），
+  **高度**：新增点从本图原生出生点反推「地面 + 原生高度」，不用「地面 + 5 cm」
+  （`spawn_height_gap`），历史存的低点在进图后自动回填，以前重生会穿地板/掉进虚空。
+  为什么要有中立：`GameManager.AddPlayer` 按 `GameMode` 定队，团队/特殊战用 `ClientData.joinTeam`（BL/GR），
   **个人竞技（DeathMatch）全员 Neutral**，生化（Nano3/4/6、终结者）全员 GlobalRisk。所以只改 BL/GR 时，
   个人竞技里"加了出生点没人出生"（游戏只读 `SP_Netural`）。详见 `docs/record/出生点三阵营_2026-11-27.md`。
 
@@ -358,7 +360,7 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
   3D 工具条「贴图」开关（默认开），关掉就是灰模。
 - 重建：`python app/tools/geo/geo2web.py --force`（只重跑某张图就加关卡名）。`data/geo/web` 缺失时 navserver 会按需自动重建。
 - **场景里每件道具都有两个 MeshRenderer**：`X (1)`（独立网格 + `CrossFire/Shadow` 材质，MeshCollider 用的也是这份）和
-  `X`（合并网格子网格，位置对不上）。geo2web 只挑一套，运输船留 Shadow 那套——代价是只在合并网格里的小块（玻璃/灯/气罐，约 3%）会缺。
+  `X`（合并网格子网格，位置对不上）。geo2web 只挑一套，运输船留 Shadow 那套，代价是只在合并网格里的小块（玻璃/灯/气罐，约 3%）会缺。
 - 巨幅装饰面 `card` 默认**保留**（运输船的船体/桅杆/围栏都被标成 card，丢了好船就剩一块平板）；要老行为用 `--drop-cards`。
 
 ---
@@ -375,7 +377,7 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
 - 识别（`app/tabs/record/ucf_rec.py`，纯计算）：按形状放点（DP ε=10 cm，最大段长 1.5 / 2.5 / 4 / 6 m 可选）；
   跳链只保留下限 **3D ≥ 1.5 m**（2026-11-27 取消上限：能不能跳进游戏看，不再按长度拦）；
   主动起跳（v0 ≥ 9 且滞空 ≥ 0.3 s）落点低也按「跨缺口」，不记「跳下」；
-  但净下落 ≥ 3 m 的按「跳下」处理（只写单向边，不建跳链 —— 免得人机去跳 13 m）；
+  但净下落 ≥ 3 m 的按「跳下」处理（只写单向边，不建跳链，免得人机去跳 13 m）；
   落下写单向边（落差 < 2 m 也建，只在 issues 里提一句）；2.5 m 内二次经过 = 岔路候选；
   静止 2 s 只提示；单帧 > 15 m 的那条边不建。
   `jump add` 第 10~12 列是蹲：`ct0 ct1 ctb`（空中开始 / 结束蹲的秒数，-1 = 没蹲；老文件没有这三列）。
@@ -420,12 +422,12 @@ python app/tests/test_guard_zone_ops.py    # 删除入口 / 删除逃跑点 / �
 | 文件 | 内容 |
 | --- | --- |
 | `docs/guide/07-地图对照表.md` | ★ **唯一权威表**：11 张图的 序号/关卡/中文名/场景名（手写，脚本都读它）+ 原生 A* 数据 |
-| `docs/guide/03-地图数据标准_取用与核对.md` | 数据长什么样、谁写谁读、怎么核对 |
+| `docs/guide/ucf1.7原版地图数据标准_取用与核对.md` | 数据长什么样、谁写谁读、怎么核对 |
 | `docs/guide/06-部署总览.md` | 直读模式 + 一键部署（加载器 / 本体补丁 / 备份 / 卸载） |
 | `docs/guide/09-人机与路线设计.md` | **新手先看**：人机行为优先级、路线元素、各模式需要什么 |
 | `docs/guide/08-寻路全流程_从建图到蹲下.md` | 想懂原理：三层结构、类关系、五个阶段 |
 | `docs/guide/04-点图与可走面_为什么每张图不一样.md` | 一张图靠点、一张图靠面，为什么 |
-| `docs/guide/02-新增地图_完整工作流.md` | 加新地图：Blender → Unity → 字节补丁 → 修出生点 |
+| `../新增地图/02-新增地图（龙城）_完整工作流.md` | 加新地图：Blender → Unity → 字节补丁 → 修出生点 |
 | `docs/guide/01-游戏基础信息.md` | 模式枚举 + 阵营缩写 + 出生点容器 |
 | `docs/record/一图一夹_2026-11-27.md` | ★ 2026-11-27 一图一夹：navdata 四处并进 data/maps，成品进 <图>/final |
 | `docs/record/目录重构_2026-11-24.md` | 2026-11-24 目录重构：旧路径 → 新路径对照 |

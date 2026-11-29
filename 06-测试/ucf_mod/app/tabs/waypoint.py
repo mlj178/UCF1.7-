@@ -291,13 +291,13 @@ class WaypointTab:
         self.wp_meta.pack(fill="x", padx=12, pady=(6, 0))
         ctk.CTkLabel(
             box,
-            text="草稿目录：packs\\<序号_场景名中文名>\\，一张图一个，不再有包名/版本号。\n"
+            text="草稿目录：data\\maps\\<序号_场景名中文名>\\edit\\，一张图一个，不再有包名/版本号。\n"
                  "两种底图：空白地图（grow，原生点全禁用、从 0 画）/ 原版基础 + 新增（keep，原版路线照常走，只加你的点）。\n"
                  "成品里已有这张图时，默认「从成品继续改」；两种建法都不限点数，飓风危城原生 0 点用「空白地图」。\n"
                  "「重置本图草稿」只清内容（草稿还在，接着画）；「删除本图草稿」只把草稿三件"
                  "（manifest.json / <指纹>.txt / nogen.txt）挪到 archive\\pack_trash\\，"
                  "这张图回到「还没有草稿」；点图 map.json / 可走面 / 成品 / 标记都不动。\n"
-                 "守卫区 / 守卫点 / 蹲守点 / 标签 / 出生点 不在草稿 txt 里，存在 markers\\<图>\\markers.txt；"
+                 "守卫区 / 守卫点 / 蹲守点 / 标签 / 出生点 不在草稿 txt 里，存在 <图>\\edit\\markers.txt；"
                  "「删除本图草稿」默认连它们一起清（弹窗里可取消勾选），也能单独点「清空本图标记」"
                  "（都先挪到 archive\\markers_trash\\，误清能挪回）。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
@@ -314,7 +314,7 @@ class WaypointTab:
         box = self.wp_card(frames["发布到成品"], "发布这张图", "编辑中 → 成品（只读）")
         ctk.CTkLabel(
             box,
-            text="发布 = 把本图草稿的 <指纹>.txt 覆盖到 final\\<指纹>.txt，字节一样 → 玩起来一样。\n"
+            text="发布 = 把本图草稿的 <指纹>.txt 覆盖到 final\\<指纹>.txt，可走面 edit\\navmesh.bin 一起复制成 final\\navmesh.bin。\n"
                  "成品里同图那份会被覆盖；覆盖前旧文件自动进 archive\\final_prev\\（每图最近 5 份，界面不出现）。\n"
                  "成品文件自动只读；发完切到「成品」页，开始游戏就是它。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
@@ -330,6 +330,10 @@ class WaypointTab:
         self.btn_promote.pack(side="left")
         ctk.CTkLabel(prow, text="成品目录 final\\（每张图一份）",
                      font=FONT_S, text_color="#9aa0a6").pack(side="left", padx=(10, 0))
+        # 目录搬过、控制台又没重启时，草稿状态可能是旧的；这个按钮当场重算一次
+        ctk.CTkButton(prow, text="重算状态", width=80, height=28, font=FONT_S,
+                      fg_color="#3a3f47", hover_color="#4a5058",
+                      command=self.refresh_draft_panel).pack(side="right")
 
     def build_final_page(self, page):
         self._final_built = True
@@ -367,7 +371,7 @@ class WaypointTab:
             box,
             text="成品只读：游戏里改得动，但存不进去（文件带只读属性）。\n"
                  "一张图只有一份成品；发布新草稿会覆盖同图那份，旧文件自动进 archive\\final_prev\\（最近 5 份）。\n"
-                 "启动成品 = 所有已发布图一起加载（UCF_PACK_DIR=② + UCF_PACK=final），其余图走原生。",
+                 "启动成品 = 所有已发布图一起加载（UCF_PACK_DIR=data\\maps + UCF_NAV_SEARCH=1 + UCF_NAV_SUB=final），其余图走原生。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
             wraplength=620).pack(fill="x", padx=12, pady=(2, 8))
         self.refresh_final_combo()
@@ -634,6 +638,10 @@ class WaypointTab:
                 self.lbl_publish.configure(
                     text="纯面图：插件进图现场补点图，只能停在「编辑中」。"
                          "成品档按指纹找文件，三张 0 点图（飓风危城 / 胜利广场 / 死亡擂台）指纹相同会互相覆盖。",
+                    text_color="#f7cd74")
+            elif not exists:
+                self.lbl_publish.configure(
+                    text="这张图还没有草稿，发布不了。先到「本图草稿」点「开始编辑这张图」。",
                     text_color="#f7cd74")
             elif fmap:
                 self.lbl_publish.configure(

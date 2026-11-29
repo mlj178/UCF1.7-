@@ -119,6 +119,9 @@ def _final_current_name(idx=None):
     return "final" if _final_has_any() else ""
 
 
+EDIT_FILE_RE = re.compile(r"^n\d+-[0-9a-fA-F]{16}\.txt$")   # 路线文件：<指纹>.txt
+
+
 def _final_files():
     r"""[(指纹, 路径)] —— 每张图 <图>\final\<指纹>.txt（一图一份）。"""
     out = []
@@ -443,7 +446,6 @@ PACK_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,48}$")   # 测试包名：插件是
 SAFE_FOLDER_RE = re.compile(r'^[^\\/:*?"<>|]{1,30}$')  # 地图文件夹：英文+中文，挡非法字符
 
 
-EDIT_FILE_RE = re.compile(r"^n\d+-[0-9a-fA-F]{16}\.txt$")
 NODE_RE = re.compile(r"^node\s+(add|del)\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?\s+-?\d+(?:\.\d+)?$")
 NUM = r"-?\d+(?:\.\d+)?"
 EDGE_RE = re.compile(r"^edge\s+(add|del)\s+(?:%s\s+){5}%s$" % (NUM, NUM))
@@ -812,6 +814,153 @@ def find_navmesh(level, filename=""):
     return "", False
 
 
+def _effective_fp(folder):
+    r"""图文件夹里「当前生效」的指纹：manifest.json → 唯一的 <指纹>.txt。
+
+    飓风危城这类原生 0 点的图，map.json 是空壳（fingerprint 为空），
+    真正在用的指纹在 manifest.json / 草稿文件名里；不补这一步，工作台会用
+    空指纹去找草稿和包，永远找不到（3D 只剩地形、路点全空）。
+    """
+    if not folder or not os.path.isdir(folder):
+        return ""
+    try:
+        with open(os.path.join(folder, "manifest.json"), "r", encoding="utf-8") as f:
+            fp = str((json.load(f) or {}).get("fp") or "").strip()
+        if FP_RE.match(fp):
+            return fp
+    except (OSError, ValueError):
+        pass
+    try:
+        hits = [fn[:-4] for fn in os.listdir(folder)
+                if fn.lower().endswith(".txt") and FP_RE.match(fn[:-4])]
+    except OSError:
+        return ""
+    return hits[0] if len(hits) == 1 else ""
+
+
+def _markers_features(folder):
+    r"""<图>\markers.txt → features（守卫区 / 守卫点 / 蹲守点 / 出生点 / 标签）。
+
+    工作台原来只画 map.json 里的 features；飓风危城这类 map.json 是空壳的图，
+    游戏里 F2 加的守卫点全在 markers.txt，不解析就一个都看不到。
+    字段和插件导出的 map.json features 对齐：kind / name / aux / p。
+    """
+    path = os.path.join(folder, "markers.txt")
+    if not os.path.isfile(path):                  # 传进来的是图文件夹根：标记在 edit\ 里
+        path = os.path.join(folder, P.EDIT_SUB, "markers.txt")
+    out = []
+    if not os.path.isfile(path):
+        return out
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            rows = f.readlines()
+    except OSError:
+        return out
+
+    def num(t, i):
+        try:
+            return float(t[i])
+        except (IndexError, ValueError):
+            return None
+
+    for line in rows:
+        t = line.strip().split()
+        if len(t) < 5 or t[0].startswith("#"):
+            continue
+        cmd = t[0]
+        # 全部格式：<命令> [参数] <x> <y> <z> [...]，坐标固定从某一列开始
+        if cmd == "area":                     # area <scale*10> <x> <y> <z> [aid]
+            p = [num(t, 2), num(t, 3), num(t, 4)]
+            kind, name, ai = "nano_area", "守卫区", 5
+        elif cmd == "nanopos":                # nanopos <areaId> <x> <y> <z> <safety>
+            p = [num(t, 2), num(t, 3), num(t, 4)]
+            kind, name, ai = "nano_pos", "守卫点", 5
+        elif cmd == "crouch":                 # crouch <team> <x> <y> <z> [yaw]
+            p = [num(t, 2), num(t, 3), num(t, 4)]
+            kind, name, ai = "crouch", "蹲守点", 1
+        elif cmd == "spawn":                  # spawn <team> <x> <y> <z> <yaw>
+            p = [num(t, 2), num(t, 3), num(t, 4)]
+            kind, name, ai = "spawn", "出生点", 1
+        elif cmd == "tag":                    # tag <tag> <x> <y> <z>
+            p = [num(t, 2), num(t, 3), num(t, 4)]
+            kind, name, ai = "tag_region", "标签区", 1
+        else:
+            continue
+        if None in p:
+            continue
+        aux = 0
+        if len(t) > ai:
+            try:
+                aux = int(float(t[ai]))
+            except ValueError:
+                aux = 0
+        out.append({"kind": kind, "name": name, "aux": aux, "p": p})
+    return out
+
+
+def _merge_markers(doc, folder):
+    r"""把 markers.txt 里 map.json 没有的标记并进 features（同 kind 同坐标不重复）。
+
+    map.json 是 11-17 冻结的底图，之后在游戏里加的守卫点只写 markers.txt；
+    按 1 cm 去重后追加，两边都有的不会画两遍。
+    """
+    extra = _markers_features(folder)
+    if not extra:
+        return False
+    feats = doc.get("features")
+    if not isinstance(feats, list):
+        feats = []
+        doc["features"] = feats
+    have = set()
+    for f in feats:
+        if not isinstance(f, dict):
+            continue
+        p = f.get("p") or []
+        if len(p) < 3:
+            continue
+        try:
+            have.add((str(f.get("kind") or ""), round(float(p[0]), 2),
+                      round(float(p[1]), 2), round(float(p[2]), 2)))
+        except (TypeError, ValueError):
+            continue
+    added = 0
+    for f in extra:
+        key = (f["kind"], round(f["p"][0], 2), round(f["p"][1], 2), round(f["p"][2], 2))
+        if key in have:
+            continue
+        have.add(key)
+        f["id"] = "mk%d" % added
+        feats.append(f)
+        added += 1
+    if not added:
+        return False
+    counts = doc.get("counts")
+    if isinstance(counts, dict):
+        counts["features"] = len(feats)
+    return True
+
+
+def _augment_map_doc(doc, folder):
+    r"""发给浏览器之前补两件事（只改返回值，不写文件）：
+
+    1) map.json 没指纹（原生 0 点的图）= 用图文件夹里生效的指纹（manifest / 草稿名）；
+    2) features 里没有的标记（markers.txt 新增的守卫点等）补进来。
+    """
+    changed = False
+    mp = doc.get("map")
+    if not isinstance(mp, dict):
+        mp = {}
+        doc["map"] = mp
+    if not str(mp.get("fingerprint") or ""):
+        fp = _effective_fp(folder)
+        if fp:
+            mp["fingerprint"] = fp
+            changed = True
+    if _merge_markers(doc, folder):
+        changed = True
+    return changed
+
+
 def _map_info(path):
     """读一张地图 JSON，算出工作台要用的全部统计（按 mtime+size 缓存）。"""
     try:
@@ -821,7 +970,10 @@ def _map_info(path):
     key = (st.st_mtime, st.st_size)
     hit = _info_cache.get(path)
     if hit and hit[0] == key:
-        return dict(hit[1])
+        info = dict(hit[1])
+        if not info.get("fp"):
+            info["fp"] = _effective_fp(os.path.dirname(path))
+        return info
     try:
         with open(path, "r", encoding="utf-8") as f:
             doc = json.load(f)
@@ -915,7 +1067,7 @@ def _map_info(path):
     nm_file, nm_ok = find_navmesh(level, str((nm or {}).get("file") or ""))
 
     info = {
-        "fp": str(mp.get("fingerprint") or ""),
+        "fp": str(mp.get("fingerprint") or "") or _effective_fp(os.path.dirname(path)),
         "name": str(mp.get("name") or ""),
         "label": str(mp.get("label") or ""),
         "level": level,
@@ -1266,6 +1418,16 @@ def _is_pack_dir(path):
         return False
 
 
+def _pack_path(name):
+    r"""包 id（图文件夹名 / 老布局「图/包」）→ 真正放草稿的目录（新布局在 <图>\edit\）。"""
+    d = os.path.join(PACKS_DIR, *str(name).split("/"))
+    if not _is_pack_dir(d):
+        cand = os.path.join(d, P.EDIT_SUB)
+        if _is_pack_dir(cand):
+            return cand
+    return d
+
+
 def collect_packs():
     """② 测试包：地图文件夹/包名、图、指纹、指令数、nogen、创建时间。"""
     out = []
@@ -1278,8 +1440,11 @@ def collect_packs():
         d = os.path.join(PACKS_DIR, entry)
         if entry.startswith("_") or not os.path.isdir(d):
             continue
+        if _is_pack_dir(os.path.join(d, P.EDIT_SUB)):
+            ids.append(entry)                       # 新布局：草稿在 <图>\edit\
+            continue
         if _is_pack_dir(d):
-            ids.append(entry)                       # 老布局：直接放在根目录
+            ids.append(entry)                       # 旧布局：草稿直接放在 <图>\ 根下
             continue
         try:
             subs = sorted(os.listdir(d))
@@ -1289,7 +1454,7 @@ def collect_packs():
             if os.path.isdir(os.path.join(d, sub)) and _is_pack_dir(os.path.join(d, sub)):
                 ids.append("%s/%s" % (entry, sub))
     for name in ids:
-        d = os.path.join(PACKS_DIR, *name.split("/"))
+        d = _pack_path(name)
         manifest = {}
         try:
             with open(os.path.join(d, "manifest.json"), "r", encoding="utf-8") as f:
@@ -1678,7 +1843,21 @@ class Handler(SimpleHTTPRequestHandler):
                 if not os.path.isfile(p):
                     return self.send_json({"ok": False, "error": "文件不存在: " + fn}, 404)
                 with open(p, "rb") as f:
-                    return self.send_bytes(f.read(), "application/json; charset=utf-8")
+                    body = f.read()
+                # 图集 JSON：空指纹的图补生效指纹，markers.txt 里的标记并进 features
+                # （只改发给浏览器的这份，map.json 文件一个字节不动）
+                if kind == "maps" and p.lower().endswith(".json"):
+                    try:
+                        doc_obj = json.loads(body.decode("utf-8-sig"))
+                    except (UnicodeDecodeError, ValueError):
+                        doc_obj = None
+                    if isinstance(doc_obj, dict):
+                        try:
+                            if _augment_map_doc(doc_obj, os.path.dirname(p)):
+                                body = json.dumps(doc_obj, ensure_ascii=False).encode("utf-8")
+                        except (TypeError, ValueError):
+                            pass
+                return self.send_bytes(body, "application/json; charset=utf-8")
             if path == "/api/txt":
                 fp = safe_token((q.get("fp") or [""])[0])
                 # 路线清单：图文件夹 → ② 成品当前版本 → ② 编辑中的包 → 旧布局 nav\

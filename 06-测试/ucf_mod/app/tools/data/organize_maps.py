@@ -345,7 +345,7 @@ def write_canonical(level, snap, names):
     cn = NAME_OF.get(level) or names.get(snap["fp"], {}).get("name") or snap["mapName"] or "未知地图"
     folder = P.map_folder(level)
     fname = folder + "/map.json"
-    dst = os.path.join(P.DATA, folder, "map.json")
+    dst = os.path.join(P.map_dir(P.DATA, level), "map.json")
     doc = json.loads(json.dumps(snap["doc"]))
     mp = doc.setdefault("map", {})
     mp["fingerprint"] = snap["fp"]

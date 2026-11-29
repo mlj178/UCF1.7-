@@ -77,10 +77,10 @@ def face_maps():
         return out
     for _no, lv, cn, scene in rows:
         try:
-            folder = map_folder_name(lv, scene or "", cn or "")
+            map_folder_name(lv, scene or "", cn or "")
         except Exception:                     # noqa: BLE001
             continue
-        d = os.path.join(P.MAPS, folder)
+        d = P.map_dir(P.MAPS, lv)            # <图>\edit\（旧布局自动退回 <图>\）
         if not os.path.isdir(d):
             continue
         if os.path.isfile(os.path.join(d, "map.json")):

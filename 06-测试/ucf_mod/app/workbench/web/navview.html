@@ -219,6 +219,20 @@ body.embed .panebar{left:6px;top:6px;padding:3px 5px;gap:4px}
 body.embed .panebar .btn{padding:2px 6px;font-size:10.5px}
 body.embed .panebar .tag{font-size:10px}
 body.embed .hud{font-size:10px;padding:3px 6px;max-width:calc(100% - 12px)}
+/* ---------- 点位 / 区域分类勾选（侧栏 + 内嵌 3D 侧栏共用一套状态） ---------- */
+.feat-toggles{display:flex;flex-wrap:wrap;gap:2px 9px;margin:2px 0 2px 18px}
+.feat-toggles label{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--tx2);
+  white-space:nowrap;cursor:pointer;user-select:none}
+.feat-toggles label .n{color:var(--tx3);font-size:10px;font-family:Consolas,monospace}
+.feat-toggles .dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:0 0 auto}
+#featBar{display:none}
+body.embed #featBar{
+  display:block;position:absolute;left:6px;bottom:32px;z-index:6;max-width:calc(100% - 12px);
+  max-height:46%;overflow:auto;background:rgba(13,18,25,.92);border:1px solid #23303f;
+  border-radius:8px;padding:5px 7px;backdrop-filter:blur(6px);
+}
+#featBar .fb-h{font-size:10.5px;color:var(--tx3);margin-bottom:2px}
+#featBar .feat-toggles{margin:0}
 </style>
 </head>
 <body>
@@ -305,7 +319,8 @@ body.embed .hud{font-size:10px;padding:3px 6px;max-width:calc(100% - 12px)}
           <label class="chk"><input type="checkbox" id="c-edges" checked><span class="dot" style="background:var(--edge)"></span>连接边</label>
           <label class="chk"><input type="checkbox" id="c-blocked" checked><span class="dot" style="background:var(--blocked)"></span>不可走路点</label>
           <label class="chk"><input type="checkbox" id="c-tagged" checked><span class="dot" style="background:var(--tagged)"></span>带 tag 路点</label>
-          <label class="chk"><input type="checkbox" id="c-feats" checked><span class="dot" style="background:var(--feat)"></span>特征点 / 守卫区</label>
+          <label class="chk"><input type="checkbox" id="c-feats" checked><span class="dot" style="background:var(--feat)"></span>点位 / 区域总开关</label>
+          <div class="feat-toggles" data-featbox></div>
           <label class="chk"><input type="checkbox" id="c-iso" checked><span class="dot" style="background:#ff2d55"></span>孤立点标红</label>
           <div class="field" style="margin-top:6px">
             <label>楼层带</label>
@@ -396,6 +411,10 @@ body.embed .hud{font-size:10px;padding:3px 6px;max-width:calc(100% - 12px)}
         </div>
         <div class="hint">右键拖动转视角 · 鼠标停在这里就能 WASD 飞（Q/E 升降，Shift 加速）<br>中键平移 · 滚轮推拉 · 左键点选 / 拖动框选 · 双击对准</div>
         <div class="hud" id="hud3"></div>
+        <div id="featBar">
+          <div class="fb-h">点位 / 区域（勾选显示）</div>
+          <div class="feat-toggles" data-featbox></div>
+        </div>
         <div class="flyhint" id="flyhint"><b>WASD</b> 移动 · <b>Q/E</b> 升降 · <b>Shift</b> 加速<br>右键拖动转视角 · 滚轮推拉 · F 全图</div>
       </div>
     </div>
@@ -435,6 +454,54 @@ const SPAWN_SUB = { 0: "保卫者", 1: "幽灵", 2: "中立", 3: "补给箱", 4:
 /* 老格式（graph_*.json）里 kind 是数字 */
 const KIND_ID = { 1: "nano_area", 2: "nano_pos", 3: "crouch", 4: "guard",
                   5: "guard_area", 6: "spawn", 7: "jump", 8: "tag_region" };
+/* 点位 / 区域分类：每类一个勾选（3D 侧栏、内嵌侧栏、平面图共用同一份状态）。
+ * spawn 按 aux 再拆：0~2 = 出生点，>=3 = 箱子/补给点（插件 MapManager 偏移）。 */
+const FEAT_TOGGLES = [
+  ["jump",       "跳跃点",       "#ffe400"],
+  ["nano_area",  "守卫区",       "#3ddc84"],
+  ["nano_pos",   "守卫点",       "#19f2f2"],
+  ["crouch",     "蹲守点",       "#ff6b6b"],
+  ["guard",      "旧守卫点",     "#ffa03a"],
+  ["guard_area", "旧守卫区",     "#b06bff"],
+  ["spawn",      "出生点",       "#ffd633"],
+  ["supply",     "箱子/补给点",  "#ff9d33"],
+  ["tag_region", "标签区",       "#ffb84d"]
+];
+const FEAT_VIS_KEY = "ucf.featVis";
+function loadFeatVis() {
+  try {
+    const v = JSON.parse(localStorage.getItem(FEAT_VIS_KEY) || "{}");
+    return v && typeof v === "object" ? v : {};
+  } catch (e) { return {}; }
+}
+function saveFeatVis() {
+  try { localStorage.setItem(FEAT_VIS_KEY, JSON.stringify(S.featVis)); } catch (e) {}
+}
+function featKey(f) { return f.kind === "spawn" && (f.aux | 0) >= 3 ? "supply" : f.kind; }
+function featOn(f) { return S.showFeats && S.featVis[featKey(f)] !== false; }
+/* 跳跃点：map.json 的 features(kind=jump) + 清单里的 jump add 两端，按坐标去重 */
+function jumpEndpoints() {
+  const seen = new Set(), out = [];
+  function push(p) {
+    if (!p || p.length < 3) return;
+    const k = f3(p[0]) + " " + f3(p[1]) + " " + f3(p[2]);
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push([+p[0], +p[1], +p[2]]);
+  }
+  S.feats.forEach(function (f) { if (f.kind === "jump") push(f.p); });
+  ((S.lines || {}).jump || []).forEach(function (pair) {
+    if (!pair || pair.length < 2) return;
+    push(pair[0]); push(pair[1]);
+  });
+  return out;
+}
+function featCounts() {
+  const c = {};
+  S.feats.forEach(function (f) { const k = featKey(f); c[k] = (c[k] || 0) + 1; });
+  c.jump = jumpEndpoints().length;
+  return c;
+}
 const TOL = 0.35;                 /* 和插件一致的坐标匹配容差 */
 const uidNum = { v: 0 };
 const MASK = (1n << 64n) - 1n;
@@ -514,6 +581,7 @@ const S = {
   plan: null, planKey: "",
   showGeo: true, showTex: true, showEdges: true, showBlocked: true, showTagged: true,
   showFeats: true, showIso: true, cut3: false, near3: false, xray3: true,
+  featVis: loadFeatVis(),     /* 点位/区域分类勾选：{kind:false}=不显示，缺省=显示 */
   showCompass: true,          /* 方向罗盘（东南西北）：与路点工作台的「方向」开关同一个状态 */
   follow: true
 };
@@ -624,6 +692,7 @@ function buildModel(doc) {
   S.routes = doc.routes || [];
   S.zones = doc.zones || [];
   gl3.rzDirty = true;
+  gl3.featDirty = true;
   S.nodes = []; S.byUid = new Map(); S.edges = new Set();
   uidNum.v = 0;
   const id2uid = new Map();
@@ -877,10 +946,8 @@ async function loadPack(name, forceBlank) {
     setMsg("测试包 " + name + " 里没有这张图（" + S.targetFp + "）的清单", "bad");
     return;
   }
-  if ((forceBlank || hasBlank(text)) && (!S.doc || !S.doc.nodes || S.doc.nodes.length === 0)) {
-    setMsg("这张图原生 0 个点，空白包没有可复用的节点槽位；请换一张有原生路点的图（如运输船）", "bad");
-    return;
-  }
+  /* 原生 0 点的图（飓风危城）本来就只有 grow/blank 一条路：空白底图从 0 点起步、
+     靠 node add 铺点，不需要原生节点槽位，不拦。 */
   S.editPack = name;
   S.packText = text;
   S.blankBase = hasBlank(text);
@@ -1176,11 +1243,19 @@ async function loadNavm(level) {
   }
 }
 
+/* ---- 可走面（A* NavMeshGraph）：两种格式都认 ----------------------
+ * 旧：UCFNM3\0 | int32 nv | int32 索引数 | int32 ntile | uint8 标志[4]
+ *     | float 矩阵[16] | float 平移[3]
+ *     | int32 verts[nv*3] | int32 gverts[nv*3] | tris[nt*3]       顶点 1/1000 m
+ * 新（2026-11-28 起插件 / 离线烘焙）：UCFN | u32 ver=2 | u32 jsonLen | u32 nv | u32 三角形数
+ *     | json | float verts[nv*3] | u32 tris[nt*3]                 顶点已是世界坐标（米） */
 function parseNavm(buf) {
   const dv = new DataView(buf);
+  const m4 = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
+  if (m4 === "UCFN" && dv.getUint32(4, true) === 2) return parseNavm2(dv);
   const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2),
                                      dv.getUint8(3), dv.getUint8(4), dv.getUint8(5));
-  if (magic !== "UCFNM3") throw new Error("文件头不是 UCFNM3");
+  if (magic !== "UCFNM3") throw new Error("文件头不是 UCFNM3 / UCFN v2");
   /* 注意：头里的第二个 int 是「索引个数」，不是三角形个数（3417 = 1139*3）。
    * 插件 HUD 里的 tris= 也是索引数，两边一致。 */
   /* 布局（和 src/editor.c nm_dump 一一对应）：
@@ -1207,6 +1282,29 @@ function parseNavm(buf) {
   const idx = new Uint32Array(nt * 3);
   for (let i = 0; i < nt * 3; i++) idx[i] = dv.getUint32(off + i * 4, true);
   return { nv: nv, tri: nt, nti: nti, ntile: ntile, verts: verts, idx: idx, min: mn, max: mx };
+}
+
+/* UCFN v2：头 20 字节 + json，顶点 float32（世界坐标，米）、索引 u32 */
+function parseNavm2(dv) {
+  const jl = dv.getUint32(8, true), nv = dv.getUint32(12, true), nt = dv.getUint32(16, true);
+  if (nv <= 0 || nt <= 0 || nv > 2000000 || nt > 4000000) throw new Error("顶点/三角形数不合理");
+  let off = 20 + jl;
+  if (off + nv * 12 + nt * 12 > dv.byteLength) throw new Error("可走面文件不完整");
+  const verts = new Float32Array(nv * 3);
+  let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+  for (let i = 0; i < nv * 3; i += 3) {
+    const x = dv.getFloat32(off + i * 4, true);
+    const y = dv.getFloat32(off + (i + 1) * 4, true);
+    const z = dv.getFloat32(off + (i + 2) * 4, true);
+    verts[i] = x; verts[i + 1] = y; verts[i + 2] = z;
+    if (x < mn[0]) mn[0] = x; if (x > mx[0]) mx[0] = x;
+    if (y < mn[1]) mn[1] = y; if (y > mx[1]) mx[1] = y;
+    if (z < mn[2]) mn[2] = z; if (z > mx[2]) mx[2] = z;
+  }
+  off += nv * 12;
+  const idx = new Uint32Array(nt * 3);
+  for (let i = 0; i < nt * 3; i++) idx[i] = dv.getUint32(off + i * 4, true);
+  return { nv: nv, tri: nt, nti: nt * 3, ntile: 1, verts: verts, idx: idx, min: mn, max: mx };
 }
 
 function setNavmCount() {
@@ -1817,11 +1915,14 @@ function render2() {
     });
   }
 
-  /* 特征点连线（守卫区邻居 / 入口撤离 / 跳链） */
+  /* 特征点连线（守卫区邻居 / 入口撤离 / 跳链）：跟对应分类勾选走 */
   if (S.showFeats && S.lines) {
     c.lineWidth = 1;
     [["nano_neighbor", "rgba(255,90,175,.34)"], ["entrance_escape", "rgba(255,255,255,.22)"],
      ["jump", "rgba(255,228,0,.42)"]].forEach(function (pair) {
+      if (pair[0] === "jump" && S.featVis.jump === false) return;
+      if (pair[0] === "nano_neighbor" && S.featVis.nano_area === false) return;
+      if (pair[0] === "entrance_escape" && S.featVis.nano_pos === false) return;
       const arr = (S.lines || {})[pair[0]] || [];
       if (!arr.length) return;
       c.strokeStyle = pair[1];
@@ -1838,6 +1939,7 @@ function render2() {
   /* 特征点 */
   if (S.showFeats) {
     S.feats.forEach(function (f) {
+      if (!featOn(f)) return;
       if (bandOn && (f.p[1] < S.band.lo || f.p[1] > S.band.hi)) return;
       const k = KINDS[f.kind] || { c: "#8fd", r: 1 };
       const px = sx(f.p[0]), py = sy(f.p[2]);
@@ -1943,6 +2045,8 @@ const gl3 = {
   geoBuf: null, geoIdxType: 0, geoN: 0, geoChunks: [],
   tex: {}, texLevel: "", texCount: 0,
   navPos: null, navCol: null, navCount: 0, navDirty: true,
+  featPos: null, featCol: null, featSel: null, featCount: 0,
+  featLinePos: null, featLineCol: null, featLineCount: 0, featDirty: true,
   rzPos: null, rzCol: null, rzCount: 0, rzDirty: true
 };
 
@@ -2262,6 +2366,94 @@ function navBuffers() {
   gl3.navDirty = false;
 }
 
+/* 点位 / 区域（守卫区 / 守卫点 / 出生点 / 箱子 / 跳跃点……）：
+ * 点用 progPoint 画，守卫区画成贴地方形框，跳链画黄线。勾选状态在 S.featVis。 */
+function featBuffers() {
+  const gl = gl3.gl;
+  if (!gl3.ready) return;
+  const pts = [], pcs = [], segs = [], scs = [];
+  function pushPt(p, c) { pts.push(p[0], p[1], p[2]); pcs.push(c[0], c[1], c[2]); }
+  S.feats.forEach(function (f) {
+    if (!featOn(f)) return;
+    const key = featKey(f);
+    const k = KINDS[f.kind] || { c: "#8fd", r: 1 };
+    const c = rgbOf(key === "supply" ? "#ff9d33" : k.c);
+    if (f.kind === "nano_area" || f.kind === "guard_area") {
+      const r = Math.max(0.6, k.r || 2.4), y = f.p[1] + 0.06;
+      const x = f.p[0], z = f.p[2];
+      const q = [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
+      for (let i = 0; i < 4; i++) {
+        const a = q[i], b = q[(i + 1) % 4];
+        segs.push(a[0], y, a[1], b[0], y, b[1]);
+        scs.push(c[0], c[1], c[2], c[0], c[1], c[2]);
+      }
+    } else {
+      pushPt(f.p, c);
+    }
+  });
+  /* 跳链（清单里的 jump add）：端点连线，和跳跃点共用勾选 */
+  if (S.showFeats && S.featVis.jump !== false) {
+    const jc = rgbOf("#ffe400");
+    ((S.lines || {}).jump || []).forEach(function (pair) {
+      if (!pair || pair.length < 2 || !pair[0] || !pair[1]) return;
+      const a = pair[0], b = pair[1];
+      segs.push(a[0], a[1] + 0.06, a[2], b[0], b[1] + 0.06, b[2]);
+      scs.push(jc[0], jc[1], jc[2], jc[0], jc[1], jc[2]);
+    });
+  }
+  if (!gl3.featPos) {
+    gl3.featPos = gl.createBuffer(); gl3.featCol = gl.createBuffer(); gl3.featSel = gl.createBuffer();
+    gl3.featLinePos = gl.createBuffer(); gl3.featLineCol = gl.createBuffer();
+  }
+  const n = pts.length / 3;
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl3.featPos);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl3.featCol);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pcs), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl3.featSel);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(n), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl3.featLinePos);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(segs), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl3.featLineCol);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(scs), gl.DYNAMIC_DRAW);
+  gl3.featCount = n;
+  gl3.featLineCount = segs.length / 3;
+  gl3.featDirty = false;
+}
+
+function drawFeat3() {
+  const gl = gl3.gl;
+  if (gl3.featDirty) featBuffers();
+  if (!gl3.ready) return;
+  if (gl3.featLineCount) {
+    const p = gl3.progDraw;
+    gl.useProgram(p);
+    gl.uniformMatrix4fv(gl.getUniformLocation(p, "uVP"), false, CAM.VP);
+    const aPos = gl.getAttribLocation(p, "aPos"), aCol = gl.getAttribLocation(p, "aCol");
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl3.featLinePos);
+    gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl3.featLineCol);
+    gl.enableVertexAttribArray(aCol); gl.vertexAttribPointer(aCol, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.LINES, 0, gl3.featLineCount);
+  }
+  if (!gl3.featCount) return;
+  const p = gl3.progPoint;
+  gl.useProgram(p);
+  gl.uniformMatrix4fv(gl.getUniformLocation(p, "uVP"), false, CAM.VP);
+  gl.uniform3f(gl.getUniformLocation(p, "uEye"), CAM.eye[0], CAM.eye[1], CAM.eye[2]);
+  gl.uniform1f(gl.getUniformLocation(p, "uSize"), clamp(S.v3.dist / 38, 1.0, 6.5));
+  gl.uniform1f(gl.getUniformLocation(p, "uAlpha"), 1.0);
+  const aPos = gl.getAttribLocation(p, "aPos"), aCol = gl.getAttribLocation(p, "aCol"),
+        aSel = gl.getAttribLocation(p, "aSel");
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl3.featPos);
+  gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl3.featCol);
+  gl.enableVertexAttribArray(aCol); gl.vertexAttribPointer(aCol, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl3.featSel);
+  gl.enableVertexAttribArray(aSel); gl.vertexAttribPointer(aSel, 1, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.POINTS, 0, gl3.featCount);
+}
+
 /* 路线 / 区域（工作台写的 routes / zones）：3D 里画成贴地的线，路线略高一点 */
 function rzBuffers() {
   const gl = gl3.gl;
@@ -2413,6 +2605,9 @@ function render3() {
     drawPoints(1.0, true);
     if (S.xray3) drawPoints(0.42, false);
   }
+
+  /* 点位 / 区域（守卫区框、守卫点、出生点、箱子、跳跃链）：按分类勾选显示 */
+  drawFeat3();
 
   const ninfo = S.navm ? (" · 可走面 <b>" + S.navm.tri + "</b> 三角") : "";
   const tinfo = S.geo ? (S.geo.nt + " 三角形" + (gl3.texCount ? " · 贴图 " + gl3.texCount : "")) : "无地形";
@@ -2827,6 +3022,20 @@ function normTxt(t) {
   return String(t || "").split(/\r?\n/).map(function (s) { return s.trim(); })
     .filter(function (s) { return s && s.charAt(0) !== "#"; }).join("\n");
 }
+/* 点位/区域分类勾选：只列这张图里有的类型；侧栏和 3D 内嵌浮层共用 data-featbox */
+function renderFeatToggles() {
+  const cnt = featCounts();
+  const html = FEAT_TOGGLES.filter(function (t) { return (cnt[t[0]] || 0) > 0; }).map(function (t) {
+    const on = S.featVis[t[0]] !== false;
+    return '<label title="' + esc(t[1]) + '"><input type="checkbox" data-feat="' + t[0] + '"' +
+      (on ? " checked" : "") + '><span class="dot" style="background:' + t[2] + '"></span>' +
+      esc(t[1]) + '<span class="n">' + cnt[t[0]] + '</span></label>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-featbox]"), function (box) {
+    box.innerHTML = html || '<span style="color:var(--tx3);font-size:10.5px">这张图没有点位/区域</span>';
+  });
+}
+
 function refreshCounters() {
   const nWalk = S.nodes.filter(function (n) { return n.walk; }).length;
   $("c-nodes").innerHTML = "节点 <b>" + nWalk + "</b>" + (nWalk !== S.nodes.length ? ("<span style='color:#ff8a95'>/" + S.nodes.length + "</span>") : "");
@@ -2845,6 +3054,7 @@ function refreshCounters() {
   $("b-redo").disabled = !S.redo.length;
   $("s-diff").textContent = ed ? ("删 " + ed.delPos.length + " · 加 " + ed.addPos.length +
                                   " · 连 " + ed.eAdd.length + " · 断 " + ed.eDel.length) : "-";
+  renderFeatToggles();
 }
 
 function refreshMapInfo() {
@@ -3515,8 +3725,19 @@ function bindSide() {
       S.showFeats = $("c-feats").checked;
       S.showIso = $("c-iso").checked;
       gl3.navDirty = true;
+      gl3.featDirty = true;
       schedule();
     });
+  });
+  /* 点位/区域分类：侧栏和 3D 内嵌浮层里所有 [data-feat] 共用这一份状态 */
+  document.addEventListener("change", function (e) {
+    const key = e.target && e.target.getAttribute && e.target.getAttribute("data-feat");
+    if (!key) return;
+    S.featVis[key] = !!e.target.checked;
+    saveFeatVis();
+    gl3.featDirty = true;
+    renderFeatToggles();
+    schedule();
   });
   $("b-band-sel").onclick = function () {
     const n = selNodes()[0];

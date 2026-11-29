@@ -33,7 +33,7 @@ from ui.packs import (
     PackMixin, final_stats, pack_manifest, pack_summary, pack_target_fp,
     prepare_final_root, write_nav_cmd,
 )
-from ui.util import _python, compact_path, game_running, game_tag, load_cfg, save_cfg, tail_log
+from ui.util import _python, compact_path, game_running, game_tag, load_cfg, save_cfg
 
 
 class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
@@ -172,16 +172,15 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
                                        font=("Consolas", 11), text_color="#7f8792")
         self.strip_path.pack(fill="x")
 
+        # 2026-11-29：去掉「上次运行」日志框（读 log\ucf_mod.log 尾 6 行，没实际用处还占地方），
+        # 这卡片只剩右侧一行状态文字（启动失败 / 插件未编译 / 录制停止等提示都在 dot 里）。
         self.stat = ctk.CTkFrame(self, corner_radius=10)
         self.stat.pack(side="bottom", fill="x", padx=14, pady=(0, 8))
         top = ctk.CTkFrame(self.stat, fg_color="transparent")
-        top.pack(fill="x", padx=14, pady=(10, 2))
-        ctk.CTkLabel(top, text="上次运行", font=("Microsoft YaHei UI", 14, "bold")).pack(side="left")
+        top.pack(fill="x", padx=14, pady=(8, 8))
+        ctk.CTkLabel(top, text="状态", font=("Microsoft YaHei UI", 13, "bold")).pack(side="left")
         self.dot = ctk.CTkLabel(top, text="", font=FONT_S, text_color="#9aa0a6")
         self.dot.pack(side="right")
-        self.logbox = ctk.CTkTextbox(self.stat, height=104, font=("Consolas", 12),
-                                     fg_color="#141414", activate_scrollbars=True)
-        self.logbox.pack(fill="x", padx=14, pady=(2, 12))
 
         # 2026-11-24 用户要求：身份决定建哪些页。
         #   用户   —— 平铺两页（地图 / 部署），没有分组条
@@ -716,11 +715,6 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
     def refresh_status(self):
         running = game_running()
         self.refresh_game_button(running)
-        lines = tail_log(6)
-        self.logbox.configure(state="normal")
-        self.logbox.delete("1.0", "end")
-        self.logbox.insert("end", "\n".join(lines) if lines else "（还没有日志）")
-        self.logbox.configure(state="disabled")
         if not self.dot.cget("text"):
             self.set_status("配置：%s" % ("已读取" if os.path.isfile(CFG_PATH) else "未找到，用默认值"))
         if hasattr(self, "refresh_at_ready"):
@@ -990,7 +984,7 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
 
         grid = ctk.CTkFrame(top, fg_color="transparent")
         grid.pack(fill="x", padx=14)
-        cells = [("数据版本", "② 编辑中（packs）"),
+        cells = [("数据版本", "② 编辑中（edit）"),
                  ("本图草稿", self.folder_label(name) if hasattr(self, "folder_label") else name),
                  ("生效地图", where), ("生效范围", scope)]
         for i, (k, v) in enumerate(cells):
@@ -1055,10 +1049,10 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
 
         UCF_MOD=1 是通行证。三档启动的路径也在这里定（数据全在 ②，③ 只当运行环境）：
           UCF_EXPORT_DIR     -> data\maps\_inbox（可走面 navmesh_*.bin 写这里）
-          UCF_PACK_DIR       -> data\maps（草稿根；<图>\<指纹>.txt）
+          UCF_PACK_DIR       -> data\maps（草稿根；<图>\edit\<指纹>.txt）
           成品：UCF_PACK_DIR=data\maps + UCF_NAV_SEARCH=1 + UCF_NAV_SUB=final
-                —— 插件按当前图指纹找 <图>\final\<指纹>.txt，markers 也跟到 <图>\markers.txt
-          编辑中：UCF_PACK=<图>（可写，游戏内存回草稿）
+                —— 插件按当前图指纹找 <图>\final\<指纹>.txt，markers 读 <图>\edit\markers.txt
+          编辑中：UCF_PACK=<图>\edit（可写，游戏内存回 edit\ 草稿）
           原版：总开关关，插件待机
         """
         env = dict(os.environ)
@@ -1105,7 +1099,12 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
                 env.pop(k, None)
             note = "mod + 纯面图 %s（不套路线：这张图没有点图）" % (pk.get("label") or pk.get("map"))
         elif pk.get("on") and pk.get("name"):
-            env["UCF_PACK"] = pk["name"]           # 只有一层：packs\\<地图文件夹>
+            # 一图一夹：草稿在 <图>\edit\，包名带一层子目录（插件 pack_ok_id 允许「图\子目录」）
+            draft = os.path.join(PACKS, pk["name"])
+            if os.path.isdir(os.path.join(draft, P.EDIT_SUB)):
+                env["UCF_PACK"] = pk["name"] + "\\" + P.EDIT_SUB
+            else:
+                env["UCF_PACK"] = pk["name"]   # 还没迁移的旧布局：草稿在 <图>\ 根下
             env.pop("UCF_NAV_READONLY", None)      # 草稿允许游戏内保存
             label = self.folder_label(pk["name"]) if hasattr(self, "folder_label") else pk["name"]
             note = "mod + 编辑中 %s" % label

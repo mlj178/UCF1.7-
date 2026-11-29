@@ -50,7 +50,7 @@ def main():
         if name.startswith(("_", ".")) or name == "00_公共" or not os.path.isdir(d):
             continue
         subs = [x for x in os.listdir(d) if os.path.isdir(os.path.join(d, x))
-                and x not in ("native", "final")]
+                and x not in ("native", "edit", "final")]
         assert not subs, "图文件夹 %s 里还多出目录：%s" % (name, subs)
         fin = os.path.join(d, "final")
         if os.path.isdir(fin):

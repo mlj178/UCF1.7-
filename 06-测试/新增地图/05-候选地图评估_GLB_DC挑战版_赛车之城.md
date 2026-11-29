@@ -1,8 +1,8 @@
 # 三张候选地图 · 资产清单与缺口对比
 
-> **类型：查 + 评估**——回答"这三张图里有什么、能不能加进 UCF、还缺什么"。
+> **类型：查 + 评估**。本文回答"这三张图里有什么、能不能加进 UCF、还缺什么"。
 > **给谁看**：手里有现成地图资源，想判断哪张值得做、要补多少东西的人。
-> **不回答什么**：具体怎么装 Unity、怎么一步步做出 level12（见 [02-新增地图_完整工作流.md](02-新增地图_完整工作流.md)）；路点/寻路怎么改（见 [09-人机与路线设计.md](09-人机与路线设计.md)）。
+> **不回答什么**：具体怎么装 Unity、怎么一步步做出 level12（见 [02-新增地图（龙城）_完整工作流.md](02-新增地图（龙城）_完整工作流.md)）；路点/寻路怎么改（见 [09-人机与路线设计.md](../ucf_mod/docs/guide/09-人机与路线设计.md)）。
 > **数据来源**：全部来自**直接解析文件字节**（glTF 头、Unity 序列化文件、GoldSrc BSP 头），不是估的。复现方式见第 9 节。
 
 ---
@@ -11,9 +11,9 @@
 
 | 候选 | 位置 | 能直接用吗 | 处理后能用吗 | 主要缺口 | 工作量 |
 | --- | --- | --- | --- | --- | --- |
-| **A. ForbiddenTD_Classic.GLB** | D:\BaiduNetdiskDownload\ | ❌ | ✅ **已经做出来了** | 碰撞、光照、出生点、寻路 | 低（已完成） |
+| **A. ForbiddenTD_Classic.GLB** | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\地图原始文件\ | ❌ | ✅ **已经做出来了** | 碰撞、光照、出生点、寻路 | 低（已完成） |
 | **B. DC 挑战版（神秘营地）** | C:\Users\17242\Downloads\DC穿越火线挑战版本\ | ❌ | ✅ 能，但剥得多 | 脚本、NPC、版本升级 | 中 |
-| **C. 赛车之城（CS 1.6）** | C:\Users\17242\Downloads\新建文件夹\赛车之城\ | ❌ | ⚠️ 勉强能 | 22 张贴图丢失、光照、比例 | 高 |
+| **C. 赛车之城（CS 1.6）** | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\地图原始文件\赛车之城\ | ❌ | ⚠️ 勉强能 | 22 张贴图丢失、光照、比例 | 高 |
 
 **一句话**：A 最省事且已跑通；B 资产最完整、最像 CF；C 是另一个引擎的东西，做得出但性价比最低。
 
@@ -64,7 +64,7 @@
 | 3 | **每张图都是 1 个 Camera + 1 个 Light 起步** | Camera 全为 1；Light 多为 1，运输船 3 个、沙漠要塞 12 个 |
 | 4 | **场景内嵌 Mesh 只在 `level1` 出现 1 个** | 说明网格全部走外部共享池，场景本身不存几何数据 |
 
-> 📌 **修正之前的说法**：早前记录说"level10 是纯路点场景、没有网格"——**错了**。
+> 📌 **修正之前的说法**：早前记录说"level10 是纯路点场景、没有网格"，**错了**。
 > 实测 level10（新寂静村）有 111 组 MeshFilter/MeshRenderer、101 个 MeshCollider、619 个 GameObject。
 > 它是 11 张战斗图里对象数第二多的（1,992），仅次于生化酒店（7,695）。
 
@@ -95,9 +95,9 @@
 | 952 | UniversalAdditionalCameraData | Unity.RenderPipelines.Universal.Runtime.dll | 1 |
 | 182 | Volume | Unity.RenderPipelines.Core.Runtime.dll | 1 |
 
-**这意味着什么**：
+**这些对象决定新地图怎么造**：
 
-- 这 26 个对象就是一张地图的"骨架"——相机系统、光照管理、声音、特效、资源加载、寻路容器
+- 这 26 个对象就是一张地图的"骨架"，相机系统、光照管理、声音、特效、资源加载、寻路容器
 - 它们的脚本全部编译在 `Assembly-CSharp.dll` / 第三方 DLL 里，**外部 Unity 工程造不出来**
 - 所以做新地图的正确做法是**复制一个原版场景当骨架**，只替换里面的几何，而不是从零建场景
 - 剩下的 MonoBehaviour 才是地图特有的（运输船 23 个、小型工厂 16 个、生化酒店 530 个……）
@@ -137,11 +137,11 @@
 
 | 内容 | 路径 |
 | --- | --- |
-| 原始文件 | D:\BaiduNetdiskDownload\ForbiddenTD_Classic.GLB（7.97 MB） |
-| 已转好的 FBX | D:\ucf_unity\UcfMap\Assets\Models\ForbiddenTD_Classic.fbx（3.03 MB） |
-| 已导出的贴图 | D:\ucf_unity\UcfMap\Assets\Textures\（52 张 PNG） |
-| 合并材质 | D:\ucf_unity\UcfMap\Assets\Merged\（112 个 .asset） |
-| 场景 | D:\ucf_unity\UcfMap\Assets\Scenes\TestMap12.unity（0.15 MB） |
+| 原始文件 | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\地图原始文件\ForbiddenTD_Classic.GLB（7.97 MB） |
+| 已转好的 FBX | D:\trae_project\ucf1.7-modifier\06-测试\ucf_mod\unity-map-project\12_TestMap12龙城\unity\Assets\Models\ForbiddenTD_Classic.fbx（3.03 MB） |
+| 已导出的贴图 | D:\trae_project\ucf1.7-modifier\06-测试\ucf_mod\unity-map-project\12_TestMap12龙城\unity\Assets\Textures\（52 张 PNG） |
+| 合并材质 | D:\trae_project\ucf1.7-modifier\06-测试\ucf_mod\unity-map-project\12_TestMap12龙城\unity\Assets\Merged\（112 个 .asset） |
+| 场景 | D:\trae_project\ucf1.7-modifier\06-测试\ucf_mod\unity-map-project\12_TestMap12龙城\unity\Assets\Scenes\TestMap12.unity（0.15 MB） |
 
 ### 2.2 格式
 
@@ -177,7 +177,7 @@
 | TEXCOORD_1 | 第二套 UV，常用于光照贴图 | 光烘焙不了（要做光照的话需要） |
 | COLOR_0 | 顶点色 | 部分材质会失去染色 |
 
-**结论：几何完整度极高**——38k 顶点、19k 面，连着色器要用的切线都有。
+**结论：几何完整度极高**，38k 顶点、19k 面，连着色器要用的切线都有。
 
 ### 2.4 对照 UCF 八件套
 
@@ -194,7 +194,7 @@
 
 ### 2.5 现状
 
-**这张已经做出来了，并且验证过**（见 [02-新增地图_完整工作流.md](02-新增地图_完整工作流.md)）：
+**这张已经做出来了，并且验证过**（见 [02-新增地图（龙城）_完整工作流.md](02-新增地图（龙城）_完整工作流.md)）：
 团队模式第 3 项「测试地图」，能进、能站、能走、HUD 正常。
 
 ---
@@ -240,7 +240,7 @@
 | 类型 | 数量 | 是什么 |
 | --- | --- | --- |
 | GameObject / Transform | 4,612 / 4,457 | 物体与层级 |
-| **SkinnedMeshRenderer** | **374** | **带骨骼的动画角色**——挑战模式的怪物/NPC，不是地图 |
+| **SkinnedMeshRenderer** | **374** | **带骨骼的动画角色**，挑战模式的怪物/NPC，不是地图 |
 | MonoBehaviour | 292 | DC 自己的脚本（出生点、刷怪、关卡逻辑） |
 | RectTransform / CanvasRenderer | 155 / 143 | UI |
 | MeshFilter / MeshRenderer | 105 / 102 | **静态地图几何（真正要的部分）** |
@@ -301,15 +301,15 @@
 
 | 内容 | 路径 |
 | --- | --- |
-| 地图文件 | C:\Users\17242\Downloads\新建文件夹\赛车之城\cstrike\maps\#XL_racecity.bsp（4,882 KB） |
+| 地图文件 | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\地图原始文件\赛车之城\cstrike\maps\#XL_racecity.bsp（4,882 KB） |
 | 寻路文件 | 同目录 #XL_racecity.nav（469 KB） |
 | 资源清单 | 同目录 #XL_racecity.res（0 KB，空） |
 | 模型 | cstrike\models\racecity\sobol.mdl（675 KB）、Sul-DC_Viper-red.mdl（260 KB） |
-| 同批还有 | 新建文件夹\夜幕山庄\（另一张 CS 图 NH_NANO4MANSION.bsp 5,158 KB） |
+| 同批还有 | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\地图原始文件\夜幕山庄\夜幕山庄\（另一张 CS 图 NH_NANO4MANSION.bsp 5,158 KB） |
 
 ### 4.2 格式
 
-**GoldSrc BSP v30** —— 《半条命 1》/《反恐精英 1.6》的地图格式。
+**GoldSrc BSP v30**，即《半条命 1》/《反恐精英 1.6》的地图格式。
 
 和 Unity **没有任何关系**：不是场景、没有 GameObject、没有材质系统、没有 PBR。
 
@@ -348,7 +348,7 @@
 | func_buyzone | 2 | 购买区 |
 | light_environment | 1 | 环境光/太阳 |
 
-### 4.4 缺什么 —— 这张问题最多
+### 4.4 缺什么：这张问题最多
 
 | 问题 | 严重度 | 说明 |
 | --- | --- | --- |
@@ -478,7 +478,7 @@
 | DC / UCF 对象统计 | **UnityPy 1.25.4**（Python） | UnityPy.load(path) → 遍历 sf.objects 按 oi.type.name 计数 |
 | DC 场景表 | 直接扫 globalgamemanagers 字节 | 正则匹配 6 个字符以上的 *.unity 字符串 |
 | BSP 统计 | Node.js 直接解析 BSP 头 | 15 个数据块的 offset/length，再按结构体逐个解 |
-| 地图注册表 | UnityPy 定位对象 + 裸字节解析 | 见 [02-新增地图_完整工作流.md](02-新增地图_完整工作流.md) |
+| 地图注册表 | UnityPy 定位对象 + 裸字节解析 | 见 [02-新增地图（龙城）_完整工作流.md](02-新增地图（龙城）_完整工作流.md) |
 
 ### 9.1 全类型 × 全地图计数表
 
