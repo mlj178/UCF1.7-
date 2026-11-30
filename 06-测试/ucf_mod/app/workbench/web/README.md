@@ -65,7 +65,7 @@ navdata\dev\
 贴图直接从 **AssetRipper 导出的 Unity 工程**转，不再从原始 assets 猜：
 
 ```bash
-python "docs/guide/地图3D资源导出/代码/scene_export2web.py" --scene level1 --level level1
+python "docs/guide/工作台3D灰模和贴图-地图3D资源导出/代码/scene_export2web.py" --scene level1 --level level1
 # 批量：level2..level11 各跑一次，--scene/--level 用同一个 levelN
 ```
 
@@ -73,7 +73,7 @@ python "docs/guide/地图3D资源导出/代码/scene_export2web.py" --scene leve
 - 输出 `geo/web/<level>.bin`（UCFG v2，世界坐标）和 `geo/tex/<level>/*.png`
 - 现在 **level1..level11 都已接入贴图**，其它图不再是灰模；旧版 v1 备份已按要求清理
 - 资源库、代码、文档和完整执行记录见
-  [../docs/guide/地图3D资源导出/需求与执行记录.md](../docs/guide/地图3D资源导出/需求与执行记录.md)
+  [../../../docs/guide/工作台3D灰模和贴图-地图3D资源导出/需求与执行记录.md](../../../docs/guide/工作台3D灰模和贴图-地图3D资源导出/需求与执行记录.md)
 - 跳过的是 `CrossFire/Shadow` 影子代理、`Lit` 灯片、水面；绳网/铁栅栏按 `_AlphaClip` 镂空，不透明帆布/油布保持实体
 - 没有 map.json、只有可走面的地图（04 胜利广场、07 死亡擂台）由工作台带 `&level=levelN`
   直接指定 3D 关卡，navview 不会再回退到上一张图（2026-11-23 修复）

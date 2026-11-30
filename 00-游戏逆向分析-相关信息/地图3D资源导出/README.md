@@ -1,7 +1,7 @@
 # 地图 3D 资源导出
 
 > 2026-11-23 · 路点工作台 3D 贴图数据  
-> 说明文档：`../../06-测试/ucf_mod/docs/guide/地图3D资源导出/需求与执行记录.md`
+> 说明文档：`../../06-测试/ucf_mod/docs/guide/工作台3D灰模和贴图-地图3D资源导出/需求与执行记录.md`
 
 这个目录集中存放路点工作台 3D 用到的**原始导出工程**和**最终产出**，供后续复用、对比和重新生成。
 
@@ -31,13 +31,13 @@
 转换器只有一份，放在 guide 里：
 
 ```text
-06-测试\ucf_mod\docs\guide\地图3D资源导出\代码\scene_export2web.py
+06-测试\ucf_mod\docs\guide\工作台3D灰模和贴图-地图3D资源导出\代码\scene_export2web.py
 ```
 
 用法：
 
 ```powershell
-python "D:\trae_project\ucf1.7-modifier\06-测试\ucf_mod\docs\guide\地图3D资源导出\代码\scene_export2web.py" --scene level1 --level level1
+python "D:\trae_project\ucf1.7-modifier\06-测试\ucf_mod\docs\guide\工作台3D灰模和贴图-地图3D资源导出\代码\scene_export2web.py" --scene level1 --level level1
 ```
 
 默认工程目录就是本目录下的 `AssetRipper工程\ExportedProject`；可用 `--project` 覆盖。

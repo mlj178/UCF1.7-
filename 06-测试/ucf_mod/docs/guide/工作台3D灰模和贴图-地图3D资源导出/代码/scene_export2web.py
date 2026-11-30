@@ -21,8 +21,8 @@
   geo/tex/<level>/*.png     本图用到的贴图（从导出工程复制）
 
 用法：
-  python 06-测试/ucf_mod/docs/guide/地图3D资源导出/代码/scene_export2web.py --scene level1 --level level1
-  python 06-测试/ucf_mod/docs/guide/地图3D资源导出/代码/scene_export2web.py --scene level2 --level level2 --project <导出工程目录>
+  python 06-测试/ucf_mod/docs/guide/工作台3D灰模和贴图-地图3D资源导出/代码/scene_export2web.py --scene level1 --level level1
+  python 06-测试/ucf_mod/docs/guide/工作台3D灰模和贴图-地图3D资源导出/代码/scene_export2web.py --scene level2 --level level2 --project <导出工程目录>
 """
 import argparse
 import glob

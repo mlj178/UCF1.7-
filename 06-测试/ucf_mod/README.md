@@ -356,7 +356,7 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
 ### 3D 地形与贴图
 
 - 地形来自 `workbench-data/geo/*.npz`，`app/tools/geo/geo2web.py` 转成 `workbench-data/geo/web/<关卡>.bin`（UCFG v2：位置 + 法线 + UV + 每块贴图号）。
-- 贴图由 AssetRipper 导出的 Unity 工程转（`docs/guide/地图3D资源导出/代码/scene_export2web.py`），level1~level11 全接入；
+- 贴图由 AssetRipper 导出的 Unity 工程转（`docs/guide/工作台3D灰模和贴图-地图3D资源导出/代码/scene_export2web.py`），level1~level11 全接入；
   3D 工具条「贴图」开关（默认开），关掉就是灰模。
 - 重建：`python app/tools/geo/geo2web.py --force`（只重跑某张图就加关卡名）。`workbench-data/geo/web` 缺失时 navserver 会按需自动重建。
 - **场景里每件道具都有两个 MeshRenderer**：`X (1)`（独立网格 + `CrossFire/Shadow` 材质，MeshCollider 用的也是这份）和
