@@ -73,6 +73,22 @@ $meta = [ordered]@{
 $meta | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $build 'build.json') -Encoding UTF8
 Copy-Item -LiteralPath $out -Destination (Join-Path $build 'ucf_mod.dll') -Force
 
+# ---- 清理旧版本快照：只留最近 3 个 ----
+# 每编译一次就多一个 ucf_mod-<时间>-<git>.dll，2026-11-25~30 六天攒了 151 个、66 MB。
+# 保留 3 个的理由：回退够用；且 app\tabs\record\ucf_rec.py 的 dll_stale() 靠「最新的
+# ucf_mod-*.dll 比 ucf_mod.dll 新」判断游戏是否还在跑旧插件，删到 0 个这项检查就静默失效。
+# 必须放在 Copy-Item 之后：游戏开着时上面那行会抛异常，清理不执行，正在加载的快照不会被动。
+$keep = 3
+Get-ChildItem -LiteralPath $build -Filter 'ucf_mod-*.dll' -File |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -Skip $keep |
+    ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+
+# 旧版 build.ps1 留下的两种备份格式（当前脚本已不再生成），顺带清掉
+Get-ChildItem -LiteralPath $build -File |
+    Where-Object { $_.Name -like 'ucf_mod.locked-*' -or $_.Name -like 'ucf_mod.old-*' -or $_.Name -like 'ucf_mod.dll.old-*' } |
+    ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+
 # ---- 同步到 payload（可选；不再往任何游戏目录写 dll）----
 if ($Payload -or $Deploy) {
     if ($Deploy -and -not $Payload) { "注意：-Deploy 已改为只更新 payload，不再写游戏目录。" }

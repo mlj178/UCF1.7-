@@ -1,8 +1,11 @@
+import os
 import numpy as np
 from PIL import Image
 
-NEW = 'D:/trae_project/ucf1.7-modifier/06-测试/ucf_mod/log/ground_samples_10_Nano30_Storm飓风危城.txt'
-OLD = 'D:/trae_project/ucf1.7-modifier/06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/ground_low.txt'
+# 2026-11-30：采样数据跟图走，放在 <图>\edit\ground_samples.txt
+NEW = 'D:/trae_project/ucf1.7-modifier/06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/ground_samples.txt'
+# 天扫数据（ground_low.txt）已删；文件在就叠灰色点做对比，不在就只画采样
+OLD = 'D:/trae_project/ucf1.7-modifier/06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/ground_low.txt'
 OUT = 'D:/trae_project/ucf1.7-modifier/06-测试/ucf_mod/docs/guide/面图离线烘焙/out/follow_storm_map.png'
 
 def load(p):
@@ -18,7 +21,7 @@ def load(p):
     return out
 
 new = load(NEW)
-old = load(OLD)
+old = load(OLD) if os.path.exists(OLD) else []
 xs = [q[0] for q in new] + [q[0] for q in old]
 zs = [q[1] for q in new] + [q[1] for q in old]
 x0, x1 = min(xs) - 2, max(xs) + 2

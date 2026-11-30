@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 r"""sweep2navmesh.py - 用游戏里量出来的地面高度表，直接烘一张面（UCFN v2）
 
-输入  log/ground_samples_<图>.txt   插件「跟随式采样」量出来的地面
+输入  <图>\edit\ground_samples.txt   插件「跟随式采样」量出来的地面
                                   （每行 格x 格z 地面y，玩家脚下的真实碰撞面）
 输出  <out>/<map>.navmesh        UCFN v2；每格自己出面，不再要求四邻都在
 

@@ -8,11 +8,12 @@ r"""navdata.py —— 地图数据「一图一夹」管理：① 备份  ② 编
   ② 编辑中    data/maps/<图>/edit/     唯一数据源（控制台三档启动都读这里）
                                          map.json / navmesh.bin / <指纹>.txt / markers.txt
                                          manifest.json；成品在 <图>/final/<指纹>.txt
-  派生目录    data/maps/_inbox/        插件写出来的导出收件箱
+  派生目录    data/maps/_inbox/        录制 / 采集轨迹收件箱
               data/maps/_archive/      删草稿 / 清标记 / 发布前快照 / 迁移日志
   ③ 游戏目录                          运行时：winhttp.dll / winhttp_orig.dll + 本体补丁
                                         （2026-11-25 起不建 ucf_mod/）
-  流水线：游戏导出 -> _inbox ->（import 整理）-> <图>/edit/ ->（pack promote）-> <图>/final/
+  流水线：跟随采样 <图>/edit/ground_samples.txt -> sweep2navmesh.py -> <图>/edit/navmesh.bin
+          -> mesh2points.py -> <图>/edit/<指纹>.txt ->（pack promote）-> <图>/final/
   ---------------------------------------------------------------------------
 
   三档启动（控制台底部按钮，不往游戏目录搬数据）：

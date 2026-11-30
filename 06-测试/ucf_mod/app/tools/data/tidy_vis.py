@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""整理 ② _inbox/ 导出收件箱：认得出的图，直接归进 <图>\edit\导出\ 和 <图>\edit\navmesh.bin
+r"""整理 _inbox/ 收件箱里的**历史**导出：认得出的图，归进 <图>\edit\导出\ 和 <图>\edit\navmesh.bin
 
-用途：插件 Ctrl+E 把文件平铺写在导出根（② 开发版 vis\，或旧的 ③ 部署版 vis\）；
-跑一次本脚本就归位。认不出关卡的（指纹不在台账里）留在 vis\raw\ 不动，没删。
+2026-11-30 起插件不再自动导出可走面（nm_auto_tick 已删），这个脚本只用于处理
+以前留下的 navmesh_nm*.bin / 导出 JSON。认不出关卡的留在 raw\ 不动，没删。
 可反复跑（已归位的文件不会再动）。--dry 只看会做什么。
 
 映射依据：② 00_公共\_index.json 的 指纹 -> level/中文名（老布局 maps\_index.json 也认）。
@@ -202,7 +202,7 @@ def main():
     lines = [
         "② _inbox/ —— 插件的导出收件箱（临时的，整理后就空）",
         "",
-        "游戏里按 Ctrl+E 导出、进图自动落可走面，都会先写在这里（平铺）。",
+        "_inbox/ 里以前的导出（插件 2026-11-30 起不再自动落可走面，这里只处理历史文件）：",
         "跑一次 tools/data/tidy_vis.py 就归位：",
         "    认得出的图 -> data\\maps\\<图>\\edit\\导出\\<时间>_<指纹>.json",
         "                   data\\maps\\<图>\\edit\\navmesh.bin（可走面，同一张图只留一份）",

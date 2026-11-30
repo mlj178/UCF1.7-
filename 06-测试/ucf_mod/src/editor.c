@@ -102,8 +102,7 @@ static char g_file[MAX_PATH];
  * 和编辑中同一套加载逻辑（grow/keep 建点也生效），只读靠文件属性（游戏内保存失败）；
  * 编辑中 = UCF_PACK 指向 ② packs\（可写）；原版 = 总开关关，插件待机。
  * 2026-11-21 起 ③ 不再存数据（只放 dll / 配置 / markers\），游戏不读 ③\maps。
- * 导出/测试包目录解析顺序：环境变量（控制台启动游戏时注入）> ucf_mod.json > 插件目录。 */
-static char g_expDir[MAX_PATH];    /* 可走面落盘根：UCF_EXPORT_DIR > cfg export_dir > <dir>\vis */
+ * 测试包目录解析顺序：环境变量（控制台启动游戏时注入）> ucf_mod.json > 插件目录。 */
 static char g_packRoot[MAX_PATH];  /* 测试包根：UCF_PACK_DIR > cfg pack_dir > <dir>\packs */
 static int  g_navReadOnly;         /* UCF_NAV_READONLY=1：正式版 nav\ 不允许游戏内落盘 */
 static int  g_saveWarned;
@@ -2209,10 +2208,11 @@ static int g_edgeArrowOn = -1;
 
 /* 2026-11-26 用户要求删除 Ctrl+E 导出与 Ctrl+Shift+X 只读采集：
  * export_* / collect_only / editor 三个开关连同全部代码一起清掉。
- * 留下的只有可视化、菜单和可走面落盘（控制台 3D 视图要用 navmesh_*.bin）。 */
+ * 2026-11-30 再删「NavMeshGraph 自动落盘」（nm_auto_tick / nm_dump）：
+ * 原生可走面只当历史参考，地面真值改由跟随采样提供，工具端不再需要收件箱导出。
+ * 留下的只有可视化、菜单和离线面图显示。 */
 static int g_visOn;
 static int g_visDirty, g_visNoMesh;
-static int g_nmVert, g_nmTri;     /* 最近一次落盘的 NavMeshGraph 顶点/三角形数 */
 static int g_nmShow = 1;          /* cfg: navmesh_show —— 画不画 A* 可走面线框 */
 /* cfg: vis_* —— 每一类一个开关，同时决定「读不读」和「画不画」。
  * 「名单」= 游戏加载场景时登记出来、一直挂在类上的静态 List，不是实时算出来的；
@@ -2253,13 +2253,11 @@ static int g_sceneReadyOnce;      /* 本张图已经稳定过一次 */
 static P   g_trKlass;             /* Transform 的 il2cpp 类：comp_pos 用它挡掉「不是 Transform」的指针 */
 static P   g_trBaseKlass;         /* 普通 GameObject 的 Transform 类（g_trKlass 若是 RectTransform，父类就是它） */
 static int g_badTr;               /* comp_pos 拦下的坏指针个数（日志可看） */
-static unsigned long long nm_seenFp;  /* 已落盘的导航网格指纹 */
-static int nm_seen;
 static int g_cArea, g_cPos, g_cCrouch, g_cSpawn, g_cJump, g_cTag;
 static void overlay_refresh(void);
 static void overlay_reset(void);
 static void menu_refresh(void);   /* 保存后立刻刷新「未保存 / 已保存」这一行 */
-static void nm_tick(void);           /* A* 可走面：按需重建（定义在 nm_dump 之后） */
+static void nm_tick(void);           /* A* 可走面：按需重建（定义在 nm_walk 之后） */
 static void nm_toggle(void);
 static void ghost_reset(void);       /* 预置预览：换图时清掉（定义在 wp_place 之前） */
 static void nm_walk(int draw);       /* 只统计 = 0 / 画 = 1 */
@@ -3857,121 +3855,12 @@ static void map_name_from_minimap(char* out, int cap) {
   out[j] = 0;
 }
 
-/* ---- NavMeshGraph 导出（A* 烘焙出来的人机可走面）----------------------
- * NavmeshBase{tileXCount 0xC8, tileZCount 0xCC, tiles 0xD0, transform 0xE8}
- *   transform 是 A* 的 GraphTransform 类，不是 Unity 的 Transform：
- *   GraphTransform{identity 0x8, onlyTranslational 0x9, isXY 0xA, isXZ 0xB,
- *                  matrix 0xC (Matrix4x4), inverseMatrix 0x4C,
- *                  up 0x8C, translation 0x98, i3translation 0xA4}
- * NavmeshTile{tris 0x8, verts 0xC, vertsInGraphSpace 0x10}
- *   verts 已经是世界坐标（Int3，1/1000 m），vertsInGraphSpace 是图空间。
- * 二进制 UCFNM3：
- *   "UCFNM3\0" | int32 nv | int32 nt | int32 ntile | uint8 id,ot,xy,xz
- *   | float matrix[16] | float translation[3]
- *   | int32 verts[nv*3] | int32 gverts[nv*3] | int32 tris[nt*3]
- * 两张顶点表都写：万一 verts 不是世界坐标，离线还能用 matrix 自己算。 */
-#define NM_MAGIC "UCFNM3"
-
-static int nm_dump(const char* path, int* out_nv, int* out_nt) {
-  extern P navfix_navmesh_graph(void);
-  P g, tiles, gt;
-  int ntile, i, j, nv = 0, nt = 0, vbase = 0, wbase = 0, ok = 1;
-  int *vb = 0, *tb = 0, *gb = 0;
-  float m[16], t[3];
-  unsigned char fl[4];
-  FILE* f;
-  *out_nv = *out_nt = 0;
-  g = navfix_navmesh_graph();
-  if (!g) return 0;
-  tiles = *(P*)((char*)g + 0xD0);
-  ntile = tiles ? *(int*)((char*)tiles + 0xC) : 0;
-  if (ntile <= 0 || ntile > 4096) return 0;
-  for (i = 0; i < ntile; i++) {
-    P tl = *(P*)((char*)tiles + 0x10 + i * 4);
-    P tr, vr;
-    if (!tl) continue;
-    tr = *(P*)((char*)tl + 0x8);
-    vr = *(P*)((char*)tl + 0xC);
-    nv += vr ? *(int*)((char*)vr + 0xC) : 0;
-    nt += tr ? *(int*)((char*)tr + 0xC) : 0;
-  }
-  if (nv <= 0 || nt <= 0 || nv > 3000000 || nt > 3000000) return 0;
-
-  vb = (int*)malloc((size_t)nv * 3 * sizeof(int));
-  gb = (int*)malloc((size_t)nv * 3 * sizeof(int));
-  tb = (int*)malloc((size_t)nt * 3 * sizeof(int));
-  if (!vb || !gb || !tb) { free(vb); free(gb); free(tb); return 0; }
-  for (i = 0; i < nv * 3; i++) { vb[i] = 0; gb[i] = 0; }
-
-  for (i = 0; i < ntile && ok; i++) {
-    P tl = *(P*)((char*)tiles + 0x10 + i * 4);
-    P tr, vr, vg;
-    int tv, tt;
-    if (!tl) continue;
-    tr = *(P*)((char*)tl + 0x8);
-    vr = *(P*)((char*)tl + 0xC);
-    vg = *(P*)((char*)tl + 0x10);
-    tv = vr ? *(int*)((char*)vr + 0xC) : 0;
-    tt = tr ? *(int*)((char*)tr + 0xC) : 0;
-    if (tv > 0) {
-      if (vbase + tv > nv) { ok = 0; break; }
-      memcpy(vb + vbase * 3, (char*)vr + 0x10, (size_t)tv * 12);
-      if (vg && *(int*)((char*)vg + 0xC) == tv)
-        memcpy(gb + vbase * 3, (char*)vg + 0x10, (size_t)tv * 12);
-      else
-        memcpy(gb + vbase * 3, (char*)vr + 0x10, (size_t)tv * 12);
-    }
-    for (j = 0; j < tt; j++) {
-      int vi = *(int*)((char*)tr + 0x10 + j * 4);
-      if (ntile > 1) vi &= 0xFFF;               /* 多 tile 时高位是 tile 索引 */
-      if (wbase + j >= nt * 3) { ok = 0; break; }
-      tb[wbase + j] = vi + vbase;
-    }
-    vbase += tv;
-    wbase += tt;
-  }
-  if (!ok) { free(vb); free(gb); free(tb); return 0; }
-
-  /* GraphTransform：直接读内存，不调 il2cpp */
-  gt = *(P*)((char*)g + 0xE8);
-  for (i = 0; i < 4; i++) fl[i] = 0;
-  for (i = 0; i < 16; i++) m[i] = (i % 5) ? 0.0f : 1.0f;
-  t[0] = t[1] = t[2] = 0.0f;
-  if (gt) {
-    fl[0] = *(unsigned char*)((char*)gt + 0x8);
-    fl[1] = *(unsigned char*)((char*)gt + 0x9);
-    fl[2] = *(unsigned char*)((char*)gt + 0xA);
-    fl[3] = *(unsigned char*)((char*)gt + 0xB);
-    memcpy(m, (char*)gt + 0xC, 64);
-    memcpy(t, (char*)gt + 0x98, 12);
-  }
-
-  f = fopen(path, "wb");
-  if (!f) { free(vb); free(gb); free(tb); return 0; }
-  fwrite(NM_MAGIC, 1, 7, f);
-  fwrite(&nv, 4, 1, f);
-  fwrite(&nt, 4, 1, f);
-  fwrite(&ntile, 4, 1, f);
-  fwrite(fl, 1, 4, f);
-  fwrite(m, 4, 16, f);
-  fwrite(t, 4, 3, f);
-  fwrite(vb, 4, (size_t)nv * 3, f);
-  fwrite(gb, 4, (size_t)nv * 3, f);
-  fwrite(tb, 4, (size_t)nt * 3, f);
-  fclose(f);
-  free(vb); free(gb); free(tb);
-  *out_nv = nv;
-  *out_nt = nt;
-  return 1;
-}
-
 /* ---- A* 可走面：NavMeshGraph 三角网（人机真正在上面跑的那张网）----------
- * 数据来源和 nm_dump 完全相同（运行时 NavmeshBase.tiles -> NavmeshTile），
  * 区别是这里直接进几何批（bs_*）画在屏幕上：
  *   * 只画三角形的边，不填面 —— 填面要吃材质透明度，游戏里那套 shader 不透明，
  *     一填就把整张地图盖住；线框从任何角度看都清爽。
  *   * 顶点是 Int3（1/1000 m，世界坐标）。多 tile 时索引高 12 位才是 tile 号，
- *     低 12 位是 tile 内的顶点号 —— 和 nm_dump 的掩码一致。
+ *     低 12 位是 tile 内的顶点号。
  *   * 抬高 5 cm，避免和地面/地形网格打架（z-fighting）。
  * draw=0 时只统计不建面（旧 HUD 用过；现在仅保留给内部统计）。 */
 static void nm_walk(int draw) {
@@ -6526,7 +6415,6 @@ void editor_on_scene(void* astar) {
   g_freeBrain = 0;
   g_nedBlank = 0;
   g_nedPath[0] = 0;
-  nm_seen = 0;
   elog("scene changed (astar=%p) - loading markers", astar);
   load_file();
   overlay_refresh();
@@ -6535,54 +6423,6 @@ void editor_on_scene(void* astar) {
 /* called by navfix after it rebuilds the point graph */
 void editor_mark_dirty(void) {
   g_visDirty = 1;
-}
-
-/* NavMeshGraph 自动落盘：和 PointGraph 无关。
- * 很多图的 PointGraph 是空的或只剩十来个残点，但每张图都有 A* 烘焙的可走面，
- * 人机真正在上面跑。场景里可走面的指纹一变就写一份 vis\navmesh_<fp>.bin。 */
-static void nm_auto_tick(void) {
-  extern P navfix_navmesh_graph(void);
-  P g, tiles;
-  int ntile, i, nv = 0, nt = 0;
-  unsigned long long h = 1469598103934665603ULL;
-  char fp[48], path[MAX_PATH];
-  g = navfix_navmesh_graph();
-  if (!g) { nm_seen = 0; return; }
-  tiles = *(P*)((char*)g + 0xD0);
-  ntile = tiles ? *(int*)((char*)tiles + 0xC) : 0;
-  if (ntile <= 0 || ntile > 4096) return;
-  for (i = 0; i < ntile; i++) {
-    P tl = *(P*)((char*)tiles + 0x10 + i * 4);
-    P tr, vr;
-    if (!tl) continue;
-    tr = *(P*)((char*)tl + 0x8);
-    vr = *(P*)((char*)tl + 0xC);
-    nv += vr ? *(int*)((char*)vr + 0xC) : 0;
-    nt += tr ? *(int*)((char*)tr + 0xC) : 0;
-  }
-  if (nv <= 0 || nt <= 0 || nv > 3000000 || nt > 3000000) return;
-  h ^= (unsigned long long)nv; h *= 1099511628211ULL;
-  h ^= (unsigned long long)nt; h *= 1099511628211ULL;
-  for (i = 0; i < ntile; i++) {
-    P tl = *(P*)((char*)tiles + 0x10 + i * 4);
-    P vr;
-    int k, tv;
-    if (!tl) continue;
-    vr = *(P*)((char*)tl + 0xC);
-    tv = vr ? *(int*)((char*)vr + 0xC) : 0;
-    if (tv > 64) tv = 64;
-    if (!vr) continue;
-    for (k = 0; k < tv * 3; k++) { h ^= (unsigned long long)((int*)((char*)vr + 0x10))[k]; h *= 1099511628211ULL; }
-  }
-  if (nm_seen && h == nm_seenFp) return;
-  nm_seenFp = h;
-  nm_seen = 1;
-  sprintf(fp, "nm%d-%016llx", nv, h);
-  sprintf(path, "%s\\navmesh_%s.bin", g_expDir, fp);
-  if (nm_dump(path, &g_nmVert, &g_nmTri)) {
-    elog("nm: verts=%d tris=%d tiles=%d -> %s", g_nmVert, g_nmTri, ntile, path);
-    /* 这里不再 overlay_refresh()：刚进图就 set UGUI 文本是历史崩溃点之一，覆盖层下一次 tick 自己会刷 */
-  }
 }
 
 /* ============ 路点图手动编辑（游戏内） + 进图自动套用 ==================
@@ -9788,10 +9628,11 @@ static void menu_close(void);
  *   采过的格直接跳过（哈希表里查得到就不打射线），所以站着不动 0 开销。
  *   「走过才采」天然满足规则：跳上去才够得着的屋顶，玩家不会站上去，也就采不到。
  *
- * 产物（都在日志目录；控制台启动游戏时是 <工程>\log\）：
- *   ground_samples_<地图文件夹>.txt  每行「x z y」（米）—— 离线烘焙脚本直接吃。
- *   ground_follow.log                会话日志：开 / 关 / 每 10 s 一行统计 / 换图。
- *   ground_follow.status             每秒刷一次的状态（控制台「开发者选项」页读它显示计数）。
+ * 产物：
+ *   <图>\edit\ground_samples.txt     每行「x z y」（米）—— 离线烘焙脚本直接吃。
+ *                                    2026-11-30 起跟图走：数据属于这张图，放在图文件夹里；
+ *                                    认不出图（大厅 / 还没进图）时退回日志目录 ground_samples.txt。
+ *   ground_follow.log / .status      会话日志 / 实时状态，留在日志目录（控制台「开发者选项」页读）。
  *
  * 游戏里能看到什么（gf_draw，独立于 Ctrl+V，和方向罗盘一个口径）：
  *   青色小方块 = 已经采到的地面格（只画玩家 20 m 内的）
@@ -9826,7 +9667,8 @@ static unsigned long long g_gfNextMs, g_gfLastAddMs;
 static int     g_gfNoPl;              /* 拿不到玩家位置时只提示一次 */
 static int     g_gfGrounded = 1;      /* 玩家此刻是不是踩在地上（空中不采：位置不准） */
 static int     g_gfNoWrite;           /* 追加失败只提示一次 */
-static char    g_gfDat[MAX_PATH];     /* ground_samples_<地图>.txt */
+static char    g_gfDat[MAX_PATH];     /* <图>\edit\ground_samples.txt */
+static char    g_gfMap[160];          /* 当前路径对应的图名（进图 / 换图后重算路径用） */
 static char    g_gfLogP[MAX_PATH];    /* ground_follow.log */
 static char    g_gfStatP[MAX_PATH];   /* ground_follow.status */
 
@@ -9912,16 +9754,48 @@ static void gflog(const char* fmt, ...) {
 }
 
 /* 路径：按「当前图」分文件 —— 不同地图的地面高度表混在一个文件里就没法用了。
+ * 2026-11-30：数据跟图走，写 <根>\<图>\edit\ground_samples.txt
+ *   （根 = UCF_PACK_DIR / g_packRoot = 工程端 data\maps；和 markers / navmesh 同一套布局）。
+ *   编辑中档 g_packName 自带 \edit（10_…\edit），成品档只有图名（g_mapDirName）要补 \edit。
+ *   认不出图（大厅 / 还没进图）时退回日志目录 ground_samples.txt。
  * 地图名要等场景里认出来才有，所以 force=1 时重算一次（第一次采样时再对一次）。 */
 static void gf_paths(int force) {
-  char name[MAX_PATH + 32];
+  char dir[MAX_PATH];
   const char* map;
   if (!force && g_gfDat[0]) return;
-  map = g_mapDirName[0] ? g_mapDirName : (g_packName[0] ? g_packName : "unknown");
-  snprintf(name, sizeof name, "ground_samples_%s.txt", map);
-  ucf_log_file(g_gfDat, sizeof g_gfDat, g_dir, name);
+  map = g_mapDirName[0] ? g_mapDirName : (g_packName[0] ? g_packName : "");
+  if (map[0]) {
+    const char* root = g_packRoot[0] ? g_packRoot : g_dir;
+    size_t dl;
+    snprintf(dir, sizeof dir, "%s\\%s", root, map);
+    dl = strlen(dir);
+    if (dl < 5 || _stricmp(dir + dl - 5, "\\edit") != 0)
+      snprintf(dir + dl, sizeof(dir) - dl, "\\edit");
+    ucf_mkdir_p(dir);
+    snprintf(g_gfDat, sizeof g_gfDat, "%s\\ground_samples.txt", dir);
+  } else {
+    ucf_log_file(g_gfDat, sizeof g_gfDat, g_dir, "ground_samples.txt");
+  }
+  snprintf(g_gfMap, sizeof g_gfMap, "%s", map);
   ucf_log_file(g_gfLogP, sizeof g_gfLogP, g_dir, "ground_follow.log");
   ucf_log_file(g_gfStatP, sizeof g_gfStatP, g_dir, "ground_follow.status");
+}
+
+/* 文件头只在新建 / 空文件时写：参数留在文件里，以后能复现这次采样。
+ * 进图后才对上图文件（gf_step 里切路径）时也要补一次，所以单独成函数。 */
+static void gf_header(void) {
+  FILE* f;
+  long sz = 0;
+  if (!g_gfDat[0]) return;
+  f = fopen(g_gfDat, "r");
+  if (f) { if (fseek(f, 0, SEEK_END) == 0) sz = ftell(f); fclose(f); }
+  if (sz > 0) return;
+  f = fopen(g_gfDat, "w");
+  if (!f) return;
+  fprintf(f, "# ucf-ground-samples v1 cell=%.2f radius=%.2f up=%.2f down=%.2f tol=%.2f\n",
+          GF_CELL, GF_R, GF_UP, GF_DOWN, GF_TOL);
+  fprintf(f, "# 跟随式可通行性采样：玩家脚下碰撞地面，每行 x z y（米）。\n");
+  fclose(f);
 }
 
 /* 玩家脚底。返回 1 = 玩家自己的脚底；2 = 拿不到玩家，退回「相机 - 眼高」
@@ -10121,7 +9995,19 @@ static int gf_step(void) {
   if (!g_gfOn) return 0;
   if (g_gfNextMs && now < g_gfNextMs) return 0;
   g_gfNextMs = now + GF_PERIOD_MS;
-  if (!g_gfDat[0]) gf_paths(0);
+  /* 图名变了（大厅 -> 进图 / 换图）就换文件：数据要写进这张图自己的 edit\。
+   * 刚进图时文件多半还不存在，顺带补文件头并读回以前采的。 */
+  {
+    const char* m = g_mapDirName[0] ? g_mapDirName : (g_packName[0] ? g_packName : "");
+    if (!g_gfDat[0] || strcmp(m, g_gfMap) != 0) {
+      gf_paths(1);
+      gf_header();
+      gf_load();
+      g_gfVer++;
+      g_gfDirty = 1;
+      gflog("切到这张图的文件：%s", gfp(g_gfDat));
+    }
+  }
   R = (int)(GF_R / GF_CELL);
   ix0 = (int)floorf(p.x / GF_CELL);
   iz0 = (int)floorf(p.z / GF_CELL);
@@ -10224,21 +10110,7 @@ static void gf_start(void) {
   g_gfNextMs = 0;
   g_gfLastAddMs = 0;
   g_gfDirty = 1;
-  /* 文件头：只在新建 / 空文件时写。参数留在文件里，以后能复现这次采样。 */
-  {
-    FILE* f = fopen(g_gfDat, "r");
-    long sz = 0;
-    if (f) { if (fseek(f, 0, SEEK_END) == 0) sz = ftell(f); fclose(f); }
-    if (sz <= 0) {
-      f = fopen(g_gfDat, "w");
-      if (f) {
-        fprintf(f, "# ucf-ground-samples v1 cell=%.2f radius=%.2f up=%.2f down=%.2f tol=%.2f\n",
-                GF_CELL, GF_R, GF_UP, GF_DOWN, GF_TOL);
-        fprintf(f, "# 跟随式可通行性采样：玩家脚下碰撞地面，每行 x z y（米）。\n");
-        fclose(f);
-      }
-    }
-  }
+  gf_header();                 /* 新建 / 空文件时写参数头 */
   back = gf_load();
   g_gfVer++;
   GetLocalTime(&st);
@@ -12503,7 +12375,6 @@ void editor_tick(void) {
   }
   if (g_sceneAge < 1000000) g_sceneAge++;
   if (g_sceneAge >= VIS_SCENE_WAIT) g_sceneReadyOnce = 1;
-  nm_auto_tick();
   nm_load_tick();             /* 离线烘焙的可走面：本图有就挂上（2026-11-28） */
   spawn_early_tick();         /* 出生点：MapManager 一出现就套（抢在人机第一次出生前） */
   spawn_tick();               /* 出生点覆盖：进图后重套 / 游戏重建数组后自愈 */
@@ -12901,15 +12772,12 @@ void editor_start(const char* modDir) {
   if (!modDir) return;
   strncpy(g_dir, modDir, sizeof(g_dir) - 1);
   ucf_log_file(g_log, sizeof g_log, g_dir, "ucf_mod.log");
-  /* 四版路径先定下来：pack_init 要用 g_packRoot，可走面落盘要用 g_expDir。
-   * 控制台启动游戏时会带 UCF_EXPORT_DIR / UCF_PACK_DIR / UCF_NAV_READONLY。 */
+  /* 四版路径先定下来：pack_init 要用 g_packRoot。
+   * 控制台启动游戏时会带 UCF_PACK_DIR / UCF_NAV_READONLY。 */
   {
     char def[MAX_PATH], ro[8];
-    sprintf(def, "%s\\vis", g_dir);
-    dir_choice("UCF_EXPORT_DIR", "export_dir", def, g_expDir, sizeof g_expDir);
     sprintf(def, "%s\\packs", g_dir);
     dir_choice("UCF_PACK_DIR", "pack_dir", def, g_packRoot, sizeof g_packRoot);
-    ucf_mkdir_p(g_expDir);
     ucf_mkdir_p(g_packRoot);
     g_navReadOnly = (GetEnvironmentVariableA("UCF_NAV_READONLY", ro, sizeof ro) > 0 &&
                      ro[0] == '1') ? 1 : 0;
@@ -12955,8 +12823,8 @@ void editor_start(const char* modDir) {
        g_visNodes, g_visNano, g_visEntry, g_visEscape, g_visELine,
        g_visCrouch, g_visBorn, g_visSupply, g_visJump, g_visTag);
   elog("compass: vis_compass=%d (屏幕下方汉字罗盘；北=世界 -Z，Ctrl+Shift+7 开关)", g_visCompass);
-  elog("navmesh dump dir=%s packs=%s officialNavSave=%s",
-       g_expDir, g_packRoot, g_navReadOnly ? "blocked(read-only)" : "allowed");
+  elog("packs=%s officialNavSave=%s",
+       g_packRoot, g_navReadOnly ? "blocked(read-only)" : "allowed");
   veh_install();   /* 挂了 VEH：任何崩溃都会把调用链写进 ucf_mod.log */
   { void autotest_start(const char*); autotest_start(g_dir); }   /* UCF_AUTOTEST=7,10 才动作 */
 }

@@ -133,7 +133,7 @@ ucf_mod/
 │       │                              final\<指纹>.txt（成品）
 │       ├── …（02 / 03 / 05 / 06 / 08 / 09 / 10 / 11）
 │       ├── 04_NY_TM胜利广场/  07_DeathRing死亡擂台/  原生没有点图，只有 navmesh.bin
-│       ├── _inbox/          可走面导出 / 录制轨迹（派生，可重建）
+│       ├── _inbox/          录制轨迹 / 采集轨迹（派生，可重建）
 │       └── _archive/        删草稿 / 清标记 / 发布前快照 / 迁移日志
 ├── unity-map-project/       ★ 地图工程（生产侧：进 git，不进分发包）
 │   ├── README.md            命名规则 / 加图 9 步 / 三处同名
@@ -355,10 +355,10 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
 
 ### 3D 地形与贴图
 
-- 地形来自 `data/geo/*.npz`，`app/tools/geo/geo2web.py` 转成 `data/geo/web/<关卡>.bin`（UCFG v2：位置 + 法线 + UV + 每块贴图号）。
+- 地形来自 `workbench-data/geo/*.npz`，`app/tools/geo/geo2web.py` 转成 `workbench-data/geo/web/<关卡>.bin`（UCFG v2：位置 + 法线 + UV + 每块贴图号）。
 - 贴图由 AssetRipper 导出的 Unity 工程转（`docs/guide/地图3D资源导出/代码/scene_export2web.py`），level1~level11 全接入；
   3D 工具条「贴图」开关（默认开），关掉就是灰模。
-- 重建：`python app/tools/geo/geo2web.py --force`（只重跑某张图就加关卡名）。`data/geo/web` 缺失时 navserver 会按需自动重建。
+- 重建：`python app/tools/geo/geo2web.py --force`（只重跑某张图就加关卡名）。`workbench-data/geo/web` 缺失时 navserver 会按需自动重建。
 - **场景里每件道具都有两个 MeshRenderer**：`X (1)`（独立网格 + `CrossFire/Shadow` 材质，MeshCollider 用的也是这份）和
   `X`（合并网格子网格，位置对不上）。geo2web 只挑一套，运输船留 Shadow 那套，代价是只在合并网格里的小块（玻璃/灯/气罐，约 3%）会缺。
 - 巨幅装饰面 `card` 默认**保留**（运输船的船体/桅杆/围栏都被标成 card，丢了好船就剩一块平板）；要老行为用 `--drop-cards`。
@@ -422,7 +422,7 @@ python app/tests/test_guard_zone_ops.py    # 删除入口 / 删除逃跑点 / �
 | 文件 | 内容 |
 | --- | --- |
 | `docs/guide/07-地图对照表.md` | ★ **唯一权威表**：11 张图的 序号/关卡/中文名/场景名（手写，脚本都读它）+ 原生 A* 数据 |
-| `docs/guide/ucf1.7原版地图数据标准_取用与核对.md` | 数据长什么样、谁写谁读、怎么核对 |
+| `docs/guide/02-ucf1.7原版地图数据标准_取用与核对.md` | 数据长什么样、谁写谁读、怎么核对 |
 | `docs/guide/06-部署总览.md` | 直读模式 + 一键部署（加载器 / 本体补丁 / 备份 / 卸载） |
 | `docs/guide/09-人机与路线设计.md` | **新手先看**：人机行为优先级、路线元素、各模式需要什么 |
 | `docs/guide/08-寻路全流程_从建图到蹲下.md` | 想懂原理：三层结构、类关系、五个阶段 |

@@ -26,7 +26,7 @@ from tabs.vis import VisTab
 from tabs.waypoint import WaypointTab
 from ui.consts import FONT, FONT_B, FONT_S, GROUPS, LIVE_VIS_KEYS, TAB_GROUPS, TAB_OLD_MAP, USER_PAGES
 from ui.env import (BUILD_DLL, CFG_PATH, DEPLOY, DEV, FINAL_ROOT, GAME_EXE, HERE, LOG_DIR,
-                    MARKERS, NAVSERVER, P, PACKS, PAYLOAD_DLL, RUNTIME, TEST_VIS)
+                    MARKERS, NAVSERVER, P, PACKS, PAYLOAD_DLL, RUNTIME)
 from ui.kit import Kit
 from ui.role import ROLE_DEV, ROLE_LABEL, ROLE_USER, ask_role, env_role, normalize_role, role_from_cfg, save_role
 from ui.packs import (
@@ -1048,7 +1048,6 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
         r"""启动游戏的环境变量 + 一句人话说明（「开始游戏」和「车测」共用）。
 
         UCF_MOD=1 是通行证。三档启动的路径也在这里定（数据全在 ②，③ 只当运行环境）：
-          UCF_EXPORT_DIR     -> data\maps\_inbox（可走面 navmesh_*.bin 写这里）
           UCF_PACK_DIR       -> data\maps（草稿根；<图>\edit\<指纹>.txt）
           成品：UCF_PACK_DIR=data\maps + UCF_NAV_SEARCH=1 + UCF_NAV_SUB=final
                 —— 插件按当前图指纹找 <图>\final\<指纹>.txt，markers 读 <图>\edit\markers.txt
@@ -1074,7 +1073,6 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
                 shutil.copy2(legacy_cfg, CFG_PATH)
             except OSError:
                 pass
-        env["UCF_EXPORT_DIR"] = TEST_VIS
         env["UCF_PACK_DIR"] = PACKS
         # 2026-11-23：日志写到工程端 log\，游戏目录不再生成；插件建不出目录才落回游戏端
         env["UCF_LOG_DIR"] = LOG_DIR

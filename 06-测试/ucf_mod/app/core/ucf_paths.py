@@ -19,7 +19,7 @@ r"""工程端 / 部署端 / 地图数据 的路径解析 —— 全工具唯一�
             final\<指纹>.txt           ③ 成品（成品档读这里，只读）
         04_NY_TM胜利广场\              原生没有点图，只有 navmesh.bin（native\ 里也是）
         07_DeathRing死亡擂台\          同上
-        _inbox\                       插件写出来的可走面导出 / 录制轨迹（派生，可重建）
+        _inbox\                       录制轨迹 / 采集轨迹（派生，可重建）
         _archive\                     删草稿 / 清标记 / 发布前快照 / 迁移日志（派生）
 
   文件夹名唯一来源：docs/guide/07-地图对照表.md（map_table.folder_name）。
@@ -49,7 +49,7 @@ r"""工程端 / 部署端 / 地图数据 的路径解析 —— 全工具唯一�
       publish.log                         成品发布流水（TSV）
   ---------------------------------------------------------------------------
   路径解析：
-      导出收件箱 EXPORT     = UCF_EXPORT_DIR  > data\maps\_inbox\（插件写可走面 / 轨迹）
+      录制收件箱 EXPORT     = UCF_EXPORT_DIR  > data\maps\_inbox\（录制 / 采集轨迹）
       草稿根 PACKS_DIR      = UCF_PACK_DIR    > data\maps\（<图>\<指纹>.txt）
       编辑标记 MARKERS      = UCF_MARKERS_DIR > data\maps\（<图>\markers.txt）
       部署根 DEPLOY         = UCF_DEPLOY      > tools/deploy.json
@@ -58,7 +58,7 @@ r"""工程端 / 部署端 / 地图数据 的路径解析 —— 全工具唯一�
     app\core\    本模块 + map_table / navdata（路径与数据台账）
     app\ui\ app\tabs\ app\workbench\ app\tools\  控制台 / 页面 / 工具
     src\        C 源码
-    data\maps\  地图数据（一图一夹）+ data\geo\（地形源）
+    data\maps\  地图数据（一图一夹）+ workbench-data\geo\（工作台 3D 资产）
     docs\      文档（guide / record）
 
 部署端（不进 git）= 游戏目录本身
@@ -89,7 +89,8 @@ WEB = os.path.join(CONSOLE, "workbench", "web")
 LOG_DIR = os.path.join(PROJ, "log")
 DOCS = os.path.join(PROJ, "docs")
 DATA_ROOT = os.path.join(PROJ, "data")    # 2026-11-24：数据统一进 data（geo + navdata）
-GEO = os.path.join(DATA_ROOT, "geo")
+# 2026-11-30：geo 独立成 workbench-data\geo\（工作台 3D 资产，不是导航数据）
+GEO = os.path.join(PROJ, "workbench-data", "geo")
 DEPLOY_JSON = os.path.join(TOOLS, "deploy.json")
 if CORE not in sys.path:
     sys.path.insert(0, CORE)          # map_table 和本文件同目录（下面延迟 import 它）
@@ -107,13 +108,13 @@ if CORE not in sys.path:
 #   <图>\final\<指纹>.txt     成品（成品档读这里，只读）
 #
 # 派生目录（不属于任何一张图，可以随时重建）：
-#   data\maps\_inbox\    插件写出来的可走面导出 / 录制轨迹（原来的 dev\vis）
+#   data\maps\_inbox\    录制轨迹 / 采集轨迹（原来的 dev\vis）
 #   data\maps\_archive\ 删草稿 / 清标记 / 发布前快照（原来的 dev\archive）
 MAPS = os.path.join(DATA_ROOT, "maps")
 COMMON = "00_公共"          # 公共文件（names / _index / 清单）：不属于任何一张图
 NATIVE_SUB = "native"       # <图>\native\  ① 冻结副本
 FINAL_SUB = "final"         # <图>\final\   成品
-INBOX = os.path.join(MAPS, "_inbox")      # 导出收件箱
+INBOX = os.path.join(MAPS, "_inbox")      # 录制 / 采集收件箱
 ARCHIVE = os.path.join(MAPS, "_archive")  # 回收站
 
 # 兼容旧名（2026-11-27 之前是三个独立的数据根，现在同一个根）：
@@ -354,7 +355,7 @@ NAMES_FILE = os.path.join(MAPS, COMMON, "names.json")
 # 成品 / 冻结副本全在里面。文件夹名以 docs/guide/07-地图对照表.md 为准。
 # ① 备份版不再是独立的数据根：它是每张图自己的 native\ 子目录，用 native_dir()/native_files() 读。
 # 原生 A* 顶点数（网格顶点去重后）：旧布局的 navmesh 文件名 navmesh_nm<顶点数>-<指纹>.bin
-# 就是按这个对号的，见 docs/guide/07-地图对照表.md §「原生可通行空间（A* 图）」。
+# 就是按这个对号的，见 docs/guide/07-地图对照表.md §3「可走面 NavMeshGraph 参数」。
 # 运输船 / 生化酒店 / 飓风危城 原生没有 NavMeshGraph，不在表里。
 NATIVE_VERTS = {
     "level2": 840, "level3": 532, "level4": 716, "level5": 683,

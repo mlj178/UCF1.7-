@@ -1,8 +1,9 @@
 # ---------------------------------------------------------------------------
-# 工程端入库范围：app/ src/ docs/ 文档 + data/geo/*.npz + data/navdata 数据
+# 工程端入库范围：app/ src/ docs/ 文档 + workbench-data/geo/*.npz + data/maps 数据
 # 运行期产物、可再生产物、部署端数据 全部排除
 #
 # 2026-11-24 目录重构后：代码进 app/，数据进 data/，产物进 run/，日志留在 log/
+# 2026-11-30：geo 独立到 workbench-data/geo/（工作台 3D 资产）
 # ---------------------------------------------------------------------------
 
 # 运行期 / Python
@@ -34,9 +35,9 @@ run/runtime/
 run/deploy_backup/
 *.dll
 
-# 可再生产物（从 data/geo/*.npz 重建）
-data/geo/web/
-data/geo/tex/
+# 可再生产物（从 workbench-data/geo/*.npz 重建）
+workbench-data/geo/web/
+workbench-data/geo/tex/
 
 # 本机路径配置
 app/tools/deploy.json

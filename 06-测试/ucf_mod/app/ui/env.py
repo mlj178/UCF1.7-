@@ -62,7 +62,7 @@ NAVSERVER = os.path.join(APP, "workbench", "navserver.py")
 NAVDATA = os.path.join(P.CORE, "navdata.py")   # 数据版本命令（部署/还原/校验/状态），库在 core/
 TIDY = P.tool("tidy_vis.py")                   # 整理 ② vis：raw/<地图>/ + navmesh/ + _state/
 PACKS = PACKS_DIR                              # 草稿根 = data\maps（草稿在 <图>\edit\ 里）
-TEST_VIS = P.INBOX                             # 导出收件箱 data\maps\_inbox（和递给游戏的那个路径一致）
+TEST_VIS = P.INBOX                             # 录制 / 采集收件箱 data\maps\_inbox
 #: 开发直读：控制台启动游戏时把 UCF_MOD_DLL 指到这里，游戏直接加载最新编译的插件
 BUILD_DLL = os.path.join(UCF_ROOT, "run", "build", "ucf_mod.dll")
 #: 干净检出 / 没编译过时的兜底：部署弹药库里那份插件（仍是工程端文件，游戏目录不读）

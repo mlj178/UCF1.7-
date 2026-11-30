@@ -201,59 +201,13 @@ NATIVE_VERTS = {
 
 
 def navmesh_for(level):
-    """level -> vis/navmesh_*.bin，找不到返回 None。
+    """level -> <图>\\edit\\navmesh.bin，没有就返回 None。
 
-    回退顺序：
-      1) maps/*.json 里记录的原导出名（organize_maps.py 整理时留下的 navmesh.file）；
-      2) 按原生顶点数对号：插件落盘的文件叫 navmesh_nm<顶点数>-<指纹>.bin，
-         例如小型工厂 840 -> navmesh_nm840-40749e0342e84cbd.bin。
-    运输船/生化酒店/暴风本来就没有 NavMeshGraph，永远返回 None。
+    只认图夹里这一份（sweep2navmesh 离线烘出来的）。插件自动导出已删（2026-11-30），
+    收件箱 / 旧 vis / 顶点数对号这些回退不再使用。
+    运输船 / 生化酒店 / 飓风危城 没有原生 NavMeshGraph，但飓风危城有离线烘的面。
     """
-    # 0) 图文件夹里就有：<图>\navmesh.bin（当前版没有就回 ①/② 找，③ 已经不放数据）
-    for root in (DATA, NATIVE, DEV):
-        hit = P.navmesh_file(root, level)
-        if hit:
-            return hit
-    # 1) 整理后的地图数据里带 navmesh.file
-    try:
-        for _rel, path in P.map_files(DATA):
-            try:
-                with open(path, "r", encoding="utf-8") as f:
-                    d = json.load(f)
-            except (OSError, ValueError):
-                continue
-            m = d.get("map") or {}
-            if m.get("level") != level:
-                continue
-            fn = (d.get("navmesh") or {}).get("file")
-            if not fn:
-                continue
-            for base in (DATAVIS, VIS, os.path.join(VIS, "navmesh"),
-                         os.path.join(GAME_VIS, "navmesh"),   # 迁移前的旧位置
-                         VIS,
-                         VIS,
-                         os.path.join(UCF, "backup"), GEOWEB):
-                p = os.path.join(base, os.path.basename(fn))
-                if os.path.isfile(p):
-                    return p
-    except OSError:
-        pass
-    # 2) 按原生顶点数对号
-    v = NATIVE_VERTS.get(level)
-    if v:
-        try:
-            prefix = "navmesh_nm%d-" % v
-            for base in (DATAVIS, VIS, os.path.join(VIS, "navmesh"),
-                         os.path.join(GAME_VIS, "navmesh"),
-                         VIS):
-                if not os.path.isdir(base):
-                    continue
-                for name in sorted(os.listdir(base)):
-                    if name.startswith(prefix) and name.endswith(".bin"):
-                        return os.path.join(base, name)
-        except OSError:
-            pass
-    return None
+    return P.navmesh_file(P.MAPS, level)
 
 
 # ------------------------------------------------------- 日志 / 自动归档（新增）
@@ -378,7 +332,7 @@ MODE_BY_LEVEL = {
     "level7": ("生化剑客模式", 4),
     "level10": ("多人生化模式", 5), "level9": ("多人生化模式", 5),
 }
-# 原生场景里 0 个 WayPoint：只有可走面，永远采不到点图（见 docs/07-地图对照表.md §5）
+# 原生场景里 0 个 WayPoint：只有可走面，永远采不到点图（见 docs/07-地图对照表.md §4）
 NO_POINT_LEVELS = ("level4", "level11")
 
 # 权威对照表（手写在工程端 docs/，持久保存；改了不用重启服务，下次请求就生效）
@@ -456,11 +410,11 @@ _names = {"mtime": -1.0, "data": {}}
 
 # ---------------------------------------------------------------- 基础工具
 def ensure_dirs():
-    for d in (VIS, NAV, GEOWEB):
-        try:
-            os.makedirs(d, exist_ok=True)
-        except OSError:
-            pass
+    """工作台只读：只保证 geo 目录可用，不建任何数据目录。"""
+    try:
+        os.makedirs(GEOWEB, exist_ok=True)
+    except OSError:
+        pass
 
 
 def load_names():
@@ -1956,7 +1910,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if not p:
                     return self.send_json({
                         "ok": False, "level": level,
-                        "error": "没有 %s 的可走面导出（这张图没有 NavMeshGraph，或还没进过图）" % level,
+                        "error": "没有 %s 的可走面文件（这张图没有 NavMeshGraph，或还没生成 navmesh.bin）" % level,
                     }, 404)
                 with open(p, "rb") as f:
                     body = f.read()
@@ -2015,7 +1969,7 @@ def main():
     print("  数据目录 : %s（每张图一个文件夹）" % DATA)
     print("  原生备份 : %s" % NATIVE)
     print("  游戏目录 : %s（运行目录，不放导航数据）" % UCF)
-    print("  收件箱   : %s（② 的 vis\\：导出 / 可走面）" % VIS)
+    print("  3D 资产  : %s（geo：灰模网格 + 贴图，工作台专用）" % GEO)
     print("  成品     : %s（② 的 final\\：一张图一份）" % FINAL)
     print("  测试包   : %s（② 的 packs\\：编辑中）" % PACKS_DIR)
     print("  打开地址 : %s" % url)

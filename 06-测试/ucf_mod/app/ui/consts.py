@@ -38,7 +38,7 @@ GROUPS = [
     ]),
     # 2026-11-19 用户要求：可视化按数据类别拆成勾选框，一颗开关同时管「读不读」和「画不画」；
     # 总开关（visualizer）排在本页顶部。
-    ("可视化", "进图时读什么、画什么都在这一页；关掉哪类就不读也不画（不影响 Ctrl+E 导出）。"
+    ("可视化", "进图时读什么、画什么都在这一页；关掉哪类就不读也不画。"
                 "给开发用的玩家坐标记录 / 原始轨迹采集在最后一页「开发者选项」", [
         ("visualizer", "可视化总开关（Visualizer）", "整套彩色点线 + 点位小球的显隐总开关；关掉后进图不画（可走面独立，不受影响）；Ctrl+V 随时开关", False),
         ("vis_nodes", "路点 / 连线（PointNode / Connection）", "浅蓝点 = 普通路点，橙点 = 带标签，红点 = 禁走点；蓝线 = 连线", True),
@@ -182,7 +182,7 @@ HUD_NOTES = (
 # 车测页底部的「车测是干什么的」：用户不熟车测，按「能 / 不能 / 注意」逐条列清楚
 AT_CAN = [
     ("1. 崩溃回归（主用途）", "改完 DLL 跑一遍，没有 !!! crash = 没破坏加载链路；崩了日志里有崩溃栈"),
-    ("2. 采数据", "进图时自动落 vis/navmesh_*.bin（可走面）；路线 JSON 要在地图里按 Ctrl+E 手动导"),
+    ("2. 采数据", "跟随采样写 <图>/edit/ground_samples.txt；录制轨迹写 _inbox/rec/"),
     ("3. 验数据链路", "日志 naved: grow / keep / pack: skip / pack: nav 证明编辑中、空白地图、成品切换真的生效"),
     ("4. 核对图号映射", "scene[0..15] + LOAD levelN + OK (map='沙漠要塞') 确认 buildIndex 对应哪张图"),
     ("5. 看导航数据", "[nav] diag: graphs=1 / waiting for PointGraph 看出这张图有没有 PointGraph / NavMeshGraph"),

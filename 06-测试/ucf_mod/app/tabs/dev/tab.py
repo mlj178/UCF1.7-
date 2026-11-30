@@ -15,7 +15,7 @@ import time
 import customtkinter as ctk
 
 from ui.consts import DEV_ITEMS, FONT, FONT_S
-from ui.env import LOG_DIR, PMARK_TXT, ucf_trace
+from ui.env import LOG_DIR, PACKS, PMARK_TXT, ucf_trace
 from ui.packs import write_nav_cmd
 from ui.util import find_log, game_running, save_cfg
 
@@ -57,7 +57,7 @@ class DevTab:
 
         数据流：按钮 -> ucf_navcmd.txt 的 cmd=follow act=start|stop
                 -> 插件每 250 ms 以玩家脚底为中心、半径 8 m、1 m 一格向下打射线
-                -> 追加 log\ground_samples_<地图>.txt（每行 x z y）
+                -> 追加 <图>\edit\ground_samples.txt（每行 x z y；认不出图时退回 log 目录）
                 -> 会话日志 log\ground_follow.log、实时状态 log\ground_follow.status
         游戏内表现（采样一开就显示，不用 Ctrl+V）：
                 青色小方块 = 已经采到的地面格，亮绿 = 最近 2 秒刚采到的，
@@ -75,7 +75,7 @@ class DevTab:
                  "为什么必须是你脚下：从天上往下扫打不到室内地板；导出的模型不是碰撞面"
                  "（之前面图补不齐就是这个原因）。「跳上去才够得着的屋顶」不会被采到——玩家不会站上去。\n"
                  "游戏里能看见：青色=采过的格，亮绿=刚采到的，黄色圆环=采样范围，左上角一行字是计数。\n"
-                 "产物：log\\ground_samples_<地图>.txt（离线烘焙面图直接吃）、"
+                 "产物：data\\maps\\<地图文件夹>\\edit\\ground_samples.txt（离线烘焙面图直接吃）、"
                  "log\\ground_follow.log（会话日志）。只读游戏、不改任何东西。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
             wraplength=600).pack(fill="x", padx=12, pady=(0, 6))
@@ -86,6 +86,8 @@ class DevTab:
         self.fl_btn_off = ctk.CTkButton(brow, text="停止采样", width=110, state="disabled",
                                         fg_color="#3a3a3a", command=self.follow_stop)
         self.fl_btn_off.pack(side="left", padx=(0, 6))
+        ctk.CTkButton(brow, text="打开地图数据文件夹", width=140, fg_color="#3a3a3a",
+                      command=lambda: os.startfile(PACKS)).pack(side="left", padx=(0, 6))
         ctk.CTkButton(brow, text="打开 log 文件夹", width=120, fg_color="#3a3a3a",
                       command=lambda: os.startfile(LOG_DIR)).pack(side="left")
         self.fl_stat = ctk.CTkLabel(box, text="没在采。点「开始采样」，再进图走一圈。",
@@ -120,7 +122,7 @@ class DevTab:
         self.fl_btn_on.configure(state="normal")
         self.fl_btn_off.configure(state="disabled", fg_color="#3a3a3a")
         self.fl_stat.configure(
-            text="已发停止命令。数据已经写在 log 里；再点开始会接着采（不重复、不覆盖）。",
+            text="已发停止命令。数据在这张图的 edit\\ground_samples.txt 里；再点开始会接着采（不重复、不覆盖）。",
             text_color="#9aa0a6")
 
     def follow_poll(self):

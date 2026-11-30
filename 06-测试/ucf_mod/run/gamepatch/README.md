@@ -13,6 +13,7 @@ run\gamepatch\
 │  ├─ README.md             人读的说明（为什么这么改）
 │  ├─ UnityCrossFire_Data\  文件按"游戏内相对路径"摆，部署器直接 src→game/<rel>
 │  └─ orig\                 可选：原版副本，卸载时没有现场备份就靠它还原
+├─ _archive\                停用的包，整套搬进来；部署器只扫一级目录，这里的不会出现
 └─ README.md
 ```
 
@@ -35,7 +36,7 @@ run\gamepatch\
 部署器只铺加载器 + `patch.json` 里登记的文件，**不建 `ucf_mod\`**、不写游戏内 manifest/备份。
 
 **开关**：`patch.json` 的 `switch` 对应 `run\runtime\ucf_mod.json` 的 `features`；
-没配置时用 `default_enabled`（暴风 true / 龙城 false）。未启用的包默认不铺，
+没配置时用 `default_enabled`（暴风 true）。未启用的包默认不铺，
 要一次全铺加 `--all-packs`。
 
 ## 三、开关映射
@@ -45,7 +46,6 @@ run\gamepatch\
 | switch | 页面文案 | 注入 | 本体补丁 |
 | --- | --- | --- | --- |
 | `hidden_map` | 加载暴风地图（飓风危城） | Nano30_Storm，多人终结者（mode 6），追加 | `level9` 192,144 B |
-| `map_longcheng` | 加载龙城 | TestMap12，团队模式（mode 0），**第 4 项** | `level12` + `sharedassets12*` + `globalgamemanagers` |
 
 ## 四、为什么 storm 走"改文件"（方案 A）
 

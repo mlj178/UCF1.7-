@@ -12,17 +12,17 @@
 ```text
 控制台「跟随式采样」 → 人走一圈
       v
-log/ground_samples_<地图>.txt      每行 x z y（1 m 格，玩家脚下打到的碰撞面）
+data/maps/<图>/edit/ground_samples.txt   每行 x z y（1 m 格，玩家脚下打到的碰撞面）
       | 代码/sweep2navmesh.py      逐格出面（每格自己一个高度，不插值）
       v
 <map>.navmesh                      UCFN v2：magic + ver + jsonLen + nv + nt + json + verts + tris
-      | 复制到 data/maps/<图>/navmesh.bin
+      | 复制到 data/maps/<图>/edit/navmesh.bin
       v
 插件 nm_load_tick()                读 UCFN → 建 Mesh → 建 NavMeshGraph（**只显示**，不参与寻路）
       |
       | 代码/mesh2points.py        面 → 3 m 间距铺点 → 同层连边 → 与手摆点桥接
       v
-data/maps/<图>/<fp>.txt            grow 包：node add / edge add / jump add（跳链原样照抄）
+data/maps/<图>/edit/<fp>.txt       grow 包：node add / edge add / jump add（跳链原样照抄）
       v
 插件 nav_apply_grow()              进图后建点 → 人机重绑 → **人机按它走**
 ```
@@ -35,21 +35,21 @@ data/maps/<图>/<fp>.txt            grow 包：node add / edge add / jump add（
 ```powershell
 # ① 采样数据 → 面
 python "06-测试/ucf_mod/docs/guide/面图离线烘焙/代码/sweep2navmesh.py" ^
-  --sweep "06-测试/ucf_mod/log/ground_samples_10_Nano30_Storm飓风危城.txt" ^
+  --sweep "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/ground_samples.txt" ^
   --out   "06-测试/ucf_mod/docs/guide/面图离线烘焙/out/storm_follow_v2.navmesh" ^
   --map nano30_storm
 
 # ② 面 → 点图（--user 填你手摆的路线包，跳链会原样带上）
 python "06-测试/ucf_mod/docs/guide/面图离线烘焙/代码/mesh2points.py" ^
   --navmesh "06-测试/ucf_mod/docs/guide/面图离线烘焙/out/storm_follow_v2.navmesh" ^
-  --user "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/n0-0000000000000000.txt.bak-route196" ^
+  --user "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/n0-0000000000000000.txt.bak-route196" ^
   --gap 3.0 --dist 3.4 --bridge 3.0 --bridge-dy 1.8 ^
   --fp n0-0000000000000000 ^
   --out "06-测试/ucf_mod/docs/guide/面图离线烘焙/out/storm_pack.txt"
 
 # ③ 装（先备份）
-Copy-Item <新面> "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/navmesh.bin" -Force
-Copy-Item <新包> "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/n0-0000000000000000.txt" -Force
+Copy-Item <新面> "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/navmesh.bin" -Force
+Copy-Item <新包> "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/n0-0000000000000000.txt" -Force
 ```
 
 `sweep2navmesh.py` 会自动认格子边长（`--cell` > 文件头 `cell=` > 从数据推），
@@ -69,9 +69,9 @@ Copy-Item <新包> "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/n0-0
 | 文件 | 改动 |
 | --- | --- |
 | `src/editor.c` | `nm_load_tick()`：读 `<图>/navmesh.bin`（兼容老名 `navmesh_auto.bin`）→ 建 Mesh → 建 NavMeshGraph（detached，只显示） |
-| `src/editor.c` | `gf_*`：跟随式采样（每 250 ms、半径 8 m、1 m 格、脚 +1.2 m 向下 6 m）+ 游戏内可视化 |
+| `src/editor.c` | `gf_*`：跟随式采样（每 250 ms、半径 8 m、1 m 格、脚 +1.2 m 向下 6 m）+ 游戏内可视化；数据写 `<图>\edit\ground_samples.txt` |
 | `src/editor.c` | `nav_apply_grow()` + `bot_rebind_after_apply()`：点图应用后人机重绑（否则路径引用变野指针） |
-| `app/tabs/dev/tab.py` | 「开发者选项」页新增跟随采样卡片（开始/停止/计数/打开 log） |
+| `app/tabs/dev/tab.py` | 「开发者选项」页新增跟随采样卡片（开始/停止/计数/打开地图数据文件夹） |
 
 ## 5. 历史方案（**全部废弃，代码与产物已删除**）
 
@@ -79,7 +79,7 @@ Copy-Item <新包> "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/n0-0
 | --- | --- |
 | 导出视觉几何 → Recast/Unity 烘面 | 只覆盖游戏自扫地面的 **33%**，48 岛；几何不是碰撞面（Unity 工程 `unity-navmesh/` 已删） |
 | AssetBundle 加载面图 | 游戏里崩在 `LoadFromFile`（`navmesh_bundle` 与 C 分支已删） |
-| 从天上扫整图（`ground_sweep/ground_low`） | 4 m 以上室内地板、土丘侧面打不到；仅留作交叉校验 |
+| 从天上扫整图（`ground_sweep/ground_low`） | 4 m 以上室内地板、土丘侧面打不到；数据已于 2026-11-30 删除 |
 | 运行期 append 节点 / 8 个点图变体（`*_grow.txt`） | 超过进图节点数 → `PathHandler` 越界 → 寻路线程死 |
 | `PointGraph.Scan()` | 把图清成 0 节点，NRE 6,104 |
 
@@ -95,7 +95,7 @@ Copy-Item <新包> "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/n0-0
 
 ```powershell
 # 面图关掉
-Remove-Item "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/navmesh.bin"
+Remove-Item "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/navmesh.bin"
 # 点图退回备份
-Copy-Item "…\n0-0000000000000000.txt.bak-route196" "…\n0-0000000000000000.txt" -Force
+Copy-Item "…\edit\n0-0000000000000000.txt.bak-route196" "…\edit\n0-0000000000000000.txt" -Force
 ```
