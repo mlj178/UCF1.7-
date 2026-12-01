@@ -48,7 +48,8 @@ GROUPS = [
         ("vis_escape", "守卫区逃跑点（Escape）", "白色小球 = F2「守卫区工具 → 4 加逃跑点」加的 escapePos；被压且没有更安全守卫点时随机跑一个", True),
         ("vis_eline", "入口连线（粉色）", "粉色线 = 守卫区/守卫点到 entrancePos 的示意线，不是人机走的路；关掉只隐藏线，不影响入口数据", True),
         ("vis_born", "出生点（SpawnPoint）", "潜伏者(蓝)/保卫者(红)/中立点(灰)；个人竞技用中立点、全员敌对；生化/剑客与补给箱混布，叠色偏粉紫", True),
-        ("vis_supply", "补给箱（SupplyBox / RedBox / BlueBox）", "金/粉/青实心高柱 = 补给/红/蓝", True),
+        ("vis_supply", "补给箱（SupplyBox）", "金色实心高柱 = 普通补给箱", True),
+        ("vis_box", "升级箱（RedBox / BlueBox）", "粉/青实心高柱 = 红箱/蓝箱；多人终结者模式下幽灵方 62 s 掉红、人类方 91 s 掉蓝", True),
         ("vis_jump", "跳点（Bot_JumpLink）", "黄色连线 + 两端小方块；放跳链那次会话里起点上方还有个黄球，"
                                              "见本页最下面「点位上的小球」", True),
         ("vis_tag", "标签区（PointNodeTagModifier）", "橙色线框小方块", True),
@@ -107,7 +108,8 @@ VIS_COLORS = {
     "vis_escape": ("#CCE0FF",),
     "vis_eline": ("#FF59B3",),
     "vis_born": ("#2666FF", "#FF261F", "#B3B3B3"),
-    "vis_supply": ("#FFD933", "#FF59B3", "#1AF2F2"),
+    "vis_supply": ("#FFD933",),
+    "vis_box": ("#FF59B3", "#1AF2F2"),
     "vis_jump": ("#FFE00D",),
     "vis_tag": ("#FF8C0D",),
     "vis_player_marks": ("#FFD933",),
@@ -142,6 +144,7 @@ LIVE_VIS_KEYS = {
     "vis_crouch": "crouch",
     "vis_born": "born",
     "vis_supply": "supply",
+    "vis_box": "box",
     "vis_jump": "jump",
     "vis_tag": "tag",
     "navmesh_show": "navmesh",
@@ -156,7 +159,7 @@ HUD_KEYS = (
     "【Ctrl 键（2026-11-26 精简后只剩这些）】\n"
     "Ctrl+S 保存全部   Ctrl+V 可视化总开关（数据 + 点位小球）   Delete 删除准星最近标记\n"
     "\n"
-    "【F2 路点菜单（长按 E 0.45 s 也能开）】\n"
+    "【F2 路点菜单（长按 F 0.45 s 也能开）】\n"
     "1 添加点位   2 建立路径   3 守卫区工具   4 删除点图连线 / 路点\n"
     "5 删除点位（按类型）   6 删除区域（守卫区）   7 落地 / 贴地   8 撤销 / 恢复 / 保存\n"
     "9 朝向工具（蹲守点 / 守卫点朝向：设为相机朝向 / 顺逆 15° / 清空 / 显示样式）\n"

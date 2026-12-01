@@ -50,7 +50,7 @@ CUSTOM = {"wp_menu": "人机路点", "wp_autoground": "人机路点"}
 #              该页的开关不在 GROUPS 里，单独定义在控制台的 DEV_ITEMS。
 # 2026-11-26：vis_guard（旧守卫 Bot_GuardArea/GuardPos）已删 —— 游戏没用这份数据。
 VIS_DATA = ("vis_nodes", "vis_crouch", "vis_nano", "vis_born",
-            "vis_supply", "vis_jump", "vis_tag", "navmesh_show", "vis_compass")
+            "vis_supply", "vis_box", "vis_jump", "vis_tag", "navmesh_show", "vis_compass")
 DEV_PAGE = "开发者选项"
 
 

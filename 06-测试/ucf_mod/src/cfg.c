@@ -32,13 +32,14 @@ static const CFG_DEF g_defs[] = {
  { "vis_eline",      1, "粉色入口连线（区/守卫点 -> entrancePos 的示意线）" },
   { "vis_crouch",     1, "名单 SpareList_BL/GR：人类蹲守点（蓝/红）" },
   { "vis_born",       1, "MapManager：幽灵出生 / 保卫者出生 / 中立点" },
-  { "vis_supply",     1, "MapManager：补给箱 / 红箱 / 蓝箱" },
+  { "vis_supply",     1, "MapManager：普通补给箱（SupplyBox）" },
+  { "vis_box",        1, "MapManager：升级箱（RedBox / BlueBox）" },
   { "vis_jump",       1, "Bot_JumpLink：跳点（不走名单）" },
   { "vis_tag",        1, "PointNodeTagModifier：标签区（不走名单）" },
   { "bot_crouchjump", 1, "人机蹲跳：录到 ct 的跳链，人机在空中自动蹲（写 Bot.crouchEndTime）" },
   { "vis_player_marks", 1, "玩家坐标记录：只画本次（当前场景）记的位置（金色方块，不连折线）；旧记录只写进 player_marks.txt" },
   { "vis_compass",    1, "方向罗盘：屏幕下方汉字东南西北（独立于可视化总开关）" },
-  { "wp_menu",        1, "游戏内路点菜单（F2 / 长按 E）" },
+  { "wp_menu",        1, "游戏内路点菜单（F2 / 长按 F）" },
   { "wp_autoground",  1, "加点自动贴地（菜单加普通路点）" },
   { 0, 0, 0 }
 };

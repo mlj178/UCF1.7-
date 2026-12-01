@@ -9,7 +9,7 @@
  * 「插件开关 → 可视化」实时下发（ucf_navcmd 的 cmd=vis，0.5 s 内生效）。
  *
  * Ctrl+S  SAVE ALL（markers + 点图）        Ctrl+V  可视化总开关（数据 + 点位小球）
- * Delete  删准星最近标记（3 m 内）          F2 / 长按 E 0.45 s  路点菜单
+ * Delete  删准星最近标记（3 m 内）          F2 / 长按 F 0.45 s  路点菜单
  * Ctrl+E  手动导出 JSON                    Ctrl+Shift+X  只读采集（这两个待定）
  *
  * 2026-11-25 用户要求：游戏内编辑**必须手动保存**。所有加点/删点/连线/跳链/
@@ -365,8 +365,8 @@ static int g_wpPath;            /* 0 both 1 A->B 2 B->A */
 static int g_wpAutoGround = 1;  /* cfg: wp_autoground */
 static int g_wpArm;             /* next Enter/LMB places */
 static int g_wpLinkStep;        /* 1 need A, 2 need B */
-static DWORD g_wpEDownAt;
-static int g_wpEFired;
+static DWORD g_wpHoldAt;          /* 长按 F 的按下时刻（2026-12-01 由 E 换成 F） */
+static int g_wpHoldFired;
 static char g_wpBrushName[16] = "normal";
 static P g_guiFont;      /* font borrowed from the game UI (has CJK glyphs) */
 static unsigned g_fontHandle; /* gchandle: keep the chosen font alive */
@@ -523,7 +523,9 @@ typedef struct {
 #define MT_SPAWN_NT 8   /* 出生点：MapManager.SP_Netural（中立；个人竞技全员用它） */
 #define MT_ENTRY   9    /* 守卫区入口点：Bot_NanoGuardArea.entrancePos（只做张望方向） */
 #define MT_ESCAPE  10   /* 守卫区逃跑点：Bot_NanoGuardArea.escapePos（被压时跑的落点） */
-#define WP_BRUSH_N 9    /* 笔刷总数（0 普通 / 1-5 点位类 / 6-8 三种出生点） */
+#define MT_REDBOX  11   /* 升级箱点位：MapManager.SP_RedBox（幽灵方，62 s 掉） */
+#define MT_BLUEBOX 12   /* 升级箱点位：MapManager.SP_BlueBox（人类方，91 s 掉） */
+#define WP_BRUSH_N 11   /* 笔刷总数（0 普通 / 1-5 点位类 / 6-8 三种出生点 / 9-10 红蓝箱） */
 /* 删除「点位」页最后一项"任意"：只扫点位型标记，不含守卫区（区域单独一页）。
  * 老的无类型删除（游戏内 Delete / delete_nearest()）仍是 0 = 任意含区域。 */
 #define MT_ANY_POINT (-2)
@@ -622,6 +624,11 @@ static void spawn_preload(void);
 static int  g_hookOn;                    /* 取点钩子是否已装上（早 tick 要读） */
 static P   g_spawnCls;                    /* SpawnPoint（值类型） */
 static P   g_spidFld[SPAWN_TEAMS];        /* SPID_BL / SPID_GR / SPID_Netural 静态字段 */
+static P   g_boxListCls[2];               /* IDList_RedBox / IDList_BlueBox 的 List<int> 类 */
+/* 红/蓝升级箱点位注入状态（box_apply 用；换图时 reset_markers 清零） */
+#define BOX_NATIVE_MAX 96
+typedef struct { SPT n[BOX_NATIVE_MAX]; int nn; P written; P captured; } BOXSTATE;
+static BOXSTATE g_box[2];                 /* 0 = 红箱，1 = 蓝箱 */
 /* 高度基准：原生出生点比"脚下地面"高多少（2026-11-27）。
  * 以前新增点 = 准星地面 + 0.05 m，比游戏自己的出生点低一截 —— 人机/玩家重生在
  * 平台面以下，CharacterController 直接穿下去（运输船上就是掉进虚空）。
@@ -1207,6 +1214,17 @@ static int ed_init(void) {
     g_spidFld[1] = x_class_get_field_from_name(g_mmCls, "SPID_GR");
     g_spidFld[2] = x_class_get_field_from_name(g_mmCls, "SPID_Netural");
   }
+  /* 红蓝箱索引池的 List<int> 类：从字段类型反推，box_apply 在池为 null 时现造一个 */
+  if (g_mmCls && x_class_get_field_from_name && x_field_get_type && x_class_from_il2cpp_type) {
+    const char* ln[2] = { "IDList_RedBox", "IDList_BlueBox" };
+    int bi;
+    for (bi = 0; bi < 2; bi++) {
+      P bf = x_class_get_field_from_name(g_mmCls, ln[bi]);
+      P bft = bf ? x_field_get_type(bf) : 0;
+      g_boxListCls[bi] = bft ? x_class_from_il2cpp_type(bft) : 0;
+    }
+    elog("init: boxListCls=%p/%p", (void*)g_boxListCls[0], (void*)g_boxListCls[1]);
+  }
   elog("init: spawnCls=%p spid=%p/%p/%p", (void*)g_spawnCls,
        (void*)g_spidFld[0], (void*)g_spidFld[1], (void*)g_spidFld[2]);
   /* 出生点取点钩子：RVA 是相对 GameAssembly 的，必须等 g_ga 拿到 —— editor_start
@@ -1704,7 +1722,9 @@ static void ss_header(void) {
           "vy = vertical speed m/s; sp/ct = space/ctrl; "
           "jump event line: {t,ev:jump,a:[x,y,z] takeoff,b:[x,y,z] landing,h,rise,air,v0,run,kind,"
           "ct:[c0,c1] crouch start/end in air (s from takeoff, -1 = none),ctb: crouched at takeoff}; "
-          "bot line: {t,k:b,id,spd,act,tgt}\","
+          "bot line: {t,k:b,id,spd,act,tgt,tsrc,goal,guard,hasg,crouch,hasc,esc,hase,epos,ed,epl,pend,hasp}; "
+          "tsrc/goal = current target source and xyz (escape|crouch|saunter|guard|enemy|path|none); "
+          "guard/crouch/esc/epos/pend = raw target xyz per source; ed = enemy distance, epl = enemy is player\","
           "\"kind_note\":\"gap = 同高度跨缺口, mount = 跳上高台, down = 跳下, hop = 原地小跳\"}\n",
           ss_kind_name(), ss_who_name(), g_ss.hz,
           st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond,
@@ -2225,7 +2245,8 @@ static int g_visEscape = 1;       /* 我们建的守卫区逃跑点（白球，g
 static int g_visELine  = 1;       /* 粉色入口连线：区/守卫点 -> entrancePos 的示意线 */
 static int g_visCrouch = 1;       /* SpareList_BL/GR：人类蹲守点（蓝/红） */
 static int g_visBorn   = 1;       /* MapManager：幽灵出生 / 保卫者出生 */
-static int g_visSupply = 1;       /* MapManager：中立点 / 补给箱 / 红箱 / 蓝箱 */
+static int g_visSupply = 1;       /* MapManager：中立点 / 补给箱（k 3） */
+static int g_visBox = 1;          /* MapManager：红箱 / 蓝箱（k 4-5，升级箱） */
 static int g_visJump   = 1;       /* Bot_JumpLink：跳点（FindObjectsOfType，不是名单） */
 static int g_visTag    = 1;       /* PointNodeTagModifier：标签区（同上） */
 static int g_visPm     = 1;       /* 玩家坐标记录：只画本次记下的位置（金色方块，不画折线） */
@@ -2919,17 +2940,20 @@ static void read_spawns(void) {
   static const int off[6] = { 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 };
   P mm = 0;
   int k;
-  if (!g_visBorn && !g_visSupply) return;
+  if (!g_visBorn && !g_visSupply && !g_visBox) return;
   if (g_mmInstField) x_field_static_get_value(g_mmInstField, &mm);
   if (!uobj_live(mm)) { miss("MapManager"); return; }
   for (k = 0; k < 6; k++) {
     P arr;
     int n, i;
     /* cfg: vis_born —— k 0..2 幽灵出生 / 保卫者出生 / 中立点；
-     * cfg: vis_supply —— k 3..5 补给箱 / 红箱 / 蓝箱。两类各自管理：
-     * 关掉哪一类，对应的数组都不读（连同 mem_ok 校验一起跳过）。
+     * cfg: vis_supply —— k 3 普通补给箱；
+     * cfg: vis_box —— k 4..5 红箱 / 蓝箱（2026-12-01 拆出来单独开关，
+     *   storm 的这两类点位是插件补的，想单独看关系时就关掉补给箱）。
      * 这些开关只管「读不读 + 画不画」（导出功能已删）。 */
-    if (k <= 2 ? !g_visBorn : !g_visSupply) continue;
+    if (k <= 2) { if (!g_visBorn) continue; }
+    else if (k == 3) { if (!g_visSupply) continue; }
+    else { if (!g_visBox) continue; }
     arr = *(P*)((char*)mm + off[k]);
     if (!arr || !mem_ok(arr, 0x10)) { miss(nm[k]); continue; }
     n = *(int*)((char*)arr + 0x0C);
@@ -3214,11 +3238,13 @@ static void vis_draw(void) {
     for (i = 0; i < g_eN; i++) bs_line(g_eA[i], g_eB[i], 0.05f);
     vis_flush_mesh("vis_entr", 9, g_eN);
   }
-  if (g_visBorn || g_visSupply) {
+  if (g_visBorn || g_visSupply || g_visBox) {
     int k;
     for (k = 0; k < 6; k++) {
       int c = 0, slot = 13;
-      if (k <= 2 ? !g_visBorn : !g_visSupply) continue;
+      if (k <= 2) { if (!g_visBorn) continue; }
+      else if (k == 3) { if (!g_visSupply) continue; }
+      else { if (!g_visBox) continue; }
       if (k == 0) slot = 11;
       else if (k == 1) slot = 12;
       else if (k == 2) slot = 13;
@@ -3719,7 +3745,7 @@ static void vis_rebuild(void) {
   if (g_visNano || g_visELine) read_nano();
   else miss("vis_nano/vis_eline=off");
   if (g_visCrouch) read_crouch(); else miss("vis_crouch=off");
-  if (g_visBorn || g_visSupply) read_spawns();
+  if (g_visBorn || g_visSupply || g_visBox) read_spawns();
   else miss("vis_born/supply=off");
   /* 跳点 / 标签区走 FindObjectsOfType，不碰静态名单，各有一个自己的开关。 */
   if (g_visJump) read_jump(); else miss("vis_jump=off");
@@ -4419,7 +4445,7 @@ static int overlay_init(void) {
     g_catGo = ((get_go_t)RVA(R_GETGO))(g_cat, 0);
     elog("ui: step cat-done");
   }
-  /* 路点菜单：左中一列，默认空；F2 / 长按 E 才填内容 */
+  /* 路点菜单：左中一列，默认空；F2 / 长按 F 才填内容 */
   g_menu = mk_text_ui(canvasTr, "UCF_HUD_Menu", 0.0f, 0.5f, 0.0f, 0.5f, 14.0f, 30.0f, 560.0f, 400.0f, 16);
   root_put(g_menu);
   if (g_menu) {
@@ -4477,7 +4503,7 @@ static void cat_refresh(void) {
   char s[512];
   int len = 0, spawn, box, color;
   if (!g_cat) return;
-  if (!g_visOn || (!g_visBorn && !g_visSupply)) {
+  if (!g_visOn || (!g_visBorn && !g_visSupply && !g_visBox)) {
     ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_cat, x_string_new(""), 0);
     return;
   }
@@ -4489,17 +4515,25 @@ static void cat_refresh(void) {
     else       len += sprintf(s + len, "Spawn %d", spawn);
   }
   if (g_visSupply) {
-    box   = cat_count(3, 3);   /* 普通补给箱 */
-    color = cat_count(4, 5);   /* 红色 / 蓝色补给箱 */
+    box = cat_count(3, 3);     /* 普通补给箱 */
     if (g_cjk) {
       if (len) len += sprintf(s + len, "\n");
       len += sprintf(s + len, "<color=#FFD24A>普通补给箱  %d</color>", box);
-      len += sprintf(s + len,
-        "\n<color=#FF6FB5>红色</color><color=#B9C2CE>/</color><color=#4FE3E3>蓝色</color>"
-        "<color=#EDEDED>补给箱  %d</color>", color);
     } else {
       if (len) len += sprintf(s + len, "\n");
-      len += sprintf(s + len, "Ammo %d\nRed/Blue %d", box, color);
+      len += sprintf(s + len, "Ammo %d", box);
+    }
+  }
+  if (g_visBox) {
+    color = cat_count(4, 5);   /* 红色 / 蓝色升级箱 */
+    if (g_cjk) {
+      if (len) len += sprintf(s + len, "\n");
+      len += sprintf(s + len,
+        "<color=#FF6FB5>红色</color><color=#B9C2CE>/</color><color=#4FE3E3>蓝色</color>"
+        "<color=#EDEDED>升级箱  %d</color>", color);
+    } else {
+      if (len) len += sprintf(s + len, "\n");
+      len += sprintf(s + len, "Red/Blue %d", color);
     }
   }
   ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_cat, x_string_new(s), 0);
@@ -4746,7 +4780,22 @@ static int make_crouch(V3 p, float yaw) {
   return 1;
 }
 
-/* ---- 守卫区 / 守卫点：现造要补的字段（2026-11-25 修「加守卫点」闪退）------
+/* 红 / 蓝升级箱点位（2026-12-01）
+ * 箱子不是场景对象：MapManager.Awake 把 pointDic 拆成 SP_RedBox@0x20 / SP_BlueBox@0x24
+ * 两个 SpawnPoint[]（元素 16 B = Vector3 + 朝向），另有两个可用索引池
+ * IDList_RedBox@0x2C / IDList_BlueBox@0x30。游戏每次掉箱子从索引池随机取一个并移除，
+ * 箱子被捡/过期后 ReleaseSupplyBoxPoint 再放回去。
+ * 所以这里只记坐标，box_apply() 负责把坐标并进数组并把索引池补成 0..n-1。 */
+static int make_box(int isBlue, V3 p) {
+  int t = isBlue ? MT_BLUEBOX : MT_REDBOX;
+  if (!add_mk(t, p, -1, -1, isBlue, 0, 0, spawn_vis(p, 0.30f, isBlue ? 12 : 11))) return 0;
+  elog("%s #%d at %.2f %.2f %.2f（进图后由 box_apply 并进 MapManager）",
+       isBlue ? "bluebox" : "redbox", g_n, p.x, p.y, p.z);
+  overlay_refresh();
+  return 1;
+}
+
+/* 守卫区 / 守卫点：现造要补的字段（2026-11-25 修「加守卫点」闪退）------
  * 细节见文件头那段说明。要点：数组先补成空数组/至少 1 个 zoom 方向，再 Init，
  * 最后把点挂进 area.posList；守卫区等第一个点挂好再激活。 */
 static P vec3_arr_new(const V3* v, int n) {
@@ -5190,6 +5239,8 @@ static int area_at(const V3* p) {
 /* delete marker at idx, its children, and fix every index reference */
 static void del_index(int idx);
 static int  save_file(void);
+static int box_apply(void);                 /* 红蓝升级箱点位注入（定义在出生点段） */
+static int make_box(int isBlue, V3 p);
 static int editor_spawn_delete(int team);   /* 出生点：准星最近的一个（定义在 load_file 后面） */
 void editor_delete_nearest(void);          /* 定义在文件末尾；菜单里的 Delete 也走它 */
 /* 删跳链时把点图日志里的 jump add 一起摘掉（定义在点图编辑区，那里才有 g_ned）。 */
@@ -5347,6 +5398,8 @@ static const char* mt_name(int t) {
     case MT_SPAWN_NT: return "出生点 中立";
     case MT_ENTRY:    return "守卫区入口";
     case MT_ESCAPE:   return "守卫区逃跑点";
+    case MT_REDBOX:   return "红色升级箱点位";
+    case MT_BLUEBOX:  return "蓝色升级箱点位";
     case MT_ANY_POINT:return "任意点位";
     default:          return "任意标记";
   }
@@ -5432,6 +5485,7 @@ static int delete_nearest_of(int want) {
     /* 2026-11-25：不再立刻落盘。删掉的点只从当前场景 / 内存清单里消失，
      * Ctrl+S 之后才写 markers.txt；不保存就退房间 = 删了也白删（用户要求）。 */
     editor_dirty_mk();
+    if (!strcmp(dname, "红色升级箱点位") || !strcmp(dname, "蓝色升级箱点位")) box_apply();
     elog("delete: 未保存（Ctrl+S 保存，退房间前不存会恢复）");
     toast_ok("已删%s (%.1f %.1f %.1f)：可撤销", dname, dp.x, dp.y, dp.z);
     overlay_refresh();
@@ -5491,6 +5545,7 @@ static int delete_marker_strict(int want) {
     ed_step();                /* 一次删除 = 一步撤销（选不中就不占步号） */
     del_index(target);
     editor_dirty_mk();
+    if (!strcmp(dname, "红色升级箱点位") || !strcmp(dname, "蓝色升级箱点位")) box_apply();
     elog("delete: 未保存（Ctrl+S 保存，退房间前不存会恢复）");
     toast_ok("已删%s (%.1f %.1f %.1f)：可撤销", dname, dp.x, dp.y, dp.z);
     overlay_refresh();
@@ -5529,7 +5584,17 @@ static void mk_set_path(void) {
   snprintf(dir, sizeof dir, "%s\\%s", base, name);
   ucf_mkdir_p(dir);
   if (g_navSearch) {
-    /* 成品档：markers 属于编辑中数据，在 <图>\edit\ 里（成品只读，读出来照常生效） */
+    /* 成品档：优先用成品目录自带的 markers.txt（发布时随 final 一起走，只读也能生效），
+     * 没有才退回 edit（编辑中的最新数据）。 */
+    char fp2[MAX_PATH];
+    FILE* probe;
+    snprintf(fp2, sizeof fp2, "%s\\final\\markers.txt", dir);
+    probe = fopen(fp2, "r");
+    if (probe) {
+      fclose(probe);
+      snprintf(g_file, sizeof g_file, "%s", fp2);
+      return;
+    }
     snprintf(dir + strlen(dir), sizeof(dir) - strlen(dir), "\\edit");
     ucf_mkdir_p(dir);
   }
@@ -5538,7 +5603,7 @@ static void mk_set_path(void) {
 
 static int save_file(void) {
   FILE* f;
-  int i, t, c1 = 0, c2 = 0, c3 = 0, c5 = 0, c6 = 0, c7 = 0, sa = 0, sd = 0;
+  int i, t, c1 = 0, c2 = 0, c3 = 0, c5 = 0, c6 = 0, c7 = 0, sa = 0, sd = 0, c8 = 0, c9 = 0;
   if (!g_file[0]) return 0;
   if (g_navReadOnly) {          /* 成品档：守卫点 / 区 / 蹲守 / 标签一律不许游戏内落盘 */
     if (!g_saveWarned) {
@@ -5563,10 +5628,12 @@ static int save_file(void) {
     else if (g_mk[i].type == 5) c5++;
     else if (g_mk[i].type == MT_ENTRY) c6++;
     else if (g_mk[i].type == MT_ESCAPE) c7++;
+    else if (g_mk[i].type == MT_REDBOX) c8++;
+    else if (g_mk[i].type == MT_BLUEBOX) c9++;
   }
   for (t = 0; t < SPAWN_TEAMS; t++) { sa += g_spawnAddN[t]; sd += g_spawnDelN[t]; }
-  fprintf(f, "# ucf_mod markers v1  crouch=%d nanopos=%d area=%d tag=%d entrance=%d escape=%d spawnadd=%d spawndel=%d\n",
-          c1, c2, c3, c5, c6, c7, sa, sd);
+  fprintf(f, "# ucf_mod markers v1  crouch=%d nanopos=%d area=%d tag=%d entrance=%d escape=%d spawnadd=%d spawndel=%d redbox=%d bluebox=%d\n",
+          c1, c2, c3, c5, c6, c7, sa, sd, c8, c9);
   fprintf(f, "# crouch <team> <x> <y> <z> [yaw]        yaw = 朝向(度,0=北,90=东)，未知则省略\n");
   fprintf(f, "# area <scale*10> <x> <y> <z> [aid]\n");
   fprintf(f, "# nanopos <areaId> <x> <y> <z> <safety>   守卫点不再写 yaw（方向由 entrance 决定）\n");
@@ -5574,6 +5641,8 @@ static int save_file(void) {
   fprintf(f, "# escape <areaId> <x> <y> <z>     守卫区被压时的逃跑落点\n");
   fprintf(f, "# tag <tag> <x> <y> <z>\n");
   fprintf(f, "# spawn <team 0BL/1GR/2中立> <x> <y> <z> <yaw>   / spawndel <team> <x> <y> <z>\n");
+  fprintf(f, "# redbox <x> <y> <z>    升级箱点位：红箱给幽灵方（62 s 掉），蓝箱给人类方（91 s 掉）\n");
+  fprintf(f, "# bluebox <x> <y> <z>\n");
   fprintf(f, "# nano_safety %d   新建守卫点的默认安全等级（0~3，菜单里选）\n", g_nanoSafety);
   for (i = 0; i < g_n; i++) {
     MK* m = &g_mk[i];
@@ -5594,6 +5663,10 @@ static int save_file(void) {
       fprintf(f, "entrance %d %.3f %.3f %.3f\n", m->aid, m->p.x, m->p.y, m->p.z);
     else if (m->type == MT_ESCAPE)
       fprintf(f, "escape %d %.3f %.3f %.3f\n", m->aid, m->p.x, m->p.y, m->p.z);
+    else if (m->type == MT_REDBOX)
+      fprintf(f, "redbox %.3f %.3f %.3f\n", m->p.x, m->p.y, m->p.z);
+    else if (m->type == MT_BLUEBOX)
+      fprintf(f, "bluebox %.3f %.3f %.3f\n", m->p.x, m->p.y, m->p.z);
   }
   for (t = 0; t < SPAWN_TEAMS; t++) {
     for (i = 0; i < g_spawnAddN[t]; i++)
@@ -5627,6 +5700,8 @@ static void reset_markers(void) {
   memset(g_spawnDelN, 0, sizeof(g_spawnDelN));
   memset(g_spawnWritten, 0, sizeof(g_spawnWritten));
   memset(g_spawnCaptured, 0, sizeof(g_spawnCaptured));
+  /* 红蓝箱：换图后 MapManager 是新的，原生快照同样作废 */
+  memset(g_box, 0, sizeof g_box);
   g_spawnGap = 0.0f;
   g_spawnGapOk = 0;
   g_spawnHeightsFixed = 0;
@@ -5689,6 +5764,12 @@ static int load_file(void) {
     } else if (sscanf(line, "escape %d %f %f %f", &a, &x, &y, &z) == 4) {
       V3 p; p.x = x; p.y = y; p.z = z;
       if (make_escape(a, p)) made++;
+    } else if (sscanf(line, "redbox %f %f %f", &x, &y, &z) == 3) {
+      V3 p; p.x = x; p.y = y; p.z = z;
+      if (make_box(0, p)) made++;
+    } else if (sscanf(line, "bluebox %f %f %f", &x, &y, &z) == 3) {
+      V3 p; p.x = x; p.y = y; p.z = z;
+      if (make_box(1, p)) made++;
     } else if (sscanf(line, "crouch %d %f %f %f %f", &a, &x, &y, &z, &yaw) >= 4) {
       V3 p; p.x = x; p.y = y; p.z = z;
       /* 文件里的队伍列要生效：make_crouch 用的是 g_team，临时切过去再还原 */
@@ -5987,6 +6068,156 @@ static void spawn_tick(void) {
     if (g_spawnAddN[team] || g_spawnDelN[team]) edits = 1;
   }
   if (edits) spawn_apply();
+}
+
+/* ---- 红 / 蓝升级箱注入（2026-12-01）---------------------------------------
+ * MapManager 里四个跟升级箱有关的字段：
+ *   SP_RedBox@0x20 / SP_BlueBox@0x24   SpawnPoint[]（元素 16 B = Vector3 + 朝向）
+ *   IDList_RedBox@0x2C / IDList_BlueBox@0x30   List<int>，可用点位索引池
+ * 掉落时 GetSupplyBoxPoint 从索引池随机取一个 index 并移除，再用 index 去数组取坐标；
+ * 箱子被捡/过期后 ReleaseSupplyBoxPoint 把 index 放回。
+ * 空数组 = 不掉箱子（storm 原生就是这样），所以这里把 markers 的坐标追加进去，
+ * 再把索引池重建成 0..n-1。幂等：数组内容一样就不重写。 */
+static const int BOX_OFF_ARR[2] = { 0x20, 0x24 };
+static const int BOX_OFF_IDS[2] = { 0x2C, 0x30 };
+static const char* BOX_NAME[2] = { "红箱", "蓝箱" };
+
+static int box_marker_type(int kind) { return kind ? MT_BLUEBOX : MT_REDBOX; }
+
+/* List<int> 重建：items = 0..n-1，size = n，version++。
+ * version 不动的话，枚举器/内部缓存会认为没变。 */
+static int box_ids_fill(P list, int n) {
+  P items, na;
+  P intCls = g_i32Cls;
+  int i;
+  if (!list) return 0;
+  items = list_items(list);
+  if (!intCls && items && *(P*)items && x_class_get_element_class)
+    intCls = x_class_get_element_class(*(P*)items);
+  if (!intCls || !x_array_new) { elog("box: 找不到 int 类，索引池补不了"); return 0; }
+  na = x_array_new(intCls, (unsigned)n);
+  if (!na) { elog("box: int 数组分配失败 n=%d", n); return 0; }
+  if (*(int*)((char*)na + 0xC) != n || !mem_ok((char*)na + 0x10, (size_t)n * 4)) {
+    elog("box: int 数组长度校验失败"); return 0;
+  }
+  for (i = 0; i < n; i++) *(int*)((char*)na + 0x10 + i * 4) = i;
+  if (x_gc_wbarrier_set_field) x_gc_wbarrier_set_field(list, (char*)list + 0x8, na);
+  *(P*)((char*)list + 0x8) = na;                       /* items */
+  *(int*)((char*)list + 0xC) = n;                      /* size */
+  *(int*)((char*)list + 0x10) = *(int*)((char*)list + 0x10) + 1;   /* version */
+  return 1;
+}
+
+static int box_arr_same(P arr, const SPT* pts, int n) {
+  int i;
+  if (!arr || !mem_ok(arr, 0x10)) return n == 0;
+  if (*(int*)((char*)arr + 0xC) != n) return 0;
+  if (n <= 0) return 1;
+  if (!mem_ok((char*)arr + 0x10, (size_t)n * 16)) return 0;
+  for (i = 0; i < n; i++)
+    if (memcmp((char*)arr + 0x10 + i * 16, &pts[i], 16) != 0) return 0;
+  return 1;
+}
+
+static int box_apply(void) {
+  P mm = mm_inst();
+  int kind, ok = 1;
+  if (!mm) return 0;
+  for (kind = 0; kind < 2; kind++) {
+    BOXSTATE* st = &g_box[kind];
+    SPT fin[BOX_NATIVE_MAX + 64];
+    P cur = *(P*)((char*)mm + BOX_OFF_ARR[kind]);
+    P ids = *(P*)((char*)mm + BOX_OFF_IDS[kind]);
+    int n = 0, i, added = 0, h;
+    /* 指针既不是我们写回的、也不是拍快照那份 = 游戏重建了数组（重进图 / Awake） */
+    if (!st->captured || (cur != st->written && cur != st->captured)) {
+      st->nn = 0;
+      if (cur && mem_ok(cur, 0x10)) {
+        int m = *(int*)((char*)cur + 0xC);
+        if (m > BOX_NATIVE_MAX) m = BOX_NATIVE_MAX;
+        if (m > 0 && mem_ok((char*)cur + 0x10, (size_t)m * 16)) {
+          memcpy(st->n, (char*)cur + 0x10, (size_t)m * 16);
+          st->nn = m;
+        }
+      }
+      st->captured = cur;
+      st->written = 0;
+    }
+    for (i = 0; i < st->nn && n < BOX_NATIVE_MAX + 64; i++) fin[n++] = st->n[i];
+    for (i = 0; i < g_n && n < BOX_NATIVE_MAX + 64; i++) {
+      int dup = 0, j;
+      if (g_mk[i].type != box_marker_type(kind)) continue;
+      /* 坐标去重：进图瞬间游戏可能重建数组，把上一帧写进去的点又当成"原生"拍下来，
+       * 不去重就会越写越多（4 -> 8 -> 12）。同一坐标 5 cm 内视为同一个点。 */
+      for (j = 0; j < n; j++) {
+        if (fabsf(fin[j].p.x - g_mk[i].p.x) < 0.05f &&
+            fabsf(fin[j].p.y - g_mk[i].p.y) < 0.05f &&
+            fabsf(fin[j].p.z - g_mk[i].p.z) < 0.05f) { dup = 1; break; }
+      }
+      if (dup) continue;
+      memset(&fin[n], 0, sizeof fin[n]);
+      fin[n].p = g_mk[i].p;
+      fin[n].yaw = 0.0f;
+      n++;
+      added++;
+    }
+    if (n <= 0) continue;                  /* 没有原生也没有 marker：不动 */
+    if (!ids) {
+      /* 这张图原生没有红/蓝箱点位时，MapManager.Awake 可能没建索引池：
+       * 现造一个 List<int> 挂回字段，否则游戏根本不会去取点。 */
+      if (g_boxListCls[kind] && x_object_new) {
+        ids = x_object_new(g_boxListCls[kind]);
+        if (ids) {
+          *(P*)((char*)ids + 0x8) = 0;
+          *(int*)((char*)ids + 0xC) = 0;
+          *(int*)((char*)ids + 0x10) = 0;
+          if (x_gc_wbarrier_set_field)
+            x_gc_wbarrier_set_field(mm, (char*)mm + BOX_OFF_IDS[kind], ids);
+          *(P*)((char*)mm + BOX_OFF_IDS[kind]) = ids;
+          elog("box: %s 的 IDList 原本是 null，已现造一个 List<int>", BOX_NAME[kind]);
+        }
+      }
+      if (!ids) {
+        elog("box: %s 的 IDList 是 null 且造不出来（List 类没取到），跳过", BOX_NAME[kind]);
+        continue;
+      }
+    }
+    if (box_arr_same(cur, fin, n)) {
+      st->written = cur;
+      /* 索引池完全交给游戏管：Attach 时取走一个，箱子被捡/过期后 ReleaseSupplyBoxPoint 放回。
+       * 以前这里在 size==0 时自动补满 —— 4 个箱子全在场时池正好是空的，补满 = 无限刷箱。 */
+      continue;
+    }
+    if (!g_spawnCls || !x_array_new) { ok = 0; continue; }
+    {
+      P na = x_array_new(g_spawnCls, (unsigned)n);
+      if (!na) { elog("box: %s 数组分配失败 n=%d", BOX_NAME[kind], n); ok = 0; continue; }
+      if (*(int*)((char*)na + 0xC) != n ||
+          (x_array_get_byte_length && x_array_get_byte_length(na) != n * 16)) {
+        elog("box: %s 数组长度校验失败", BOX_NAME[kind]); ok = 0; continue;
+      }
+      h = x_gchandle_new ? (int)x_gchandle_new(na, 0) : 0;
+      memcpy((char*)na + 0x10, fin, (size_t)n * 16);
+      if (x_gc_wbarrier_set_field) x_gc_wbarrier_set_field(mm, (char*)mm + BOX_OFF_ARR[kind], na);
+      *(P*)((char*)mm + BOX_OFF_ARR[kind]) = na;
+      if (h && x_gchandle_free) x_gchandle_free((P)(size_t)h);
+      st->written = na;
+      if (!box_ids_fill(ids, n)) ok = 0;
+      elog("box: %s 写回 %d 个（原生 %d + 新增 %d），索引池重置为 0..%d",
+           BOX_NAME[kind], n, st->nn, added, n - 1);
+    }
+  }
+  return ok;
+}
+
+/* 每 tick 保活：和 spawn_tick 一样，数组被游戏重建会自动重套 */
+static void box_tick(void) {
+  int i, any = 0;
+  if (!g_inited || g_sceneAge < 1) return;
+  for (i = 0; i < g_n; i++)
+    if (g_mk[i].type == MT_REDBOX || g_mk[i].type == MT_BLUEBOX) { any = 1; break; }
+  if (!any) return;
+  box_apply();
 }
 
 static float cam_yaw(void) {
@@ -8052,6 +8283,12 @@ static int mk_recreate(const MKE* e) {
     case MT_ESCAPE:
       ok = make_escape(e->aid, e->p);
       break;
+    case MT_REDBOX:
+      ok = make_box(0, e->p);
+      break;
+    case MT_BLUEBOX:
+      ok = make_box(1, e->p);
+      break;
     case MT_JUMP:
       /* 落点没记下来（这条跳链是套包时建的、清单里没有 jump add）：不能凭原点瞎建一个 */
       if (nav_d2(&e->b, &e->p) < 2.25f) {
@@ -8100,6 +8337,8 @@ static void mke_desc(const MKE* e, char* out, int cap) {
     case MT_SPAWN_NT: what = "出生点 中立"; break;
     case MT_ENTRY:    what = "守卫区入口"; break;
     case MT_ESCAPE:   what = "守卫区逃跑点"; break;
+    case MT_REDBOX:   what = "红箱点位"; break;
+    case MT_BLUEBOX:  what = "蓝箱点位"; break;
     default:          what = "标记"; break;
   }
   snprintf(out, (size_t)cap, "%s %s (%.1f %.1f %.1f)",
@@ -8130,6 +8369,7 @@ static int mke_undo_one(const MKE* e) {
   } else {
     ok = mk_recreate(e);
   }
+  if (e->type == MT_REDBOX || e->type == MT_BLUEBOX) box_apply();
   g_mkeMute = 0;
   return ok;
 }
@@ -8158,6 +8398,7 @@ static int mke_redo_one(const MKE* e) {
     idx = mk_find(e->type, &e->p);
     if (idx >= 0) { del_index_ex(idx, 1); ok = 1; }
   }
+  if (e->type == MT_REDBOX || e->type == MT_BLUEBOX) box_apply();
   g_mkeMute = 0;
   return ok;
 }
@@ -9360,12 +9601,21 @@ static void wp_place(void) {
       if (spawn_add_point(2, p, cam_yaw())) toast_ok("出生点 中立 已加 (%.1f %.1f %.1f)", p.x, p.y, p.z);
       else toast_bad("出生点 中立 加不了（看游戏日志）");
       break;
+    case 9:   /* 红箱点位（幽灵方） */
+      if (make_box(0, p)) { toast_ok("红箱点位已加 (%.1f %.1f %.1f)", p.x, p.y, p.z); box_apply(); }
+      else toast_bad("红箱点位加不了（看游戏日志）");
+      break;
+    case 10:  /* 蓝箱点位（人类方） */
+      if (make_box(1, p)) { toast_ok("蓝箱点位已加 (%.1f %.1f %.1f)", p.x, p.y, p.z); box_apply(); }
+      else toast_bad("蓝箱点位加不了（看游戏日志）");
+      break;
     default: break;
   }
   /* 2026-11-25：蹲守 / 守卫 / 标签 / 出生点只记在内存里，Ctrl+S 才写文件。
    * 路点 / 跳链由 nav_push 自己 mark（g_dirtyNav），这里只管 marker 这边。 */
   mke_note_add(n0);           /* 标记也能撤销了（蹲守 / 守卫 / 标签 / 出生点） */
-  if (g_wpBrush == 2 || g_wpBrush == 3 || g_wpBrush == 4 || g_wpBrush == 5)
+  if (g_wpBrush == 2 || g_wpBrush == 3 || g_wpBrush == 4 || g_wpBrush == 5 ||
+      g_wpBrush == 9 || g_wpBrush == 10)
     editor_dirty_mk();
   overlay_refresh();
   menu_refresh();
@@ -10169,7 +10419,7 @@ static void nav_cmd_tick(P g) {
   /* 可视化实时下发（控制台「插件开关 → 可视化」）：-1 = 这条命令没带这个字段，别动 */
   int v_on = -1, v_nodes = -1, v_nano = -1, v_crouch = -1, v_born = -1, v_supply = -1;
   int v_jump = -1, v_tag = -1, v_navmesh = -1, v_compass = -1, v_marks = -1;
-  int v_entry = -1, v_escape = -1, v_eline = -1;
+  int v_entry = -1, v_escape = -1, v_eline = -1, v_box = -1;
   /* 控制台删了坐标：文件修改时间变了就重读并重画（0.5 s 一次，文件很小） */
   if (g_pmPath[0] && g_visPm && pm_load(0)) {
     elog("pmark: reloaded %d mark(s)", g_pmN);
@@ -10196,6 +10446,7 @@ static void nav_cmd_tick(P g) {
     if (sscanf(line, "crouch=%d", &v_crouch) == 1) continue;
     if (sscanf(line, "born=%d", &v_born) == 1) continue;
     if (sscanf(line, "supply=%d", &v_supply) == 1) continue;
+    if (sscanf(line, "box=%d", &v_box) == 1) continue;
     if (sscanf(line, "jump=%d", &v_jump) == 1) continue;
     if (sscanf(line, "tag=%d", &v_tag) == 1) continue;
     if (sscanf(line, "navmesh=%d", &v_navmesh) == 1) continue;
@@ -10271,6 +10522,7 @@ static void nav_cmd_tick(P g) {
     if (v_crouch  >= 0) g_visCrouch = v_crouch ? 1 : 0;
     if (v_born    >= 0) g_visBorn   = v_born ? 1 : 0;
     if (v_supply  >= 0) g_visSupply = v_supply ? 1 : 0;
+    if (v_box     >= 0) g_visBox    = v_box ? 1 : 0;
     if (v_jump    >= 0) g_visJump   = v_jump ? 1 : 0;
     if (v_tag     >= 0) g_visTag    = v_tag ? 1 : 0;
     if (v_marks   >= 0) g_visPm     = v_marks ? 1 : 0;
@@ -10280,9 +10532,9 @@ static void nav_cmd_tick(P g) {
     else { vis_show(0); g_visDirty = 0; }
     mk_vis_apply();
     if (v_compass >= 0) compass_apply(v_compass);
-    elog("vis cmd: on=%d nodes=%d nano=%d entry=%d escape=%d eline=%d crouch=%d born=%d supply=%d jump=%d tag=%d nm=%d compass=%d marks=%d",
+    elog("vis cmd: on=%d nodes=%d nano=%d entry=%d escape=%d eline=%d crouch=%d born=%d supply=%d box=%d jump=%d tag=%d nm=%d compass=%d marks=%d",
          g_visOn, g_visNodes, g_visNano, g_visEntry, g_visEscape, g_visELine, g_visCrouch, g_visBorn, g_visSupply,
-         g_visJump, g_visTag, g_nmShow, g_visCompass, g_visPm);
+         g_visBox, g_visJump, g_visTag, g_nmShow, g_visCompass, g_visPm);
     return;
   }
   if (!strcmp(cmd, "stopall")) {                  /* 关控制台的收尾命令（旧版控制台还在发） */
@@ -10491,7 +10743,7 @@ void editor_map_name(char* out, int cap) {
 
 /* main-thread tick: keeps the labels glued to their world positions */
 /* ======================= 路点菜单（SyPB 式） =======================
- * F2 开关；长按 E 0.45 s 也可（UCF 没有 E 交互，先按用户确认）。
+ * F2 开关；长按 F 0.45 s 也可（2026-12-01 用户要求由 E 换成 F）。
  * 菜单只做「选操作 → 调已有的 naved / make_* 函数」，不改游戏行为层。
  */
 /* 2026-11-20：删掉原第 2 项「设置笔刷 / 标记」——它和「添加点位」走的是
@@ -10510,17 +10762,19 @@ static const char* WP_MENU[] = {
 /* 添加点位子菜单只放点位型标记；守卫点/守卫区走「守卫区工具」，
  * 标签区不再从菜单提供（控制台 brush tag 仍可用）。
  * 2026-11-25：加出生点 BL/GR；2026-11-27 加中立（SP_Netural）并把新增点排到数组最前。 */
-#define WP_TYPE_N 6
+#define WP_TYPE_N 8
 static const char* WP_TYPES[WP_TYPE_N] = {
   "普通路点（可走的 PointNode）",
   "跳跃点（Bot_JumpLink）",
   "蹲守点（Bot_CrouchPos）",
   "出生点 BL（幽灵 / 潜伏者）",
   "出生点 GR（保卫者 / 人类）",
-  "出生点 中立（个人竞技全员 / 缺 BL、GR 时兜底）"
+  "出生点 中立（个人竞技全员 / 缺 BL、GR 时兜底）",
+  "红色升级箱（幽灵方 · 62 s 掉）",
+  "蓝色升级箱（人类方 · 91 s 掉）"
 };
 /* 子菜单序号 → 实际笔刷编号（3=守卫点、4=守卫区、5=标签区 不在这里） */
-static const int WP_TYPE_BRUSH[WP_TYPE_N] = { 0, 1, 2, 6, 7, 8 };
+static const int WP_TYPE_BRUSH[WP_TYPE_N] = { 0, 1, 2, 6, 7, 8, 9, 10 };
 
 static int wp_type_index(int brush) {
   int i;
@@ -10541,6 +10795,8 @@ static const char* wp_brush_label(int brush) {
     case 6: return "出生点 BL（幽灵 / 潜伏者）";
     case 7: return "出生点 GR（保卫者 / 人类）";
     case 8: return "出生点 中立（个人竞技全员）";
+    case 9: return "红色升级箱（幽灵方 · 62 s 掉）";
+    case 10: return "蓝色升级箱（人类方 · 91 s 掉）";
     default: return WP_TYPES[0];
   }
 }
@@ -10576,7 +10832,7 @@ static const char* WP_DEL[2] = { "删除点图连线（A-B）", "删除路点（
 /* 删除点位：按类型定向，最后一项才是老的"准星最近"。
  * 2026-11-25 用户要求：原来的「删除标记」拆成「删除点位 / 删除区域」两页；
  * 区域单独一页，点位页的"任意"也不含守卫区，避免手滑删掉整片守卫区。 */
-#define WP_DELPT_N 8
+#define WP_DELPT_N 10
 static const char* WP_DELPT[WP_DELPT_N] = {
   "蹲守点（Bot_CrouchPos）",
   "守卫点（Bot_NanoGuardPos）",
@@ -10585,10 +10841,13 @@ static const char* WP_DELPT[WP_DELPT_N] = {
   "出生点 BL（幽灵 / 潜伏者）",
   "出生点 GR（保卫者 / 人类）",
   "出生点 中立（个人竞技全员）",
+  "红色升级箱点位",
+  "蓝色升级箱点位",
   "任意点位（准星最近 · 老行为）"
 };
 static const int WP_DELPT_TYPE[WP_DELPT_N] = {
-  MT_CROUCH, MT_NANOPOS, MT_JUMP, MT_TAG, MT_SPAWN_BL, MT_SPAWN_GR, MT_SPAWN_NT, MT_ANY_POINT
+  MT_CROUCH, MT_NANOPOS, MT_JUMP, MT_TAG, MT_SPAWN_BL, MT_SPAWN_GR, MT_SPAWN_NT,
+  MT_REDBOX, MT_BLUEBOX, MT_ANY_POINT
 };
 /* 删除区域页：目前只有守卫区（旧的 Bot_GuardArea 是死数据，不单列）。 */
 static const char* WP_DELAREA[1] = { "守卫区（连带它下面的守卫点）" };
@@ -10628,7 +10887,7 @@ static void menu_sub_title(char* out, int cap) {
   else if (g_wpMenuSub == 5) s = "显示图层";
   else if (g_wpMenuSub == 6) s = "删除：选类型（可连续删）";
   else if (g_wpMenuSub == 7) {
-    if (g_delType < 0) s = "删除点位：先选类型（1-8）";
+    if (g_delType < 0) s = "删除点位：先选类型（1-9，第 10 项用上下键）";
     else if (g_delType == MT_ANY_POINT) s = "删除点位：任意点位（准星最近）";
     else {
       snprintf(out, (size_t)cap, "删除点位：%s（5/Delete 删）", mt_name(g_delType));
@@ -10719,7 +10978,7 @@ static void menu_refresh(void) {
   /* 2026-11-25：菜单第一行常驻保存状态 —— 用户要求「必须手动保存」，
    * 不能等退房间才发现没存。 */
   off += snprintf(s + off, sizeof s - (size_t)off,
-                  "%s   [F2/长按E 关]   %s\n", title,
+                  "%s   [F2/长按F 关]   %s\n", title,
                   editor_unsaved() ? "● 未保存 · Ctrl+S 保存" : "已保存 · Ctrl+S 保存");
   if (g_wpMenuSub == 0) {
     for (i = 0; i < WP_MENU_N && off < (int)sizeof s - 80; i++) {
@@ -10767,12 +11026,12 @@ static void menu_refresh(void) {
     if (gr < 0) strcpy(grs, "?"); else snprintf(grs, sizeof grs, "%d", gr);
     if (nt < 0) strcpy(nts, "?"); else snprintf(nts, sizeof nts, "%d", nt);
     off += snprintf(s + off, sizeof s - (size_t)off,
-                    "\n图里现有：蹲守 %d · 守卫点 %d · 跳链 %d · 标签 %d · 出生点 BL %s / GR %s / 中立 %s\n",
+                    "\n图里现有：蹲守 %d · 守卫点 %d · 跳链 %d · 标签 %d · 红箱 %d · 蓝箱 %d · 出生点 BL %s / GR %s / 中立 %s\n",
                     mt_count(MT_CROUCH), mt_count(MT_NANOPOS), mt_count(MT_JUMP),
-                    mt_count(MT_TAG), bls, grs, nts);
+                    mt_count(MT_TAG), mt_count(MT_REDBOX), mt_count(MT_BLUEBOX), bls, grs, nts);
     if (off < (int)sizeof s - 300)
       off += snprintf(s + off, sizeof s - (size_t)off,
-                      "1-8 选类型 · 准星对准对象按 小键盘5 / Enter / Delete 删除（可连续）· 0 返回\n"
+                      "1-9 选类型（第 10 项用上下键）· 准星对准对象按 小键盘5 / Enter / Delete 删除（可连续）· 0 返回\n"
                       "出生点按坐标匹配原生数组，至少保留 1 个；加/删只改内存，Ctrl+S 才写文件\n");
   }
   if (g_wpMenuSub == 8) {
@@ -11145,12 +11404,15 @@ static int brush_from_name(const char* name) {
   if (!strcmp(name, "spawn_gr") || !strcmp(name, "spawngr")) return 7;
   if (!strcmp(name, "spawn_nt") || !strcmp(name, "spawnnt")) return 8;
   if (!strcmp(name, "spawn_neutral") || !strcmp(name, "neutral")) return 8;
+  if (!strcmp(name, "redbox") || !strcmp(name, "red")) return 9;
+  if (!strcmp(name, "bluebox") || !strcmp(name, "blue")) return 10;
   return 0;
 }
 
 static const char* brush_name(int b) {
   static const char* n[WP_BRUSH_N] = { "normal", "jump", "crouch", "guard", "area", "tag",
-                                       "spawn_bl", "spawn_gr", "spawn_nt" };
+                                       "spawn_bl", "spawn_gr", "spawn_nt",
+                                       "redbox", "bluebox" };
   return (b >= 0 && b < WP_BRUSH_N) ? n[b] : "normal";
 }
 
@@ -11455,7 +11717,9 @@ static void menu_activate(void) {
     return;
   }
   if (g_wpMenuSub == 7) {                 /* 删除点位：先选类型，真正删要再按 5/Delete */
-    if (i < 0 || i >= 7) return;          /* 防御：menu_activate 的其它入口 */
+    /* 2026-12-01：上限写死过 7，加进来的红箱(7)/蓝箱(8) 全被这行拦掉，按 8/9 没反应。
+     * 改成跟 WP_DELPT_N 走，以后再加类型就不用动这里。 */
+    if (i < 0 || i >= WP_DELPT_N) return;
     g_delType = WP_DELPT_TYPE[i];
     g_wpMenuSubSel = i;
     elog("wpmenu: 删除类型 = %s（准星对准对象后 5 / Delete 删除，可连续）", mt_name(g_delType));
@@ -11501,7 +11765,7 @@ static void menu_confirm(void) {
     return;
   }
   if (g_wpMenuSub == 7 || g_wpMenuSub == 8) {   /* 删除页：5 = 删当前选中的类型 */
-    if (g_delType < 0) { elog("wpmenu: 先选删除类型（1-8）再按 5"); toast_bad("先选删除类型（1-8）再按 5"); }
+    if (g_delType < 0) { elog("wpmenu: 先选删除类型（1-9）再按 5"); toast_bad("先选删除类型（1-9）再按 5"); }
     else if (!delete_nearest_of(g_delType))
       elog("wpmenu: 没删到（类型 %s）", mt_name(g_delType));
     menu_refresh();
@@ -11533,9 +11797,9 @@ int editor_menu_key(unsigned vk, int ext) {
   if ((GetAsyncKeyState(VK_LWIN) & 0x8000) || (GetAsyncKeyState(VK_RWIN) & 0x8000))
     return 0;
   if (vk == VK_F2) { menu_toggle(); return 1; }
-  if (vk == 'E') {
-    if (g_wpMenuOn && !g_wpEDownAt) { g_wpEDownAt = GetTickCount(); g_wpEFired = 0; }
-    return 1;   /* UCF 没有 E 交互；E 只给菜单长按 */
+  if (vk == 'F') {
+    if (g_wpMenuOn && !g_wpHoldAt) { g_wpHoldAt = GetTickCount(); g_wpHoldFired = 0; }
+    return 1;   /* F 只给菜单长按（0.45 s 开/关） */
   }
   if (!g_wpMenuOpen) return 0;
   /* Ctrl+Shift+Esc 留给任务管理器 */
@@ -11548,7 +11812,7 @@ int editor_menu_key(unsigned vk, int ext) {
    * 这里直接走和游戏内 Delete 同一条路径；删除标记页里只删当前选中的类型。 */
   if (vk == VK_DELETE) {
     if (g_wpMenuSub == 7 || g_wpMenuSub == 8) {
-      if (g_delType < 0) { elog("wpmenu: 先选删除类型（1-8）再按 Delete"); toast_bad("先选删除类型（1-8）再按 Delete"); }
+      if (g_delType < 0) { elog("wpmenu: 先选删除类型（1-9）再按 Delete"); toast_bad("先选删除类型（1-9）再按 Delete"); }
       else if (!delete_nearest_of(g_delType))
         elog("wpmenu: 没删到（类型 %s）", mt_name(g_delType));
       menu_refresh();
@@ -11655,17 +11919,17 @@ void editor_menu_wheel(int delta) {
 int editor_menu_is_open(void) { return g_wpMenuOpen; }
 
 
-/* 每 tick：长按 E 计时 + 菜单文本刷新（0.3 s 一次） */
+/* 每 tick：长按 F 计时 + 菜单文本刷新（0.3 s 一次） */
 static void menu_tick(void) {
   static int tick;
   tick++;
-  /* 抬起 E 无条件复位。以前这行藏在 !g_wpEFired 里面，第一次长按成功后
-   * g_wpEFired 一直是 1，复位永远执行不到，g_wpEDownAt 再也清不掉，
-   * 于是整个进程里长按 E 只有第一次有效。 */
-  if (!(GetAsyncKeyState('E') & 0x8000)) { g_wpEDownAt = 0; g_wpEFired = 0; }
-  if (g_wpMenuOn && g_wpEDownAt && !g_wpEFired) {
-    if (GetTickCount() - g_wpEDownAt >= 450) {
-      g_wpEFired = 1;
+  /* 抬起 F 无条件复位。以前这行藏在 !g_wpHoldFired 里面，第一次长按成功后
+   * 标志一直是 1，复位永远执行不到，按下时刻再也清不掉，
+   * 于是整个进程里长按只有第一次有效。 */
+  if (!(GetAsyncKeyState('F') & 0x8000)) { g_wpHoldAt = 0; g_wpHoldFired = 0; }
+  if (g_wpMenuOn && g_wpHoldAt && !g_wpHoldFired) {
+    if (GetTickCount() - g_wpHoldAt >= 450) {
+      g_wpHoldFired = 1;
       menu_toggle();
     }
   }
@@ -11947,6 +12211,33 @@ static void crouch_jump_tick(void) {
   }
 }
 
+/* IL2CPP 数组取第 idx 个 Vector3：长度@0xC，元素从 0x10 起，步长 12。
+ * 返回 1 = 读到了，0/-1 = 空/越界/不可读。用来读 zoomPos / entrancePos / vectorPath。 */
+static int arr_v3(P arr, int idx, V3* out) {
+  int n;
+  if (!arr || !pr_readable(arr, 0x14)) return 0;
+  n = *(int*)((char*)arr + 0xC);
+  if (n <= 0 || n > 65536) return -1;
+  if (idx < 0 || idx >= n) return -1;
+  if (!pr_readable((char*)arr + 0x10 + idx * 12, 12)) return 0;
+  out->x = *(float*)((char*)arr + 0x10 + idx * 12);
+  out->y = *(float*)((char*)arr + 0x10 + idx * 12 + 4);
+  out->z = *(float*)((char*)arr + 0x10 + idx * 12 + 8);
+  return 1;
+}
+
+/* 内存里的 float 可能是 inf / NaN（BotEnemyInfo.distance 没敌人时就是 inf），
+ * JSON 不认这两个字面量，写盘前统一压成有限值。 */
+static float sane_f(float v, float bad) {
+  if (v != v || v > 1e7f || v < -1e7f) return bad;
+  return v;
+}
+static void sane_v3(V3* v) {
+  v->x = sane_f(v->x, 0.0f);
+  v->y = sane_f(v->y, 0.0f);
+  v->z = sane_f(v->z, 0.0f);
+}
+
 static void ss_sample_bots(void) {
   static struct { P bot; V3 p; unsigned t; } bp[32];
   unsigned long long now = GetTickCount64();
@@ -11974,11 +12265,14 @@ static void ss_sample_bots(void) {
   if (n > 32) n = 32;
   for (i = 0; i < n; i++) {
     P b = *(P*)((char*)arr + 0x10 + i * 4), tr, sa, pl, vel, acts;
-    V3 p, tgt;
-    P njs = 0, nearN = 0, path = 0;
+    V3 p, tgt, goal, guard, crouch, esc, epos, pend, zero;
+    P njs = 0, nearN = 0, path = 0, ng = 0, gpos = 0, garea = 0;
+    P einfo = 0, eobj = 0;
     int pts = -1;
-    float vy = 0.0f, spd = -1.0f, dt;
-    int g = -1, en = 0, j = 0, an = 0, ai;
+    float vy = 0.0f, spd = -1.0f, dt, ed = -1.0f;
+    int g = -1, en = 0, j = 0, an = 0;
+    int hasg = 0, hasc = 0, hase = 0, hasp = 0, epl = 0, saOn = 0;
+    const char* tsrc = "none";
     char names[120];
     if (!b || !uobj_live(b) || !pr_readable(b, 0xE0)) continue;
     tr = ((get_tr_t)RVA(R_COMP_TR))(b, 0);
@@ -11991,27 +12285,78 @@ static void ss_sample_bots(void) {
       if (vel && pr_readable(vel, 0x18)) vy = *(float*)((char*)vel + 0x10);
     }
     j = (g == 0) ? 1 : 0;
+    zero.x = zero.y = zero.z = 0.0f;
+    goal = guard = crouch = esc = epos = pend = zero;
     sa = pr_readable((char*)b + 0x64, 0x30) ? *(P*)((char*)b + 0x64) : 0;
     tgt.x = tgt.y = tgt.z = 0.0f;
     if (sa && pr_readable(sa, 0x30)) {
+      saOn = *(unsigned char*)((char*)sa + 0x10) ? 1 : 0;   /* Saunter.isSaunter：真在闲逛 */
       tgt.x = *(float*)((char*)sa + 0x14);
       tgt.y = *(float*)((char*)sa + 0x18);
       tgt.z = *(float*)((char*)sa + 0x1C);
     }
-    if (pr_readable((char*)b + 0x28, 0x10)) en = *(P*)((char*)b + 0x28) ? 1 : 0;
+    /* 攻击/追击目标：Bot.enemyInfo@0x28 -> enemy@0xC / isPlayer@0x18 / enemyPos@0x1C / distance@0x28 */
+    einfo = pr_readable((char*)b + 0x28, 0x10) ? *(P*)((char*)b + 0x28) : 0;
+    if (einfo && pr_readable(einfo, 0x30)) {
+      eobj = *(P*)((char*)einfo + 0xC);
+      epl  = *(unsigned char*)((char*)einfo + 0x18) ? 1 : 0;
+      epos.x = *(float*)((char*)einfo + 0x1C);
+      epos.y = *(float*)((char*)einfo + 0x20);
+      epos.z = *(float*)((char*)einfo + 0x24);
+      ed     = *(float*)((char*)einfo + 0x28);
+      en = eobj ? 1 : 0;
+    }
+    /* 守卫/逃跑：Bot.nanoGuard@0xC4 -> guardArea@0x10 / guardPos@0x14 / isEscaping@0x1C / escapePos@0x20 */
+    ng = pr_readable((char*)b + 0xC4, 4) ? *(P*)((char*)b + 0xC4) : 0;
+    if (ng && pr_readable(ng, 0x30)) {
+      garea = *(P*)((char*)ng + 0x10);
+      gpos  = *(P*)((char*)ng + 0x14);
+      hase  = *(unsigned char*)((char*)ng + 0x1C) ? 1 : 0;
+      esc.x = *(float*)((char*)ng + 0x20);
+      esc.y = *(float*)((char*)ng + 0x24);
+      esc.z = *(float*)((char*)ng + 0x28);
+      if (gpos && pr_readable(gpos, 0x20)) {
+        if (arr_v3(*(P*)((char*)gpos + 0x10), *(int*)((char*)gpos + 0x18), &guard) == 1) hasg = 1;
+      }
+      if (!hasg && garea && pr_readable(garea, 0x20)) {
+        if (arr_v3(*(P*)((char*)garea + 0xC), 0, &guard) == 1) hasg = 1;
+      }
+    }
     acts = *(P*)((char*)b + 0x58);
     names[0] = 0;
     if (pr_readable(acts, 0x20)) {
       P items = *(P*)((char*)acts + 0x8);
+      const char* on[10];
+      const char* all[10];
+      int nOn = 0, nAll = 0, a;
       an = *(int*)((char*)acts + 0xC);
       if (pr_readable(items, 0x20)) {
-        int lim = an > 3 ? 3 : an;
-        for (ai = 0; ai < lim; ai++) {
-          P o = *(P*)((char*)items + 0x10 + ai * 4);
+        int lim = an > 10 ? 10 : an;
+        for (a = 0; a < lim; a++) {
+          P o = *(P*)((char*)items + 0x10 + a * 4);
           const char* nm = pr_readable(o, 0x10) ? type_name(*(P*)o) : "?";
-          if (nm && !strncmp(nm, "BotAction.", 10)) nm += 10;
-          if (ai) strncat(names, "|", sizeof names - strlen(names) - 1);
-          strncat(names, nm ? nm : "?", sizeof names - strlen(names) - 1);
+          /* BotActionBase.isFinished@0xC：动作实例常驻 actionList，只有这个位能区分在不在跑 */
+          int fin = !pr_readable(o, 0x10) || *(unsigned char*)((char*)o + 0xC);
+          if (!nm) nm = "?";
+          if (!strncmp(nm, "BotAction.", 10)) nm += 10;
+          all[nAll++] = nm;
+          if (!fin) on[nOn++] = nm;
+          /* 蹲守点：GoCrouchPos 未结束 -> target@0x10(Bot_CrouchPos) -> zoomPos[zoomPosIndex] */
+          if (!fin && !strcmp(nm, "GoCrouchPos") && pr_readable(o, 0x20)) {
+            P ct = *(P*)((char*)o + 0x10);
+            if (ct && pr_readable(ct, 0x20)) {
+              if (arr_v3(*(P*)((char*)ct + 0x10), *(int*)((char*)ct + 0x14), &crouch) == 1) hasc = 1;
+            }
+          }
+        }
+        /* act 优先写还在跑的动作；全结束了才退化成注册顺序前 3 个 */
+        {
+          int use = nOn > 0 ? nOn : nAll, cap = use > 3 ? 3 : use, q;
+          for (q = 0; q < cap; q++) {
+            const char* nm = nOn > 0 ? on[q] : all[q];
+            if (q) strncat(names, "|", sizeof names - strlen(names) - 1);
+            strncat(names, nm, sizeof names - strlen(names) - 1);
+          }
         }
       }
     }
@@ -12030,16 +12375,43 @@ static void ss_sample_bots(void) {
     nearN = pr_readable((char*)b + 0x88, 4) ? *(P*)((char*)b + 0x88) : 0;
     path = *(P*)((char*)b + 0x80);
     if (pr_readable(path, 0x40)) {
-      P lst = *(P*)((char*)path + 0x2C);
-      if (pr_readable(lst, 0x20)) pts = *(int*)((char*)lst + 0xC);
+      P lst = *(P*)((char*)path + 0x2C);          /* vectorPath: List<Vector3> */
+      if (pr_readable(lst, 0x20)) {
+        pts = *(int*)((char*)lst + 0xC);
+        if (pts > 0 && arr_v3(*(P*)((char*)lst + 0x8), pts - 1, &pend) == 1) hasp = 1;
+      }
     }
+    /* 当前真正想去哪：按 DestinationPriority 由高到低挑（Escape 10 > Saunter 7 > Guard 6 > Enemy 5） */
+    if (hase)            { goal = esc;    tsrc = "escape"; }
+    else if (hasc)       { goal = crouch; tsrc = "crouch"; }
+    else if (saOn)       { goal = tgt;    tsrc = "saunter"; }
+    else if (hasg)       { goal = guard;  tsrc = "guard"; }
+    else if (en)         { goal = epos;   tsrc = "enemy"; }
+    else if (hasp)       { goal = pend;   tsrc = "path"; }
+    sane_v3(&tgt); sane_v3(&guard); sane_v3(&crouch); sane_v3(&esc);
+    sane_v3(&epos); sane_v3(&pend); sane_v3(&goal);
+    ed  = sane_f(ed, -1.0f);
+    vy  = sane_f(vy, 0.0f);
+    spd = sane_f(spd, -1.0f);
     fprintf(g_ss.fp,
             "{\"t\":%.3f,\"k\":\"b\",\"id\":\"%08x\",\"x\":%.3f,\"y\":%.3f,\"z\":%.3f,"
             "\"g\":%d,\"vy\":%.2f,\"spd\":%.2f,\"j\":%d,\"en\":%d,\"act\":\"%s\","
-            "\"tgt\":[%.2f,%.2f,%.2f],\"njs\":\"%08x\",\"near\":\"%08x\",\"pts\":%d}\n",
+            "\"tgt\":[%.2f,%.2f,%.2f],\"njs\":\"%08x\",\"near\":\"%08x\",\"pts\":%d,"
+            "\"tsrc\":\"%s\",\"goal\":[%.1f,%.1f,%.1f],"
+            "\"guard\":[%.1f,%.1f,%.1f],\"hasg\":%d,"
+            "\"crouch\":[%.1f,%.1f,%.1f],\"hasc\":%d,"
+            "\"esc\":[%.1f,%.1f,%.1f],\"hase\":%d,"
+            "\"epos\":[%.1f,%.1f,%.1f],\"ed\":%.1f,\"epl\":%d,"
+            "\"pend\":[%.1f,%.1f,%.1f],\"hasp\":%d}\n",
             t, (unsigned)(size_t)b,
             p.x, p.y, p.z, g, vy, spd, j, en, names, tgt.x, tgt.y, tgt.z,
-            (unsigned)(size_t)njs, (unsigned)(size_t)nearN, pts);
+            (unsigned)(size_t)njs, (unsigned)(size_t)nearN, pts,
+            tsrc, goal.x, goal.y, goal.z,
+            guard.x, guard.y, guard.z, hasg,
+            crouch.x, crouch.y, crouch.z, hasc,
+            esc.x, esc.y, esc.z, hase,
+            epos.x, epos.y, epos.z, ed, epl,
+            pend.x, pend.y, pend.z, hasp);
     g_ss.bn++;
   }
   for (k = 0; k < 32; k++) if (bp[k].bot && !uobj_live(bp[k].bot)) bp[k].bot = 0;
@@ -12383,7 +12755,8 @@ void editor_tick(void) {
   nm_load_tick();             /* 离线烘焙的可走面：本图有就挂上（2026-11-28） */
   spawn_early_tick();         /* 出生点：MapManager 一出现就套（抢在人机第一次出生前） */
   spawn_tick();               /* 出生点覆盖：进图后重套 / 游戏重建数组后自愈 */
-  menu_tick();                /* F2 / 长按 E 路点菜单 */
+  box_tick();                 /* 红蓝升级箱点位：进图后并进 MapManager 的数组 */
+  menu_tick();                /* F2 / 长按 F 路点菜单 */
   toast_tick();               /* 屏幕中央提示：到点隐藏 */
   ss_tick();                  /* 采样会话（录制 / 采集同一套）：控制台开了才写文件，与可视化无关 */
   nav_edit_tick();            /* 等图稳定后自动套用本图的编辑（不看 vis 开关） */
@@ -12804,6 +13177,7 @@ void editor_start(const char* modDir) {
   g_visCrouch  = cfg_bool("vis_crouch", 1);
   g_visBorn    = cfg_bool("vis_born", 1);
   g_visSupply  = cfg_bool("vis_supply", 1);
+  g_visBox     = cfg_bool("vis_box", 1);
   g_visJump    = cfg_bool("vis_jump", 1);
   g_visTag     = cfg_bool("vis_tag", 1);
   g_visPm      = cfg_bool("vis_player_marks", 1);
@@ -12824,9 +13198,9 @@ void editor_start(const char* modDir) {
     elog("spawn: hook 被配置关掉（spawn_hook=false），第一波出生仍会用原生点");
   elog("editor ready: visualizer=%d navmesh=%d file=%s", g_visOn, g_nmShow, g_file);
   elog("wpmenu: on=%d autoground=%d brush=%s", g_wpMenuOn, g_wpAutoGround, g_wpBrushName);
-  elog("vis data: nodes=%d nano=%d entry=%d escape=%d eline=%d crouch=%d born=%d supply=%d jump=%d tag=%d",
+  elog("vis data: nodes=%d nano=%d entry=%d escape=%d eline=%d crouch=%d born=%d supply=%d box=%d jump=%d tag=%d",
        g_visNodes, g_visNano, g_visEntry, g_visEscape, g_visELine,
-       g_visCrouch, g_visBorn, g_visSupply, g_visJump, g_visTag);
+       g_visCrouch, g_visBorn, g_visSupply, g_visBox, g_visJump, g_visTag);
   elog("compass: vis_compass=%d (屏幕下方汉字罗盘；北=世界 -Z，Ctrl+Shift+7 开关)", g_visCompass);
   elog("packs=%s officialNavSave=%s",
        g_packRoot, g_navReadOnly ? "blocked(read-only)" : "allowed");

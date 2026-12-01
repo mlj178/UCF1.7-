@@ -128,7 +128,7 @@ class WaypointTab:
         grid = ctk.CTkFrame(box, fg_color="transparent")
         grid.pack(fill="x", padx=8, pady=(4, 4))
         switches = [
-            ("wp_menu", "编辑菜单（F2 / 长按 E）", True),
+            ("wp_menu", "编辑菜单（F2 / 长按 F）", True),
             ("visualizer", "路点 / 边显示（Ctrl+V）", False),
             ("navmesh_show", "可走面线框（Ctrl+Shift+6）", True),
             ("wp_autoground", "加点自动落地", True),
@@ -304,7 +304,7 @@ class WaypointTab:
             wraplength=620).pack(fill="x", padx=12, pady=(2, 6))
         ctk.CTkLabel(
             box,
-            text=("进游戏现场编辑：F2 打开路点菜单（长按 E 备用）；1-9 直选，小键盘 8/2 上下、5 确认、0 返回。\n"
+            text=("进游戏现场编辑：F2 打开路点菜单（长按 F 备用）；1-9 直选，小键盘 8/2 上下、5 确认、0 返回。\n"
                   "菜单打开时 W/A/S/D/空格仍可移动；选完 A 可走到 B 再按小键盘 5 连边。\n"
                   "按 F2 / 小键盘前先点一下游戏画面，让游戏窗口拿到焦点（控制台在前台时游戏收不到键）。\n"
                   "空白底图=原生点全禁用；必须整图连通：孤立点、出生点、蹲守标记都可能让 Bot 取不到路。"),

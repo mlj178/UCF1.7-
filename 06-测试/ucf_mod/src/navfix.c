@@ -791,6 +791,75 @@ static void purge_guard_areas(void) {
   }
 }
 
+/* ---- 2026-12-01 多人生化模式补齐（storm / level9）----------------------
+ * 为什么做：storm 场景（level9.unity）里挂的控制器是 Mode_Nano4，普通终结者的
+ *   基类。属性抽取、每 5 回合决斗、红蓝箱这些逻辑全写在子类
+ *   Mode_Nano4_Terminator 里，基类不执行，所以 storm 上这几套机制等于没有。
+ * 做什么：进图后检查单例。单例还是 Mode_Nano4 时，在同一个 GameObject 上补挂
+ *   一个 Terminator 组件，把基类字段整段复制过去，再从 Resources 加载模式资源
+ *   和属性资源，最后激活组件让 Awake 覆盖单例，并禁用旧组件。
+ * 注意：属性 HUD（HUD_Nano4T_Attribute）storm 场景里没有，NewRoundReset 会抛
+ *   一次空引用；属性值和决斗标记在那之前已经写入，逻辑仍然生效。
+ * 不做：红蓝箱点位、逃跑点，这些要改地图数据，另算。
+ * 失败保护：资源加载失败就直接返回，不激活组件，旧控制器保持原样。
+ */
+typedef P (*n4_go_t)(P, void*);
+typedef void (*n4_active_t)(P, unsigned char, void*);
+typedef void (*n4_en_t)(P, unsigned char, void*);
+typedef P (*n4_res_t)(P, void*);
+
+static P n4_res_load(const char* path) {
+  if (!i_string_new) return 0;
+  return ((n4_res_t)RVA(0x3E55D0))(i_string_new(path), 0);   /* Resources.Load */
+}
+
+static void nano4t_patch(void) {
+  static int tried;
+  P cls4, clst, sf, inst, klass, go, nc, asset, realAsset, attrAsset;
+  if (tried) return;
+  tried = 1;
+  /* TypeInfo 是 Il2CppClass* 全局变量；static_fields 在 Il2CppClass + 0x5C */
+  cls4 = *(P*)RVA(0xE2CC94);    /* Mode_Nano4_TypeInfo */
+  clst = *(P*)RVA(0xE2CCB4);    /* Mode_Nano4_Terminator_TypeInfo */
+  if (!cls4 || !clst) { nlog("nano4t: TypeInfo missing"); return; }
+  sf = *(P*)((char*)cls4 + 0x5C);
+  if (!sf) { nlog("nano4t: static_fields missing"); return; }
+  inst = *(P*)sf;               /* Mode_Nano4.instance3 */
+  if (!inst) { nlog("nano4t: no Mode_Nano4 instance"); return; }
+  klass = *(P*)inst;
+  if (klass == clst) { nlog("nano4t: already Terminator, skip"); return; }
+  if (klass != cls4) { nlog("nano4t: unknown mode class %p, skip", klass); return; }
+
+  /* 先把资源加载完，失败就不动场景，避免把控制器改成半残状态 */
+  asset     = n4_res_load("Data/ModeAsset/Nano");
+  realAsset = n4_res_load("Data/ModeAsset/Nano4_Terminator");
+  attrAsset = n4_res_load("Data/ModeAsset/Nano4T_AttributeAsset");
+  if (!asset || !realAsset || !attrAsset) {
+    nlog("nano4t: asset load failed asset=%p real=%p attr=%p", asset, realAsset, attrAsset);
+    return;
+  }
+
+  go = ((n4_go_t)RVA(0x32CEB0))(inst, 0);   /* Component.get_gameObject */
+  if (!go) { nlog("nano4t: gameObject missing"); return; }
+
+  ((n4_active_t)RVA(0x331CF0))(go, 0, 0);   /* 先关 GameObject：AddComponent 不触发 Awake */
+  nc = addcomp_cls(go, clst);
+  if (!nc) { ((n4_active_t)RVA(0x331CF0))(go, 1, 0); nlog("nano4t: AddComponent failed"); return; }
+
+  /* 基类字段整段搬：ModeBase 从 0x0C 开始，到 Mode_Nano4.isVariant@0xC8 结束。
+   * 新组件拿到同一套 UI 引用，Awake 里的 transform.Find 还能再兜一次。 */
+  memcpy((char*)nc + 0x0C, (char*)inst + 0x0C, 0xC0);
+  *(P*)((char*)nc + 0x74) = asset;          /* ModeBase_Nano.asset */
+  *(P*)((char*)nc + 0xCC) = realAsset;      /* Terminator.realAsset */
+  *(P*)((char*)nc + 0xD8) = attrAsset;      /* Terminator.attributeAsset */
+
+  ((n4_active_t)RVA(0x331CF0))(go, 1, 0);   /* 激活 -> Awake -> 覆盖 instance3 */
+  ((n4_en_t)RVA(0x3253E0))(inst, 0, 0);     /* 旧 Mode_Nano4 停 Update */
+
+  nlog("nano4t: patched go=%p new=%p asset=%p real=%p attr=%p",
+       go, nc, asset, realAsset, attrAsset);
+}
+
 static V3 g_spots[64];
 static int g_nspots;
 static P  g_areaComps[64];
@@ -1204,6 +1273,7 @@ static void nav_tick(void) {
     nlog("scene astar=%p (purge done, notify editor)", a);
     { void editor_gc_probe(void); editor_gc_probe(); }   /* gc_probe 调试开关 */
     { void editor_on_scene(void*); editor_on_scene((void*)a); }
+    { void nano4t_patch(void); nano4t_patch(); }   /* 2026-12-01 多人生化：补 Terminator 控制器 */
     navfix_diag_graphs();
     nlog("scene astar=%p (editor notified)", a);
     {
@@ -1385,7 +1455,7 @@ static LRESULT CALLBACK NavProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     int ext = (l & 0x1000000) ? 1 : 0;
     int editor_menu_key(unsigned, int);
     int editor_menu_is_open(void);
-    /* 菜单键 / F2 / 长按 E 先在插件里处理；返回 1 表示已消费，不再传游戏。 */
+    /* 菜单键 / F2 / 长按 F 先在插件里处理；返回 1 表示已消费，不再传游戏。 */
     if (editor_menu_key((unsigned)w, ext)) return 0;
     if (w == VK_DELETE) {
       void editor_delete_nearest(void);
