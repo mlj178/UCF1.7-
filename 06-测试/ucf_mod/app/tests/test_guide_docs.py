@@ -4,14 +4,14 @@ r"""自检：docs 里的文档被改名 / 再改号以后，代码不会静默�
 
 跑法：python app/tests/test_guide_docs.py
 
-为什么要有这篇：guide 的 11 篇文档按创建时间加了 01–11 前缀，这些名字在代码里是
-**字面量**（doc("07-地图对照表.md")）。doc() 找不到就一路退到内置兜底表，而兜底表
+为什么要有这篇：guide 的文档按「组号-组名-标题」命名，这些名字在代码里是
+**字面量**（doc("00-游戏事实与标准-地图对照表.md")）。doc() 找不到就一路退到内置兜底表，而兜底表
 今天和真表内容一模一样 —— 界面上、日志里、别的测试里全看不出来。所以在这里钉死：
 
   1) 代码里 doc("…md") / "docs","guide","…md" 这些常量，文件必须真的在
   2) 《地图对照表》必须读到**文件**（不是 _BUILTIN 兜底），且条数和文件里对得上
-  3) guide 顶层带号文档编号连续（01..N，不重号、不跳号）
-  4) 带号文档里提到的 NN-xxx.md，目标文件存在（改名最容易断的就是这种链接）
+  3) guide 顶层文档组号 00..N 连续，同组同号、同名
+  4) 文档里提到的 NN-xxx.md，目标文件存在（改名最容易断的就是这种链接）
 
 只读，不碰游戏 / 网络 / 窗口。
 """
@@ -56,6 +56,7 @@ def find_doc(name):
 DOC_CALL_RE = re.compile(r'\b_?doc\(\s*"([^"]+\.md)"\s*\)')
 GUIDE_JOIN_RE = re.compile(r'"docs"\s*,\s*"guide"\s*,\s*"([^"]+\.md)"')
 NUMBERED_RE = re.compile(r"^(\d{2})-.+\.md$")
+GROUP_RE = re.compile(r"^(\d{2})-([^-]+)-.+\.md$")
 MD_REF_RE = re.compile(r"(?<![\dA-Za-z_-])(\d{2}-[^\s/\\()\[\]<>|]+?\.md)")
 
 
@@ -132,16 +133,30 @@ def main():
               "条数一致：文件第一张表 %d 行 / rows() %d 行" % (n_file, len(rows)))
         check(len(rows) > 0, "解析出 %d 条（>0 才算读到）" % len(rows))
 
-    print("== 3) guide 顶层文档编号连续")
+    print("== 3) guide 顶层文档按「组号-组名-标题」分组，组号连续、同组同号")
     guide = j("docs", "guide")
     numbered = sorted(n for n in os.listdir(guide)
                       if n.endswith(".md") and NUMBERED_RE.match(n))
-    nums = [int(NUMBERED_RE.match(n).group(1)) for n in numbered]
     check(bool(numbered), "带号文档 %d 篇" % len(numbered))
-    check(nums == list(range(1, len(nums) + 1)),
-          "编号从 01 连续到 %02d（实际 %s）" % (len(nums), ",".join("%02d" % n for n in nums)))
+    group_of = {}
+    bad_name = []
     for n in numbered:
+        m = GROUP_RE.match(n)
+        if not m:
+            bad_name.append(n)
+            continue
+        group_of.setdefault(int(m.group(1)), set()).add(m.group(2))
+    check(not bad_name, "文件名都符合「组号-组名-标题.md」（不符 %d 篇）" % len(bad_name))
+    for n in bad_name:
         print("       " + n)
+    dup = [k for k, v in group_of.items() if len(v) > 1]
+    check(not dup, "同一组号只对应一个组名（冲突 %s）" % ",".join("%02d" % k for k in dup))
+    check(sorted(group_of) == list(range(0, len(group_of))),
+          "组号从 00 连续到 %02d（实际 %s）"
+          % (len(group_of) - 1, ",".join("%02d" % k for k in sorted(group_of))))
+    for k in sorted(group_of):
+        files = [n for n in numbered if int(NUMBERED_RE.match(n).group(1)) == k]
+        print("       %02d %s：%d 篇" % (k, "/".join(sorted(group_of[k])), len(files)))
 
     print("== 4) 带号文档里的 NN-xxx.md 链接都有效")
     known = all_md_basenames()

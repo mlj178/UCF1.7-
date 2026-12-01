@@ -47,7 +47,7 @@ def main():
     # 2026-11-24 新增 unity-map-project/：地图工程（Unity 源码 + 构建/补丁脚本）。
     # 它属于"生产侧"，进 git 但不进分发包；和 app/src/data/docs/log/run/archive 并列。
     # 2026-11-28：unity-navmesh/（几何→Recast 烘面的 Unity 工程）已删除 ——
-    # 那条路只覆盖 33% 的真实地面，见 docs/guide/面图离线烘焙/README.md §5。
+    # 那条路只覆盖 33% 的真实地面，见 docs/guide/跟随式采样-面图烘焙/README.md §5。
     # 2026-11-30 新增 workbench-data/：工作台 3D 资产（geo 从 data/ 独立出来）。
     want = {"app", "data", "docs", "log", "run", "src", "archive", "unity-map-project", "workbench-data"}
     check(dirs == want, "根目录文件夹 = %s（实际 %s）" % ("/".join(sorted(want)), "/".join(sorted(dirs))))

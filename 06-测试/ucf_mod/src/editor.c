@@ -5509,8 +5509,13 @@ static void make_tag(V3 p, int tag, float radius);
 static void mk_set_path(void) {
   char base[MAX_PATH], dir[MAX_PATH], cfg[MAX_PATH];
   /* 成品档没有 UCF_PACK，图名来自“按指纹搜到的那个文件夹”（g_mapDirName） */
-  const char* name = g_mapDirName[0] ? g_mapDirName
-                   : (g_packName[0] ? g_packName : "_未分类");
+  const char* name = g_mapDirName[0] ? g_mapDirName : g_packName;
+  if (!name[0]) {
+    /* 还没进图 / 认不出图：不建目录（插件走 ANSI 路径，中文兜底名会变乱码），
+     * 进图后 pack_init / 成品档换图会再调。 */
+    g_file[0] = 0;
+    return;
+  }
   base[0] = 0;
   /* 根目录优先级：UCF_MARKERS_DIR（控制台注入 = 工程端 data\navdata\dev\markers）
    *              > ucf_mod.json 的 markers_dir > <插件目录>\markers（兜底） */
@@ -6890,7 +6895,7 @@ static int nav_zero_grow_ready(void) {
                             folder, sizeof folder)) return 0;
       /* 只补包名给 grow 链路用；g_mapDirName 留给 nav_edit_tick 的成品分支去设，
        * 那边设完会调 mk_set_path() 把 markers 路径指到 <图>\edit\ —— 这里先设了
-       * 那边就会因为「图名没变」跳过，markers 永远停在 _未分类。 */
+       * 那边就会因为「图名没变」跳过，markers 不会指到这张图。 */
       if (!g_packName[0]) snprintf(g_packName, sizeof g_packName, "%s", folder);
     }
     snprintf(path, sizeof path, "%s", g_nedPath);

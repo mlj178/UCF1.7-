@@ -13,14 +13,14 @@
 控制台「跟随式采样」 → 人走一圈
       v
 data/maps/<图>/edit/ground_samples.txt   每行 x z y（1 m 格，玩家脚下打到的碰撞面）
-      | 代码/sweep2navmesh.py      逐格出面（每格自己一个高度，不插值）
+      | app/tools/geo/sweep2navmesh.py   逐格出面（每格自己一个高度，不插值）
       v
 <map>.navmesh                      UCFN v2：magic + ver + jsonLen + nv + nt + json + verts + tris
       | 复制到 data/maps/<图>/edit/navmesh.bin
       v
 插件 nm_load_tick()                读 UCFN → 建 Mesh → 建 NavMeshGraph（**只显示**，不参与寻路）
       |
-      | 代码/mesh2points.py        面 → 3 m 间距铺点 → 同层连边 → 与手摆点桥接
+      | app/tools/geo/mesh2points.py     面 → 3 m 间距铺点 → 同层连边 → 与手摆点桥接
       v
 data/maps/<图>/edit/<fp>.txt       grow 包：node add / edge add / jump add（跳链原样照抄）
       v
@@ -34,23 +34,30 @@ data/maps/<图>/edit/<fp>.txt       grow 包：node add / edge add / jump add（
 
 ```powershell
 # ① 采样数据 → 面
-python "06-测试/ucf_mod/docs/guide/面图离线烘焙/代码/sweep2navmesh.py" ^
+python "06-测试/ucf_mod/app/tools/geo/sweep2navmesh.py" ^
   --sweep "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/ground_samples.txt" ^
-  --out   "06-测试/ucf_mod/docs/guide/面图离线烘焙/out/storm_follow_v2.navmesh" ^
+  --out   "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/bake/storm_follow_v2.navmesh" ^
   --map nano30_storm
 
 # ② 面 → 点图（--user 填你手摆的路线包，跳链会原样带上）
-python "06-测试/ucf_mod/docs/guide/面图离线烘焙/代码/mesh2points.py" ^
-  --navmesh "06-测试/ucf_mod/docs/guide/面图离线烘焙/out/storm_follow_v2.navmesh" ^
+python "06-测试/ucf_mod/app/tools/geo/mesh2points.py" ^
+  --navmesh "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/bake/storm_follow_v2.navmesh" ^
   --user "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/n0-0000000000000000.txt.bak-route196" ^
   --gap 3.0 --dist 3.4 --bridge 3.0 --bridge-dy 1.8 ^
   --fp n0-0000000000000000 ^
-  --out "06-测试/ucf_mod/docs/guide/面图离线烘焙/out/storm_pack.txt"
+  --out "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/bake/storm_pack.txt"
+
+# 采样热力图（排查漏采，可选）
+python "06-测试/ucf_mod/app/tools/geo/draw_follow.py" ^
+  --sweep "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/ground_samples.txt" ^
+  --out   "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/bake/follow_map.png"
 
 # ③ 装（先备份）
 Copy-Item <新面> "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/navmesh.bin" -Force
 Copy-Item <新包> "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/n0-0000000000000000.txt" -Force
 ```
+
+中间产物统一放 `<图>/edit/bake/`，与最终使用的 `navmesh.bin`、`n0-*.txt` 分开。
 
 `sweep2navmesh.py` 会自动认格子边长（`--cell` > 文件头 `cell=` > 从数据推），
 跟随采样是 1.00 m；`--max-rise` 默认 `1.2 × 格子`（≈50°），别用老默认 0.9（会砍掉 31° 以上的坡）。
