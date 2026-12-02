@@ -6,9 +6,9 @@
 #include <stdarg.h>
 #include <math.h>
 #include "cfg.h"
+#include "ucf_api.h"
 
-typedef void* P;
-typedef struct { float x, y, z; } V3;
+
 
 /* shared quit gate: set from WndProc / DllMain, polled by every worker thread */
 volatile LONG g_appQuit = 0;
@@ -26,33 +26,6 @@ static void nlog(const char* fmt, ...) {
   fprintf(f, "\n"); fclose(f);
 }
 
-static P (*i_domain_get)(void);
-static P (*i_domain_get_assemblies)(P,int*);
-static P (*i_assembly_get_image)(P);
-static const char* (*i_image_get_name)(P);
-static P (*i_class_from_name)(P,const char*,const char*);
-static P (*i_class_get_field_from_name)(P,const char*);
-static void (*i_field_static_get_value)(P,void*);
-static void (*i_wbarrier)(P,P,P);
-static P (*i_object_new)(P);
-static P (*i_string_new)(const char*);
-static P (*i_thread_attach)(P);
-static const char* (*i_class_get_name)(P);
-static P (*i_class_get_type)(P);
-static P (*i_type_get_object)(P);
-static P (*i_class_get_parent)(P);
-static P (*i_class_get_method_from_name)(P,const char*,int);
-static P (*i_runtime_invoke)(P,P,void**,void**);
-static P (*i_field_get_type)(P);
-static P (*i_class_from_il2cpp_type)(P);
-static P (*i_array_new)(P,unsigned int);
-static P (*i_class_get_element_class)(P);
-static void (*i_field_static_set_value)(P,void*);
-static P (*i_class_get_methods)(P, void**);
-static const char* (*i_method_get_name)(P);
-static int (*i_method_get_param_count)(P);
-static P (*i_gchandle_new)(P,unsigned char);
-static void (*i_gchandle_free)(P);
 
 #define RVA(x) ((void*)((char*)g_ga + (unsigned)(x)))
 
@@ -362,7 +335,7 @@ P navfix_add_navmesh_graph(P mesh) {
    * 挂着但不完整（没有节点/邻接）会让 A* 的最近节点查询踩空。
    * 2026-12-02 起改由 navfix_scan_navmesh 挂进去并 Scan，扫出节点才算数。 */
   g_navGraph = g;
-  if (i_gchandle_new) g_navGraphH = i_gchandle_new(g, 0);
+  if (i_gchandle_new) g_navGraphH = (P)i_gchandle_new(g, 0);   /* 句柄是 uint32，这里按 P 存 */
   nlog("nm: graph created (pending attach/scan) cls=%s src=%p mesh=%p gc=%p",
        i_class_get_name(*(P*)g), *(P*)((char*)g + 0xF8), mesh, g_navGraphH);
   return g;
@@ -1648,19 +1621,7 @@ static HWND find_window(void) {
 static DWORD WINAPI nav_worker(LPVOID x) {
   for (int i = 0; i < 600 && !g_ga; i++) { g_ga = GetModuleHandleA("GameAssembly.dll"); if (!g_ga) Sleep(200); }
   if (!g_ga) { nlog("GameAssembly not found"); return 0; }
-#define RE(n) *(void**)&i_##n = GetProcAddress(g_ga, "il2cpp_" #n)
-  RE(domain_get); RE(domain_get_assemblies); RE(assembly_get_image); RE(image_get_name);
-  RE(class_from_name); RE(class_get_field_from_name); RE(field_static_get_value);
-  RE(object_new); RE(string_new); RE(thread_attach); RE(class_get_name);
-  RE(class_get_type); RE(type_get_object); RE(class_get_parent);
-  RE(class_get_method_from_name); RE(runtime_invoke); RE(field_get_type);
-  RE(class_from_il2cpp_type); RE(array_new); RE(class_get_element_class);
-  RE(field_static_set_value);
-  RE(field_static_get_value);
-  RE(class_get_methods); RE(method_get_name); RE(method_get_param_count);
-  RE(gchandle_new); RE(gchandle_free);
-  *(void**)&i_wbarrier = GetProcAddress(g_ga, "il2cpp_gc_wbarrier_set_field");
-#undef RE
+  ucf_il2cpp_load(g_ga);   /* 统一绑定表（2026-12-02） */
   if (!i_domain_get || !i_class_from_name) { nlog("il2cpp exports missing"); return 0; }
   for (int i = 0; i < 600; i++) { if (i_domain_get()) break; Sleep(200); }
   if (!i_domain_get()) { nlog("domain not ready"); return 0; }

@@ -3,8 +3,9 @@
 #include <string.h>
 #include <stdarg.h>
 #include "cfg.h"
+#include "ucf_api.h"
 
-typedef void* P;
+
 static HMODULE GA;
 static char gDir[MAX_PATH];
 static char gLog[MAX_PATH];
@@ -16,22 +17,6 @@ static char gLabel[256] = "隐藏地图 暴风";
 extern volatile LONG g_appQuit;
 extern HWND navfix_hwnd(void);
 
-static P (*p_domain_get)(void);
-static P (*p_domain_get_assemblies)(P, int*);
-static P (*p_assembly_get_image)(P);
-static const char* (*p_image_get_name)(P);
-static P (*p_class_from_name)(P, const char*, const char*);
-static P (*p_class_get_parent)(P);
-static P (*p_class_get_field_from_name)(P, const char*);
-static P (*p_field_static_get_value)(P, void*);
-static P (*p_array_new)(P, unsigned int);
-static P (*p_class_get_element_class)(P);
-static P (*p_string_new)(const char*);
-static void (*p_wbarrier)(P, P, P);
-static P (*p_thread_attach)(P);
-static void (*p_runtime_class_init)(P);
-static P (*p_gchandle_new)(P, unsigned char);
-static void (*p_gchandle_free)(P);
 
 static P g_field;   /* UI_GameRoom singleton instance field */
 
@@ -159,15 +144,7 @@ static DWORD WINAPI worker(LPVOID x) {
   }
   if (!GA) { logf_("GameAssembly not found"); return 0; }
   logf_("GameAssembly=%p", GA);
-#define RE(name) do { *(void**)&p_##name = GetProcAddress(GA, "il2cpp_" #name); if (!p_##name) logf_("missing " #name); } while(0)
-  RE(domain_get); RE(domain_get_assemblies); RE(assembly_get_image); RE(image_get_name);
-  RE(class_from_name); RE(class_get_parent); RE(class_get_field_from_name);
-  RE(field_static_get_value); RE(array_new); RE(class_get_element_class);
-  RE(string_new); RE(thread_attach);
-  RE(gchandle_new); RE(gchandle_free);
-  { FARPROC p = GetProcAddress(GA, "il2cpp_gc_wbarrier_set_field"); p_wbarrier = (void(*)(P,P,P))p; if (!p) logf_("missing wbarrier"); }
-  { FARPROC p = GetProcAddress(GA, "il2cpp_runtime_class_init"); p_runtime_class_init = (void(*)(P))p; }
-#undef RE
+  ucf_il2cpp_load(GA);   /* 四份绑定表合并：一次解析完（2026-12-02） */
   for (int i = 0; i < 300; i++) { if (p_domain_get && p_domain_get()) break; Sleep(200); }
   if (!p_domain_get || !p_domain_get()) { logf_("domain not ready"); return 0; }
   p_thread_attach(p_domain_get());

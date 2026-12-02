@@ -18,9 +18,9 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdarg.h>
-#include "cfg.h"          /* ucf_log_file()：日志 / autotest.txt 统一进 log\ */
+#include "cfg.h"
+#include "ucf_api.h"          /* ucf_log_file()：日志 / autotest.txt 统一进 log\ */
 
-typedef void* P;
 
 #define AT_MAX_TARGETS 8
 
@@ -38,21 +38,6 @@ static int g_warmLen = 40;
 static int g_settleLen = 48;
 static int g_exitWhenDone = 1;
 
-static P (*a_domain_get)(void);
-static P (*a_domain_get_assemblies)(P, int*);
-static P (*a_assembly_get_image)(P);
-static const char* (*a_image_get_name)(P);
-static P (*a_class_from_name)(P, const char*, const char*);
-static P (*a_class_get_method_from_name)(P, const char*, int);
-static P (*a_class_get_methods)(P, void**);
-static const char* (*a_method_get_name)(P);
-static int (*a_method_get_param_count)(P);
-static P (*a_method_get_param)(P, int);
-static P (*a_class_from_il2cpp_type)(P);
-static const char* (*a_class_get_name)(P);
-static P (*a_runtime_invoke)(P, P, void**, P*);
-static void (*a_thread_attach)(P);
-static P (*a_domain_assembly_open)(P, const char*);
 
 static P g_scmCls, g_sutilCls, g_loadScene, g_scenePath;
 static P g_appCls;
@@ -164,13 +149,7 @@ static int at_resolve(void) {
   ga = GetModuleHandleA("GameAssembly.dll");
   if (!ga) return 0;
   if (!a_domain_get) {
-#define AR(n) *(void**)&a_##n = GetProcAddress(ga, "il2cpp_" #n)
-    AR(domain_get); AR(domain_get_assemblies); AR(assembly_get_image); AR(image_get_name);
-    AR(class_from_name); AR(class_get_method_from_name); AR(class_get_methods);
-    AR(method_get_name); AR(method_get_param_count); AR(method_get_param);
-    AR(class_from_il2cpp_type); AR(class_get_name); AR(runtime_invoke);
-    AR(thread_attach); AR(domain_assembly_open);
-#undef AR
+    ucf_il2cpp_load(ga);
     if (!a_domain_get || !a_domain_get()) return 0;
     if (a_thread_attach) a_thread_attach(a_domain_get());
   }

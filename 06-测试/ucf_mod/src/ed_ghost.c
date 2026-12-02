@@ -1,0 +1,797 @@
+/* ed_ghost.c - 预置预览虚影（准星处的虚线框、A-准星连线、方向箭头）
+ *
+ * 由 editor.c（13791 行）拆分而来，2026-12-02。逻辑一行未改，只搬了位置。
+ * 共享类型 / 宏 / 跨文件原型 / 共享状态声明都在 ucf.h。
+ */
+#include "ucf.h"
+
+/* ---- 本文件独占的状态（ed_ghost.c）----
+ * 拆分后这些变量只被本文件引用，所以从 ed_state.c 挪回来并恢复 static。
+ * 被两个以上文件引用的仍然放在 ed_state.c。 */
+static P g_ghostMesh[6];              /* 虚线框网格：按尺寸缓存，area/tag 共用 3 m */
+
+static P g_ghostMeshDot;              /* 虚线点：小实心方块 */
+
+static P g_ghostDots[GHOST_MAXDOT];   /* A→准星 的虚线点 */
+
+static P g_ghostDotMr[GHOST_MAXDOT];
+
+static int g_ghostShown;
+
+
+/* 放置预览的方向箭头（2026-11-27）：蹲守点 / 守卫点按 5 之前，先把
+ * 「放下后人机朝哪看」画出来（朝向 = 当前相机朝向，和真正写进 zoomPos 的一致）。
+ * 复用 A->B 那个橙色箭头网格（本地 +Z 指向前方），另开一个对象免得互相抢显隐。 */
+static P g_dirGhostGo = 0;
+
+/* ---- 本文件内部用的前置声明 ---- */
+static void bs_dash_line(V3 a, V3 b, float dash, float gap, float w);
+static void bs_dash_box(V3 c, V3 h, float dash, float gap, float w);
+static float ghost_size(int brush);
+static int ghost_slot(int brush);
+static int ghost_mesh_key(int brush);
+static P ghost_box_mesh(int brush);
+static P ghost_dot_mesh(void);
+static P ghost_go_new(const char* name, P mesh, int slot, P* mrOut);
+static P a_mark_mesh(void);
+static void a_mark_hide(void);
+static void a_mark_tick(void);
+static P ghost_arrow_mesh(void);
+static void ghost_arrow_hide(void);
+static void ghost_arrow_tick(int dirMode, V3 from, V3 to);
+static void ghost_dir_arrow_hide(void);
+static void ghost_dir_arrow_tick(V3 p, float yaw);
+static void ghost_hide(void);
+
+
+/* 2026-11-26 用户要求：「守卫区工具」里的「新建守卫区 / 加守卫点」以前点下去才知道
+ * 落在哪（准星处直接创建，没有任何预览）。现在没按 5 之前先画同一个虚线框 ——
+ * 只看位置，不创建、不进撤销栈、不动任何状态；按 5 才实体化。
+ * 只在这两项的**选中行**上预览：挪到「入口 / 逃跑点」（还没接）就收起来，
+ * 免得让人以为那一项也会建东西。 */
+int wp_guard_preview(void) {
+  if (g_wpMenuSub == 10) return 1;       /* 加守卫点子页：一直预览落点 */
+  /* 整体移动守卫区：选中第 7 项时也画框（框 = 新区中心；没选原区时先当落点指示） */
+  if (g_wpMenuSub == 3 && g_wpMenuSubSel == 6) return 1;
+  return g_wpMenuSub == 3 && (g_wpMenuSubSel == 0 || g_wpMenuSubSel == 1);
+}
+
+/* 一段虚线：从 a 到 b，按 dash/gap 切开，每小段一个薄方块 */
+static void bs_dash_line(V3 a, V3 b, float dash, float gap, float w) {
+  V3 d;
+  float len, step, t;
+  d.x = b.x - a.x; d.y = b.y - a.y; d.z = b.z - a.z;
+  len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+  if (len < 0.05f) { bs_line(a, b, w); return; }
+  if (dash < 0.01f) dash = 0.01f;
+  if (gap < 0.0f) gap = 0.0f;
+  step = dash + gap;
+  for (t = 0.0f; t < len - 0.001f; t += step) {
+    float t0 = t, t1 = t + dash;
+    V3 p0, p1;
+    if (t1 > len) t1 = len;
+    p0.x = a.x + d.x * (t0 / len); p0.y = a.y + d.y * (t0 / len); p0.z = a.z + d.z * (t0 / len);
+    p1.x = a.x + d.x * (t1 / len); p1.y = a.y + d.y * (t1 / len); p1.z = a.z + d.z * (t1 / len);
+    bs_line(p0, p1, w);
+  }
+}
+/* 虚线长方体框（12 条边全虚线）：c = 中心，h = 半尺寸 */
+static void bs_dash_box(V3 c, V3 h, float dash, float gap, float w) {
+  int i;
+  V3 p[8];
+  static const int eg[12][2] = {
+    {0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7}
+  };
+  p[0].x = c.x - h.x; p[0].y = c.y - h.y; p[0].z = c.z - h.z;
+  p[1].x = c.x + h.x; p[1].y = c.y - h.y; p[1].z = c.z - h.z;
+  p[2].x = c.x + h.x; p[2].y = c.y + h.y; p[2].z = c.z - h.z;
+  p[3].x = c.x - h.x; p[3].y = c.y + h.y; p[3].z = c.z - h.z;
+  p[4].x = c.x - h.x; p[4].y = c.y - h.y; p[4].z = c.z + h.z;
+  p[5].x = c.x + h.x; p[5].y = c.y - h.y; p[5].z = c.z + h.z;
+  p[6].x = c.x + h.x; p[6].y = c.y + h.y; p[6].z = c.z + h.z;
+  p[7].x = c.x - h.x; p[7].y = c.y + h.y; p[7].z = c.z + h.z;
+  for (i = 0; i < 12; i++) bs_dash_line(p[eg[i][0]], p[eg[i][1]], dash, gap, w);
+}
+
+/* 预置框多大：跟着「真正会被创建的东西」走，别凭感觉 */
+static float ghost_size(int brush) {
+  switch (brush) {
+    case 1: return 0.60f;   /* 跳跃点：起点/落点框，比 0.28 的标记框大一圈才看得见 */
+    case 2: return 0.50f;   /* 蹲守点（标记 0.24） */
+    case 3: return 0.66f;   /* 守卫点（标记 0.32） */
+    case 4: return 3.00f;   /* 守卫区：游戏里就是 3 m 的 BoxCollider */
+    case 5: return 3.00f;   /* 标签区：make_tag 半径 3.0 m */
+    default: return 0.30f;  /* 普通路点（标记 0.14） */
+  }
+}
+/* 预置框用什么颜色槽：和实体标记/图层同一套调色板，看到什么颜色就是什么类型 */
+static int ghost_slot(int brush) {
+  switch (brush) {
+    case 1: return 4;       /* 跳跃 = 青 */
+    case 2: return 1;       /* 蹲守 = 琥珀 */
+    case 3: return 2;       /* 守卫点 */
+    case 4: return 3;       /* 守卫区 */
+    case 5: return 6;       /* 标签区 */
+    case 6: return 11;      /* 出生点 BL：和 read_spawns 的幽灵出生同色（蓝） */
+    case 7: return 12;      /* 出生点 GR：和保卫者出生同色（红） */
+    case 8: return 13;      /* 出生点 中立：和中立点同色（灰） */
+    default: return 5;      /* 普通路点 */
+  }
+}
+static int ghost_mesh_key(int brush) {
+  if (brush < 0 || brush > 5) return 0;
+  return brush == 5 ? 4 : brush;   /* 标签区复用守卫区那个 3 m 框 */
+}
+static P ghost_box_mesh(int brush) {
+  int key = ghost_mesh_key(brush);
+  float s = ghost_size(brush), dash, gap;
+  V3 c, h;
+  if (g_ghostMesh[key] && uobj_live(g_ghostMesh[key])) return g_ghostMesh[key];
+  g_ghostMesh[key] = 0;
+  if (!g_meshCls || !g_vec3Cls || !g_i32Cls || !x_array_new) return 0;
+  dash = s / 6.0f;
+  if (dash < 0.06f) dash = 0.06f;   /* 小框的虚线也得看得见 */
+  gap = dash * 0.7f;
+  bs_reset();
+  h.x = s * 0.5f; h.y = h.x; h.z = h.x;
+  c.x = 0.0f; c.y = h.y; c.z = 0.0f;   /* 贴地：框底正好落在准星落点上 */
+  bs_dash_box(c, h, dash, gap, 0.012f + s * 0.008f);
+  g_ghostMesh[key] = build_mesh();
+  if (g_ghostMesh[key]) {
+    root_put(g_ghostMesh[key]);     /* 网格只建一次：钉住，别让 GC 回收 */
+    elog("ghost: mesh brush=%d size=%.2f verts=%d tris=%d", key, s, g_bNV, g_bNI / 3);
+  }
+  return g_ghostMesh[key];
+}
+static P ghost_dot_mesh(void) {
+  V3 c = { 0.0f, 0.0f, 0.0f }, h = { 0.045f, 0.045f, 0.045f };
+  if (g_ghostMeshDot && uobj_live(g_ghostMeshDot)) return g_ghostMeshDot;
+  g_ghostMeshDot = 0;
+  if (!g_meshCls || !g_vec3Cls || !g_i32Cls || !x_array_new) return 0;
+  bs_reset();
+  bs_solid(c, h);
+  g_ghostMeshDot = build_mesh();
+  if (g_ghostMeshDot) root_put(g_ghostMeshDot);
+  return g_ghostMeshDot;
+}
+/* 建一个只挂网格的 GameObject（MeshFilter + MeshRenderer，关阴影，不参与碰撞：
+ * new_go 出来的对象本来就没有 Collider）。mrOut 拿回渲染器，后面要换材质。 */
+static P ghost_go_new(const char* name, P mesh, int slot, P* mrOut) {
+  P go, mf, mr, mat;
+  if (mrOut) *mrOut = 0;
+  if (!mesh || !g_mfType || !g_mrType) return 0;
+  mat = mat_for(slot);
+  if (!mat_alive(mat)) return 0;
+  go = new_go(name);
+  if (!go) return 0;
+  ((set_layer_t)RVA(R_SETLAYER))(go, 0, 0);
+  mf = ((addcomp_t)RVA(R_ADDCOMP))(go, g_mfType, 0);
+  mr = ((addcomp_t)RVA(R_ADDCOMP))(go, g_mrType, 0);
+  if (!mf || !mr) { ((destroy_t)RVA(R_DESTROY))(go, 0); return 0; }
+  ((mf_setmesh_t)RVA(R_MF_SETMESH))(mf, mesh, 0);
+  ((set_shmat_t)RVA(R_REND_SETSM))(mr, mat, 0);
+  ((set_int1_t)RVA(R_REND_SHADOW))(mr, 0, 0);
+  root_put(go);
+  if (mrOut) *mrOut = mr;
+  return go;
+}
+
+/* 起点 A 的立体标记：绿色方块 + 一根细竖条（远处也看得见）。
+ * 网格只建一次，之后每帧只改坐标/显隐。 */
+static P a_mark_mesh(void) {
+  V3 c, h;
+  if (g_aMarkMesh && uobj_live(g_aMarkMesh)) return g_aMarkMesh;
+  g_aMarkMesh = 0;
+  if (!g_meshCls || !g_vec3Cls || !g_i32Cls || !x_array_new) return 0;
+  bs_reset();
+  c.x = 0.0f; c.y = 0.18f; c.z = 0.0f; h.x = 0.17f; h.y = 0.17f; h.z = 0.17f;
+  bs_solid(c, h);
+  c.x = 0.0f; c.y = 0.95f; c.z = 0.0f; h.x = 0.035f; h.y = 0.85f; h.z = 0.035f;
+  bs_solid(c, h);
+  g_aMarkMesh = build_mesh();
+  if (g_aMarkMesh) root_put(g_aMarkMesh);
+  return g_aMarkMesh;
+}
+static void a_mark_hide(void) {
+  if (g_aMarkGo && uobj_live(g_aMarkGo))
+    ((set_active_t)RVA(R_SETACTIVE))(g_aMarkGo, 0, 0);
+}
+static void a_mark_tick(void) {
+  P mesh;
+  V3 q;
+  if (!g_nedHasA) { a_mark_hide(); return; }
+  mesh = a_mark_mesh();
+  if (!mesh) return;
+  if (!g_aMarkGo || !uobj_live(g_aMarkGo)) {
+    g_aMarkGo = ghost_go_new("UCF_AMark", mesh, 2, 0);   /* slot 2 = 绿 */
+    if (!g_aMarkGo) return;
+    elog("ghost: A 起点标记已创建（绿色方块 + 竖条）");
+  }
+  q = g_nedA;
+  q.y += 0.02f;
+  ((set_pos_t)RVA(R_SET_POS))(get_tr(g_aMarkGo), q, 0);
+  ((set_active_t)RVA(R_SETACTIVE))(g_aMarkGo, 1, 0);
+}
+
+/* 方向箭头网格：本地 +Z 指向箭头前方（用 euler Y 转到实际方向，不用四元数） */
+static P ghost_arrow_mesh(void) {
+  V3 tip, l, r;
+  if (g_ghostArrowMesh && uobj_live(g_ghostArrowMesh)) return g_ghostArrowMesh;
+  g_ghostArrowMesh = 0;
+  if (!g_meshCls || !g_vec3Cls || !g_i32Cls || !x_array_new) return 0;
+  bs_reset();
+  tip.x = 0.0f; tip.y = 0.0f; tip.z = 0.42f;
+  l.x = -0.19f; l.y = 0.0f; l.z = 0.0f;
+  r.x = 0.19f; r.y = 0.0f; r.z = 0.0f;
+  bs_line(tip, l, 0.075f);
+  bs_line(tip, r, 0.075f);
+  g_ghostArrowMesh = build_mesh();
+  if (g_ghostArrowMesh) root_put(g_ghostArrowMesh);
+  return g_ghostArrowMesh;
+}
+static void ghost_arrow_hide(void) {
+  if (g_ghostArrowGo && uobj_live(g_ghostArrowGo))
+    ((set_active_t)RVA(R_SETACTIVE))(g_ghostArrowGo, 0, 0);
+}
+/* dirMode: 1 = A->B，2 = B->A（单向才有）。pos/hint 都按「箭头指向哪边」来摆。 */
+static void ghost_arrow_tick(int dirMode, V3 from, V3 to) {
+  P mesh;
+  V3 d, q, e;
+  float len;
+  if (dirMode != 1 && dirMode != 2) { ghost_arrow_hide(); return; }
+  d.x = to.x - from.x; d.y = to.y - from.y; d.z = to.z - from.z;
+  len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+  if (len < 0.9f) { ghost_arrow_hide(); return; }   /* 太近：跳点和边都不允许 */
+  d.x /= len; d.y /= len; d.z /= len;
+  mesh = ghost_arrow_mesh();
+  if (!mesh) { ghost_arrow_hide(); return; }
+  if (!g_ghostArrowGo || !uobj_live(g_ghostArrowGo)) {
+    g_ghostArrowGo = ghost_go_new("UCF_GhostArrow", mesh, 7, 0);   /* slot 7 = 橙 */
+    if (!g_ghostArrowGo) return;
+    elog("ghost: 方向箭头已创建（橙色，dirMode=%d）", dirMode);
+  }
+  if (dirMode == 1) {   /* A->B：箭头摆在落点前，指向落点 */
+    q.x = to.x - d.x * 0.55f; q.y = to.y - d.y * 0.55f; q.z = to.z - d.z * 0.55f;
+    e.x = 0.0f; e.y = atan2f(d.x, d.z) * 57.29578f; e.z = 0.0f;
+  } else {              /* B->A：箭头摆在起点前，指回起点 */
+    q.x = from.x + d.x * 0.55f; q.y = from.y + d.y * 0.55f; q.z = from.z + d.z * 0.55f;
+    e.x = 0.0f; e.y = atan2f(-d.x, -d.z) * 57.29578f; e.z = 0.0f;
+  }
+  q.y += 0.12f;
+  ((set_pos_t)RVA(R_SET_POS))(get_tr(g_ghostArrowGo), q, 0);
+  ((set_pos_t)RVA(R_SET_EULER))(get_tr(g_ghostArrowGo), e, 0);
+  ((set_active_t)RVA(R_SETACTIVE))(g_ghostArrowGo, 1, 0);
+}
+static void ghost_dir_arrow_hide(void) {
+  if (g_dirGhostGo && uobj_live(g_dirGhostGo)) ((set_active_t)RVA(R_SETACTIVE))(g_dirGhostGo, 0, 0);
+}
+static void ghost_dir_arrow_tick(V3 p, float yaw) {
+  P mesh;
+  V3 d, q, e;
+  if (yaw <= YAW_NONE + 1.0f) { ghost_dir_arrow_hide(); return; }
+  mesh = ghost_arrow_mesh();
+  if (!mesh) { ghost_dir_arrow_hide(); return; }
+  if (!g_dirGhostGo || !uobj_live(g_dirGhostGo)) {
+    g_dirGhostGo = ghost_go_new("UCF_GhostDir", mesh, 7, 0);   /* slot 7 = 橙 */
+    if (!g_dirGhostGo) return;
+    elog("ghost: 朝向预览箭头已创建（橙色）");
+  }
+  dir_of_yaw(yaw, &d);
+  q.x = p.x + d.x * 0.55f;
+  q.y = p.y + 0.10f;
+  q.z = p.z + d.z * 0.55f;
+  e.x = 0.0f;
+  e.y = atan2f(d.x, d.z) * 57.29578f;
+  e.z = 0.0f;
+  ((set_pos_t)RVA(R_SET_POS))(get_tr(g_dirGhostGo), q, 0);
+  ((set_pos_t)RVA(R_SET_EULER))(get_tr(g_dirGhostGo), e, 0);
+  ((set_active_t)RVA(R_SETACTIVE))(g_dirGhostGo, 1, 0);
+}
+/* 换图 / 退出时把预览全部丢掉（对象已经随场景销毁，网格缓存也要重来） */
+void ghost_reset(void) {
+  int i;
+  g_ghostGo = g_ghostMf = g_ghostMr = 0;
+  for (i = 0; i < GHOST_MAXDOT; i++) { g_ghostDots[i] = 0; g_ghostDotMr[i] = 0; }
+  for (i = 0; i < 6; i++) g_ghostMesh[i] = 0;
+  g_ghostMeshDot = 0;
+  g_ghostShown = 0;
+  g_ghostPvOk = 0;
+  g_ghostValid = 0;
+  g_ghostPrev = 0;
+  g_ghostPvIdx = -1;
+  g_aMarkGo = g_aMarkMesh = 0;
+  g_ghostArrowGo = g_ghostArrowMesh = 0;
+  g_dirGhostGo = 0;
+}
+static void ghost_hide(void) {
+  int i;
+  if (g_ghostShown) {
+    if (g_ghostGo && uobj_live(g_ghostGo))
+      ((set_active_t)RVA(R_SETACTIVE))(g_ghostGo, 0, 0);
+    for (i = 0; i < GHOST_MAXDOT; i++)
+      if (g_ghostDots[i] && uobj_live(g_ghostDots[i]))
+        ((set_active_t)RVA(R_SETACTIVE))(g_ghostDots[i], 0, 0);
+  }
+  g_ghostShown = 0;
+  g_ghostPvOk = 0;
+  g_ghostValid = 0;
+  g_ghostPrev = 0;
+  ghost_arrow_hide();
+  ghost_dir_arrow_hide();
+}
+
+/* 每帧（主线程）：摆好虚线框 + A→准星 的虚线点 */
+void ghost_tick(void) {
+  V3 p, from, ro, rd;
+  P mesh, dot;
+  int brush, line, i, ok = 1, needNode = 0, slot = 5, arrowMode = 0;
+  int used = 0, preview = 0;
+  static int uiTick;
+
+  /* 除了「已开笔刷 / 正在连线」，菜单停在「守卫区工具」的选中行时也要画框（只预览） */
+  if (!g_wpMenuOpen || (!g_wpArm && !g_wpLinkStep && !wp_guard_preview())) {
+    ghost_hide();
+    a_mark_hide();          /* A 标记只在编菜单里出现，关掉菜单就收起来 */
+    return;
+  }
+  /* A 起点的绿标记先摆好：后面就算准星没打到地面（抬头看天）也留着 */
+  a_mark_tick();
+  if (!g_ghostGo || !uobj_live(g_ghostGo)) { g_ghostGo = g_ghostMf = g_ghostMr = 0; }
+  if (!cam_point_ray(&p, &ro, &rd)) { ghost_hide(); return; }
+  /* 没开笔刷却走到这里 = 「守卫区工具」的落点预览：尺寸/颜色按真会建的东西取 */
+  preview = (!g_wpArm && !g_wpLinkStep);
+  brush = preview ? ((g_wpMenuSub == 3 && g_wpMenuSubSel == 0) ? 4 : 3)
+                  : (g_wpArm ? g_wpBrush : 0);
+  /* 整体移动守卫区：预览框 = 3 m 区的落点（和真会移动的区同尺寸） */
+  if (preview && g_wpMenuSub == 3 && g_wpMenuSubSel == 6) brush = 4;
+  if (brush < 0 || brush >= WP_BRUSH_N) brush = 0;
+
+  /* 预置点必须和真正落点的规则一致，否则预览就是在骗人：
+   *   跳跃起点 / 路径两端   必须是准星压住的路点（nav_pick_ray 和按键时同一个选点器，
+   *                         wp_place / nav_link_one 也这么找）—— 2026-11-26 起不再看
+   *                         「落点 3 m 内」，方块挂在哪层表面上都行；
+   *   跳跃落点             准星压住的路点（不是起点）就用它，没有就按准星补一个；
+   *   普通/蹲守/守卫点/守卫区/标签区  就是准星落点。
+   * 准星没压住节点 / 离起点太近（<1.5 m）时画灰框（slot 13）：这一下按下去会被拒绝。 */
+  ok = 1;
+  needNode = 0;
+  g_ghostPvIdx = -1;
+  if (g_wpLinkStep == 1 || g_wpLinkStep == 2) needNode = 1;
+  else if (g_wpArm && brush == 1 && !g_nedHasA) needNode = 1;
+  if (needNode) {
+    /* 和真正按下去用同一个选点器（准星射线）：预览绿了，按下去一定选中 */
+    P g = navfix_point_graph();
+    int ni = g ? nav_pick_ray(g, &ro, &rd, 0, 0) : -1;
+    if (ni >= 0) { nav_pos(nav_node(g, ni), &p); g_ghostPvIdx = ni; }
+    else ok = 0;
+  } else if (g_wpArm && brush == 1 && g_nedHasA) {
+    P g = navfix_point_graph();
+    int nb = g ? nav_pick_ray(g, &ro, &rd, 0, 0) : -1;
+    int na = g ? nav_find(g, &g_nedA, 0.6f) : -1;
+    if (nb >= 0 && nb != na) { nav_pos(nav_node(g, nb), &p); g_ghostPvIdx = nb; }
+    else if (nav_d2(&g_nedA, &p) < 2.25f) ok = 0;   /* 1.5 m：太近会「原地跳」 */
+  }
+  /* 2026-11-27：守卫点只挂在已有守卫区里（不再连带建区）。区外按 5 会被拒绝，
+   * 预览框就照这个规则变灰（slot 13），别让虚线框看起来「按下去就能建」。 */
+  if (ok && brush == 3 && area_at(&p) < 0) ok = 0;
+  /* 整体移动：还没选中原区时，准星不在任何 3 m 框里 -> 灰框（按 5 会被拒绝） */
+  if (ok && brush == 4 && g_wpMenuSub == 3 && g_wpMenuSubSel == 6 && g_areaMoveAid < 0
+      && area_at(&p) < 0) ok = 0;
+  /* 颜色语义：这一步会变成「起点」就绿，会变成「终点」就红，其余按类型色。
+   * （跳跃点两次点击也是先起点后落点，规则一样） */
+  {
+    int isStart = (g_wpLinkStep == 1) || (g_wpArm && brush == 1 && !g_nedHasA);
+    int isEnd   = (g_wpLinkStep == 2) || (g_wpArm && brush == 1 && g_nedHasA);
+    if (!ok) slot = 13;            /* 灰 = 这里按下去会被拒绝 */
+    else if (isStart) slot = 2;    /* 起点绿 */
+    else if (isEnd) slot = 12;     /* 终点红 */
+    else slot = ghost_slot(brush);
+  }
+
+  /* A -> 预置点 的虚线什么时候画：
+   *   跳跃点且 A 已选；或者「建立路径」已选 A 等 B（g_wpLinkStep==2）。 */
+  line = 0;
+  from.x = from.y = from.z = 0.0f;
+  if (g_nedHasA && ((g_wpArm && brush == 1) || g_wpLinkStep == 2)) {
+    line = 1;
+    from = g_nedA;
+  }
+  /* 方向箭头：跳跃链接固定 A->B；建立路径按 g_wpPath（0 = 双向不画） */
+  if (line) {
+    if (g_wpLinkStep == 2) arrowMode = g_wpPath;
+    else if (g_wpArm && brush == 1) arrowMode = 1;
+  }
+
+  /* 预览「按下去会建在哪」：menu_activate 里给守卫区/守卫点也是先 +0.05，跟着来。
+   * 出生点例外：真正写进去的高度是"地面 + 原生高度"（spawn_fix_height），
+   * 预览也按同一套摆，否则框在脚下、建出来却在半空。 */
+  if (brush == MT_SPAWN_BL || brush == MT_SPAWN_GR || brush == MT_SPAWN_NT) {
+    V3 g;
+    if (ground_below(p, 1.0f, 40.0f, &g)) p.y = g.y + spawn_height_gap();
+    else p.y += 0.05f;
+  } else if (preview) {
+    p.y += 0.05f;
+  }
+  p.y += 0.02f;   /* 抬高 2 cm：虚线和地面 z-fighting 会闪 */
+  g_ghostPv = p;
+  g_ghostPvOk = 1;
+  g_ghostValid = ok;
+  g_ghostPrev = preview;
+
+  mesh = ghost_box_mesh(brush);
+  if (!mesh) { ghost_hide(); return; }
+  if (!g_ghostGo) {
+    g_ghostGo = ghost_go_new("UCF_Ghost", mesh, slot, &g_ghostMr);
+    if (!g_ghostGo) { ghost_hide(); return; }
+    g_ghostMf = ((getcomp_t)RVA(R_GETCOMP))(g_ghostGo, g_mfType, 0);
+  }
+  if (g_ghostMf) ((mf_setmesh_t)RVA(R_MF_SETMESH))(g_ghostMf, mesh, 0);
+  if (g_ghostMr) {
+    P mat = mat_for(slot);
+    if (mat_alive(mat)) ((set_shmat_t)RVA(R_REND_SETSM))(g_ghostMr, mat, 0);
+  }
+  /* 守卫区的 BoxCollider 是「以 transform 为中心」的 3 m 立方体（make_area 只改
+   * scale、不改 offset）：预览框得按同样的中心摆，否则「框底贴地」看着对、建出来
+   * 却是上下各伸 1.5 m，位置就骗人了。点位型（守卫点）沿用原来的「框底贴地」，
+   * 和蹲守点 / 普通路点的预览一致。 */
+  {
+    V3 q = p;
+    if (preview && brush == 4) q.y -= ghost_size(4) * 0.5f;
+    ((set_pos_t)RVA(R_SET_POS))(get_tr(g_ghostGo), q, 0);
+  }
+  ((set_active_t)RVA(R_SETACTIVE))(g_ghostGo, 1, 0);
+  g_ghostShown = 1;
+
+  /* 终点方向箭头：只有单向（A->B / B->A）才画；位置不合法时也收起来 */
+  if (line && ok) ghost_arrow_tick(arrowMode, from, p);
+  else ghost_arrow_hide();
+  /* 蹲守点 / 守卫点的朝向预览：放之前先看见「人机会朝哪看」（= 相机朝向） */
+  if ((g_wpArm || preview) && brush == 2 && ok)
+    ghost_dir_arrow_tick(p, cam_dir_yaw());
+  else ghost_dir_arrow_hide();
+
+  /* A -> 准星：等距一串小方块（不做旋转，省掉四元数那套） */
+  if (line) {
+    V3 d;
+    float len;
+    d.x = p.x - from.x; d.y = p.y - from.y; d.z = p.z - from.z;
+    len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+    dot = (len > 0.4f) ? ghost_dot_mesh() : 0;
+    if (dot) {
+      int want = (int)(len / 0.55f) + 1;
+      if (want > GHOST_MAXDOT) want = GHOST_MAXDOT;
+      if (want < 2) want = 2;
+      for (i = 1; i < want; i++) {
+        float t = (float)i / (float)want;
+        V3 q;
+        q.x = from.x + d.x * t;
+        q.y = from.y + d.y * t + 0.05f;
+        q.z = from.z + d.z * t;
+        if (!g_ghostDots[used] || !uobj_live(g_ghostDots[used])) {
+          g_ghostDots[used] = ghost_go_new("UCF_GhostDot", dot, slot, &g_ghostDotMr[used]);
+          if (!g_ghostDots[used]) break;
+        }
+        ((set_pos_t)RVA(R_SET_POS))(get_tr(g_ghostDots[used]), q, 0);
+        ((set_active_t)RVA(R_SETACTIVE))(g_ghostDots[used], 1, 0);
+        used++;
+      }
+    }
+  }
+  /* 虚线点的颜色跟着当前笔刷走（切类型时旧点是别的颜色，看着会串味） */
+  if (used) {
+    P mat = mat_for(slot);
+    if (mat_alive(mat))
+      for (i = 0; i < used; i++)
+        if (g_ghostDotMr[i] && uobj_live(g_ghostDotMr[i]))
+          ((set_shmat_t)RVA(R_REND_SETSM))(g_ghostDotMr[i], mat, 0);
+  }
+  for (i = used; i < GHOST_MAXDOT; i++)
+    if (g_ghostDots[i] && uobj_live(g_ghostDots[i]))
+      ((set_active_t)RVA(R_SETACTIVE))(g_ghostDots[i], 0, 0);
+
+  /* 菜单里那行「预置点 (x y z)」要跟着准星走：文字是 UGUI，只在 ~5 Hz 刷 */
+  if ((++uiTick % 12) == 0) menu_refresh();
+}
+
+/* 跳跃链接：Bot_JumpLink.Link[] 只有一个元素，endTransform 指向终点。
+ * 2026-11-20 起可持久化：菜单里建一次会写 `jump add`，进图套包时 nav_apply_jumps 重建。 */
+int make_jump_link_ex(V3 a, V3 b, float jspeed, float jacc, int jdir) {
+  P endGo, startGo, comp, links, endTr, startTr, method;
+  float dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+  float len = sqrtf(dx * dx + dy * dy + dz * dz);
+  int h = 0;
+  if (!g_jumpType || !g_jumpLinkCls || !x_array_new) {
+    elog("wpmenu: jump link class missing (type=%p link=%p)", g_jumpType, g_jumpLinkCls);
+    return 0;
+  }
+  if (len < 0.2f) { elog("wpmenu: jump end too close"); return 0; }
+  endGo = new_go("UCF_JumpEnd");
+  if (!endGo) return 0;
+  endTr = get_tr(endGo);
+  if (endTr) ((set_pos_t)RVA(R_SET_POS))(endTr, b, 0);
+  ((set_active_t)RVA(R_SETACTIVE))(endGo, 1, 0);
+
+  startGo = new_go("UCF_JumpLink");
+  if (!startGo) return 0;
+  startTr = get_tr(startGo);
+  if (startTr) ((set_pos_t)RVA(R_SET_POS))(startTr, a, 0);
+  comp = ((addcomp_t)RVA(R_ADDCOMP))(startGo, g_jumpType, 0);
+  if (!comp) { elog("wpmenu: Bot_JumpLink AddComponent failed"); return 0; }
+
+  links = x_array_new(g_jumpLinkCls, 1);
+  if (!links) { elog("wpmenu: Link[] alloc failed"); return 0; }
+  if (x_gchandle_new) h = (int)x_gchandle_new(links, 0);
+  *(P*)((char*)links + 0x10) = endTr;              /* endTransform */
+  *(P*)((char*)links + 0x14) = 0;                  /* endNode (OnLatePostScan 填) */
+  *(float*)((char*)links + 0x18) = (jspeed < 0.0f) ? 0.0f : jspeed;   /* needSpeed */
+  *(float*)((char*)links + 0x1C) = (jacc < 0.0f) ? 1.0f : jacc;       /* accuracy */
+  /* direction：0 = 沿 A->B（原来的行为）/ 1 = 正上 / 2 = 前上（水平分量 + 抬升）
+   * 2026-11-25 对照实验用：看游戏到底是拿这个方向做什么。 */
+  if (jdir == 1) {
+    *(float*)((char*)links + 0x20) = 0.0f;
+    *(float*)((char*)links + 0x24) = 1.0f;
+    *(float*)((char*)links + 0x28) = 0.0f;
+  } else if (jdir == 2) {
+    float hx = dx, hz = dz;
+    float hl = sqrtf(hx * hx + hz * hz);
+    float up = (dy > 0.0f ? dy : 1.0f) + 1.0f;
+    float n2 = sqrtf(hl * hl + up * up);
+    *(float*)((char*)links + 0x20) = (hl > 1e-5f) ? hx / hl * (hl / n2) : 0.0f;
+    *(float*)((char*)links + 0x24) = (n2 > 1e-5f) ? up / n2 : 1.0f;
+    *(float*)((char*)links + 0x28) = (hl > 1e-5f) ? hz / hl * (hl / n2) : 0.0f;
+  } else {
+    *(float*)((char*)links + 0x20) = dx / len;
+    *(float*)((char*)links + 0x24) = dy / len;
+    *(float*)((char*)links + 0x28) = dz / len;
+  }
+  *(P*)((char*)comp + 0x24) = links;               /* links */
+  ((set_active_t)RVA(R_SETACTIVE))(startGo, 1, 0);
+
+  method = x_class_get_method_from_name ? x_class_get_method_from_name(g_jumpCls, "OnLatePostScan", 0) : 0;
+  if (method && x_runtime_invoke) {
+    P startNode, endNode;
+    x_runtime_invoke(method, comp, 0, 0);
+    /* OnLatePostScan 会按坐标把两端挂到图上：Bot_JumpLink.<startNode> @0x20，
+     * Link.endNode @0x14。读到空就是「最近节点没找到」，人机不会走这条跳链。 */
+    startNode = *(P*)((char*)comp + 0x20);
+    endNode = *(P*)((char*)links + 0x14);
+    elog("wpmenu: jump link created start=(%.2f %.2f %.2f) end=(%.2f %.2f %.2f) "
+         "needSpeed=%.1f accuracy=%.2f dir=%d method=%p startNode=%p endNode=%p",
+         a.x, a.y, a.z, b.x, b.y, b.z,
+         *(float*)((char*)links + 0x18), *(float*)((char*)links + 0x1C), jdir,
+         method, startNode, endNode);
+    if (!startNode || !endNode)
+      elog("wpmenu: jump link NOT hooked (startNode=%p endNode=%p); 起点要落在已有路点附近",
+           startNode, endNode);
+    /* ---- 注册校验 / 自愈（2026-11-24 现场：路径下一个节点确实是 endNode，人机仍不跳）----
+     * 人机在 OnPathComplete 里用的是 static Bot_JumpLink.GetLink(startNode, out link)，
+     * 它查的是静态字典 linkDic；OnLatePostScan 只把 startNode/endNode 填上，
+     * 字典里有没有这一条是另一回事。这里直接查一次，没有就手工登记。 */
+    if (startNode) {
+      P gm = x_class_get_method_from_name ? x_class_get_method_from_name(g_jumpCls, "GetLink", 2) : 0;
+      if (gm && x_runtime_invoke) {
+        void* args[2];
+        P outLink = 0;
+        args[0] = startNode;
+        args[1] = &outLink;
+        x_runtime_invoke(gm, 0, args, 0);
+        elog("wpmenu: GetLink(startNode=%p) -> %s", startNode, outLink ? "YES" : "NO");
+        if (!outLink) {
+          P fld = x_class_get_field_from_name ? x_class_get_field_from_name(g_jumpCls, "linkDic") : 0;
+          P ftype = (fld && x_field_get_type) ? x_field_get_type(fld) : 0;
+          P dcls = (ftype && x_class_from_il2cpp_type) ? x_class_from_il2cpp_type(ftype) : 0;
+          P dic = 0;
+          P setItem = 0;
+          if (fld && x_field_static_get_value) x_field_static_get_value(fld, &dic);
+          if (dcls && x_class_get_method_from_name) setItem = x_class_get_method_from_name(dcls, "set_Item", 2);
+          if (dic && setItem) {
+            void* a2[2];
+            a2[0] = startNode;
+            a2[1] = comp;
+            x_runtime_invoke(setItem, dic, a2, 0);
+            outLink = 0;
+            a2[0] = 0;
+            args[0] = startNode;
+            args[1] = &outLink;
+            x_runtime_invoke(gm, 0, args, 0);
+            elog("wpmenu: linkDic 手工登记 -> %s (dic=%p)",
+                 outLink ? "OK（跳链现在能被 GetLink 查到）" : "FAILED", (void*)dic);
+          } else {
+            elog("wpmenu: linkDic 登记失败 (dic=%p cls=%p set_Item=%p)",
+                 (void*)dic, (void*)dcls, (void*)setItem);
+          }
+        }
+      } else {
+        elog("wpmenu: GetLink 方法没找到 (%p)，没法校验注册", (void*)gm);
+      }
+    }
+  } else {
+    elog("wpmenu: jump component created but OnLatePostScan missing; link inactive");
+  }
+  if (h && x_gchandle_free) x_gchandle_free((P)h);
+  add_mk(4, a, -1, -1, 0, startGo, comp, spawn_vis(a, 0.28f, 4));
+  g_visDirty = 1;
+  return 1;
+}
+
+void wp_place(void) {
+  V3 p, ro, rd;
+  int n0;
+  if (!cam_point_ray(&p, &ro, &rd)) {
+    elog("wpmenu: no ground under crosshair");
+    toast_bad("准星下面没有地面：对准地面 / 方块再按 5");
+    return;
+  }
+  /* 2026-11-27（用户：「守卫点只是设立点」）：守卫点不再连带新建守卫区。
+   * 以前落点不在任何 3 m 框里时会先 make_area 再 make_nanopos —— 一次点击在同一
+   * 坐标冒出「区 + 点」两个物体，看上去就像「我加点，结果多出来一个区」。
+   * 现在区外直接拒绝：不建、不进撤销栈、也不点亮 Ctrl+S 的「未保存」。 */
+  if (g_wpBrush == 3 && area_at(&p) < 0) {
+    elog("wpmenu: 准星不在任何守卫区里（%.2f %.2f %.2f）-> 不建守卫点；先「1 新建守卫区」",
+         p.x, p.y, p.z);
+    toast_bad("这里没有守卫区：先按 1 建区，再在区里加点");
+    return;
+  }
+  ed_step();                  /* 一次放置 = 一步撤销（跳点 / 守卫区连带点位都算一组） */
+  n0 = g_n;                   /* 这一手新建了哪些标记（撤销要能反做） */
+  p.y += 0.05f;
+  if (g_wpAutoGround) { /* cam_point already returns the ground point */ }
+  switch (g_wpBrush) {
+    case 0: nav_add_here(); break;
+    case 1: {
+      /* 跳跃点 = 两次点击，而且两端都必须是图上真实的路点。
+       *
+       * 游戏的判定（GameAssembly 反汇编：Bot.OnPathComplete + Bot_JumpLink.GetLink /
+       * GetLinkEndByGraphNode）：遍历 A* 路径的节点序列，只有「路径里 起点节点 的下一个
+       * 节点 正好就是这条跳链的 endNode」时才插跳跃段。也就是说
+       *   ① 起点、落点都得分到图上的节点（linkDic 按起点节点登记，endNode 由落点最近节点解析）；
+       *   ② 这两个节点之间必须有一条 A->B 的边，否则 A* 永远不会把它们连着排，跳链一次都不触发。
+       * 所以这里：起点必须吸到路点；落点没有路点就顺手补一个；建完跳链再补 A->B 的单向边。 */
+      P g = navfix_point_graph();
+      int ia, ib;
+      float len;
+      V3 b;
+      if (!g) { elog("wpmenu: jump: no point graph"); toast_bad("这里没有点图（不在房间里？）"); break; }
+      if (!g_nedHasA) {
+        ia = nav_pick_ray(g, &ro, &rd, 0, 0);
+        if (ia < 0) {
+          elog("wpmenu: jump start: 准星没压住路点（要压在方块上）；先在起跳处放一个普通路点再建跳链");
+          toast_bad("起跳点要压在路点上：先在起跳处放一个普通路点");
+          break;
+        }
+        nav_pos(nav_node(g, ia), &g_nedA);
+        g_nedHasA = 1;
+        elog("wpmenu: jump start = node idx=%d (%.2f %.2f %.2f); 对准落点再按 5",
+             ia, g_nedA.x, g_nedA.y, g_nedA.z);
+        {
+          P c0 = 0;
+          if (nav_conn_get(nav_node(g, ia), &c0) <= 0)
+            elog("wpmenu: jump start node %d 一条边都没有，Bot 根本走不到它；先给它连边", ia);
+        }
+        break;
+      }
+      ia = nav_find(g, &g_nedA, 0.6f);
+      if (ia < 0) {
+        elog("wpmenu: jump start node lost (起点已不在图上); 重新选起点");
+        g_nedHasA = 0;
+        toast_bad("起点已经不在图上了，重新选起跳点");
+        break;
+      }
+      ib = nav_pick_ray(g, &ro, &rd, 0, 0);
+      if (ib >= 0 && ib != ia) {
+        nav_pos(nav_node(g, ib), &b);          /* 落点已有路点：直接用它 */
+      } else if (nav_d2(&g_nedA, &p) < 2.25f) {  /* 1.5^2 */
+        elog("wpmenu: jump landing 离起点太近（<1.5 m）；跳链没意义，换个地方再按 5");
+        toast_bad("落点离起跳点太近（<1.5 m）：换个地方再按 5");
+        break;
+      } else {
+        /* 落点附近没有路点（或最近的点又是起点）：就地补一个落点路点。
+         * 不补的话 endNode 会解析回起点，变成「原地跳」，永远不会触发。 */
+        ib = nav_add_live(g, &p);
+        if (ib < 0) { elog("wpmenu: jump landing: 新建落点路点失败"); break; }
+        nav_push(NADD, &p, 0);
+        nav_refresh(g);
+        b = p;
+        elog("wpmenu: jump landing: 新建路点 idx=%d (%.2f %.2f %.2f)", ib, b.x, b.y, b.z);
+      }
+      len = sqrtf(nav_d2(&g_nedA, &b));
+      if (len < 1.5f) {
+        elog("wpmenu: jump too short (%.2f m < 1.5); 换一个落点", len);
+        toast_bad("跳点太短（%.2f m < 1.5 m）：换个落点", len);
+        break;
+      }
+      if (!make_jump_link(g_nedA, b)) {
+        toast_bad("跳链组件没建出来（看游戏日志）");
+        break;
+      }
+      /* 跳链要能被用上，两点之间必须有 A->B 的边（见上面 ②） */
+      ia = nav_find(g, &g_nedA, 0.6f);
+      ib = nav_find(g, &b, 0.6f);
+      if (ia >= 0 && ib >= 0 && ia != ib) {
+        if (!nav_conn_has(nav_node(g, ia), nav_node(g, ib))) {
+          nav_conn_set(nav_node(g, ia), nav_node(g, ib), 1);
+          nav_push_dir(EADD, &g_nedA, &b, 1);   /* edge out：单向 A -> B */
+          nav_refresh(g);
+          elog("wpmenu: jump edge A->B added (idx %d -> %d)", ia, ib);
+        }
+        nav_push(JADD, &g_nedA, &b);            /* 落盘成 jump add，重进图自动重建 */
+        elog("wpmenu: jump saved: node %d -> node %d (%.2f m)", ia, ib, len);
+        toast_ok("跳点已建：%d → %d（%.1f m）", ia, ib, len);
+        {
+          /* 落点只有 A->B 这一条边 = 跳过去是死胡同：只有「目标就是落点」时才有用，
+           * 要接着往别处走就得先给落点连边（和放普通路点后做的事一样）。 */
+          P c1 = 0;
+          if (nav_conn_get(nav_node(g, ib), &c1) <= 1)
+            elog("wpmenu: jump landing node %d 目前只连着起点：跳过去没法继续走"
+                 "（除非落点就是目标，否则再给它连几条边）", ib);
+        }
+      } else {
+        elog("wpmenu: jump saved but nodes not resolvable (A=%d B=%d); 跳链不会触发", ia, ib);
+        toast_bad("跳点存下了，但两端节点对不上：可能不会触发（看日志）");
+      }
+      g_nedHasA = 0;                            /* 下一次点击重新设起点 */
+      break;
+    }
+    case 2: {
+      float yw = cam_dir_yaw();       /* 朝向 = 相机朝向（放之前虚线框已经画给你看） */
+      if (make_crouch(p, yw))
+        toast_ok("蹲守点已放 (%.1f %.1f %.1f) 朝向 %s", p.x, p.y, p.z, yaw_zh(yw));
+      else toast_bad("蹲守点没放上（看游戏日志）");
+      break;
+    }
+    case 3: {
+      /* 2026-11-26：按落点归区（以前只认 g_curArea，站在别处加点会静默挂到十几米外的区上）。
+       * 2026-11-27：区外不再自动建区 —— 走到这里一定在某个区的 3 m 框里（函数开头已拦掉
+       * 区外的落点），这里只负责把点挂到那个区上。 */
+      int ai = area_at(&p);
+      if (ai >= 0) {
+        if (ai != g_curArea) {
+          g_curArea = ai;
+          elog("wpmenu: 准星落在守卫区 #%d（aid=%d）里，改成挂这个区", ai, g_mk[ai].aid);
+        }
+        if (make_nanopos(g_mk[ai].aid, p, g_nanoSafety, YAW_NONE))
+          toast_ok("守卫点已加到守卫区 #%d（aid=%d）；方向由入口决定", ai, g_mk[ai].aid);
+        else toast_bad("守卫点没加上（区没激活？看日志）");
+        elog("wpmenu: guard pos added under area #%d aid=%d", ai, g_mk[ai].aid);
+      }
+      break;
+    }
+    case 4:
+      if (make_area(30, p)) toast_ok("守卫区已建 (%.1f %.1f %.1f)", p.x, p.y, p.z);
+      else toast_bad("守卫区没建出来（到上限了？看日志）");
+      break;
+    case 5:
+      make_tag(p, 7, 3.0f);
+      toast_ok("标签区已建（tag=7，半径 3 m）");
+      break;
+    case 6:   /* 出生点 BL */
+      if (spawn_add_point(0, p, cam_yaw())) toast_ok("出生点 BL 已加 (%.1f %.1f %.1f)", p.x, p.y, p.z);
+      else toast_bad("出生点 BL 加不了（看游戏日志）");
+      break;
+    case 7:   /* 出生点 GR */
+      if (spawn_add_point(1, p, cam_yaw())) toast_ok("出生点 GR 已加 (%.1f %.1f %.1f)", p.x, p.y, p.z);
+      else toast_bad("出生点 GR 加不了（看游戏日志）");
+      break;
+    case 8:   /* 出生点 中立（个人竞技全员走这个数组） */
+      if (spawn_add_point(2, p, cam_yaw())) toast_ok("出生点 中立 已加 (%.1f %.1f %.1f)", p.x, p.y, p.z);
+      else toast_bad("出生点 中立 加不了（看游戏日志）");
+      break;
+    case 9:   /* 红箱点位（幽灵方） */
+      if (make_box(0, p)) { toast_ok("红箱点位已加 (%.1f %.1f %.1f)", p.x, p.y, p.z); box_apply(); }
+      else toast_bad("红箱点位加不了（看游戏日志）");
+      break;
+    case 10:  /* 蓝箱点位（人类方） */
+      if (make_box(1, p)) { toast_ok("蓝箱点位已加 (%.1f %.1f %.1f)", p.x, p.y, p.z); box_apply(); }
+      else toast_bad("蓝箱点位加不了（看游戏日志）");
+      break;
+    default: break;
+  }
+  /* 2026-11-25：蹲守 / 守卫 / 标签 / 出生点只记在内存里，Ctrl+S 才写文件。
+   * 路点 / 跳链由 nav_push 自己 mark（g_dirtyNav），这里只管 marker 这边。 */
+  mke_note_add(n0);           /* 标记也能撤销了（蹲守 / 守卫 / 标签 / 出生点） */
+  if (g_wpBrush == 2 || g_wpBrush == 3 || g_wpBrush == 4 || g_wpBrush == 5 ||
+      g_wpBrush == 9 || g_wpBrush == 10)
+    editor_dirty_mk();
+  overlay_refresh();
+  menu_refresh();
+}

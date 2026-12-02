@@ -14,13 +14,17 @@
     .\tools\autotest.ps1 -Targets 7,10,7,10 -Settle 120 -NoKill
 #>
 param(
-    [string]$Targets = '7,10',
+    [string[]]$Targets = '7,10',
     [int]$Settle = 120,
     [int]$Warm = 40,
     [int]$TimeoutSec = 240,
     [string]$GameDir = '',
     [switch]$NoKill
 )
+
+# 2026-12-02：PowerShell 把 -Targets 7,10 解析成数组 @(7,10)，拼进 cmd 时变成 "7 10"，
+# 而插件那边只按逗号切分，结果只跑第一张图却仍报 PASS。统一拼回逗号串。
+$Targets = ($Targets -join ',')
 
 $ErrorActionPreference = 'Continue'
 $tools = $PSScriptRoot
@@ -34,7 +38,7 @@ if (-not $GameDir) {
     $userCfg = Join-Path $env:LOCALAPPDATA 'UCFMod\deploy.json'
     if (Test-Path -LiteralPath $userCfg) {
         try {
-            $j = Get-Content -LiteralPath $userCfg -Raw | ConvertFrom-Json
+            $j = Get-Content -LiteralPath $userCfg -Raw -Encoding UTF8 | ConvertFrom-Json
             if ($j.game_dir) { $GameDir = $j.game_dir }
         } catch { }
     }

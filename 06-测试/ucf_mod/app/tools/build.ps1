@@ -22,7 +22,16 @@ while (-not (Test-Path -LiteralPath (Join-Path $root '.ucfroot')) -and (Split-Pa
 }
 $src   = Join-Path $root 'src'
 $build = Join-Path $root 'run\build'
-$sources = @('cfg.c', 'plugin.c', 'navfix.c', 'editor.c', 'autotest.c')
+# 2026-12-02：editor.c（13791 行）拆成 ucf_* / ed_* 共 20 个文件。
+# 顺序按依赖方向排：底层在前，功能层在后，最后是状态定义。
+$sources = @(
+    'cfg.c', 'plugin.c', 'navfix.c', 'autotest.c',
+    'ucf_il2cpp.c', 'ucf_guard.c', 'ucf_unity.c',
+    'ed_state.c', 'ed_core.c',
+    'ed_markers.c', 'ed_spawn.c', 'ed_nav.c', 'ed_undo.c',
+    'ed_vis.c', 'ed_hud.c', 'ed_menu.c', 'ed_ghost.c',
+    'ed_sample.c', 'ed_probe.c', 'ed_freecam.c'
+)
 
 # ---- gcc ----
 if (-not (Test-Path -LiteralPath $Gcc)) {
