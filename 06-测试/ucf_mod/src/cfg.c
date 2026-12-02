@@ -26,6 +26,8 @@ static const CFG_DEF g_defs[] = {
   { "visualizer",     0, "进图就画导航网格" },
   { "vis_nodes",      1, "可视化：路点 / 连线（PointNode / Connection）" },
   { "navmesh_show",   1, "画 A* 可走面（NavMeshGraph 三角网线框）" },
+  { "nm_path",        1, "离线可走面接入 A* 寻路（0 = 只显示，仍走点图）" },
+  { "nm_link",        1, "点图与可走面补跨图连接（0 = 不补，仍各走各的）" },
   { "vis_nano",       1, "名单 SpareAreaList：守卫区 + 守卫点" },
  { "vis_entry",      1, "守卫区入口点（黄球，markers 里的 entrance 标记）" },
  { "vis_escape",     1, "守卫区逃跑点（白球，markers 里的 escape 标记）" },

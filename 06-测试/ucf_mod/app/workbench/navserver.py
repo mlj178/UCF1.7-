@@ -920,7 +920,12 @@ def _map_info(path):
         st = os.stat(path)
     except OSError:
         return None
-    key = (st.st_mtime, st.st_size)
+    # markers.txt 里的守卫点/区会并进统计，标记改了也要让缓存失效
+    try:
+        mk = os.stat(os.path.join(os.path.dirname(path), "markers.txt"))
+        key = (st.st_mtime, st.st_size, mk.st_mtime, mk.st_size)
+    except OSError:
+        key = (st.st_mtime, st.st_size, 0, 0)
     hit = _info_cache.get(path)
     if hit and hit[0] == key:
         info = dict(hit[1])
@@ -938,6 +943,12 @@ def _map_info(path):
     mp = doc.get("map") or {}
     nodes = doc.get("nodes") or []
     edges = doc.get("edges") or []
+    # map.json 是冻结底图；游戏里新加的守卫点/区只在 markers.txt，
+    # 统计口径要和 /api/raw 发给浏览器的一致（否则列表显示 0、载入后却有）。
+    try:
+        _merge_markers(doc, os.path.dirname(path))
+    except (OSError, ValueError):
+        pass
     feats = doc.get("features") or []
     lines = doc.get("lines") or {}
     if not isinstance(lines, dict):
@@ -1791,6 +1802,16 @@ class Handler(SimpleHTTPRequestHandler):
                 # dir: maps（图集）/ nav（旧路线目录）/ packs（编辑中）/ vis（收件箱）
                 base = {"maps": MAPS, "nav": NAV, "packs": PACKS_DIR}.get(kind, VIS)
                 p = os.path.join(base, *[x for x in fn.split("/") if x])
+                # 地图 JSON 的相对路径统一是「<图>/map.json」（P.map_files 的约定），
+                # 新布局物理文件在 <图>\edit\ 下，优先取它，旧布局才退回 <图>\ 根。
+                if kind == "maps":
+                    rel = [x for x in fn.split("/") if x]
+                    if len(rel) == 2 and rel[1] == P.MAP_JSON:
+                        for cand in (os.path.join(base, rel[0], P.EDIT_SUB, P.MAP_JSON),
+                                     os.path.join(base, rel[0], P.MAP_JSON)):
+                            if os.path.isfile(cand):
+                                p = cand
+                                break
                 if os.path.commonpath([os.path.abspath(base), os.path.abspath(p)]) != os.path.abspath(base):
                     return self.send_json({"ok": False, "error": "路径越界: " + fn}, 400)
                 if not os.path.isfile(p):
@@ -1813,8 +1834,22 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_bytes(body, "application/json; charset=utf-8")
             if path == "/api/txt":
                 fp = safe_token((q.get("fp") or [""])[0])
-                # 路线清单：图文件夹 → ② 成品当前版本 → ② 编辑中的包 → 旧布局 nav\
-                p = _route_txt(DATA, fp) or os.path.join(NAV, fp + ".txt")
+                mp = safe_token((q.get("map") or [""])[0])
+                # 路线清单：先按图文件夹定位（0 点的图共用 n0-… 指纹，不能全局猜），
+                # 成品档读 <图>\final\，其余读 <图>\edit\；定位不到再退回旧的全局查找。
+                p = ""
+                if fp and mp and mp not in (".", ".."):
+                    mdir = os.path.join(MAPS, mp)
+                    cands = ([os.path.join(mdir, P.FINAL_SUB, fp + ".txt")]
+                             if PROFILE == "final" else [])
+                    cands += [os.path.join(mdir, P.EDIT_SUB, fp + ".txt"),
+                              os.path.join(mdir, fp + ".txt")]
+                    for cand in cands:
+                        if os.path.isfile(cand):
+                            p = cand
+                            break
+                if not p:
+                    p = _route_txt(DATA, fp) or os.path.join(NAV, fp + ".txt")
                 if not os.path.isfile(p):
                     return self.send_json({"ok": True, "fp": fp, "text": "", "exists": False})
                 with open(p, "r", encoding="utf-8", errors="replace") as f:
@@ -1844,6 +1879,11 @@ class Handler(SimpleHTTPRequestHandler):
                             pdir = cand
                             break
                 p = os.path.join(pdir, fp + ".txt")
+                if not os.path.isfile(p):
+                    # 一张图一个草稿的新布局：草稿在 <图>\edit\<指纹>.txt
+                    alt = os.path.join(pdir, P.EDIT_SUB, fp + ".txt")
+                    if os.path.isfile(alt):
+                        p = alt
                 if not os.path.isfile(p):
                     return self.send_json({"ok": True, "name": name, "fp": fp,
                                            "text": "", "exists": False})

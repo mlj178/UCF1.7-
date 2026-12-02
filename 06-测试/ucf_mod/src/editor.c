@@ -917,9 +917,11 @@ static LONG CALLBACK ed_veh(EXCEPTION_POINTERS* ep) {
 
   /* 这些不是崩溃，是正常控制流：
    *   0x406D1388 RaiseException+SetThreadName（il2cpp/Unity 起线程时必发），
-   *   0xE06D7363 C++ throw，0x40080201 WinRT originate。
-   * 上一版把它们全当崩溃记，一次进图刷了 120 行，把真正那条埋了。 */
-  if (code == 0x406D1388 || code == 0xE06D7363 || code == 0x40080201) return EXCEPTION_CONTINUE_SEARCH;
+   *   0xE06D7363 C++ throw，0x40080201 WinRT originate，
+   *   0x4001xxxx 整段是调试器异常（0x40010006 = OutputDebugString / DBG_PRINTEXCEPTION_C，
+   *   0x4001000A = 宽字符版）。Unity 打日志就会发，上一版没滤掉，一次进图刷了上万行。 */
+  if (code == 0x406D1388 || code == 0xE06D7363 || code == 0x40080201 ||
+      (code & 0xFFFF0000u) == 0x40010000u) return EXCEPTION_CONTINUE_SEARCH;
 
   off = mod_off(ex, &nm, 0);
   elog("!!! crash code=0x%08x at %p (%s+0x%x)", code, ex, nm ? nm : "?", off);
@@ -2173,6 +2175,10 @@ int navfix_pg_rescan(P pg, float maxDist);           /* 用 A* 自己的 Scan �
 int navfix_attach_graph(P g);
 int navfix_detach_graph(P g);
 int navfix_drop_navmesh(void);    /* 纯面图：grow 时把可走面摘掉，人机才走点图 */
+int navfix_our_navmesh_ready(void);                    /* 2026-12-02 面网扫出节点才算就绪 */
+P navfix_navmesh_graph(void);                          /* 2026-12-02 寻路探针：拿自建面图指针 */
+P navfix_nearest_navmesh_node(const V3* p, float maxDist, float* outDist);
+int navfix_connect_nodes(P a, P b, unsigned cost);     /* 跨图 AddConnection，双向调用 */
 void navfix_pg_reset(void);
 P navfix_astar(void);
 P navfix_add_guard_area(float x, float y, float z);
@@ -7711,6 +7717,49 @@ static int nav_apply_jumps(P g) {
   if (fixed) nav_refresh(g);
   return made;
 }
+/* 2026-12-02：把点图的每个连通块接到面网上。
+ * 只对「插件自己烘的面网 + grow 点图」生效；纯面图 / 原生图不碰。
+ * 每个离面网 4 m 内、高差 1.2 m 内的点都接一条边，楼梯口和二楼口都能进。 */
+static P g_linkGraph;
+static int g_linkN;
+static int nav_link_cross_graph(P g) {
+  int n, i, links = 0;
+  if (!g || g_pgSynthetic) return 0;
+  if (!cfg_bool("nm_link", 1)) return 0;
+  if (!navfix_our_navmesh_ready()) return 0;
+  n = nav_count(g);
+  if (n <= 0 || n > NAV_MAXN) return 0;
+  if (g == g_linkGraph && n == g_linkN) return 0;
+  for (i = 0; i < n; i++) {
+    P pn = nav_node(g, i), nm;
+    V3 p, q;
+    float d = 0.0f, ny;
+    if (!pn) continue;
+    nav_pos(pn, &p);
+    nm = navfix_nearest_navmesh_node(&p, 4.0f, &d);
+    if (!nm) continue;
+    nav_pos(nm, &q);
+    ny = q.y;
+    /* 只接同层/矮台阶的缝；高差 >1.2 m 不连，避免把一楼和二楼直接穿起来。 */
+    if (fabsf(p.y - ny) > 1.2f) continue;
+    if (edge_blocked(p, q)) continue;          /* 中间有墙就不连 */
+    if (nav_conn_has(pn, nm)) continue;
+    {
+      unsigned cost = (unsigned)(d * 1000.0f) + 1u;
+      if (navfix_connect_nodes(nm, pn, cost) &&
+          navfix_connect_nodes(pn, nm, cost)) {
+        links++;
+        elog("nmlink: #%d (%.1f %.1f %.1f) <-> 面网 d=%.2f", links, p.x, p.y, p.z, d);
+      }
+    }
+  }
+  g_linkGraph = g;
+  g_linkN = n;
+  elog("nmlink: 点图 %d 个点，补了 %d 条跨图边", n, links);
+  if (links) nav_refresh(g);
+  return links;
+}
+
 static int nav_apply_grow(P g) {
   P pp, nd;
   int i, n, killed = 0, made = 0, skipped = 0, ops = 0, lockId;
@@ -10100,14 +10149,15 @@ static int gf_load(void) {
   return n;
 }
 
-/* 状态文件：控制台「开发者选项」页每秒读一次，显示计数（只写 ASCII，别混编码） */
+/* 状态文件：控制台「开发者选项」页每秒读一次，显示计数。
+ * 2026-12-02：dat= 给控制台的「烘焙并安装可走面」按钮认图用；路径按 UTF-8 写。 */
 static void gf_status(void) {
   FILE* f;
   if (!g_gfStatP[0]) return;
   f = fopen(g_gfStatP, "w");
   if (!f) return;
-  fprintf(f, "on=%d\ncells=%d\nsess=%d\ncell=%.2f\nradius=%.2f\n", 
-          g_gfOn, g_gfN, g_gfSessN, GF_CELL, GF_R);
+  fprintf(f, "on=%d\ncells=%d\nsess=%d\ncell=%.2f\nradius=%.2f\ndat=%s\n",
+          g_gfOn, g_gfN, g_gfSessN, GF_CELL, GF_R, gfp(g_gfDat));
   fclose(f);
 }
 
@@ -10613,6 +10663,8 @@ static void nav_edit_tick(void) {
     g_growGraph = 0;     /* 换图：grow 记录只对旧图有效 */
     g_growBase = 0;
     g_growMade = 0;
+    g_linkGraph = 0;     /* 换图：跨图边只对旧图有效 */
+    g_linkN = 0;
     g_jumpSeenN = 0;     /* 换图：跳链只对旧图建过一次，新图要重来 */
   g_nativeJumpLogged = 0;
     g_packSkip = 0;      /* 换图：让下一张图重新判断一次，并在日志里各记一行 */
@@ -10708,6 +10760,7 @@ static void nav_edit_tick(void) {
       int rm = nav_ray_filter(g);
       elog("xray: 直线被挡的边删掉 %d 条", rm);
     }
+    nav_link_cross_graph(g);     /* 2026-12-02：点图连通块接入面网（放在射线过滤之后，别被误删） */
     /* 2026-11-28：A* 的 PointGraph.Scan() 会把节点当"子对象"重建 —— 我们的点不是，
      * 一调就把图清成 0 节点（实测 NRE 6104）。射线过滤改为自己做（按边打），不调 Scan。 */
     if (ops) elog("naved: applied %d/%d edits on %s (nodes %d -> %d)%s%s",
@@ -12498,6 +12551,165 @@ static void nav_diag(void) {
        "walk=%d/%d%s", bots, withPath, bad, asks, phSum, phN, qHead, qBlk, qBr, qRcv,
        pr_walk_count(g), g ? nav_count(g) : -1, b0);
 }
+
+/* ---- 2026-12-02 寻路探针：diag 只说「没路径」，这里直接问 A* 为什么 ----
+ * 进图 25 秒后跑一次，三组对照：
+ *   ① 点图第 0 点 -> 点图最后一点   同图，验证点图自己通不通
+ *   ② 点图最后一点 -> 守卫点        同图，验证守卫点所在连通块
+ *   ③ 人机脚下最近面网点 -> 守卫点  跨图，验证 nmlink 补的边
+ * BFS  沿 GraphNode.connections 走，只证明「图连不连」；
+ * ABPath 同步驱动 Prepare -> Initialize -> CalculateStep，证明「A* 给不给路」。
+ * completeState：0 没算完 / 1 Error / 2 Partial / 3 Complete。 */
+#define R_ABPATH_CONSTRUCT 0x432950
+#define R_ABPATH_PREPARE   0x433E30
+#define R_ABPATH_INIT      0x433C30
+#define R_ABPATH_STEP      0x432420
+static unsigned char g_probeSeen[65536];
+static P g_probeQ[8192];
+
+static int nav_probe_reach(P start, P target) {
+  int qh = 0, qt = 0;
+  if (!start || !target) return -1;
+  memset(g_probeSeen, 0, sizeof g_probeSeen);
+  g_probeQ[qt++] = start;
+  g_probeSeen[*(int*)((char*)start + 0x8) & 0xFFFF] = 1;
+  while (qh < qt) {
+    P nd = g_probeQ[qh++], c = 0;
+    int n, i;
+    if (nd == target) return 1;
+    n = nav_conn_get(nd, &c);
+    if (n <= 0) continue;
+    for (i = 0; i < n; i++) {
+      P nb = *(P*)((char*)c + 0x10 + i * 12);
+      int idx;
+      if (!nb || !pr_readable(nb, 0x24)) continue;
+      idx = *(int*)((char*)nb + 0x8) & 0xFFFF;
+      if (g_probeSeen[idx]) continue;
+      g_probeSeen[idx] = 1;
+      if (qt < 8192) g_probeQ[qt++] = nb;
+    }
+  }
+  return 0;
+}
+
+static int nav_probe_ab(const char* tag, V3 s, V3 e) {
+  P cls = find_cls("Pathfinding", "ABPath");
+  P p, vl, pl;
+  int i, st = -1, vn = -1, pn = -1;
+  if (!cls) { elog("pathprobe %s: ABPath class missing", tag); return -1; }
+  if (x_class_get_type && x_type_get_object) {
+    P t = x_class_get_type(cls);
+    if (t) x_type_get_object(t);      /* 触发静态构造，避免 Construct 里空引用 */
+  }
+  p = ((P (*)(V3, V3, P))RVA(R_ABPATH_CONSTRUCT))(s, e, 0);
+  if (!p) { elog("pathprobe %s: Construct null", tag); return -1; }
+  ((void (*)(P))RVA(R_ABPATH_PREPARE))(p);
+  ((void (*)(P))RVA(R_ABPATH_INIT))(p);
+  st = pr_readable((char*)p + 0x20, 4) ? *(int*)((char*)p + 0x20) : -1;
+  for (i = 0; i < 300 && st == 0; i++) {
+    ((void (*)(P, long long))RVA(R_ABPATH_STEP))(p, 0x7FFFFFFFFFFFFFFFLL);
+    st = *(int*)((char*)p + 0x20);
+  }
+  vl = pr_readable((char*)p + 0x2C, 4) ? *(P*)((char*)p + 0x2C) : 0;
+  pl = pr_readable((char*)p + 0x28, 4) ? *(P*)((char*)p + 0x28) : 0;
+  if (vl && pr_readable(vl, 0x10)) vn = *(int*)((char*)vl + 0xC);
+  if (pl && pr_readable(pl, 0x10)) pn = *(int*)((char*)pl + 0xC);
+  elog("pathprobe %s: (%.1f,%.1f,%.1f)->(%.1f,%.1f,%.1f) state=%d vec=%d nodes=%d sn=%p en=%p",
+       tag, s.x, s.y, s.z, e.x, e.y, e.z, st, vn, pn,
+       *(P*)((char*)p + 0x78), *(P*)((char*)p + 0x7C));
+  return st;
+}
+
+static void nav_path_probe(void) {
+  static P lastA;
+  static int done;
+  P a = navfix_astar(), pg, nm, bt, arr, b0 = 0, gpos = 0, phs = 0, ph = 0;
+  V3 sp, gp, p0, pn, q;
+  float d = 0.0f;
+  int i, n, hasg = 0, phN = -1, nmN = 0;
+  if (a != lastA) { lastA = a; done = 0; }
+  if (done || !a || g_sceneAge < 25) return;
+  done = 1;
+  pg = navfix_point_graph();
+  nm = navfix_navmesh_graph();
+  bt = bot_type_get();
+  arr = bt ? ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0) : 0;
+  n = arr ? *(int*)((char*)arr + 0xC) : 0;
+  if (n < 0) n = 0;
+  if (n > 32) n = 32;
+  for (i = 0; i < n; i++) {
+    P b = *(P*)((char*)arr + 0x10 + i * 4);
+    if (!b || !uobj_live(b)) continue;
+    b0 = b;
+    break;
+  }
+  sp.x = sp.y = sp.z = 0.0f;
+  gp = sp;
+  if (b0 && pr_readable(b0, 0xC8)) {
+    P tr = ((get_tr_t)RVA(R_COMP_TR))(b0, 0);
+    if (tr) ((get_pos_t)RVA(R_GET_POS_INJ))(tr, &sp, 0);
+    {
+      P ng = pr_readable((char*)b0 + 0xC4, 4) ? *(P*)((char*)b0 + 0xC4) : 0;
+      if (ng && pr_readable(ng, 0x20)) gpos = *(P*)((char*)ng + 0x14);
+      if (gpos && pr_readable(gpos, 0x20)) {
+        if (arr_v3(*(P*)((char*)gpos + 0x10), *(int*)((char*)gpos + 0x18), &gp) == 1) hasg = 1;
+      }
+    }
+  }
+  /* 面网节点数 + 第一个 PathHandler 的节点数组长度：数组比节点总数短就是
+   * 「节点拿到了但 PathHandler 没登记」，A* 一查就踩空。 */
+  if (nm) {
+    P tiles = *(P*)((char*)nm + 0xD0);
+    int nt = tiles ? *(int*)((char*)tiles + 0xC) : 0;
+    for (i = 0; i < nt && i < 4096; i++) {
+      P t = *(P*)((char*)tiles + 0x10 + i * 4);
+      P nodes = t ? *(P*)((char*)t + 0x24) : 0;
+      if (nodes) nmN += *(int*)((char*)nodes + 0xC);
+    }
+  }
+  phs = nav_pp() ? *(P*)((char*)nav_pp() + 0x20) : 0;
+  if (phs && *(int*)((char*)phs + 0xC) > 0) {
+    ph = *(P*)((char*)phs + 0x10);
+    if (ph && pr_readable(ph, 0x20)) {
+      P nodes = *(P*)((char*)ph + 0x18);
+      phN = nodes ? *(int*)((char*)nodes + 0xC) : -1;
+    }
+  }
+  p0.x = p0.y = p0.z = 0.0f;
+  pn = p0;
+  if (pg && nav_count(pg) > 0) {
+    nav_pos(nav_node(pg, 0), &p0);
+    nav_pos(nav_node(pg, nav_count(pg) - 1), &pn);
+  }
+  q = sp;
+  {
+    P nearNm = navfix_nearest_navmesh_node(&sp, 100.0f, &d);
+    if (nearNm) nav_pos(nearNm, &q);
+  }
+  elog("pathprobe: bot=(%.1f,%.1f,%.1f) guard=(%.1f,%.1f,%.1f) hasg=%d | "
+       "pg0=(%.1f,%.1f,%.1f) pgN=(%.1f,%.1f,%.1f) nmNear=(%.1f,%.1f,%.1f) d=%.2f | "
+       "PHnodes=%d pointN=%d nmN=%d",
+       sp.x, sp.y, sp.z, gp.x, gp.y, gp.z, hasg,
+       p0.x, p0.y, p0.z, pn.x, pn.y, pn.z, q.x, q.y, q.z, d,
+       phN, pg ? nav_count(pg) : -1, nmN);
+  if (pg && nav_count(pg) > 0) {
+    P gnode = 0, nmNear = navfix_nearest_navmesh_node(&sp, 100.0f, 0);
+    int gi = hasg ? nav_find(pg, &gp, 0.0f) : -1;
+    int r1, r2 = -1, r3 = -1;
+    if (gi >= 0) gnode = nav_node(pg, gi);
+    r1 = nav_probe_reach(nav_node(pg, 0), nav_node(pg, nav_count(pg) - 1));
+    if (gnode) r2 = nav_probe_reach(nav_node(pg, nav_count(pg) - 1), gnode);
+    if (nmNear && gnode) r3 = nav_probe_reach(nmNear, gnode);
+    elog("pathprobe BFS: pg0->pgN=%d pgN->guard=%d nmNear->guard=%d (guardNode=%d)",
+         r1, r2, r3, gi);
+    /* 只有图里确实连通才驱动 ABPath：不连通时结论已经够了，
+     * 也避免在断图上跑 A* 把游戏拖崩。 */
+    if (r1 == 1) nav_probe_ab("pg0->pgN", p0, pn);
+    if (r2 == 1) nav_probe_ab("pgN->guard", pn, gp);
+    if (r3 == 1) nav_probe_ab("nmNear->guard", q, gp);
+  }
+}
+
 /* 2026-11-28：离线烘焙的可走面 -> 运行时 NavMeshGraph。分三步，每步之间打日志：
  * 建 Mesh -> 挂图 -> 扫图。第一版一口气做完直接闪退，拆开才知道崩在哪一步。 */
 /* 解析出来的原始数据留一份：Mesh 那条路失败时用 ReplaceTile 直接兜底 */
@@ -12655,6 +12867,48 @@ static P nm_make_mesh(const char* path, int* nvOut, int* ntOut) {
   return mesh;
 }
 
+/* 2026-12-02：把面网的 TriangleMeshNode 逐个登记进 A* 的 PathHandler。
+ * 运行时 Scan 只建节点，不像 PointGraph.AddNode 那样自动 InitializeNode；
+ * 不登记的话，人机起点落在面网上时拿不到路径（p=0）。
+ * 必须在 PathProcessor.Lock(true) 里做，和 AddNode 一样。 */
+static int nm_init_navmesh_nodes(P graph) {
+  P a = navfix_astar();
+  P pp = nav_pp();
+  P cls, m, tiles;
+  int ntile, i, j, total = 0, lockId;
+  if (!a || !pp || !graph) return 0;
+  cls = *(P*)a;
+  m = (x_class_get_method_from_name && cls)
+        ? x_class_get_method_from_name(cls, "InitializeNode", 1) : 0;
+  if (!m || !x_runtime_invoke) { elog("nm: InitializeNode 没找到"); return -1; }
+  tiles = *(P*)((char*)graph + 0xD0);
+  ntile = tiles ? *(int*)((char*)tiles + 0xC) : 0;
+  if (ntile <= 0) return -1;
+  lockId = ((int (*)(P, int, void*))RVA(R_PP_LOCK))(pp, 1, 0);
+  for (i = 0; i < ntile && i < 4096; i++) {
+    P t = *(P*)((char*)tiles + 0x10 + i * 4);
+    P nodes = t ? *(P*)((char*)t + 0x24) : 0;
+    int nn = nodes ? *(int*)((char*)nodes + 0xC) : 0;
+    for (j = 0; j < nn; j++) {
+      P nd = *(P*)((char*)nodes + 0x10 + j * 4);
+      void* args[1];
+      void* exc = 0;
+      if (!nd) continue;
+      args[0] = nd;
+      x_runtime_invoke(m, a, args, &exc);
+      if (exc) {
+        elog("nm: InitializeNode 在第 %d 块第 %d 个节点抛异常", i, j);
+        ((void (*)(P, int, void*))RVA(R_PP_UNLOCK))(pp, lockId, 0);
+        return -1;
+      }
+      total++;
+    }
+  }
+  ((void (*)(P, int, void*))RVA(R_PP_UNLOCK))(pp, lockId, 0);
+  elog("nm: 面网节点初始化 %d 个（PathHandler）", total);
+  return total;
+}
+
 static void nm_load_tick(void) {
   static P lastAstar, graph;
   static int stage, wait;
@@ -12672,6 +12926,28 @@ static void nm_load_tick(void) {
     size_t dl = strlen(dir);
     if (dl < 5 || _stricmp(dir + dl - 5, "\\edit") != 0)
       snprintf(dir + dl, sizeof(dir) - dl, "\\edit");
+  }
+  if (stage == 1) {
+    /* 面图已扫出节点；等 PathProcessor 就绪后逐个 InitializeNode。
+     * 不登记的话，人机起点落在面网上会拿不到路径（p=0）。 */
+    if (!graph || !navfix_our_navmesh_ready()) { stage = 2; return; }
+    if (!nav_pp()) {
+      if (++wait > 600) {
+        elog("nm: PathProcessor 一直没就绪，面图不参与寻路");
+        navfix_detach_graph(graph);
+        stage = 2;
+      }
+      return;
+    }
+    if (nm_init_navmesh_nodes(graph) > 0) {
+      elog("nm: 可走面寻路节点已初始化");
+      bot_rebind_after_apply();
+    } else {
+      elog("nm: 面网节点初始化失败，摘回只显示");
+      navfix_detach_graph(graph);
+    }
+    stage = 2;
+    return;
   }
   if (stage == 0) {
     int nv = 0, nt = 0;
@@ -12707,7 +12983,14 @@ static void nm_load_tick(void) {
     }
     graph = navfix_add_navmesh_graph(mesh);
     if (!graph) { elog("nm: graph create failed"); stage = 2; return; }
-    {
+    /* 2026-12-02：开关开着就让 A* 自己扫这张面图。扫出节点 = 真能寻路；
+     * 扫不出来再退回只显示（点图不受影响）。 */
+    if (cfg_bool("nm_path", 1) && navfix_scan_navmesh(graph)) {
+      elog("nm: 可走面已接入寻路 tiles=%d tris=%d",
+           graph ? *(int*)((char*)graph + 0xC8) : -1, nm_tile_tris(graph));
+      stage = 1;   /* 等 PathProcessor 就绪后初始化节点 */
+      return;
+    } else {
       P av = nm_int3_array(g_nmVerts, g_nmVN);
       P ai = x_array_new(g_i32Cls, (unsigned)g_nmTN * 3);
       if (av && ai && *(int*)((char*)ai + 0xC) == g_nmTN * 3) {
@@ -12763,6 +13046,7 @@ void editor_tick(void) {
   { static int pr; if ((++pr % 20) == 0) bot_probe(); }   /* 人机状态探针：~5 s 一次 */
   crouch_jump_tick();         /* 蹲跳：录到 ct 的跳链，人机在空中时顶成蹲（~10 Hz） */
   { static int dg; if ((++dg % 4) == 0) nav_diag(); }      /* 寻路诊断：~1 s 一行（只在测试包） */
+  nav_path_probe();           /* 进图 25 s 后跑一次：BFS + ABPath，查清 A* 为什么不给路 */
   nm_tick();                  /* 可走面独立于可视化：Ctrl+V 关着也能显示 */
   compass_tick();             /* 方向罗盘独立于可视化：Ctrl+Shift+7 开关 */
   ghost_tick();               /* 放置前的虚影预览：独立于可视化，菜单一开就在 */

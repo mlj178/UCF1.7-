@@ -2443,7 +2443,10 @@ function loadMap(entry) {
         ? api('/api/pack-txt?name=' + encodeURIComponent(ST.pack) + '&fp=' + encodeURIComponent(fp))
         : Promise.resolve({ text: '', exists: false });
     } else if (ST.view === 'final' && dir === 'maps' && fp) {
-      txtP = api('/api/txt?fp=' + encodeURIComponent(fp));
+      /* 0 点的图共用 n0-… 指纹，必须带图文件夹，否则会串到别张图的清单 */
+      var mf = entry.folder || (entry.file || '').split('/')[0] || '';
+      txtP = api('/api/txt?fp=' + encodeURIComponent(fp) +
+                 (mf ? '&map=' + encodeURIComponent(mf) : ''));
     } else {
       txtP = Promise.resolve({ text: '', exists: false });
     }

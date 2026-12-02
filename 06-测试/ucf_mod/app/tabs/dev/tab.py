@@ -10,14 +10,22 @@ r"""「开发者选项」页：玩家坐标记录 + 原始轨迹采集 + 跟随�
 
 from tkinter import messagebox
 import os
+import shutil
+import struct
+import subprocess
+import threading
 import time
 
 import customtkinter as ctk
 
 from ui.consts import DEV_ITEMS, FONT, FONT_S
-from ui.env import LOG_DIR, PACKS, PMARK_TXT, ucf_trace
+from ui.env import APP, LOG_DIR, PACKS, PMARK_TXT, ucf_trace
 from ui.packs import write_nav_cmd
-from ui.util import find_log, game_running, save_cfg
+from ui.util import _python, find_log, game_running, save_cfg
+
+GEO_SWEEP = os.path.join(APP, "tools", "geo", "sweep2navmesh.py")
+#: NavMeshGraph 单 tile 顶点上限 4096（12 位索引），留点余量
+NM_MAX_VERTS = 4000
 
 
 class DevTab:
@@ -75,8 +83,9 @@ class DevTab:
                  "为什么必须是你脚下：从天上往下扫打不到室内地板；导出的模型不是碰撞面"
                  "（之前面图补不齐就是这个原因）。「跳上去才够得着的屋顶」不会被采到——玩家不会站上去。\n"
                  "游戏里能看见：青色=采过的格，亮绿=刚采到的，黄色圆环=采样范围，左上角一行字是计数。\n"
-                 "产物：data\\maps\\<地图文件夹>\\edit\\ground_samples.txt（离线烘焙面图直接吃）、"
-                 "log\\ground_follow.log（会话日志）。只读游戏、不改任何东西。",
+                 "产物：data\\maps\\<地图文件夹>\\edit\\ground_samples.txt（采样数据）、"
+                 "log\\ground_follow.log（会话日志）。采样只读游戏；停止后点「烘焙并安装可走面」，"
+                 "只生成 edit\\navmesh.bin，不再铺设路点。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
             wraplength=600).pack(fill="x", padx=12, pady=(0, 6))
         brow = ctk.CTkFrame(box, fg_color="transparent")
@@ -90,6 +99,14 @@ class DevTab:
                       command=lambda: os.startfile(PACKS)).pack(side="left", padx=(0, 6))
         ctk.CTkButton(brow, text="打开 log 文件夹", width=120, fg_color="#3a3a3a",
                       command=lambda: os.startfile(LOG_DIR)).pack(side="left")
+        brow2 = ctk.CTkFrame(box, fg_color="transparent")
+        brow2.pack(fill="x", padx=12, pady=(0, 6))
+        self.fl_btn_bake = ctk.CTkButton(brow2, text="烘焙并安装可走面", width=150,
+                                         fg_color="#2f6f4f", command=self.follow_bake)
+        self.fl_btn_bake.pack(side="left", padx=(0, 6))
+        self.fl_bake = ctk.CTkLabel(brow2, text="采完点这里：只生成 navmesh.bin，不铺点",
+                                    font=FONT_S, text_color="#9aa0a6", anchor="w")
+        self.fl_bake.pack(side="left")
         self.fl_stat = ctk.CTkLabel(box, text="没在采。点「开始采样」，再进图走一圈。",
                                     font=FONT_S, text_color="#9aa0a6", anchor="w",
                                     justify="left", wraplength=600)
@@ -125,8 +142,100 @@ class DevTab:
             text="已发停止命令。数据在这张图的 edit\\ground_samples.txt 里；再点开始会接着采（不重复、不覆盖）。",
             text_color="#9aa0a6")
 
+    # ---- 2026-12-02：采完只烘可走面，不再铺点 ------------------------------
+    def follow_bake(self):
+        r"""把当前图的 ground_samples.txt 烘成 edit\navmesh.bin。
+        路径优先读插件状态里的 dat=；没有就找最近改过的 ground_samples.txt。
+        只跑 sweep2navmesh.py，不再跑 mesh2points.py。"""
+        st = _read_status(find_log("ground_follow.status")) or {}
+        if st.get("on") == "1" and game_running():
+            self.fl_bake.configure(text="采样还开着：先点「停止采样」再烘焙", text_color="#c9a227")
+            return
+        dat = st.get("dat", "")
+        if not dat or not os.path.isfile(dat):
+            dat = _newest_ground_samples()
+        if not dat:
+            self.fl_bake.configure(text="没找到 ground_samples.txt：先进图采一圈", text_color="#c05050")
+            return
+        edit = os.path.dirname(dat)
+        if os.path.basename(edit).lower() != "edit":
+            self.fl_bake.configure(text="采样文件还没认到地图（写在 log 里）：先进图再采",
+                                   text_color="#c05050")
+            return
+        self.fl_btn_bake.configure(state="disabled")
+        self.fl_bake.configure(text="正在烘焙 %s …" % os.path.basename(os.path.dirname(edit)),
+                               text_color="#9aa0a6")
+        threading.Thread(target=self._follow_bake_worker, args=(dat, edit), daemon=True).start()
+
+    def _follow_bake_worker(self, dat, edit):
+        ts = time.strftime("%Y%m%d-%H%M%S")
+        bake = os.path.join(edit, "bake")
+        try:
+            os.makedirs(bake, exist_ok=True)
+        except OSError as exc:
+            self.after(0, lambda: self._follow_bake_done(False, "建 bake 目录失败：%s" % exc))
+            return
+        env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
+        # A* 的 NavMeshGraph 单 tile 顶点上限 4096（12 位索引）；超了扫不出节点。
+        # 默认先按采样格子烘；超限就自动换更粗的格子重烘，直到塞得进一张 tile。
+        chosen, chosen_cell = "", 0.0
+        nv = nt = 0
+        last_err = ""
+        for cell in (0.0, 1.5, 2.0, 3.0, 4.0):
+            out = os.path.join(bake, "follow_%s%s.navmesh" % (
+                ts, "" if not cell else "_%gm" % cell))
+            cmd = [_python(), "-u", GEO_SWEEP, "--sweep", dat, "--out", out,
+                   "--map", os.path.basename(os.path.dirname(edit))]
+            if cell:
+                cmd += ["--cell", str(cell)]
+            try:
+                cp = subprocess.run(cmd, cwd=APP, env=env, capture_output=True,
+                                    encoding="utf-8", errors="replace")
+            except OSError as exc:
+                last_err = "启动烘焙失败：%s" % exc
+                break
+            if cp.returncode != 0 or not os.path.isfile(out):
+                tail = (cp.stderr or cp.stdout or "").strip().splitlines()[-3:]
+                last_err = "烘焙失败（exit %d）\n%s" % (cp.returncode, "\n".join(tail))
+                continue
+            try:
+                with open(out, "rb") as f:
+                    magic, ver, jl, nv, nt = struct.unpack("<4sIIII", f.read(20))
+            except Exception:
+                last_err = "读不了烘焙产物：%s" % out
+                continue
+            if nv <= NM_MAX_VERTS:
+                chosen, chosen_cell = out, cell
+                break
+            last_err = "顶点 %d 超过单 tile 上限 %d，已自动改用更粗的格子重烘" % (
+                nv, NM_MAX_VERTS)
+            try:
+                os.remove(out)
+            except OSError:
+                pass
+        if not chosen:
+            self.after(0, lambda: self._follow_bake_done(False, last_err or "烘焙失败"))
+            return
+        nm = os.path.join(edit, "navmesh.bin")
+        try:
+            if os.path.isfile(nm):
+                shutil.copy2(nm, os.path.join(bake, "navmesh.bak-%s.bin" % ts))
+            shutil.copy2(chosen, nm)
+        except OSError as exc:
+            self.after(0, lambda: self._follow_bake_done(False, "安装 navmesh.bin 失败：%s" % exc))
+            return
+        how = "" if not chosen_cell else "\n（顶点超过单 tile 上限，已自动改用 %.1f m 格重烘）" % chosen_cell
+        self.after(0, lambda: self._follow_bake_done(
+            True, "已安装 navmesh.bin：%d 顶点 / %d 三角%s\n进图后插件会自动扫成可寻路面图。" % (
+                nv, nt, how)))
+
+    def _follow_bake_done(self, ok, msg):
+        self.fl_btn_bake.configure(state="normal")
+        self.fl_bake.configure(text=msg, text_color="#4f9a6a" if ok else "#c05050")
+
     def follow_poll(self):
-        r"""每秒读一次插件写的 log\ground_follow.status（纯 ASCII 的 key=value）。"""
+        r"""每秒读一次插件写的 log\ground_follow.status（key=value，dat= 是 UTF-8 路径）。"""
         if self.fl_state not in ("starting", "on"):
             return
         st = _read_status(find_log("ground_follow.status"))
@@ -701,10 +810,27 @@ class DevTab:
         self.set_status("已打开轨迹目录：%s" % ucf_trace.DIR)
 
 
+def _newest_ground_samples():
+    r"""找最近改过的 ground_samples.txt（dat= 没写 / 文件不在时兜底）。"""
+    best, best_t = "", -1.0
+    for root, dirs, files in os.walk(PACKS):
+        dirs[:] = [d for d in dirs if d not in ("_archive", "_inbox", "bake")]
+        if "ground_samples.txt" not in files:
+            continue
+        p = os.path.join(root, "ground_samples.txt")
+        try:
+            t = os.path.getmtime(p)
+        except OSError:
+            continue
+        if t > best_t:
+            best, best_t = p, t
+    return best
+
+
 def _read_status(path):
-    r"""读插件写的状态文件（key=value 若干行，纯 ASCII）；没有 / 读不了返回 None。"""
+    r"""读插件写的状态文件（key=value 若干行）；dat= 是 UTF-8 路径，按 UTF-8 读。"""
     try:
-        with open(path, "r", encoding="ascii", errors="replace") as f:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
             out = {}
             for ln in f:
                 s = ln.strip()

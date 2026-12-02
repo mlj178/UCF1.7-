@@ -244,7 +244,7 @@ P navfix_add_point_graph(void) {
  */
 static P g_nmGraphCls;
 float g_nmBBox[6];     /* 调用方（editor.c）填：网格包围盒 minX,minY,minZ,maxX,maxY,maxZ */
-static P g_navGraph;   /* 我们自己造的面图：不入 AstarData.graphs（不参与寻路），只给可视化用 */
+static P g_navGraph;  /* 我们自己造的面图：navfix_scan_navmesh 成功才挂进 AstarData.graphs */
 static P g_navGraphH;  /* GC 句柄：C 静态变量不算 GC 根，不钉住的话图/数组会被回收（12:20 那次闪退） */
 void navfix_navmesh_reset(void) {
   if (g_navGraphH && i_gchandle_free) i_gchandle_free(g_navGraphH);
@@ -346,7 +346,7 @@ P navfix_add_navmesh_graph(P mesh) {
   *(float*)((char*)g + 0x10C) = 0.0f;
   *(float*)((char*)g + 0x110) = 0.0f;
   *(float*)((char*)g + 0x114) = 1.0f;              /* scale */
-  *(unsigned char*)((char*)g + 0x118) = 0;         /* recalculateNormals */
+  *(unsigned char*)((char*)g + 0x118) = 1;         /* recalculateNormals：运行时 Mesh 没有法线，让 A* 自己算 */
   /* 2026-11-28：把面图的包围盒写进 forcedBoundsSize。不写的话 Scan 按 0 边界裁三角形，
    * 结果就是 tiles=1 但里面 0 个三角形（实测）。 */
   if (g_nmBBox[3] > g_nmBBox[0] && g_nmBBox[5] > g_nmBBox[2]) {
@@ -358,11 +358,12 @@ P navfix_add_navmesh_graph(P mesh) {
     *(float*)((char*)g + 0xC0) = sz;
     nlog("nm: forcedBoundsSize=%.1f x %.1f x %.1f", sx, sy, sz);
   }
-  /* 2026-11-28：先不挂进 AstarData.graphs。挂着但不完整（没有节点/邻接）会让 A* 的
-   * 最近节点查询踩空，人机大面积拿不到路径；这一步只给可视化用。 */
+  /* 2026-11-28：这个函数只负责建图，不挂 AstarData.graphs。
+   * 挂着但不完整（没有节点/邻接）会让 A* 的最近节点查询踩空。
+   * 2026-12-02 起改由 navfix_scan_navmesh 挂进去并 Scan，扫出节点才算数。 */
   g_navGraph = g;
   if (i_gchandle_new) g_navGraphH = i_gchandle_new(g, 0);
-  nlog("nm: graph created (detached, display only) cls=%s src=%p mesh=%p gc=%p",
+  nlog("nm: graph created (pending attach/scan) cls=%s src=%p mesh=%p gc=%p",
        i_class_get_name(*(P*)g), *(P*)((char*)g + 0xF8), mesh, g_navGraphH);
   return g;
 }
@@ -426,6 +427,12 @@ int navfix_attach_graph(P g) {
   old = *(P*)((char*)data + 0x20);
   n = old ? *(int*)((char*)old + 0xC) : 0;
   elem = (old && n > 0) ? i_class_get_element_class(*(P*)old) : i_class_get_parent(*(P*)g);
+  /* AstarData.graphs 的元素类型是 NavGraph，不是 NavmeshBase；
+   * 空图列表时从 NavMeshGraph 往上退一层会退成 NavmeshBase，类型不对。 */
+  if (!old || n <= 0) {
+    P navCls = nm_class_any("Pathfinding", "NavGraph");
+    if (navCls) elem = navCls;
+  }
   if (!elem) return 0;
   neu = i_array_new(elem, (unsigned)(n + 1));
   if (!neu) return 0;
@@ -484,22 +491,139 @@ int navfix_replace_tile(P g, P vertsArr, P trisArr) {
   return 1;
 }
 
+int navfix_attach_graph(P g);
+int navfix_detach_graph(P g);
+
+/* 沿类继承链找方法：NavMeshGraph 的 Scan 在 NavGraph 上，隔了两层。 */
+static P nm_method_up(P cls, const char* name, int argc) {
+  int depth = 0;
+  while (cls && depth++ < 8) {
+    P m = i_class_get_method_from_name ? i_class_get_method_from_name(cls, name, argc) : 0;
+    if (m) return m;
+    cls = i_class_get_parent ? i_class_get_parent(cls) : 0;
+  }
+  return 0;
+}
+
+/* 数 tile 里的 TriangleMeshNode 总数：0 = Scan 没建出节点，不能寻路。 */
+static int nm_tile_node_count(P g) {
+  P tiles = *(P*)((char*)g + 0xD0);
+  int n = tiles ? *(int*)((char*)tiles + 0xC) : 0;
+  int i, total = 0;
+  for (i = 0; i < n && i < 4096; i++) {
+    P t = *(P*)((char*)tiles + 0x10 + i * 4);
+    P nodes = t ? *(P*)((char*)t + 0x24) : 0;
+    total += nodes ? *(int*)((char*)nodes + 0xC) : 0;
+  }
+  return total;
+}
+
+/* 2026-12-02：把面图真正接进 A* 寻路。
+ * 顺序：挂进 AstarData.graphs -> NavGraph.Scan()（A* 自己按 sourceMesh 生成
+ * tiles / TriangleMeshNode / 邻接 / bbTree）-> 检查节点数。
+ * 任何一步失败都摘回 AstarData.graphs 外，调用方继续走只显示的兜底。 */
 int navfix_scan_navmesh(P g) {
   P m;
   void* exc = 0;
+  int ntile, nnodes;
   if (!g) return 0;
-  m = i_class_get_method_from_name(*(P*)g, "Scan", 0);
-  if (!m && i_class_get_parent)
-    m = i_class_get_method_from_name(i_class_get_parent(*(P*)g), "Scan", 0);
-  if (!m || !i_runtime_invoke) { nlog("nm: Scan not found"); return 0; }
+  if (!navfix_attach_graph(g)) { nlog("nm: attach failed"); return 0; }
+  m = nm_method_up(*(P*)g, "Scan", 0);
+  if (!m || !i_runtime_invoke) {
+    nlog("nm: Scan not found");
+    navfix_detach_graph(g);
+    return 0;
+  }
+  nlog("nm: Scan start (sourceMesh=%p)", *(P*)((char*)g + 0xF8));
   i_runtime_invoke(m, g, 0, &exc);
-  if (exc) { nm_log_exc("Scan", exc); return 0; }
+  if (exc) {
+    nm_log_exc("Scan", exc);
+    navfix_detach_graph(g);
+    return 0;
+  }
   {
     P tiles = *(P*)((char*)g + 0xD0);
-    int ntile = tiles ? *(int*)((char*)tiles + 0xC) : 0;
-    nlog("nm: Scan ok tiles=%d tileX=%d tileZ=%d src=%p",
-         ntile, *(int*)((char*)g + 0xC8), *(int*)((char*)g + 0xCC), *(P*)((char*)g + 0xF8));
+    ntile = tiles ? *(int*)((char*)tiles + 0xC) : 0;
+    /* 诊断：tile 里到底有没有 tris/verts；0 的话说明 Scan 没把网格铺进 tile。 */
+    if (ntile > 0) {
+      P t0 = *(P*)((char*)tiles + 0x10);
+      P tr = t0 ? *(P*)((char*)t0 + 0x8) : 0;
+      P vr = t0 ? *(P*)((char*)t0 + 0xC) : 0;
+      P nd = t0 ? *(P*)((char*)t0 + 0x24) : 0;
+      nlog("nm: Scan tile0 tris=%d verts=%d nodes=%d",
+           tr ? *(int*)((char*)tr + 0xC) : -1,
+           vr ? *(int*)((char*)vr + 0xC) : -1,
+           nd ? *(int*)((char*)nd + 0xC) : -1);
+    }
   }
+  nnodes = nm_tile_node_count(g);
+  nlog("nm: Scan ok tiles=%d tileX=%d tileZ=%d nodes=%d src=%p",
+       ntile, *(int*)((char*)g + 0xC8), *(int*)((char*)g + 0xCC),
+       nnodes, *(P*)((char*)g + 0xF8));
+  if (ntile <= 0 || nnodes <= 0) {
+    nlog("nm: Scan 结果为空，摘回只显示");
+    navfix_detach_graph(g);
+    return 0;
+  }
+  return 1;
+}
+
+/* 2026-12-02：点图 <-> 面网跨图连接。
+ * 面网扫完后，把每个点图连通块里离面网最近的那个点接到最近的面网节点上。
+ * 用 A* 自己的 GraphNode.AddConnection，双向；和新寂静村 NodeLink 的做法一致。 */
+int navfix_our_navmesh_ready(void) {
+  return g_navGraph && nm_tile_node_count(g_navGraph) > 0;
+}
+
+P navfix_nearest_navmesh_node(const V3* p, float maxDist, float* outDist) {
+  P tiles, best = 0;
+  int ntile, i, j;
+  float bestD;
+  if (!g_navGraph || !p) return 0;
+  tiles = *(P*)((char*)g_navGraph + 0xD0);
+  ntile = tiles ? *(int*)((char*)tiles + 0xC) : 0;
+  bestD = maxDist * maxDist;
+  for (i = 0; i < ntile && i < 4096; i++) {
+    P t = *(P*)((char*)tiles + 0x10 + i * 4);
+    P nodes = t ? *(P*)((char*)t + 0x24) : 0;
+    int nn = nodes ? *(int*)((char*)nodes + 0xC) : 0;
+    for (j = 0; j < nn; j++) {
+      P nd = *(P*)((char*)nodes + 0x10 + j * 4);
+      float dx, dy, dz, d;
+      if (!nd) continue;
+      if (!(*(unsigned*)((char*)nd + 0x0C) & 1u)) continue;
+      dx = (float)*(int*)((char*)nd + 0x14) * 0.001f - p->x;
+      dy = (float)*(int*)((char*)nd + 0x18) * 0.001f - p->y;
+      dz = (float)*(int*)((char*)nd + 0x1C) * 0.001f - p->z;
+      d = dx * dx + dy * dy + dz * dz;
+      if (d < bestD) { bestD = d; best = nd; }
+    }
+  }
+  if (best && outDist) *outDist = sqrtf(bestD);
+  return best;
+}
+
+int navfix_connect_nodes(P a, P b, unsigned cost) {
+  P m;
+  void* exc = 0;
+  void* args[3];
+  int shape = 0;
+  if (!a || !b || a == b || !i_runtime_invoke) return 0;
+  m = nm_method_up(*(P*)a, "AddConnection", 2);
+  if (m) {
+    args[0] = b;
+    args[1] = &cost;
+    i_runtime_invoke(m, a, args, &exc);
+    if (exc) { nm_log_exc("AddConnection", exc); return 0; }
+    return 1;
+  }
+  m = nm_method_up(*(P*)a, "AddConnection", 3);
+  if (!m) { nlog("nmlink: AddConnection not found"); return 0; }
+  args[0] = b;
+  args[1] = &cost;
+  args[2] = &shape;
+  i_runtime_invoke(m, a, args, &exc);
+  if (exc) { nm_log_exc("AddConnection3", exc); return 0; }
   return 1;
 }
 

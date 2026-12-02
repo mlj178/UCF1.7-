@@ -977,13 +977,15 @@ async function pickTargetAndApply(auto) {
   const fps = [];
   const seen = {};
   /* 1) nav/ 里已有的编辑清单（按坐标判断属于哪张图） */
+  const mapFolder = (S.srcFile || "").split("/")[0] || "";
   for (let i = 0; i < S.edits.length; i++) {
     const e = S.edits[i];
     if (seen[e.fp]) continue;
     seen[e.fp] = 1;
     let text = "";
     try {
-      const r = await apiGet("/api/txt?fp=" + encodeURIComponent(e.fp));
+      const r = await apiGet("/api/txt?fp=" + encodeURIComponent(e.fp) +
+                             (mapFolder ? "&map=" + encodeURIComponent(mapFolder) : ""));
       text = r.text || "";
     } catch (err) { continue; }
     const chk = txtBelongsToGraph(text, S.nodes);
@@ -1089,7 +1091,9 @@ async function applyCurrentTarget() {
     S.blankBase = hasBlank(txt);
   } else if (S.targetFp) {
     try {
-      const r = await apiGet("/api/txt?fp=" + encodeURIComponent(S.targetFp));
+      const mapFolder = (S.srcFile || "").split("/")[0] || "";
+      const r = await apiGet("/api/txt?fp=" + encodeURIComponent(S.targetFp) +
+                             (mapFolder ? "&map=" + encodeURIComponent(mapFolder) : ""));
       txt = r.text || "";
     } catch (e) { txt = ""; }
     S.blankBase = hasBlank(txt);
