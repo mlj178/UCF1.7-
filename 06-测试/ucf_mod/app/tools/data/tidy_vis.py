@@ -58,7 +58,7 @@ def load_index():
 
 
 def bin_level(fn):
-    r"""navmesh_nm840-xxxx.bin -> level2（按原生 A* 顶点数对号，见《地图对照表》）。"""
+    r"""navmesh_nm840-xxxx.bin -> level2（按原生 A* 顶点数对号，见《原版地图数据标准》§2.1）。"""
     m = re.search(r"nm(\d+)-", fn)
     if not m:
         return ""

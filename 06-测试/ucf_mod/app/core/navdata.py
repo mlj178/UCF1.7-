@@ -33,7 +33,7 @@ r"""navdata.py —— 地图数据「一图一夹」管理：① 备份  ② 编
     python navdata.py freeze --force      # 用当前数据重建「备份」（确认要重新冻结时才用）
 
   草稿 = 编辑中：一份只对某一张图生效的路线改动，就在那张图的 edit\ 里
-  （data/maps/<序号_场景名中文名>/edit/<指纹>.txt，序号见《地图对照表》）；
+  （data/maps/<序号_场景名中文名>/edit/<指纹>.txt，序号见《原版地图数据标准》§2.1）；
   插件用 UCF_PACK / UCF_FP 读它，别的一张图一个字节都不动。
 
     python navdata.py pack list                     # 有哪些草稿
@@ -122,7 +122,7 @@ for _p in (os.path.join(UCF_ROOT, "app", "core"), HERE):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 import ucf_paths as P  # noqa: E402
-import map_table  # noqa: E402  序号 + 文件夹命名（和《地图对照表》第一张表一致）
+import map_table  # noqa: E402  序号 + 文件夹命名（和《原版地图数据标准》§2.1 一致）
 
 # ---------------------------------------------------------------- 日志落点（工程端 log\）
 # 2026-11-27：控制台/工具自己的日志也收进工程端 log\，跟插件的 ucf_mod.log / autotest.txt
@@ -225,8 +225,8 @@ def save_json(path, obj, indent=1):
 
 
 def load_table():
-    """序号 / 关卡 / 中文名 / 场景名 / 备注 —— 只读 docs/00-游戏事实与标准-地图对照表.md 的第一张表。"""
-    path = P.doc("00-游戏事实与标准-地图对照表.md")
+    """序号 / 关卡 / 中文名 / 场景名 / 备注 —— 只读 docs/00-游戏事实与标准-ucf1.7原版地图数据标准.md 的第一张表。"""
+    path = P.doc("00-游戏事实与标准-ucf1.7原版地图数据标准.md")
     rows, started = [], False
     if not os.path.exists(path):
         return rows
@@ -1003,7 +1003,7 @@ def cmd_freeze(args):
         level = str(m.get("level") or "")
         cn = str(m.get("label") or "")
         scene = str(m.get("scene") or "")
-        # 文件夹名以《地图对照表》为准；表里没有这张图才退回 JSON 里的场景名
+        # 文件夹名以《原版地图数据标准》§2.1 为准；表里没有这张图才退回 JSON 里的场景名
         folder = map_table.folder_name(level, scene, cn) or os.path.splitext(fn)[0]
         rel = folder + "/" + P.NATIVE_SUB + "/map.json"
         if str(m.get("origin") or "") == "native-empty":
@@ -1301,7 +1301,7 @@ def rebuild_index(root):
     doc = {"format": "ucf-map-index", "version": 1,
            "generated": time.strftime("%Y-%m-%d %H:%M:%S"),
            "ucf": P.DATA,
-           "note": "这份索引由 core/navdata.py 按 docs/00-游戏事实与标准-地图对照表.md 生成；节点/边是当前这一版里的原生数据。",
+           "note": "这份索引由 core/navdata.py 按 docs/00-游戏事实与标准-ucf1.7原版地图数据标准.md 生成；节点/边是当前这一版里的原生数据。",
            "maps": rows, "extras": prev_doc.get("extras") or []}
     out_dir = P.index_dir(root)
     os.makedirs(out_dir, exist_ok=True)
@@ -1656,7 +1656,7 @@ def maps_index():
             fp = str(m.get("fingerprint") or "")
             if not fp and lv == "level9":
                 fp = "n0-0000000000000000"      # 暴风：原生 0 点，运行时就是这个指纹
-            cn, _sc = map_table.row_of(lv)   # 中文名以《地图对照表》为准（暴风 JSON 里是旧名）
+            cn, _sc = map_table.row_of(lv)   # 中文名以《原版地图数据标准》§2.1 为准（暴风 JSON 里是旧名）
             out[lv] = {"level": lv, "label": cn or str(m.get("label") or m.get("scene") or lv),
                        "fp": fp, "scene": str(m.get("scene") or "")}
     return out

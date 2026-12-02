@@ -70,7 +70,7 @@ python "docs/guide/工作台3D灰模和贴图-地图3D资源导出/代码/scene_
 ```
 
 - 默认工程：`00-游戏逆向分析-相关信息/地图3D资源导出/AssetRipper工程/ExportedProject`
-- 输出 `geo/web/<level>.bin`（UCFG v2，世界坐标）和 `geo/tex/<level>/*.png`
+- 输出 `workbench-data/geo/web/<level>.bin`（UCFG v2，世界坐标）和 `workbench-data/geo/tex/<level>/*.png`
 - 现在 **level1..level11 都已接入贴图**，其它图不再是灰模；旧版 v1 备份已按要求清理
 - 资源库、代码、文档和完整执行记录见
   [../../../docs/guide/工作台3D灰模和贴图-地图3D资源导出/需求与执行记录.md](../../../docs/guide/工作台3D灰模和贴图-地图3D资源导出/需求与执行记录.md)

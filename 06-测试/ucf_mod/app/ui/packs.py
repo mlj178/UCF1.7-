@@ -907,7 +907,7 @@ class PackMixin:
     def default_pack_name(self, lv, fp):
         r"""测试包默认名：地图英文场景名 + 当前日期时间，如 TransportShip_20261119_213512。
 
-        插件是 C + ANSI 路径，包里不能有中文，所以用场景名（《地图对照表》里那一列）；
+        插件是 C + ANSI 路径，包里不能有中文，所以用场景名（《原版地图数据标准》§2.1 里那一列）；
         中文名照旧写进 manifest 的 label，界面上显示的仍是中文。
         """
         base = map_scene(lv, fp)

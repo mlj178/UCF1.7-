@@ -5,11 +5,11 @@ r"""自检：docs 里的文档被改名 / 再改号以后，代码不会静默�
 跑法：python app/tests/test_guide_docs.py
 
 为什么要有这篇：guide 的文档按「组号-组名-标题」命名，这些名字在代码里是
-**字面量**（doc("00-游戏事实与标准-地图对照表.md")）。doc() 找不到就一路退到内置兜底表，而兜底表
+**字面量**（doc("00-游戏事实与标准-ucf1.7原版地图数据标准.md")）。doc() 找不到就一路退到内置兜底表，而兜底表
 今天和真表内容一模一样 —— 界面上、日志里、别的测试里全看不出来。所以在这里钉死：
 
   1) 代码里 doc("…md") / "docs","guide","…md" 这些常量，文件必须真的在
-  2) 《地图对照表》必须读到**文件**（不是 _BUILTIN 兜底），且条数和文件里对得上
+  2) §2.1「地图总表」必须读到**文件**（不是 _BUILTIN 兜底），且条数和文件里对得上
   3) guide 顶层文档组号 00..N 连续，同组同号、同名
   4) 文档里提到的 NN-xxx.md，目标文件存在（改名最容易断的就是这种链接）
 
@@ -119,7 +119,7 @@ def main():
         print("       " + b)
     check(not bad, "全部能按 docs/ -> docs/guide/ -> docs/record/ 找到（找不到 %d 处）" % len(bad))
 
-    print("== 2) 《地图对照表》读的是文件，不是兜底表")
+    print("== 2) 地图总表读的是文件，不是兜底表")
     sys.path.insert(0, j("app", "core"))
     import map_table                                   # noqa: E402
     check(map_table._doc is not None, "map_table 找到了 ucf_paths.doc（不是内置兜底模式）")

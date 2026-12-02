@@ -17,8 +17,8 @@
   * 贴图：<project>/Assets/**/*.png + .meta 里的 GUID
 
 产出：
-  geo/web/<level>.bin       UCFG v2（位置/法线/UV/索引 + 每块贴图号）
-  geo/tex/<level>/*.png     本图用到的贴图（从导出工程复制）
+  workbench-data/geo/web/<level>.bin       UCFG v2（位置/法线/UV/索引 + 每块贴图号）
+  workbench-data/geo/tex/<level>/*.png     本图用到的贴图（从导出工程复制）
 
 用法：
   python 06-测试/ucf_mod/docs/guide/工作台3D灰模和贴图-地图3D资源导出/代码/scene_export2web.py --scene level1 --level level1
@@ -55,7 +55,7 @@ def _find_ucf(start):
 
 UCF = _find_ucf(HERE)
 REPO = os.path.dirname(os.path.dirname(UCF))          # d:\trae_project\ucf1.7-modifier
-GEO = os.path.join(UCF, "data", "geo")
+GEO = os.path.join(UCF, "workbench-data", "geo")
 OUT = os.path.join(GEO, "web")
 TEXROOT = os.path.join(GEO, "tex")
 DEFAULT_PROJECT = os.path.join(REPO, "00-游戏逆向分析-相关信息", "地图3D资源导出",

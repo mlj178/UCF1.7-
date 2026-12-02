@@ -108,7 +108,7 @@ ucf_mod/
 │   ├── core/                  ★ 路径与数据台账
 │   │   ├── ucf_paths.py       工程端 / 部署端 / 三区路径解析（唯一真相）+ P.tool()
 │   │   ├── ucf_sample.py      ★ 采样文件读取（ucf-trace/1·2·3）：录制和采集共用一份解析
-│   │   ├── map_table.py       读 docs/guide/00-游戏事实与标准-地图对照表.md（序号_场景名中文名）
+│   │   ├── map_table.py       读 docs/guide/00-游戏事实与标准-ucf1.7原版地图数据标准.md §2.1（序号_场景名中文名）
 │   │   └── navdata.py         数据台账：status / verify / restore / diff / freeze / pack …
 │   ├── workbench/             网页端（只读）
 │   │   ├── navserver.py       本地只读服务（也托管网页）
@@ -149,11 +149,13 @@ ucf_mod/
 ├── log/                     运行日志唯一目录（gitignore；控制台注入 UCF_LOG_DIR）
 │                            ucf_mod.log / autotest.txt / player_marks.txt /
 │                            navdata.log / publish.log
-├── docs/                    guide/（指南）+ record/（每轮实现记录）
+├── docs/                    guide/（指南）+ record/（每轮实现记录）+ 草稿/（未定稿的 guide 草稿）
 └── archive/                 不参与运行的历史证据：design/ bench_watch.c README-原文
 ```
 
 **改代码去哪**：页签在 `app/tabs/`（一页一个文件），共用件在 `app/ui/`，路径与环境在 `app/ui/env.py`。
+
+**文档草稿去哪**：`docs/草稿/` 放还没定稿的 guide 文档，给写 guide 的人和起草的 AI 用；命名、发布流程和约束见 [docs/草稿/README.md](docs/草稿/README.md)。record 不用草稿，一次写定。
 
 **改游戏本体去哪**：**不许直接改游戏目录**。补丁包进 `run/gamepatch/<序号_场景名中文名>/`（`patch.json` 写清原版哈希 → 补丁后哈希），
 地图工程与构建脚本进 `unity-map-project/<同名>/`；改完跑 `python app/tools/ledger.py scan` 对账，
@@ -421,14 +423,13 @@ python app/tests/test_guard_zone_ops.py    # 删除入口 / 删除逃跑点 / �
 
 | 文件 | 内容 |
 | --- | --- |
-| `docs/guide/00-游戏事实与标准-地图对照表.md` | ★ **唯一权威表**：11 张图的 序号/关卡/中文名/场景名（手写，脚本都读它）+ 原生 A* 数据 |
-| `docs/guide/00-游戏事实与标准-ucf1.7原版地图数据标准_取用与核对.md` | 数据长什么样、谁写谁读、怎么核对 |
-| `docs/guide/01-操作SOP-部署总览.md` | 直读模式 + 一键部署（加载器 / 本体补丁 / 备份 / 卸载） |
-| `docs/guide/01-操作SOP-人机与路线设计.md` | **新手先看**：人机行为优先级、路线元素、各模式需要什么 |
-| `docs/guide/02-答疑-寻路全流程_从建图到蹲下.md` | 想懂原理：三层结构、类关系、五个阶段 |
-| `docs/guide/02-答疑-点图与可走面_为什么每张图不一样.md` | 一张图靠点、一张图靠面，为什么 |
+| `docs/guide/00-游戏事实与标准-ucf1.7原版地图数据标准.md` | ★ **唯一权威表**：§2.1 地图总表（序号/关卡/中文名/场景名，手写，脚本都读它；含点数/边数/指纹/可走面）+ §2.2 点位组件数 + §2.3 模式归属；数据长什么样、谁写谁读、怎么核对 |
+| `docs/guide/01-流程说明-部署总览.md` | 直读模式 + 一键部署（加载器 / 本体补丁 / 备份 / 卸载） |
+| `docs/guide/01-流程说明-人机与路线设计.md` | **新手先看**：人机行为优先级、路线元素、各模式需要什么 |
+| `docs/guide/02-答疑-人机寻路全流程.md` | 想懂原理：三层结构、类关系、五个阶段 |
+| `docs/guide/02-答疑-点图与可走面.md` | 一张图靠点、一张图靠面，为什么 |
 | `../新增地图/02-新增地图（龙城）_完整工作流.md` | 加新地图：Blender → Unity → 字节补丁 → 修出生点 |
-| `docs/guide/00-游戏事实与标准-游戏基础信息.md` | 阵营缩写 + 出生点容器（模式见地图对照表） |
+| `docs/guide/00-游戏事实与标准-阵营与出生点.md` | 阵营缩写 + 出生点容器（模式归属见《原版地图数据标准》§2.3） |
 | `docs/record/一图一夹_2026-11-27.md` | ★ 2026-11-27 一图一夹：navdata 四处并进 data/maps，成品进 <图>/final |
 | `docs/record/目录重构_2026-11-24.md` | 2026-11-24 目录重构：旧路径 → 新路径对照 |
 | `docs/record/身份与页签_2026-11-24.md` | 2026-11-24 身份（用户/开发）：页表、切换、迁移、自检 |

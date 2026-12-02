@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""地图对照表与图文件夹：序号_场景名中文名、map.json / navmesh.bin 的定位。
+r"""地图总表与图文件夹：序号_场景名中文名、map.json / navmesh.bin 的定位。
 
 2026-11-24 目录重构：从 app/控制台.pyw 拆出，方法体原样搬，只换文件位置。
 """
@@ -46,7 +46,7 @@ def load_maps():
             if not fp:
                 fp = ""                       # 没指纹 = 这张图没有点图（下面按纯面图处理）
             seen.add(lv)
-            cn, _sc = map_row(lv)             # 中文名以《地图对照表》为准（暴风 JSON 里是旧名）
+            cn, _sc = map_row(lv)             # 中文名以《原版地图数据标准》§2.1 为准（暴风 JSON 里是旧名）
             if fp or os.path.isfile(os.path.join(P.map_dir(root, lv), P.NAVMESH)):
                 out.append((lv, cn or str(m.get("label") or m.get("scene") or lv), fp))
     for lv, cn, _nm in face_maps():
@@ -145,10 +145,11 @@ def find_map_doc(fp):
 
 
 def load_scene_counts():
-    r"""{level: {jump, crouch, guard, area, tag}} —— 读《地图对照表》第二张表。
+    r"""{level: {jump, crouch, guard, area, tag}} —— 旧「原生可通行空间」表。
 
-    地图 JSON 是运行期导出（只有 PointGraph + spawn/tag），
-    守卫点/守卫区/蹲点只在场景组件统计里，所以页签显示以这张表为准。
+    该表已并入《原版地图数据标准》§2.2（列格式不同，本函数读不到就返回空）。
+    地图 JSON 是运行期导出（只有 PointGraph + spawn/tag），守卫点/守卫区/蹲点都不在里面，
+    读不到时页签按空值显示。
     """
     out = {}
     try:
@@ -180,7 +181,7 @@ def load_scene_counts():
 
 
 def map_scene(lv, fp=""):
-    r"""地图英文场景名（默认包名前缀用）：maps\*.json 的 scene，缺了查《地图对照表》。"""
+    r"""地图英文场景名（默认包名前缀用）：maps\*.json 的 scene，缺了查《原版地图数据标准》§2.1。"""
     doc, _p = find_map_doc(fp)
     scene = str(((doc or {}).get("map") or {}).get("scene") or "")
     if not scene:
@@ -200,7 +201,7 @@ def folder_alias(name):
 def map_folder(lv, fp=""):
     r"""测试包文件夹名：序号_英文场景名中文名，如 01_TransportShip运输船。
 
-    序号来自《地图对照表》第一张表（map_table 统一读），排序和 maps\NN_中文名.json 一致；
+    序号来自《原版地图数据标准》§2.1（map_table 统一读），排序和 maps\NN_中文名.json 一致；
     Windows 支持中英混排，插件的 ANSI 路径在本机（代码页 936）能读中文，
     所以目录用「序号+英文+中文」，包名仍用英文（navcmd / 日志更稳）。
     """
@@ -227,7 +228,7 @@ _LEVELS_FALLBACK = [
 
 
 def load_level_table():
-    r"""[(level, 中文名)] —— 只读 docs\00-游戏事实与标准-地图对照表.md 第一张表（唯一权威表）。
+    r"""[(level, 中文名)] —— 只读 docs\guide\00-游戏事实与标准-ucf1.7原版地图数据标准.md §2.1 地图总表（唯一权威表）。
     车测传的是 buildIndex，也就是 levelN 的 N，**不是** maps\NN_中文名.json 的序号：
     序号 07 是死亡擂台、它的关卡是 level11，两者不能混。"""
     out = []
