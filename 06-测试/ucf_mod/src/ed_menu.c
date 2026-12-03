@@ -56,7 +56,8 @@ static const char* WP_TYPES[WP_TYPE_N] = {
 /* 子菜单序号 → 实际笔刷编号（3=守卫点、4=守卫区、5=标签区 不在这里） */
 static const int WP_TYPE_BRUSH[WP_TYPE_N] = { 0, 1, 2, 6, 7, 8, 9, 10 };
 
-static const char* WP_PATHS[3] = { "双向", "单向 A -> B", "单向 B -> A" };
+static const char* WP_PATHS[4] = { "双向", "单向 A -> B", "单向 B -> A",
+                                  "接面网（准星路点 → 面网）" };
 
 static const char* WP_AREAS[7] = {
   "新建守卫区（Bot_NanoGuardArea）", "加守卫点（Bot_NanoGuardPos）",
@@ -158,12 +159,53 @@ static const char* wp_brush_label(int brush) {
   }
 }
 
+/* ---- 入口 / 逃跑点归哪个守卫区（2026-12-03 修）----------------------------
+ * 旧规则：先看准星落点在不在某个区的 3 m 框里，不在就退回 g_curArea。
+ * 但 g_curArea 是「最后新建 / 最后加过守卫点的区」，而入口点本来就常对着门窗外，
+ * 落点大概率在区外 —— 结果就是站进 A 区、准星看着门外按 5，点被静默加到最后一个区。
+ * 新规则：归属只看「你站在哪个区里」；站不进去时退一步看准星落点；
+ * 两者都不在区里就拒绝，不猜。准星始终只决定入口/逃跑点的坐标（可以落在区外）。
+ * src：1 = 按站位，2 = 按准星落点，0 = 没找到。 */
+static int area_owner_for_entry(const V3* hit, int* src) {
+  V3 feet;
+  int ai;
+  if (src) *src = 0;
+  if (editor_player_feet(&feet) && (ai = area_at(&feet)) >= 0) {
+    if (src) *src = 1;
+    return ai;
+  }
+  if (hit && (ai = area_at(hit)) >= 0) {
+    if (src) *src = 2;
+    return ai;
+  }
+  return -1;
+}
+
+/* 一行列出场上所有守卫区：A·5点 / B·2点 / …（超过 8 个用 … 收尾） */
+static void area_letter_list(char* out, int cap) {
+  int aid, n = 0, off = 0;
+  if (!out || cap <= 0) return;
+  out[0] = 0;
+  for (aid = 0; aid < MAX_AID; aid++) {
+    int ai;
+    char L[8];
+    if (!area_aid_live(aid)) continue;
+    ai = area_marker_of_aid(aid);
+    if (ai < 0 || !area_letter(ai, L, sizeof L)) continue;
+    if (off >= cap - 32) { snprintf(out + off, (size_t)(cap - off), " / …"); break; }
+    off += snprintf(out + off, (size_t)(cap - off), "%s%s·%d点",
+                    n ? " / " : "", L, area_guard_count(ai));
+    if (++n >= 8) { snprintf(out + off, (size_t)(cap - off), " / …"); break; }
+  }
+  if (n == 0) snprintf(out, (size_t)cap, "还没有守卫区");
+}
+
 static void menu_sub_title(char* out, int cap) {
   const char* s = "路点菜单";
   /* 2026-11-20 用户需求：选定类型后停在「连续编辑」页，不要回主菜单。
    * 标题直接写清楚现在是哪种模式；Esc 才一级一级往回退。 */
   if (g_wpMenuSub == 1) s = g_wpArm ? "添加点位：连续放置中" : "添加点位：选类型";
-  else if (g_wpMenuSub == 2) s = g_wpLinkStep ? "建立路径：连续连线中" : "建立路径：选方向";
+  else if (g_wpMenuSub == 2) s = g_wpLinkStep ? "建立路径：连续连线中" : "建立路径：选方向 / 接面网";
   else if (g_wpMenuSub == 3) s = "守卫区工具（虚线框 = 预置落点）";
   else if (g_wpMenuSub == 10) {
     snprintf(out, (size_t)cap, "加守卫点：安全等级 %d（1-4 切，5 放）", g_nanoSafety);
@@ -188,7 +230,7 @@ static void menu_sub_title(char* out, int cap) {
 
 static int menu_sub_count(void) {
   if (g_wpMenuSub == 1) return WP_TYPE_N;
-  if (g_wpMenuSub == 2) return 3;
+  if (g_wpMenuSub == 2) return 4;
   if (g_wpMenuSub == 3) return 7;
   if (g_wpMenuSub == 10) return 5;
   if (g_wpMenuSub == 4) return 3;
@@ -202,8 +244,22 @@ static int menu_sub_count(void) {
 
 static const char* menu_sub_label(int i) {
   if (g_wpMenuSub == 1) return (i >= 0 && i < WP_TYPE_N) ? WP_TYPES[i] : "";
-  if (g_wpMenuSub == 2) return (i >= 0 && i < 3) ? WP_PATHS[i] : "";
-  if (g_wpMenuSub == 3) return (i >= 0 && i < 7) ? WP_AREAS[i] : "";
+  if (g_wpMenuSub == 2) return (i >= 0 && i < 4) ? WP_PATHS[i] : "";
+  if (g_wpMenuSub == 3) {
+    static char ent[96], esc[96];
+    if (i == 2 || i == 3) {
+      char L[8] = "?";
+      int src = 0, ai;
+      ai = area_owner_for_entry(g_ghostPvOk ? &g_ghostPv : 0, &src);
+      if (ai >= 0) area_letter(ai, L, sizeof L);
+      snprintf(i == 2 ? ent : esc, sizeof ent, "%s%s%s",
+               i == 2 ? "加入口（站定后朝这看）" : "加逃跑点（被压时跑这）",
+               ai >= 0 ? " → 归属 " : " → 归属未定",
+               ai >= 0 ? L : "");
+      return i == 2 ? ent : esc;
+    }
+    return (i >= 0 && i < 7) ? WP_AREAS[i] : "";
+  }
   if (g_wpMenuSub == 10) {
     static char gadd[64];
     if (i >= 0 && i < 4) return WP_GADD[i];
@@ -315,8 +371,10 @@ void menu_refresh(void) {
                       "出生点按坐标匹配原生数组，至少保留 1 个；加/删只改内存，Ctrl+S 才写文件\n");
   }
   if (g_wpMenuSub == 8) {
+    char lst[200];
+    area_letter_list(lst, sizeof lst);
     off += snprintf(s + off, sizeof s - (size_t)off,
-                    "\n图里现有：守卫区 %d\n", mt_count(MT_AREA));
+                    "\n图里现有：守卫区 %d（%s）\n", mt_count(MT_AREA), lst);
     if (off < (int)sizeof s - 160)
       off += snprintf(s + off, sizeof s - (size_t)off,
                       "准星对准守卫区按 5/Delete 删除（连同它下面的守卫点）· 0 返回\n");
@@ -393,30 +451,38 @@ void menu_refresh(void) {
       off += snprintf(s + off, sizeof s - (size_t)off,
                       "\n虚线框 = 预置落点：守卫点（Bot_NanoGuardPos，标记 0.32，绿色框）\n"
                       "挂了点，这个点所在的守卫区就被激活：金色线框 → 绿框\n");
-      if (ai >= 0)
+      if (ai >= 0) {
+        char L[8];
+        area_letter(ai, L, sizeof L);
         off += snprintf(s + off, sizeof s - (size_t)off,
-                        "准星在守卫区 #%d（aid=%d）里：按 5 进入加守卫点子页（先选安全等级）\n",
-                        ai, g_mk[ai].aid);
-      else
+                        "准星在守卫区 %s（aid=%d）里：按 5 进入加守卫点子页（先选安全等级）\n",
+                        L, g_mk[ai].aid);
+      } else
         off += snprintf(s + off, sizeof s - (size_t)off,
                         "准星不在任何守卫区里：按 5 不会建点（守卫点只挂在区里）—— 先按 1 建区，再回来加点\n");
     } else if (g_wpMenuSubSel == 2 || g_wpMenuSubSel == 3) {
-      int ai = g_curArea;
-      if (ai < 0 || ai >= g_n || g_mk[ai].type != MT_AREA) ai = g_ghostPvOk ? area_at(&g_ghostPv) : -1;
-      if (ai >= 0 && ai < g_n && g_mk[ai].type == MT_AREA) {
+      /* 归属按「你站在哪个区」算（见 area_owner_for_entry 的注释）。
+       * 这里只显示，不改 g_curArea；真正按 5 时才同步当前区。 */
+      int src = 0;
+      int ai = area_owner_for_entry(g_ghostPvOk ? &g_ghostPv : 0, &src);
+      if (ai >= 0) {
+        char L[8] = "?";
         P ac = g_mk[ai].comp;
         int ne = ac ? vec3_arr_count(*(P*)((char*)ac + 0x0C)) : 0;
         int nx = ac ? vec3_arr_count(*(P*)((char*)ac + 0x1C)) : 0;
+        area_letter(ai, L, sizeof L);
         off += snprintf(s + off, sizeof s - (size_t)off,
-                        "\n当前区 #%d（aid=%d）：入口 %d 个 · 逃跑点 %d 个\n"
-                        "按 5 把准星落点加到当前区；准星在别的区里就加到那个区\n"
-                        "入口 / 逃跑点没有虚线预置框，按 5 直接加\n"
+                        "\n归属区 %s（aid=%d，%s）：守卫点 %d · 入口 %d · 逃跑点 %d\n"
+                        "按 5 加到 %s；坐标 = 准星落点，可以落在区外（入口本来就常对着门外）\n"
+                        "归属只看你站在哪个区里；站不进去时看准星落在哪个区的 3 m 框里\n"
                         "入口只影响站定后的张望方向，不决定从哪进区\n"
                         "逃跑点在“被压且没有更安全守卫点”时随机取一个跑过去\n",
-                        ai, g_mk[ai].aid, ne, nx);
+                        L, g_mk[ai].aid, src == 1 ? "按你的站位" : "按准星落点",
+                        area_guard_count(ai), ne, nx, L);
       } else {
         off += snprintf(s + off, sizeof s - (size_t)off,
-                        "\n还没有当前守卫区：先按 1 新建，或先按 2 加一个守卫点\n");
+                        "\n归属区未定：先站进目标守卫区，或把准星对到区的 3 m 框里\n"
+                        "按 5 不会加点（旧版会静默加到最后一个建成的区，已改掉）\n");
       }
     } else if (g_wpMenuSubSel == 4 || g_wpMenuSubSel == 5) {
       /* 2026-11-28：删除入口 / 逃跑点（严格准星 0.6 m，见 delete_marker_strict） */
@@ -433,10 +499,12 @@ void menu_refresh(void) {
                       (want == MT_ENTRY) ? "黄球" : "白球",
                       (want == MT_ENTRY) ? "entrancePos" : "escapePos");
       if (ai >= 0 && ai < g_n && g_mk[ai].type == MT_AREA) {
+        char L[8] = "?";
         P ac = g_mk[ai].comp;
+        area_letter(ai, L, sizeof L);
         off += snprintf(s + off, sizeof s - (size_t)off,
-                        "当前区 #%d（aid=%d）：入口 %d 个 · 逃跑点 %d 个\n",
-                        ai, g_mk[ai].aid,
+                        "当前区 %s（aid=%d）：入口 %d 个 · 逃跑点 %d 个\n",
+                        L, g_mk[ai].aid,
                         ac ? vec3_arr_count(*(P*)((char*)ac + 0x0C)) : 0,
                         ac ? vec3_arr_count(*(P*)((char*)ac + 0x1C)) : 0);
       }
@@ -444,16 +512,16 @@ void menu_refresh(void) {
       /* 2026-11-28：整体移动守卫区（两步确认；连带守卫点 / 入口 / 逃跑点） */
       int ai = (g_areaMoveAid >= 0) ? area_marker_of_aid(g_areaMoveAid) : -1;
       if (ai >= 0 && ai < g_n) {
-        int np2 = 0, ne, nx, k;
+        char L[8] = "?";
+        int ne, nx;
         P ac = g_mk[ai].comp;
-        for (k = 0; k < g_n; k++)
-          if (g_mk[k].type == MT_NANOPOS && g_mk[k].parent == ai) np2++;
+        area_letter(ai, L, sizeof L);
         ne = ac ? vec3_arr_count(*(P*)((char*)ac + 0x0C)) : 0;
         nx = ac ? vec3_arr_count(*(P*)((char*)ac + 0x1C)) : 0;
         off += snprintf(s + off, sizeof s - (size_t)off,
-                        "\n已选守卫区 #%d（aid=%d）：守卫点 %d · 入口 %d · 逃跑点 %d\n"
+                        "\n已选守卫区 %s（aid=%d）：守卫点 %d · 入口 %d · 逃跑点 %d\n"
                         "准星处的蓝框 = 新区中心；再按 5 确认整体移动（0 / Esc 取消）\n",
-                        ai, g_mk[ai].aid, np2, ne, nx);
+                        L, g_mk[ai].aid, area_guard_count(ai), ne, nx);
         if (g_ghostPvOk)
           off += snprintf(s + off, sizeof s - (size_t)off,
                           "位移 Δ=(%.1f %.1f %.1f) m（入口 / 逃跑点数组一起挪）\n",
@@ -466,6 +534,13 @@ void menu_refresh(void) {
                         "然后走到新位置、准星瞄地面，再按 5 确认（第 2 次 5）；0 / Esc 取消\n"
                         "守卫点 / 入口 / 逃跑点会和区一起平移，相对布局、safety 不变；一步可撤销\n");
       }
+    }
+    if (off < (int)sizeof s - 300) {
+      char lst[200];
+      area_letter_list(lst, sizeof lst);
+      off += snprintf(s + off, sizeof s - (size_t)off,
+                      "场上守卫区：%s（编号后 = 区内守卫点数，场上的 A/B/C 标签同号）\n",
+                      lst);
     }
     if (off < (int)sizeof s - 120)
       off += snprintf(s + off, sizeof s - (size_t)off,
@@ -485,11 +560,13 @@ void menu_refresh(void) {
                     "放完还留在这页，可连续放；Esc 回守卫区工具\n"
                     "想让人机被压往里退：外层 1 / 中层 2 / 里层 3\n",
                     g_nanoSafety);
-    if (ai >= 0)
+    if (ai >= 0) {
+      char L[8];
+      area_letter(ai, L, sizeof L);
       off += snprintf(s + off, sizeof s - (size_t)off,
-                      "准星在守卫区 #%d（aid=%d）里：按 5 就挂进这个区\n",
-                      ai, g_mk[ai].aid);
-    else
+                      "准星在守卫区 %s（aid=%d）里：按 5 就挂进这个区\n",
+                      L, g_mk[ai].aid);
+    } else
       off += snprintf(s + off, sizeof s - (size_t)off,
                       "准星不在任何守卫区里：按 5 不会建点（先按 1 建区）\n");
   }
@@ -653,10 +730,16 @@ static void menu_move(int delta) {
     if (g_wpMenuSub == 1 && g_wpArm) {
       set_brush(wp_type_brush(g_wpMenuSubSel));
     } else if (g_wpMenuSub == 2 && g_wpLinkStep) {
-      g_wpPath = g_wpMenuSubSel;
-      g_nedHasA = 0;
-      g_wpLinkStep = 1;
-      elog("wpmenu: 换方向 dir=%d（A 清掉，重新选起点）", g_wpPath);
+      if (g_wpMenuSubSel < 3) {
+        g_wpPath = g_wpMenuSubSel;
+        g_nedHasA = 0;
+        g_wpLinkStep = 1;
+        elog("wpmenu: 换方向 dir=%d（A 清掉，重新选起点）", g_wpPath);
+      } else {
+        g_wpLinkStep = 0;
+        g_nedHasA = 0;
+        elog("wpmenu: 接面网不是连续连线，已退出连续模式");
+      }
     } else if (g_wpMenuSub == 7) {
       /* 高亮即选中：8/2 挪到哪一类，5/Delete 就删哪一类 */
       g_delType = WP_DELPT_TYPE[g_wpMenuSubSel];
@@ -841,7 +924,15 @@ void menu_activate(void) {
     set_brush(wp_type_brush(i));          /* 不再 g_wpMenuSub = 0：换类型不用重开菜单 */
     return;
   }
-  if (g_wpMenuSub == 2) {                 /* 路径方向：停在方向页，连续连线 */
+  if (g_wpMenuSub == 2) {                 /* 路径方向 / 接面网 */
+    if (i == 3) {
+      g_wpLinkStep = 0;
+      g_nedHasA = 0;
+      nav_link_manual();
+      g_wpMenuSubSel = 3;
+      menu_refresh();
+      return;
+    }
     g_wpPath = i;
     g_wpMenuSubSel = i;
     g_wpLinkStep = 1;
@@ -946,29 +1037,38 @@ void menu_activate(void) {
       }
     }
     if (i == 2 || i == 3) {
-      /* 入口 / 逃跑点：优先按准星归区；准星在区外就用当前区。 */
-      ai = area_at(&p);
-      if (ai < 0 && g_curArea >= 0 && g_curArea < g_n && g_mk[g_curArea].type == MT_AREA)
-        ai = g_curArea;
+      /* 归属：站进哪个区就挂哪个区（准星只决定落点，入口可以落在区外）；
+       * 站不进区时看准星落点；都不在就拒绝，不再退回 g_curArea 猜。 */
+      int src = 0;
+      ai = area_owner_for_entry(&p, &src);
       if (ai < 0) {
-        toast_bad("先按 1 建一个守卫区，或按 2 加一个守卫点把它设为当前区");
+        elog("wpmenu: 入口/逃跑点：站位和准星都不在守卫区里（%.2f %.2f %.2f）", p.x, p.y, p.z);
+        toast_bad("入口/逃跑点要挂在守卫区上：站进目标区，或把准星对到区的 3 m 框里再按 5");
         menu_refresh();
         return;
       }
-      if (ai != g_curArea) {
-        g_curArea = ai;
-        elog("wpmenu: 入口/逃跑点挂到守卫区 #%d（aid=%d）", ai, g_mk[ai].aid);
-      }
+      g_curArea = ai;
+      elog("wpmenu: %s -> 守卫区 #%d（aid=%d，%s）",
+           (i == 2) ? "入口" : "逃跑点", ai, g_mk[ai].aid,
+           (src == 1) ? "按站位" : "按准星落点");
     }
     ed_step();
     n0 = g_n;
     p.y += 0.05f;
     if (i == 0) {
       make_area(30, p);
-    } else if (i == 2) {
-      make_entrance(g_mk[ai].aid, p);
-    } else if (i == 3) {
-      make_escape(g_mk[ai].aid, p);
+    } else if (i == 2 || i == 3) {
+      int ok, np;
+      char L[8] = "?";
+      P ac = g_mk[ai].comp;
+      area_letter(ai, L, sizeof L);
+      ok = (i == 2) ? make_entrance(g_mk[ai].aid, p) : make_escape(g_mk[ai].aid, p);
+      np = ac ? vec3_arr_count(*(P*)((char*)ac + (i == 2 ? 0x0C : 0x1C))) : 0;
+      if (ok)
+        toast_ok("%s已加到守卫区 %s（aid=%d）· 现在 %d 个 · Ctrl+S 保存",
+                 (i == 2) ? "入口" : "逃跑点", L, g_mk[ai].aid, np);
+      else
+        toast_bad("%s没加上（守卫区对象不可用？看日志）", (i == 2) ? "入口" : "逃跑点");
     }
     mke_note_add(n0);                   /* 守卫区 / 入口 / 逃跑点都进撤销栈 */
     editor_dirty_mk();                  /* 手动保存：Ctrl+S 才写 markers.txt */

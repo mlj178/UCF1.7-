@@ -65,6 +65,7 @@ static void ss_header(void);
 static void ss_sample_player(void);
 static unsigned gf_slot(int kx, int kz);
 static int gf_find(int kx, int kz);
+static int gf_wall_near(float cx, float cz, float gy, const V3* foot);
 static int gf_put(int kx, int kz, float x, float z, float y);
 static void gf_clear(void);
 static const char* gfp(const char* ansi);
@@ -185,6 +186,27 @@ static int tr_read_player(P pl, PlSt* st) {
   vel = *(P*)((char*)pl + PL_VELDATA);
   if (vel && mem_ok(vel, PV_VELOCITY + 12)) st->vy = *(float*)((char*)vel + PV_VELOCITY + 4);
   return 1;
+}
+
+/* 菜单归区用：本地玩家脚底。和 gf_player_feet 同一套取法，但不写跟随采样的
+ * grounded 状态（菜单每 0.2 s 刷一次，不该改采样开关）。
+ * 1 = 真的读到玩家；2 = 退回「相机 - 眼高」（同一套口径）；0 = 取不到。 */
+int editor_player_feet(V3* out) {
+  PlSt st;
+  P pl = tr_player();
+  P cam, go, tr;
+  V3 c;
+  if (!out) return 0;
+  if (pl && tr_read_player(pl, &st)) { *out = st.pos; return 1; }
+  cam = ((cam_main_t)RVA(R_CAM_MAIN))(0);
+  if (!cam) return 0;
+  go = ((get_go_t)RVA(R_GETGO))(cam, 0);
+  tr = get_tr(go);
+  if (!tr) return 0;
+  ((get_pos_t)RVA(R_GET_POS_INJ))(tr, &c, 0);
+  c.y -= (float)g_trEye;
+  *out = c;
+  return 2;
 }
 
 /* ---- 跳跃结算 ----------------------------------------------------------
@@ -659,9 +681,10 @@ static void gf_header(void) {
   if (sz > 0) return;
   f = fopen(g_gfDat, "w");
   if (!f) return;
-  fprintf(f, "# ucf-ground-samples v1 cell=%.2f radius=%.2f up=%.2f down=%.2f tol=%.2f\n",
-          GF_CELL, GF_R, GF_UP, GF_DOWN, GF_TOL);
-  fprintf(f, "# 跟随式可通行性采样：玩家脚下碰撞地面，每行 x z y（米）。\n");
+  fprintf(f, "# ucf-ground-samples v1 cell=%.2f radius=%.2f up=%.2f down=%.2f tol=%.2f flat=%.2f wall=%.2f\n",
+          GF_CELL, GF_R, GF_UP, GF_DOWN, GF_TOL, GF_FLAT_NY, GF_WALL_R);
+  fprintf(f, "# 跟随式可通行性采样：只采水平面（法线 y >= %.2f），每行 x z y（米）。\n",
+          GF_FLAT_NY);
   fclose(f);
 }
 
@@ -855,6 +878,35 @@ static void gf_hud(int on) {
   if (g_gfHudGo) ((set_active_t)RVA(R_SETACTIVE))(g_gfHudGo, 1, 0);
 }
 
+/* 2026-12-03：格子附近有没有竖面（墙 / 石头 / 栏杆）。
+ * 跟随采样只往下打，墙不在数据里；1 m 格子跨在墙上时，烘出来的面会把墙两侧
+ * 连成一条边，A* 就规划穿墙直线。这里在格子自己的地面高度 +GF_WALL_UP 向 8 个
+ * 方向探 GF_WALL_R，命中竖面就把这格丢掉。
+ * 低矮路缘（< 0.3 m）射线从它上面过去，不挡；玩家/人机自己的胶囊按距离忽略。 */
+static int gf_wall_near(float cx, float cz, float gy, const V3* foot) {
+  static const float DXY[8][2] = {
+    { 1.0f, 0.0f }, { -1.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, -1.0f },
+    { 0.7071f, 0.7071f }, { -0.7071f, 0.7071f }, { 0.7071f, -0.7071f }, { -0.7071f, -0.7071f }
+  };
+  raycast_t rc = (raycast_t)RVA(R_RAYCAST);
+  char hit[128];
+  int d;
+  for (d = 0; d < 8; d++) {
+    V3 o = { cx, gy + GF_WALL_UP, cz };
+    V3 dir = { DXY[d][0], 0.0f, DXY[d][1] };
+    float hx, hz, dist, ny;
+    if (!rc(o, dir, hit, GF_WALL_R, 1, 0)) continue;
+    hx = *(float*)(hit + 0); hz = *(float*)(hit + 8);
+    ny = *(float*)(hit + 16);                       /* RaycastHit.normal.y */
+    dist = sqrtf((hx - o.x) * (hx - o.x) + (hz - o.z) * (hz - o.z));
+    if (dist < GF_WALL_SKIP) continue;              /* 贴着射线起点：玩家/人机自己 */
+    if (foot && sqrtf((hx - foot->x) * (hx - foot->x) + (hz - foot->z) * (hz - foot->z)) < 0.55f)
+      continue;                                     /* 玩家自己的胶囊，别误伤整圈格子 */
+    if (ny >= 0.0f && ny < GF_WALL_NY) return 1;    /* 竖面 / 陡面 */
+  }
+  return 0;
+}
+
 /* 一次采样：玩家周围没采过的格打一根向下的射线。返回这次采到多少格。 */
 static int gf_step(void) {
   V3 p = g_gfP, hit;
@@ -886,13 +938,16 @@ static int gf_step(void) {
       float cz = ((float)iz + 0.5f) * GF_CELL;
       float dx = cx - p.x, dz = cz - p.z;
       V3 o;
+      float ny = 1.0f;
       if (dx * dx + dz * dz > GF_R * GF_R) continue;   /* 圆盘，不是方块 */
       if (gf_find(ix, iz) >= 0) continue;             /* 采过：不再打射线 */
       o.x = cx; o.y = p.y; o.z = cz;
       rays++;
-      if (!ground_below(o, GF_UP, GF_DOWN, &hit)) continue;
+      if (!ground_below_n(o, GF_UP, GF_DOWN, &hit, &ny)) continue;
+      if (ny < GF_FLAT_NY) continue;                  /* 斜坡 / 凹凸：不采，只留水平面 */
       if (hit.y > p.y + GF_UP) continue;              /* 打到的在头顶上：不是脚下这层 */
       if (hit.y < p.y - GF_TOL) continue;             /* 低太多：桥下 / 悬崖下，另一层 */
+      if (gf_wall_near(cx, cz, hit.y, &p)) continue;  /* 2026-12-03：贴墙/石头/栏杆的格子不采 */
       if (gf_put(ix, iz, cx, cz, hit.y) < 0) continue;
       add++;
     }
@@ -1063,6 +1118,7 @@ void crouch_jump_tick(void) {
     }
     for (k = 0; k < g_cjN; k++) if (g_cj[k].startNode == njs) break;
     if (k >= g_cjN) continue;
+    if (g_cj[k].ct0 < 0.0f) continue;   /* 没录到蹲的跳链不触发（-1 = 录制时全程没蹲） */
     pl = pr_readable((char*)b + 0x24, 0x10) ? *(P*)((char*)b + 0x24) : 0;
     if (!pl || !pr_readable(pl, 0x100)) continue;
     if (*(unsigned char*)((char*)pl + 0x70)) continue;   /* 还在地面：等它跳起来 */
@@ -1072,6 +1128,53 @@ void crouch_jump_tick(void) {
       lastLog = now;
       elog("crouchjump: bot=%p 空中，顶 crouchEndTime（链 ct=[%.2f, %.2f]）",
            b, g_cj[k].ct0, g_cj[k].ct1);
+    }
+  }
+}
+
+/* 蹲走：录制时蹲着走过来的路点（node add 第 5 列），人机路过时顶成蹲（2026-12-03）。
+ * 判据和游戏自己的 Bot.TryCrouch 一模一样：gNode_Nearset@0x88 或 gNode_Next@0x8C
+ * 是蹲点就蹲。只对人机、只写 Bot.crouchEndTime@0xF0 —— 不碰节点的 Tag 字段
+ * （那 5 个 bit 是 A* 的 tag penalty 和「标签区」共用的，改了会互相打架）。
+ * 关掉：ucf_mod.json 里 "bot_crouchwalk": false。 */
+void crouch_walk_tick(void) {
+  static unsigned last, lastLog, tick;
+  unsigned long long now = GetTickCount64();
+  P arr, bt;
+  int n, i;
+  int probe;                                     /* 每两拍做一次位置兜底（~5 Hz） */
+  if (!cfg_bool("bot_crouchwalk", 1)) return;
+  if (now - last < 100) return;
+  last = (unsigned)now;
+  bt = bot_type_get();
+  if (!bt) return;
+  arr = ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0);
+  if (!arr) return;
+  n = *(int*)((char*)arr + 0x0C);
+  if (n <= 0 || n > 32) return;
+  tick++;
+  probe = (tick & 1) == 0;
+  for (i = 0; i < n; i++) {
+    P b = *(P*)((char*)arr + 0x10 + i * 4), nnd, nxt;
+    int byptr;
+    if (!b || !uobj_live(b) || !pr_readable(b, 0xF4)) continue;
+    nnd = *(P*)((char*)b + 0x88);           /* Bot.gNode_Nearset */
+    nxt = *(P*)((char*)b + 0x8C);           /* Bot.gNode_Next    */
+    byptr = cw_has(nnd) || cw_has(nxt);
+    if (!byptr) {
+      /* 兜底：节点指针对不上（人机走的是另一张图 / 指针变了）时按位置判。
+       * 1.6 m 是录到的蹲点间距的一半左右，竖直 1.2 m 容下蹲下时 0.4 m 的重心差。 */
+      V3 p;
+      if (!probe) continue;
+      if (!comp_pos(b, &p)) continue;
+      if (!cw_near(&p, 1.6f, 1.2f)) continue;
+    }
+    *(float*)((char*)b + 0xF0) =            /* Bot.crouchEndTime */
+        ((float (*)(void*))RVA(R_TIME_GET))(0) + 0.5f;
+    if (now - lastLog > 2000) {
+      lastLog = now;
+      elog("crouchwalk: bot=%p 蹲点命中（%s）near=%p next=%p -> 顶 crouchEndTime",
+           b, byptr ? "节点" : "位置", nnd, nxt);
     }
   }
 }

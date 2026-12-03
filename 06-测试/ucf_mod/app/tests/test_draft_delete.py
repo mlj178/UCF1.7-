@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""自检：「删除本图草稿」只删草稿，不删这张图（2026-11-25 建，2026-11-27 补）。
+r"""自检：清理路点草稿只删草稿，不删这张图（2026-11-25 建，2026-11-27 补，2026-12-03 改）。
 
-一条入口串三处，缺一处就断：
+2026-12-03 起按钮改成「清理这张图…」，弹窗里五个维度各删各的；这个自检只管
+「路点草稿 + 草稿元数据」那一维（其余四维见 test_clean_map.py）：
+
     navdata.py   pack rm + PACK_TRASH（草稿三件挪 archive\pack_trash\，--hard 才真删）
-    ui/packs.py  delete_draft()：游戏守卫 -> 确认弹窗 -> run_navdata(["pack", "rm", ...])
-    tabs/waypoint.py  本图草稿卡片右侧的红色按钮；有草稿才亮、没草稿置灰
+    ui/packs.py  clean_map() -> ask_clean_map() -> do_clean_map() -> run_navdata(["pack", "rm", ...])
+    tabs/waypoint.py  本图草稿卡片右侧的红色按钮；有草稿或别的可清项才亮
 
-和「重置本图草稿」的区别必须一直在：重置 = 清空内容（草稿还在），删除 = 回到「还没有草稿」。
+2026-12-03 用户要求删掉「重置本图草稿」：清空内容但保留草稿的入口取消，只留按维度的清理。
+删草稿 = 回到「还没有草稿」；要接着画就重新「开始编辑这张图」。
 
 **2026-11-27 事故**：一图一夹以后草稿和图数据在同一个文件夹里，pack rm 还在「整份目录挪走」，
 运输船的 map.json 跟着进了回收站 —— 控制台地图下拉里这张图直接消失（用户问「地图怎么没了」）。
@@ -62,22 +65,24 @@ def static_checks():
     assert "final_store_remove" not in nav[nav.index("def cmd_pack_rm"):nav.index("def cmd_final_rm")], \
         "pack rm 里混进了删成品的调用（成品该走 final rm）"
 
-    # ---- packs.py：按钮背后那一步 ----
-    assert "def delete_draft" in packs, "packs.py 缺 delete_draft"
-    body = packs[packs.index("def delete_draft"):packs.index("def default_pack_name")]
-    assert 'run_navdata(["pack", "rm", folder], "删除本图草稿")' in body, \
-        "delete_draft 不再调 navdata.py pack rm"
-    assert "_guard_game(" in body, "delete_draft 没问「游戏开着」"
-    assert "confirm_danger(" in body, "delete_draft 没走危险确认框"
-    assert "messagebox.askyesno" not in body, \
-        "删草稿又用回 askyesno（Windows 上关窗会返回「是」）"
-    assert "成品里已发布的那份不动" in body, "确认弹窗没说清成品不动"
-    assert "pack_trash" in body, "确认弹窗没说清草稿挪到 archive\\pack_trash\\"
-    assert "原地不动" in body, "确认弹窗没写「图数据原地不动」（2026-11-27 就是这么丢的 map.json）"
-    assert "checkbox_text=" in body, "删草稿没给「同时清空本图标记」的勾选"
-    assert "self.clear_markers(ask=False)" in body, "勾选了却没清标记"
-    assert "checkbox_checked=True" in body, "「同时清空标记」默认不勾（用户要的是删干净）"
-    assert "草稿没删" in body, "标记没清掉时不该继续删草稿"
+    # ---- packs.py：按钮背后那一步（2026-12-03 起走「清理这张图…」） ----
+    assert "def clean_map" in packs, "packs.py 缺 clean_map（清理这张图…）"
+    assert "def delete_draft" in packs, "packs.py 缺 delete_draft（旧名兼容入口）"
+    old = packs[packs.index("def delete_draft"):packs.index("def default_pack_name")]
+    assert "self.clean_map()" in old, "delete_draft 没转发到 clean_map"
+    ask = packs[packs.index("def clean_map("):packs.index("def ask_clean_map")]
+    assert "_guard_game(" in ask, "clean_map 没问「游戏开着」"
+    assert "ask_clean_map(" in ask, "clean_map 没走勾选弹窗"
+    assert "messagebox.askyesno" not in ask, \
+        "清理又用回 askyesno（Windows 上关窗会返回「是」）"
+    body = packs[packs.index("def do_clean_map"):packs.index("def resolve_pack_id")]
+    assert 'run_navdata(["pack", "rm", folder], "清理这张图")' in body, \
+        "do_clean_map 不再调 navdata.py pack rm"
+    assert "clear_markers(ask=False)" in body, "勾了标记却没清"
+    assert "clean_navmesh()" in body and "clean_samples()" in body, "可走面 / 采样没接上"
+    assert "成品 final" in packs, "弹窗没说清成品 final\\ 不动"
+    assert "pack_trash" in nav, "草稿的回收目录没了"
+    assert "原地不动" in packs, "没写「图数据原地不动」（2026-11-27 就是这么丢的 map.json）"
 
     # ---- 危险确认框本身：× / Esc 必须是「否」 ----
     assert "def confirm_danger" in kit, "kit.py 缺 confirm_danger"
@@ -90,17 +95,18 @@ def static_checks():
         "confirm_danger 不支持「顺带清标记」勾选框"
 
     # ---- waypoint.py：入口长什么样 ----
-    assert "self.btn_delete_draft" in way, "waypoint.py 缺「删除本图草稿」按钮"
-    assert 'text="删除本图草稿"' in way, "按钮文案不是「删除本图草稿」"
-    assert 'fg_color="#8a1c1c"' in way, "删除按钮不是危险色"
-    assert 'self.btn_delete_draft.pack(side="right")' in way, "删除按钮没放在右侧危险区"
-    assert "只把草稿三件" in way, "卡片说明没写「删除只搬草稿三件」（图数据不动）"
-    for state in ('configure(state="normal", fg_color="#8a1c1c")',
-                  'configure(state="disabled", fg_color="#3a3f47")'):
-        assert state in way, "按钮状态没跟着草稿有无变：%s" % state
-    # 重置还在，两个动作不能混
-    assert "重置本图草稿" in way and "clear_pack_map" in way, "「重置本图草稿」被删了？"
-    assert "「重置本图草稿」只清内容" in way, "卡片里没解释重置 / 删除的区别"
+    assert "self.btn_clean_map" in way, "waypoint.py 缺「清理这张图…」按钮"
+    assert 'text="清理这张图…"' in way, "按钮文案不是「清理这张图…」"
+    assert 'fg_color="#8a1c1c"' in way, "清理按钮不是危险色"
+    assert 'self.btn_clean_map.pack(side="right")' in way, "清理按钮没放在右侧危险区"
+    assert "点 / 边 / 跳链的改动" in way, "卡片说明没写清路点草稿里面是什么"
+    assert 'configure(state="normal", fg_color="#8a1c1c")' in way, \
+        "有草稿时清理按钮不亮"
+    assert 'state="normal" if has_any else "disabled"' in way, \
+        "没草稿时清理按钮该按「还有没有标记 / 可走面 / 采样」决定"
+    # 2026-12-03 用户要求：删掉「重置本图草稿」（只清内容、草稿还在），只留按维度的清理
+    assert "重置本图草稿" not in way, "「重置本图草稿」按钮又回来了"
+    assert "clear_pack_map" not in packs, "clear_pack_map 已随按钮删除，不能再留"
 
 
 def _write(path, text=""):
@@ -188,7 +194,7 @@ def functional_check():
 def main():
     static_checks()
     functional_check()
-    print("OK: 删除本图草稿只搬草稿三件（图数据 / 成品不动）；有 / 无草稿两态；--hard 只删草稿")
+    print("OK: 清理路点草稿只搬草稿三件（图数据 / 成品不动）；有 / 无草稿两态；--hard 只删草稿")
     return 0
 
 

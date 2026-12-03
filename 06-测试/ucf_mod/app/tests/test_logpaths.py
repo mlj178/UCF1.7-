@@ -73,9 +73,8 @@ def main():
         check("ucf_mkdir_p" in h, "cfg.h 声明了逐级建目录（工程端可能是多层路径）")
         check("UCF_LOG_DIR" in c, "cfg.c 读 UCF_LOG_DIR（控制台注入）")
         check("ucf_log_rotate" in h, "cfg.h 声明了 16 MB 轮转")
-        editor = read(os.path.join("src", "editor.c"))
-        check('ucf_log_file(g_pmPath' in editor, "editor.c 的 player_marks.txt 也走日志目录")
-        check("static void mkdir_p" not in editor, "editor.c 不再自己实现 mkdir_p（统一用 ucf_mkdir_p）")
+        editor = read(os.path.join("src", "ed_core.c"))
+        check("static void mkdir_p" not in editor, "ed_core.c 不再自己实现 mkdir_p（统一用 ucf_mkdir_p）")
         at = read(os.path.join("src", "autotest.c"))
         check('ucf_log_file(g_atTxt' in at, "autotest.c 的 autotest.txt 也走日志目录")
         pl = read(os.path.join("src", "plugin.c"))
@@ -90,7 +89,6 @@ def main():
         # 2026-11-24 目录重构：常量在 app/ui/env.py，find_log 在 app/ui/util.py
         import ui.env as E
         import ui.util as U
-        check(os.path.dirname(E.PMARK_TXT) == E.LOG_DIR, "PMARK_TXT 在日志目录里")
         check(os.path.dirname(E.AUTOTEST_TXT) == E.LOG_DIR, "AUTOTEST_TXT 在日志目录里")
         check(os.path.normcase(E.LOG_DIR) == os.path.normcase(os.path.join(PROJ, "log")),
               "日志主目录 = 工程端 log")

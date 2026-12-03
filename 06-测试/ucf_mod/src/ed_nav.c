@@ -68,22 +68,42 @@ static unsigned char g_navDead[NAV_MAXN];   /* 本次套用里被标死的槽位
 
 static int g_navDeadN;
 
-/* 2026-12-02：把点图的每个连通块接到面网上。
- * 只对「插件自己烘的面网 + grow 点图」生效；纯面图 / 原生图不碰。
- * 每个离面网 4 m 内、高差 1.2 m 内的点都接一条边，楼梯口和二楼口都能进。 */
+/* 2026-12-03：只把点图的「末端」接到面网（恰好 1 条点图边的点）。
+ * 不再给每个点都接：箱顶、台阶、隔层的点直接连面网会让人机不跳就上下，
+ * 大多数「自动补的绿线」都是这么来的。 */
 static P g_linkGraph;
 
 static P g_linkFirst;      /* 上次补边时第 0 个节点的指针：图重建的判据 */
 
 static int g_linkN;
 
+/* 手动接面网（nodelink add x y z）：同一张图只建一次，重套不重复建。 */
+#define NLSEEN_MAX 64
+static V3 g_nlSeenP[NLSEEN_MAX];
+static int g_nlSeenN;
+/* 手动接面网行（nodelink add x y z）：和 node/edge/jump 一样落盘，
+ * 但不进 g_ned，所以撤销栈不会把它当成边去反做。 */
+static V3 g_manual[NLSEEN_MAX];
+static int g_manualN;
 
-/* 2026-12-02 20:10：跨图连接改用游戏自带的 NodeLink 组件。
- * 之前用 AddConnection 手动加边，图一重建就丢，还绕开 A* 的注册流程（编号、PathHandler 全乱）。
- * NodeLink 在 OnPostScan 里自动重建，新寂静村的 262 条跨图连接就是它。 */
+/* 跨图连接用游戏自带的 NodeLink 组件：OnPostScan 里自动注册，
+ * 不会像 AddConnection 那样图一重建就丢。 */
 static P g_nlType;
 
-static int g_nlCount;      /* 已建的 NodeLink 数；>0 就不重复建，重建交给组件自己 */
+/* 可视化用：插件自己建的 NodeLink 两端。只记插件建的（storm / 没有原生 NodeLink 的图），
+ * 原生 NodeLink 是场景组件，不在这里。 */
+#define NL_VIS_MAX 2048
+static V3 g_nlVisA[NL_VIS_MAX], g_nlVisB[NL_VIS_MAX];
+static int g_nlVisN;
+static void nav_nl_vis_add(V3 a, V3 b) {
+  if (g_nlVisN < NL_VIS_MAX) { g_nlVisA[g_nlVisN] = a; g_nlVisB[g_nlVisN] = b; g_nlVisN++; }
+}
+int nav_nodelink_vis_count(void) { return g_nlVisN; }
+int nav_nodelink_vis_get(int i, V3* a, V3* b) {
+  if (i < 0 || i >= g_nlVisN || !a || !b) return 0;
+  *a = g_nlVisA[i]; *b = g_nlVisB[i];
+  return 1;
+}
 
 /* ---- 本文件内部用的前置声明 ---- */
 static P nav_arr(P g);
@@ -114,7 +134,12 @@ static P hg_obj(void);
 static int node_area(P node);
 static void area_report(const char* tag);
 static int nav_floodfill(const char* tag);
-static int nav_link_cross_graph(P g);
+static int nav_manual_seen(const V3* p);
+static void nav_manual_seen_add(const V3* p);
+static int nav_manual_line_has(const V3* p);
+static int nav_link_endpoints(P g);
+static int nav_apply_nodelinks(P g);
+static int nav_apply_edges_ex(P g, int refresh);
 static int nav_apply_grow(P g);
 static int nav_apply_core(P g);
 static int nav_apply_all(P g);
@@ -445,8 +470,28 @@ static int edge_blocked(V3 a, V3 b) {
   return 0;
 }
 
+/* 视线过滤删掉的边，同时从编辑清单里摘掉。
+ * 不摘的话 nav_needs_apply 每 4 秒发现「清单里的边没了」就重套，
+ * 重套又把穿墙边加回来，人机就会在窗口期沿穿墙边顶墙。 */
+static int nav_drop_edge_edit(const V3* pa, const V3* pb) {
+  int i, w = 0, dropped = 0;
+  for (i = 0; i < g_nedN; i++) {
+    NAVED e = g_ned[i];
+    if (e.kind == EADD &&
+        ((nav_d2(&e.a, pa) < 0.1225f && nav_d2(&e.b, pb) < 0.1225f) ||
+         (nav_d2(&e.a, pb) < 0.1225f && nav_d2(&e.b, pa) < 0.1225f))) {
+      dropped++;
+      continue;
+    }
+    g_ned[w++] = e;
+  }
+  g_nedN = w;
+  if (dropped) editor_dirty_nav();
+  return dropped;
+}
+
 static int nav_ray_filter(P g) {
-  int n = nav_count(g), i, j, removed = 0;
+  int n = nav_count(g), i, j, removed = 0, kept = 0, dropped = 0;
   if (!g || n <= 0) return 0;
   g_rmN = 0;
   for (i = 0; i < n && g_rmN < 4096; i++) {
@@ -461,13 +506,24 @@ static int nav_ray_filter(P g) {
       if (!other) continue;
       if (*(int*)((char*)other + 0x08) < i) continue;   /* 每对只测一次 */
       nav_pos(nd, &pa); nav_pos(other, &pb);
-      if (edge_blocked(pa, pb)) { g_rmA[g_rmN] = nd; g_rmB[g_rmN] = other; g_rmN++; }
+      /* 跳链的 A->B 边不能按视线删：跳跃本来就是跨过箱子/缺口，
+       * 直线被挡是常态。删了 A* 排不出相邻节点，跳链一次都不会触发。 */
+      if (edge_blocked(pa, pb)) {
+        if (jump_seen(&pa, &pb) || jump_seen(&pb, &pa)) { kept++; continue; }
+        g_rmA[g_rmN] = nd; g_rmB[g_rmN] = other; g_rmN++;
+      }
     }
   }
   for (i = 0; i < g_rmN; i++) {
+    V3 pa, pb;
     if (nav_conn_set(g_rmA[i], g_rmB[i], 0)) removed++;
     nav_conn_set(g_rmB[i], g_rmA[i], 0);
+    nav_pos(g_rmA[i], &pa);
+    nav_pos(g_rmB[i], &pb);
+    dropped += nav_drop_edge_edit(&pa, &pb);
   }
+  if (kept) elog("xray: 跳链边被挡但保留 %d 条", kept);
+  if (dropped) elog("xray: 穿墙边 %d 条已从清单移除（Ctrl+S 落盘，否则下次进图会再删一遍）", dropped);
   return removed;
 }
 
@@ -577,7 +633,7 @@ int nav_save(void) {
   /* 只统计真正会落盘的条目：会话级的贴地 / 删自加点辅助条目不算数 */
   for (i = 0; i < g_nedN; i++)
     if (g_ned[i].kind == NMOVE || g_ned[i].kind == NPOPADD) session++;
-  if (g_nedN - session <= 0 && !blank && !keep) { DeleteFileA(g_nedPath); return 1; }
+  if (g_nedN - session <= 0 && !blank && !keep && g_manualN <= 0) { DeleteFileA(g_nedPath); return 1; }
   f = fopen(g_nedPath, "w");
   if (!f) { elog("naved: save failed %s", g_nedPath); return 0; }
   fprintf(f, "# ucf-navedit v1 fp=%s\n", g_nedFp);
@@ -588,8 +644,13 @@ int nav_save(void) {
     /* NMOVE / NPOPADD 是会话级的撤销辅助条目，不写盘：
      * 贴地本来就没有 move 格式（文件只认坐标），删掉自己加的点则只该少一条 node add。 */
     if (e->kind == NMOVE || e->kind == NPOPADD) continue;
-    if (e->kind == NADD)
-      fprintf(f, "node add %.3f %.3f %.3f\n", e->a.x, e->a.y, e->a.z);
+    if (e->kind == NADD) {
+      /* 2026-12-03：蹲着走过来的路点写满 5 列，否则游戏里 Ctrl+S 一次蹲标记就没了。 */
+      if (e->crouch)
+        fprintf(f, "node add %.3f %.3f %.3f 1\n", e->a.x, e->a.y, e->a.z);
+      else
+        fprintf(f, "node add %.3f %.3f %.3f\n", e->a.x, e->a.y, e->a.z);
+    }
     else if (e->kind == NDEL)
       fprintf(f, "node del %.3f %.3f %.3f\n", e->a.x, e->a.y, e->a.z);
     else if (e->kind == JADD) {
@@ -619,6 +680,8 @@ int nav_save(void) {
               verb, e->a.x, e->a.y, e->a.z, e->b.x, e->b.y, e->b.z);
     }
   }
+  for (i = 0; i < g_manualN; i++)
+    fprintf(f, "nodelink add %.3f %.3f %.3f\n", g_manual[i].x, g_manual[i].y, g_manual[i].z);
   fclose(f);
   elog("naved: saved %d edits -> %s%s%s%s%s", g_nedN - session, g_nedPath,
        blank ? " (blank base)" : "", (blank && g_nedGrow) ? " [grow]" : "",
@@ -633,14 +696,16 @@ static void nav_edit_load(const char* path) {
   g_redoN = 0;
   g_cjN = 0;                 /* 换图 / 重载清单：节点指针全变了，蹲跳表作废重登记 */
   g_jpN = 0;                 /* 跳链端点表同理 */
+  g_nlSeenN = 0;             /* 手动接面网：换清单要重新建 */
+  g_manualN = 0;
   g_nedBlank = 0;
   g_nedGrow = 0;
   g_nedKeep = 0;
   if (!f) return;
   while (fgets(line, sizeof(line), f)) {
     NAVED e;
-    int n = 0, jdir = 0, jctb = -1;
-    float x, y, z, x2, y2, z2, jspeed = -1.0f, jacc = -1.0f;
+    int n = 0, ncw = 0, jdir = 0, jctb = -1;
+    float x, y, z, x2, y2, z2, jspeed = -1.0f, jacc = -1.0f, cw = 0.0f;
     float jct0 = -1.0f, jct1 = -1.0f;
     char k1[16];
     memset(&e, 0, sizeof e);
@@ -665,9 +730,11 @@ static void nav_edit_load(const char* path) {
       continue;
     }
     memset(&e, 0, sizeof(e));
-    if (sscanf(line, "node %15s %f %f %f", k1, &x, &y, &z) == 4) {
+    if ((ncw = sscanf(line, "node %15s %f %f %f %f", k1, &x, &y, &z, &cw)) >= 4) {
       e.kind = (k1[0] == 'a') ? NADD : NDEL;
       e.a.x = x; e.a.y = y; e.a.z = z;
+      /* 2026-12-03：第 5 列 = 蹲走（1 = 这个点是蹲着走过来的）。老文件没有第 5 列 = 普通点。 */
+      e.crouch = (ncw >= 5 && cw >= 0.5f) ? 1 : 0;
     } else if (sscanf(line, "edge %15s %f %f %f %f %f %f", k1, &x, &y, &z, &x2, &y2, &z2) == 7) {
       e.kind = (k1[0] == 'a' || k1[0] == 'o' || k1[0] == 'i') ? EADD : EDEL;
       e.dir = (k1[0] == 'o' || !strcmp(k1, "delout")) ? 1 :
@@ -692,6 +759,14 @@ static void nav_edit_load(const char* path) {
       e.jct0 = (n >= 11) ? jct0 : -1.0f;
       e.jct1 = (n >= 12) ? jct1 : -1.0f;
       e.jctb = (n >= 13) ? jctb : -1;
+    } else if (sscanf(line, "nodelink %15s %f %f %f", k1, &x, &y, &z) == 4) {
+      if (k1[0] == 'a' && g_manualN < NLSEEN_MAX) {
+        g_manual[g_manualN].x = x;
+        g_manual[g_manualN].y = y;
+        g_manual[g_manualN].z = z;
+        g_manualN++;
+      }
+      continue;
     } else {
       continue;
     }
@@ -720,17 +795,20 @@ int nav_conn_apply(P g, const NAVED* e, int on) {
   }
   return ch;
 }
-/* 只处理 edge 条目；返回真正改变的条数 */
-int nav_apply_edges(P g) {
+/* 只处理 edge 条目；返回真正改变的条数。
+ * refresh=1 时照旧走 PointGraph.Rebuild（原生图 / 增量包）；
+ * grow 传 0：Rebuild 会按距离重新连出一堆自动边，盖掉刚套的录制边。 */
+static int nav_apply_edges_ex(P g, int refresh) {
   int i, ok = 0;
   for (i = 0; i < g_nedN; i++) {
     NAVED* e = &g_ned[i];
     if (e->kind != EADD && e->kind != EDEL) continue;
     if (nav_conn_apply(g, e, e->kind == EADD)) ok++;
   }
-  if (ok) nav_refresh(g);
+  if (ok && refresh) nav_refresh(g);
   return ok;
 }
+int nav_apply_edges(P g) { return nav_apply_edges_ex(g, g_nedGrow ? 0 : 1); }
 
 /* ---- 原生底图快照 / 还原 ------------------------------------------------
  * 控制台在游戏运行中切包时，先把图还原成进图时的样子，再套新包。
@@ -993,7 +1071,7 @@ static P nav_grow_node(P g, const V3* p) {
   return ((P (*)(P, int, int, int, void*))RVA(R_PG_ADD_NODE))(
       g, (int)(p->x * 1000.0f), (int)(p->y * 1000.0f), (int)(p->z * 1000.0f), 0);
 }
-/* 菜单里手建跳链：参数用老默认（needSpeed 0 / accuracy 1.0 / 方向沿 A->B） */
+/* 菜单里手建跳链：不做速度/方向要求（needSpeed 0 / accuracy 0 / 方向沿 A->B） */
 int make_jump_link(V3 a, V3 b) { return make_jump_link_ex(a, b, -1.0f, -1.0f, 0); }
 
 /* 这条跳链本次进图建过没有（按起终点坐标比对） */
@@ -1032,18 +1110,15 @@ int nav_apply_jumps(P g) {
     ia = nav_find(g, &e->a, 1.0f);
     ib = nav_find(g, &e->b, 1.0f);
     if (ia < 0 || ib < 0 || ia == ib) { bad++; continue; }
-    if (e->jctb >= 0)
+    if (e->jctb >= 0 && e->jct0 >= 0.0f)
       elog("naved: jump (%.2f %.2f %.2f)->(%.2f %.2f %.2f) 带蹲: 空中蹲 [%.2f, %.2f] s, 起跳时蹲=%d",
            e->a.x, e->a.y, e->a.z, e->b.x, e->b.y, e->b.z, e->jct0, e->jct1, e->jctb);
     if (!make_jump_link_ex(e->a, e->b, e->jspeed, e->jacc, e->jdir)) continue;
-    /* 2026-12-02 21:10：不管行里有没有蹲参数都登记。
-     * 包被重新烘过以后第 10~12 列丢了（现在 27 条跳线全是 8 列），g_cjN 一直是 0，
-     * crouch_jump_tick 第一行就 return —— 人机在空中从不蹲。
-     * 2026-11-27 实测：6.7 m 那道缺口站着跳 5 次全撞台沿掉下去，玩家蹲着同一条弧线就过去了。
-     * 有录制数据就用录制的，没有就 0.20 s 起蹲。 */
-    cj_remember(nav_node(g, ia), &e->a.x,
-                e->jctb >= 0 ? e->jct0 : 0.20f,
-                e->jctb >= 0 ? e->jct1 : -1.0f);
+    /* 2026-12-03 用户要求：只有录制时真的蹲过的跳链才登记。
+     * jctb >= 0 且 jct0 >= 0 才算「录到了蹲」；没蹲过的（含老文件没有第 10~12 列）
+     * 不登记，crouch_jump_tick 就不会让它们蹲。 */
+    if (e->jctb >= 0 && e->jct0 >= 0.0f)
+      cj_remember(nav_node(g, ia), &e->a.x, e->jct0, e->jct1);
     if (g_jpN < JP_MAX) {
       g_jpA[g_jpN] = nav_node(g, ia);
       g_jpB[g_jpN] = nav_node(g, ib);
@@ -1065,8 +1140,82 @@ int nav_apply_jumps(P g) {
   if (made) elog("naved: %d jump link(s) created from pack (+%d A->B edge)", made, fixed);
   if (bad) elog("naved: %d jump line(s) skipped: 两端都要是路点、不能同一个点、长度 >= 1.5 m"
                 " (python tools/check_jumps.py 可体检包文件)", bad);
-  if (fixed) nav_refresh(g);
+  /* grow 不能 Rebuild：会把刚补的 A->B 和录制边一起冲掉。 */
+  if (fixed && !g_nedGrow) nav_refresh(g);
   return made;
+}
+
+/* 套用手动接面网（nodelink add x y z）：点图/面网都就绪后，每个点连最近面网。
+ * 手动行优先于自动末端：nav_link_endpoints 会跳过已经手动接过的点。 */
+static int nav_apply_nodelinks(P g) {
+  int i, made = 0, bad = 0, seen = 0;
+  if (!g || !navfix_our_navmesh_ready()) return 0;
+  for (i = 0; i < g_manualN; i++) {
+    V3 p0 = g_manual[i];
+    P pn, nm;
+    V3 p, q;
+    float d = 0.0f;
+    int ia;
+    if (nav_manual_seen(&p0)) { seen++; continue; }
+    ia = nav_find(g, &p0, 0.35f);
+    if (ia < 0) { bad++; continue; }
+    pn = nav_node(g, ia);
+    nav_pos(pn, &p);
+    nm = navfix_nearest_navmesh_node(&p, 4.0f, &d);
+    if (!nm) { bad++; continue; }
+    nav_pos(nm, &q);
+    if (fabsf(p.y - q.y) > 1.5f) { bad++; continue; }
+    if (edge_blocked(p, q)) { bad++; continue; }
+    if (make_nodelink(p, q)) { made++; nav_manual_seen_add(&p); }
+    else bad++;
+  }
+  if (made) {
+    g_visDirty = 1;
+    elog("nmlink-manual: 建了 %d 条接面网（已建 %d / 失败 %d）", made, seen, bad);
+  } else if (seen) {
+    elog("nmlink-manual: 已有 %d 条接面网，无新增", seen);
+  } else if (bad) {
+    elog("nmlink-manual: %d 条没连上（点不在图上 / 4m 内无面网 / 高差 >1.5m / 被挡）", bad);
+  }
+  return made;
+}
+
+/* F2「建立路径 → 接面网」：准星选一个路点，连最近面网，并写一条 nodelink 行。 */
+void nav_link_manual(void) {
+  P g = navfix_point_graph(), pn, nm;
+  V3 p, q;
+  float d = 0.0f;
+  int ia;
+  if (!g) { toast_bad("这里没有点图"); return; }
+  if (!navfix_our_navmesh_ready()) {
+    toast_bad("面网还没就绪：地图页「可走面接入寻路」要开");
+    elog("nmlink-manual: navmesh not ready");
+    return;
+  }
+  ia = nav_pick_menu("nodelink", "准星没压住路点");
+  if (ia < 0) return;
+  pn = nav_node(g, ia);
+  nav_pos(pn, &p);
+  if (nav_manual_line_has(&p)) {
+    toast_bad("这个点已经有一条接面网（删 nodelink 行后重进图才能重加）");
+    elog("nmlink-manual: point (%.2f %.2f %.2f) already has a nodelink line", p.x, p.y, p.z);
+    return;
+  }
+  nm = navfix_nearest_navmesh_node(&p, 4.0f, &d);
+  if (!nm) { toast_bad("4 m 内没有面网节点"); return; }
+  nav_pos(nm, &q);
+  if (fabsf(p.y - q.y) > 1.5f) {
+    toast_bad("高差 %.2f m > 1.5，没连（避免人机爬箱子）", fabsf(p.y - q.y));
+    return;
+  }
+  if (edge_blocked(p, q)) { toast_bad("路点和面网中间被挡住了"); return; }
+  if (!make_nodelink(p, q)) { toast_bad("建 NodeLink 失败（看日志）"); return; }
+  nav_manual_seen_add(&p);
+  if (g_manualN < NLSEEN_MAX) g_manual[g_manualN++] = p;
+  editor_dirty_nav();          /* Ctrl+S 才落盘 */
+  g_visDirty = 1;
+  toast_ok("已接面网：点 (%.1f %.1f %.1f) → 面网 d=%.2f；Ctrl+S 保存", p.x, p.y, p.z, d);
+  elog("nmlink-manual: point (%.2f %.2f %.2f) -> navmesh d=%.2f", p.x, p.y, p.z, d);
 }
 static P nodelink_type(void) {
   P cls;
@@ -1098,7 +1247,32 @@ static int make_nodelink(V3 a, V3 b) {
   ((void (*)(P, void*))RVA(R_NL_APPLY))(nl, 0);
   ((set_active_t)RVA(R_SETACTIVE))(goA, 1, 0);
   ((set_active_t)RVA(R_SETACTIVE))(goB, 1, 0);
+  nav_nl_vis_add(a, b);
   return 1;
+}
+/* 场景里所有 NodeLink（原生 + 插件补的）都扫一遍，填可视化端点表。
+ * 原生节点是场景组件，不会经过 make_nodelink，只能这样找。 */
+int nav_nodelink_vis_refresh(void) {
+  P t = nodelink_type(), arr;
+  int n, i, made = 0;
+  g_nlVisN = 0;
+  if (!t) return 0;
+  arr = ((find_objs_t)RVA(R_FINDOBJS))(t, 1, 0);
+  if (!arr) return 0;
+  n = *(int*)((char*)arr + 0x0C);
+  if (n < 0 || n > 4096) return 0;
+  for (i = 0; i < n && g_nlVisN < NL_VIS_MAX; i++) {
+    P c = *(P*)((char*)arr + 0x10 + i * 4), end;
+    V3 a, b;
+    if (!c || !mem_ok(c, 0x28)) continue;
+    end = *(P*)((char*)c + 0x20);          /* NodeLink.end (Transform) */
+    if (!end || !mem_ok(end, 0x10) || !uobj_live(end)) continue;
+    if (!comp_pos(c, &a)) continue;
+    ((get_pos_t)RVA(R_GET_POS_INJ))(end, &b, 0);
+    nav_nl_vis_add(a, b);
+    made++;
+  }
+  return made;
 }
 static P hg_obj(void) {
   P a = navfix_astar(), hg;
@@ -1167,49 +1341,62 @@ static int nav_floodfill(const char* tag) {
   return 1;
 }
 
-static int nav_link_cross_graph(P g) {
-  int n, i, links = 0, skipNoNm = 0, skipH = 0, skipBlk = 0, skipHas = 0, fail = 0;
+/* 手动接面网：这条线对应的点是不是已经建过（按坐标 0.35 m 认）。 */
+static int nav_manual_seen(const V3* p) {
+  int i;
+  for (i = 0; i < g_nlSeenN; i++)
+    if (nav_d2(&g_nlSeenP[i], p) < 0.1225f) return 1;
+  return 0;
+}
+static void nav_manual_seen_add(const V3* p) {
+  if (g_nlSeenN < NLSEEN_MAX) g_nlSeenP[g_nlSeenN++] = *p;
+}
+/* 清单里有没有这个点的 nodelink 行（防重复加）。 */
+static int nav_manual_line_has(const V3* p) {
+  int i;
+  for (i = 0; i < g_manualN; i++)
+    if (nav_d2(&g_manual[i], p) < 0.1225f) return 1;
+  return 0;
+}
+
+static int nav_link_endpoints(P g) {
+  int n, i, ends = 0, links = 0, skipNoNm = 0, skipH = 0, skipBlk = 0, skipHas = 0, fail = 0;
   P first;
-  if (!g || g_pgSynthetic) return 0;
-  if (!cfg_bool("nm_link", 1)) return 0;
+  if (!g) return 0;
   if (!navfix_our_navmesh_ready()) return 0;
-  /* 2026-12-02 20:10：NodeLink 只建一次。图重扫后组件自己在 OnPostScan 里重建连接，
-   * 插件重复建只会让场景里堆满 UCF_NodeLink 对象。 */
-  if (g_nlCount > 0) return 0;
   n = nav_count(g);
   if (n <= 0 || n > NAV_MAXN) return 0;
   first = nav_node(g, 0);
-  /* 2026-12-02 19:20：光比节点数不够。游戏重扫后插件会把节点数补回同一个值，
-   * 但节点已经是新对象，旧的跨图边全丢了。再对比第 0 个节点的指针，重建才算过。 */
+  /* 图指针 + 节点数 + 第 0 个节点指针：三者都没变才是同一张图，别重复建 NodeLink。 */
   if (g == g_linkGraph && n == g_linkN && first == g_linkFirst) return 0;
   for (i = 0; i < n; i++) {
-    P pn = nav_node(g, i), nm;
+    P pn = nav_node(g, i), nm, c = 0;
     V3 p, q;
-    float d = 0.0f, ny;
+    float d = 0.0f;
+    int cn;
     if (!pn) continue;
+    cn = nav_conn_get(pn, &c);
+    if (cn != 1) continue;                 /* 只接末端：恰好一条点图边 */
+    ends++;
     nav_pos(pn, &p);
+    if (nav_manual_seen(&p)) continue;   /* 手动接过的点不再自动接 */
     nm = navfix_nearest_navmesh_node(&p, 4.0f, &d);
     if (!nm) { skipNoNm++; continue; }
     nav_pos(nm, &q);
-    ny = q.y;
-    /* 只接同层/矮台阶的缝；高差 >1.2 m 不连，避免把一楼和二楼直接穿起来。 */
-    if (fabsf(p.y - ny) > 1.2f) { skipH++; continue; }
-    if (edge_blocked(p, q)) { skipBlk++; continue; }   /* 中间有墙就不连 */
+    /* 高差 >1.2 m 不连：避免把箱顶 / 隔层直接接到面网，人机不跳就上下。 */
+    if (fabsf(p.y - q.y) > 1.2f) { skipH++; continue; }
+    if (edge_blocked(p, q)) { skipBlk++; continue; }
     if (nav_conn_has(pn, nm)) { skipHas++; continue; }
     if (make_nodelink(p, q)) {
       links++;
-      elog("nmlink: #%d (%.1f %.1f %.1f) <-> 面网 d=%.2f", links, p.x, p.y, p.z, d);
+      elog("nmlink-end: #%d (%.1f %.1f %.1f) <-> 面网 d=%.2f", links, p.x, p.y, p.z, d);
     } else fail++;
   }
   g_linkGraph = g;
   g_linkN = n;
   g_linkFirst = first;
-  if (links) g_nlCount += links;
-  elog("nmlink: 点图 %d 个点，补了 %d 条跨图边（已有 %d / 无面网 %d / 高差 %d / 被挡 %d / 失败 %d）",
-       n, links, skipHas, skipNoNm, skipH, skipBlk, fail);
-  /* 2026-12-02 18:44：这里不能调 nav_refresh。它内部 PointGraph.Rebuild() 会
-   * 清空所有连接后按 maxDistance 重扫，刚补的跨图边会被一并清掉，等于白补。
-   * 只标脏让可视化重画，连边保持原样。 */
+  elog("nmlink-end: 点图 %d 个点，末端 %d 个，连了 %d 条（无面网 %d / 高差 %d / 被挡 %d / 已有 %d / 失败 %d）",
+       n, ends, links, skipNoNm, skipH, skipBlk, skipHas, fail);
   if (links) g_visDirty = 1;
   return links;
 }
@@ -1229,7 +1416,8 @@ static int nav_apply_grow(P g) {
   if (n < 0 || n > NAV_MAXN) { elog("naved: grow skipped: bad node count %d", n); return 0; }
   /* 同一张图只新建一次：重套 / 重新应用只补边和新建的跳链，不再加点 */
   if (g == g_growGraph && nav_count(g) == g_growBase + g_growMade) {
-    ops = nav_apply_edges(g);
+    /* 同一张图重套：只补新加/改过的录制边；不重连，也不动 NodeLink。 */
+    ops = nav_apply_edges_ex(g, 0);
     ops += nav_apply_jumps(g);   /* 后加的跳链也要补建，不能只补边 */
     elog("naved: %s already applied on this graph (%d base + %d new); edges+jumps (%d)",
          keep ? "keep" : "grow", g_growBase, g_growMade, ops);
@@ -1274,9 +1462,13 @@ static int nav_apply_grow(P g) {
     elog("naved: grow WARNING: no 'node add' lines - this map now has 0 walkable nodes; "
          "bots will stand until the file has points");
   }
-  /* 3) 查表树 + 边（边按坐标匹配，必须在点建完之后） */
+  /* 3) 查表树 + 边（边按坐标匹配，必须在点建完之后）。
+   * nav_refresh 会按 maxDistance 自动连一圈；grow 只认录制边，
+   * 所以先让它把查找树建好，再把自动边全部清掉，最后只套文件里的 edge add。 */
   nav_refresh(g);
-  ops = nav_apply_edges(g);
+  if (!keep)
+    for (i = 0; i < nav_count(g); i++) nav_conn_clear(nav_node(g, i));
+  ops = nav_apply_edges_ex(g, 0);
   ((void (*)(P, int, void*))RVA(R_PP_UNLOCK))(pp, lockId, 0);
   g_growGraph = g;
   g_growBase = n;
@@ -1385,6 +1577,56 @@ static int nav_apply_core(P g) {
        kill, revived, moved, skipped, n);
   return ok;
 }
+/* ---- 蹲走表：录制里蹲着走的路点（node add 第 5 列）-------------------------
+ * 进图套完点后按坐标把节点指针记下来；crouch_walk_tick（ed_sample.c）每 ~100 ms
+ * 拿人机的 gNode_Nearset / gNode_Next 来查。重套 / 换图整表重建 ——
+ * 节点指针作废也只会查不中，不解引用，不会崩。 */
+static P g_cwP[CW_MAX];
+static V3 g_cwPos[CW_MAX];   /* 坐标：节点指针对不上时按位置兜底（实测有用，见 crouch_walk_tick） */
+static int g_cwN;
+
+int cw_has(P nd) {
+  int i;
+  if (!nd) return 0;
+  for (i = 0; i < g_cwN; i++) if (g_cwP[i] == nd) return 1;
+  return 0;
+}
+
+/* 位置兜底：离最近一个蹲点水平 rxz、竖直 ry 以内。
+ * 节点指针命中是首选（和游戏自己的判据一致），但人机走的图 / 指针变化时
+ * 指针会对不上，按位置再兜一层，免得整个功能静默失效。 */
+int cw_near(const V3* p, float rxz, float ry) {
+  int i;
+  if (!p) return 0;
+  for (i = 0; i < g_cwN; i++) {
+    float dx = p->x - g_cwPos[i].x, dy = p->y - g_cwPos[i].y, dz = p->z - g_cwPos[i].z;
+    if (dx * dx + dz * dz <= rxz * rxz && dy <= ry && dy >= -ry) return 1;
+  }
+  return 0;
+}
+
+static int nav_apply_crouch(P g) {
+  int i, made = 0, bad = 0;
+  g_cwN = 0;
+  if (!g) return 0;
+  for (i = 0; i < g_nedN; i++) {
+    NAVED* e = &g_ned[i];
+    int ia;
+    if (e->kind != NADD || !e->crouch) continue;
+    ia = nav_find(g, &e->a, 0.35f);
+    if (ia < 0) { bad++; continue; }
+    if (g_cwN < CW_MAX) {
+      g_cwP[g_cwN] = nav_node(g, ia);
+      g_cwPos[g_cwN] = e->a;
+      g_cwN++;
+    }
+    made++;
+  }
+  if (made || bad)
+    elog("naved: crouch walk: %d waypoint(s) armed, %d not on graph", made, bad);
+  return made;
+}
+
 /* 把清单套到活图上；返回实际生效条数 */
 static int nav_apply_all(P g) {
   int ok;
@@ -1404,6 +1646,8 @@ static int nav_apply_all(P g) {
      * 在 ③ 正式图里加好的跳点重进图就不见了。内部按坐标去重，重套只补新建的。 */
     ok += nav_apply_jumps(g);
   }
+  ok += nav_apply_nodelinks(g);   /* 手动接面网：放在点/边/跳链之后 */
+  nav_apply_crouch(g);            /* 蹲走：点都建好了再按坐标记节点指针（2026-12-03） */
   g_nedExpect = nav_count(g);
   return ok;
 }
@@ -1762,7 +2006,9 @@ void nav_edit_tick(void) {
     g_growMade = 0;
     g_linkGraph = 0;     /* 换图：跨图边只对旧图有效 */
     g_linkN = 0;
-    g_nlCount = 0;       /* 换图：NodeLink 对象随旧场景销毁，下张图重建 */
+    g_nlVisN = 0;        /* 换图：可视化端点表也清空 */
+    g_nlSeenN = 0;       /* 换图：手动接面网随旧场景销毁，重新建 */
+    g_manualN = 0;       /* 换图：手动行从新图文件重新读 */
     g_jumpSeenN = 0;     /* 换图：跳链只对旧图建过一次，新图要重来 */
   g_nativeJumpLogged = 0;
     g_packSkip = 0;      /* 换图：让下一张图重新判断一次，并在日志里各记一行 */
@@ -1854,11 +2100,13 @@ void nav_edit_tick(void) {
     g_nedApplied = 1;
     pack_stat();
     bot_rebind_after_apply();
-    {
+    /* grow 只认录制边：xray 会按视线删掉录制边并改清单，别自动动它。
+     * 原生图 / 增量包仍保留这道过滤。 */
+    if (!g_nedGrow) {
       int rm = nav_ray_filter(g);
       elog("xray: 直线被挡的边删掉 %d 条", rm);
     }
-    nav_link_cross_graph(g);     /* 2026-12-02：点图连通块接入面网（放在射线过滤之后，别被误删） */
+    nav_link_endpoints(g);       /* 2026-12-03：只把点图末端接到面网 */
     /* 2026-12-02 21:10：图建完了，但 A* 的连通分量表还是 Scan 那一刻的旧数据。
      * 终点节点必须和起点同分量（PathNNConstraint.constrainArea），不重算的话
      * 二楼的守卫点永远查不到 -> Couldn't find a node close to the end point。 */
@@ -1883,14 +2131,13 @@ void nav_edit_tick(void) {
       if (ops < 0) return;
       if (ops) {
         elog("naved: graph rebuilt, re-applied %d edits", ops);
-        nav_refresh(g);
-        /* 2026-12-02：重套后点图节点是新建的，nmlink 补的跨图边全挂在旧节点上，
-         * 已经跟着旧图一起销毁了。不重补的话，人机脚下（面网）到守卫点（点图）
-         * A* 不通，表现为全体人机原地不动。先清缓存让它不再被节点数相同骗过去。 */
-        g_linkGraph = 0;
-        nav_link_cross_graph(g);
-        /* 重套会把射线过滤删掉的边全部写回来，所以重套之后必须再过滤一次。 */
-        {
+        /* grow 的 nav_apply_all 已经做完「Rebuild -> 清自动边 -> 只套录制边」，
+         * 这里再 Rebuild 一次会把录制边又冲掉；增量包才需要补这一次。 */
+        if (!g_nedGrow) nav_refresh(g);
+        /* 重套后如果图指针/节点数/首节点变了，nav_link_endpoints 自己会重补；
+         * 同一张图不要清缓存，否则会在旧 NodeLink 上再叠一套。 */
+        nav_link_endpoints(g);
+        if (!g_nedGrow) {
           int rm2 = nav_ray_filter(g);
           elog("xray: 重套后再滤 %d 条", rm2);
         }

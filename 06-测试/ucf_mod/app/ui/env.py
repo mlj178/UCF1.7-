@@ -46,11 +46,11 @@ import ucf_trace              # noqa: E402  原始轨迹采集：目录 / 增量
 # 2026-11-25：配置 / 命令也搬到工程端 run\runtime\，游戏目录不再生成 ucf_mod\。
 RUNTIME = P.RUNTIME
 CFG_PATH = P.CFG_PATH
-# 2026-11-23：日志的主位置是**工程端** log\（ucf_mod.log / autotest.txt / player_marks.txt），
+# 2026-11-23：日志的主位置是**工程端** log\（ucf_mod.log / autotest.txt），
 # 启动游戏时用 UCF_LOG_DIR 指给插件，所以游戏目录不再生成日志。
 # 没走控制台启动时插件会落到 <部署端>\log\，更老的部署还在部署端根目录 —— 读的时候三级都看。
 # 2026-11-27：控制台/工具自己的两份日志也收进来了（以前散在 data\navdata\_logs\ 和
-# dev\final\），所以 log\ 现在是一处看全：ucf_mod.log / autotest.txt / player_marks.txt /
+# dev\final\），所以 log\ 现在是一处看全：ucf_mod.log / autotest.txt /
 # navdata.log / publish.log。
 LOG_DIR = P.LOG_DIR                            # 主：工程端 log\
 GAME_LOG_DIR = os.path.join(DEPLOY, "log")     # 备：没走控制台的落点
@@ -73,4 +73,3 @@ REC_RAW = os.path.join(TEST_VIS, "rec")        # 录制原始轨迹：_inbox\rec
 FINAL_ROOT = P.MAPS                            # 成品：每张图一份 <图>\final\<指纹>.txt（没有版本）
 FINAL_NAV = os.path.join(P.ARCHIVE, "nav")     # 旧成品目录（历史遗留，不再写入）
 NAVCMD = P.NAVCMD                             # 运行中命令：插件每 ~0.5 s 查一次 seq
-PMARK_TXT = os.path.join(LOG_DIR, "player_marks.txt")  # 玩家坐标记录：插件追加，控制台删除

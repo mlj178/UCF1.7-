@@ -135,7 +135,8 @@ class RecordTab:
         # ② 采样与自动识别
         box = self.wp_card(frame, "自动识别",
                            "插件 30 Hz 采玩家脚底坐标；落地由游戏自己的 isGrounded 结算，"
-                           "跳链只保留 3D 1.5~3.0 m（人机真能跳的窗口）")
+                           "跳链只保留 3D 1.5~3.0 m（人机真能跳的窗口）；"
+                           "Ctrl 蹲着走的那段记在路点上，人机路过会蹲下")
         row = ctk.CTkFrame(box, fg_color="transparent")
         row.pack(fill="x", padx=12, pady=(6, 0))
         ctk.CTkLabel(row, text="采样间距", font=FONT_S, text_color="#9aa0a6",
@@ -183,6 +184,21 @@ class RecordTab:
                          wraplength=250).pack(anchor="w", padx=(2, 0))
         for c in range(2):
             grid.grid_columnconfigure(c, weight=1)
+
+        # ②' 人机执行：录制识别出来的蹲信息，人机跑图时怎么用（写 ucf_mod.json，不改录制数据）
+        # 2026-12-03 用户要求：从「开发者选项」搬到这里 —— 数据就是录制产出的，录完就地能调
+        box = self.wp_card(frame, "人机执行", "写 ucf_mod.json；管人机跑图，不影响录制")
+        srow = ctk.CTkFrame(box, fg_color="transparent")
+        srow.pack(fill="x", padx=12, pady=(6, 0))
+        self.wp_switch(srow, "bot_crouchjump", "人机蹲跳", True).pack(
+            side="left", padx=(0, 24))
+        self.wp_switch(srow, "bot_crouchwalk", "人机蹲走", True).pack(side="left")
+        ctk.CTkLabel(
+            box,
+            text="蹲跳：带 ct 的跳链，人机在空中自动蹲；蹲走：路过录下来的蹲走路点（node add 第 5 列）自动蹲。"
+                 "关掉只影响人机，录制数据照旧。游戏开着时要重启才生效。",
+            font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
+            wraplength=600).pack(fill="x", padx=12, pady=(4, 8))
 
         # ③ 开始
         box = self.wp_card(frame, "开始录制", "控制台只发命令、读文件；走路和起跳都在游戏里")
@@ -236,7 +252,7 @@ class RecordTab:
 
     def build_rec_done(self, frame):
         box = self.wp_card(frame, "轨迹与问题",
-                           "先看图和问题；可以只保存，也可以保存后接着录下一段")
+                           "先看图和问题；可以只保存，也可以保存后回准备，再点「开始录制」")
         self.rec_sum = ctk.CTkLabel(box, text="", anchor="w", justify="left",
                                     font=FONT_S, text_color="#dce4ee", wraplength=600)
         self.rec_sum.pack(fill="x", padx=14, pady=(8, 2))
@@ -264,7 +280,7 @@ class RecordTab:
         row.pack(fill="x", padx=14, pady=(2, 4))
         self.rec_btn_save = self.rec_primary      # 保存 / 重算都在顶部条
         # 2026-11-26 用户反馈「重新录制 / 放弃」分不清：两颗旧按钮其实是同一个回调。
-        # 现在改成：绿 = 保存并接着录下一段（已保存后变成「接着录下一段」）；
+        # 2026-12-03：绿 = 保存后回录前准备（不自动开录），再点「开始录制」；
         # 红 = 不要这段回准备（已保存后变成灰色「回录前准备」，不再像丢弃）。
         self.rec_btn_next = ctk.CTkButton(
             row, text="保存并接着录下一段", width=152, height=30, font=FONT_S,
@@ -323,7 +339,7 @@ class RecordTab:
         self.rec_head.configure(text={
             "ready": "选包 → 开始录制 → 进游戏走一遍路线",
             "rec": "在游戏里照目标走；空格起跳（含跳上箱子/台子）会自动记下",
-            "done": "确认节点 / 边 / 跳链没问题再保存；保存后可以直接接着录下一段",
+            "done": "确认节点 / 边 / 跳链没问题再保存；保存后回录前准备，点「开始录制」再录下一段",
         }.get(state, ""))
         style = {
             "ready": ("#1f2a1f", "#9be09b"),
@@ -651,10 +667,10 @@ class RecordTab:
         bot_note = (" · 人机 %d 台 / %d 条" % (n_bots, n_bot_rows)) if n_bot_rows else ""
         if res.get("ok"):
             self.rec_sub.configure(text="采集对象：%s · %d 玩家样本 · %d 节点 / %d 边 · "
-                                        "跳 %d / 落 %d / 岔 %d%s%s%s" % (
+                                        "跳 %d / 落 %d / 岔 %d / 蹲 %d%s%s%s" % (
                 ucf_trace.who_label(self.rec_who_active),
                 res["samples"], res["nodes"], res["edges"], len(res["jumps"]),
-                len(res["drops"]), len(res["branches"]),
+                len(res["drops"]), len(res["branches"]), res.get("crouch_nodes", 0),
                 (" · 断口 %d" % len(res.get("gaps") or [])) if res.get("gaps") else "",
                 bot_note,
                 (" · 已暂停" if self.rec_paused else "")),
@@ -693,6 +709,12 @@ class RecordTab:
             if j.get("ct0", -1.0) >= 0.0 or j.get("ctb"):
                 ev.append("蹲跳 · 空中 %.2f s 起蹲 · 3D %.1f m" % (
                     max(0.0, j.get("ct0", 0.0)), j.get("l3", 0.0)))
+        # 2026-12-03：走路蹲也要报一句 —— 用户要能一眼看到「这段蹲被记下来了」。
+        if res.get("crouch_nodes"):
+            spans = res.get("crouch_spans") or []
+            ev.append("蹲走 · %d 个路点 / %d 段 · 最长 %.1f s" % (
+                res["crouch_nodes"], len(spans),
+                max([s["dur"] for s in spans] or [0.0])))
         for st in res.get("statics", [])[:1]:
             ev.append("静止 %.1f s · 采样照常" % st["t"])
         return ev[-4:] or ["（还没有事件）"]
@@ -775,7 +797,8 @@ class RecordTab:
                           "重启控制台再看一遍")
         if ucf_rec.dll_stale():
             # 编译成功但 run\build\ucf_mod.dll 没换掉（游戏开着时文件锁着）——游戏还在跑旧插件
-            iss.insert(0, "⚠ run/build/ucf_mod.dll 比最新的 ucf_mod-*.dll 旧：游戏跑的是旧插件。"
+            iss.insert(0, "⚠ run/build/ucf_mod.dll 比最新的 ucf_mod-*.dll 或 src/*.c 旧："
+                          "游戏跑的是旧插件（改了源码没编译、或游戏开着时没复制成功）。"
                           "关掉游戏后重跑 app/tools/build.ps1 -Payload，再开")
         self.rec_issue.configure(text=("· " + "\n· ".join(iss)) if iss else "没有发现问题")
         self.rec_draw(self.rec_done_cv, res)
@@ -783,8 +806,9 @@ class RecordTab:
         fp = self.selected_fp() if hasattr(self, "opt_map") else ""
         self.rec_save_info.configure(
             text="只预览、还没写进草稿：右上「保存增量」只保存；"
-                 "点「保存并接着录下一段」= 保存后直接开录\n"
-                 "目标：dev\\packs\\%s\\%s.txt · 只增不覆盖 → 失败自动回滚"
+                 "点「保存并接着录下一段」= 保存后回录前准备，再点「开始录制」\n"
+                 "目标：dev\\packs\\%s\\%s.txt · 只增不覆盖（重录同一路线只补蹲标记、坐标不动）"
+                 " → 失败自动回滚"
                  % (name.replace("/", "\\") if name else "—", fp or "—"))
         self.rec_sync_saved_ui()
 
@@ -793,12 +817,12 @@ class RecordTab:
         if self.rec_state != "done" or not hasattr(self, "rec_btn_next"):
             return
         if self.rec_saved:
-            # 保存完把右上主按钮直接换成「接着录下一段」：复盘卡片可能在滚动区
-            # 下面，这样不滚动也能接着录。
+            # 2026-12-03 用户要求：保存后回录前准备，下一步由他点「开始录制」，
+            # 不再自动开录。主按钮仍放这里，省得滚动复盘卡片。
             self.rec_primary.configure(text="接着录下一段", state="normal",
                                        command=self.rec_next_segment,
                                        fg_color="#2f9e44", hover_color="#37b24d")
-            self.rec_head.configure(text="已保存；点「接着录下一段」继续，或回录前准备")
+            self.rec_head.configure(text="已保存；点「接着录下一段」回录前准备，再点「开始录制」")
             self.rec_btn_next.configure(text="接着录下一段")
             self.rec_btn_discard.configure(text="回录前准备",
                                            fg_color="#3a3f47", hover_color="#4a5058")
@@ -806,7 +830,7 @@ class RecordTab:
             self.rec_primary.configure(text="保存增量", state="normal",
                                        command=self.rec_save,
                                        fg_color="#2f9e44", hover_color="#37b24d")
-            self.rec_head.configure(text="确认没问题再保存；或点下面「保存并接着录下一段」")
+            self.rec_head.configure(text="确认没问题再保存；保存后回录前准备，点「开始录制」再录下一段")
             self.rec_btn_next.configure(text="保存并接着录下一段")
             self.rec_btn_discard.configure(text="不要这段，回准备",
                                            fg_color="#8a1c1c", hover_color="#a32424")
@@ -840,7 +864,11 @@ class RecordTab:
                         else "已回到录前准备：这段没有写进包")
 
     def rec_next_segment(self):
-        r"""复盘页绿按钮：没保存就先保存，然后立刻开下一段。"""
+        r"""复盘页绿按钮：没保存就先保存，然后回录前准备；不自动开录。
+
+        2026-12-03 用户要求：保存后停一下，等他点「开始录制」再录下一段；
+        以前这里 after(1200, rec_start) 会自动开录，现在删掉。
+        """
         if self.rec_state != "done":
             return
         if not self.rec_saved:
@@ -848,10 +876,7 @@ class RecordTab:
             if not self.rec_saved:
                 return
         self.rec_reset()
-        self.set_status("已保存；1.2 s 后开始下一段（同一局里接着走）…")
-        # 保存时写过 cmd=apply，插件 0.5 s 轮询；等它先读走再发 rec start，
-        # 不然两条命令会互相覆盖（navcmd 文件只保留最后一条）。
-        self.after(1200, self.rec_start)
+        self.set_status("已保存，回到录前准备；点「开始录制」再录下一段")
 
     def rec_save(self):
         if self.rec_state != "done" or not self.rec_result:
@@ -879,8 +904,11 @@ class RecordTab:
             if os.path.isfile(path):
                 with open(path, "r", encoding="utf-8", errors="replace") as f:
                     existing = f.read()
+            # 2026-12-03：重录同一条路线时，已有的裸 node add 补上第 5 列蹲标记。
+            # dedupe_lines 只增不改，不先补的话新录到的蹲会跟着被去重掉的那行一起没了。
+            existing, up = ucf_rec.upgrade_crouch(existing, self.rec_result)
             new = ucf_rec.dedupe_lines(lines, existing)
-            if not new:
+            if not new and not up:
                 self.set_status("这些节点 / 边包里已经有了（按 %.2f m 去重）"
                                 % ucf_rec.MERGE_NEAR)
                 self.rec_saved = True
@@ -908,8 +936,9 @@ class RecordTab:
         self.rec_saved = True
         self.rec_sync_saved_ui()
         rel = "dev\\packs\\%s\\%s.txt" % (name.replace("/", "\\"), fp)
-        self.rec_save_info.configure(text="已保存 %d 行 → %s" % (len(new), rel))
-        self.set_status("已保存到草稿：%s（+%d 行）" % (rel, len(new)))
+        extra = ("（另给已有 %d 个路点补了蹲标记）" % up) if up else ""
+        self.rec_save_info.configure(text="已保存 %d 行 → %s%s" % (len(new), rel, extra))
+        self.set_status("已保存到草稿：%s（+%d 行）%s" % (rel, len(new), extra))
         if game_running():
             try:
                 write_nav_cmd("apply", name, fp)
@@ -955,6 +984,13 @@ class RecordTab:
                 for i, j in piece.get("walk", []):
                     a, b = P(nodes[i]), P(nodes[j])
                     cv.create_line(a[0], a[1], b[0], b[1], fill="#3f6b52", width=2)
+            # 蹲着走的那几段画成蓝线（2026-12-03）：一眼看出哪一段人机会蹲下
+            for piece in res["pieces"]:
+                nodes, cf = piece["nodes"], piece.get("crouch") or []
+                for i, j in piece.get("walk", []):
+                    if i < len(cf) and j < len(cf) and cf[i] and cf[j]:
+                        a, b = P(nodes[i]), P(nodes[j])
+                        cv.create_line(a[0], a[1], b[0], b[1], fill="#4c8dff", width=3)
             for link in res.get("links", []):
                 a, b = P(link["a"]), P(link["b"])
                 jump = link["kind"] == "jump"
@@ -965,6 +1001,12 @@ class RecordTab:
                 x, y = P(p)
                 cv.create_oval(x - 2, y - 2, x + 2, y + 2,
                                fill="#cfe0ff", outline="")
+            for piece in res["pieces"]:
+                for p, c in zip(piece["nodes"], piece.get("crouch") or []):
+                    if not c:
+                        continue
+                    x, y = P(p)
+                    cv.create_oval(x - 3, y - 3, x + 3, y + 3, fill="#4c8dff", outline="")
             for j in res.get("jumps", []):
                 x, y = P(j["a"])
                 cv.create_oval(x - 4, y - 4, x + 4, y + 4, outline="#f2cc47", width=2)

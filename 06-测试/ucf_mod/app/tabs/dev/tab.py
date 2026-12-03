@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""「开发者选项」页：玩家坐标记录 + 原始轨迹采集 + 跟随式可通行性采样。
+r"""「开发者选项」页：原始轨迹采集 + 跟随式可通行性采样。
 
 2026-11-24 目录重构：从 app/控制台.pyw 拆出，方法体原样搬，只换文件位置。
 2026-11-28：「地面扫描」（从天上往下扫整图）整套删掉，地面真值改由「跟随式采样」
@@ -8,7 +8,6 @@ r"""「开发者选项」页：玩家坐标记录 + 原始轨迹采集 + 跟随�
 """
 
 
-from tkinter import messagebox
 import os
 import shutil
 import struct
@@ -19,7 +18,7 @@ import time
 import customtkinter as ctk
 
 from ui.consts import DEV_ITEMS, FONT, FONT_S
-from ui.env import APP, LOG_DIR, PACKS, PMARK_TXT, ucf_trace
+from ui.env import APP, LOG_DIR, PACKS, ucf_trace
 from ui.packs import write_nav_cmd
 from ui.util import _python, find_log, game_running, save_cfg
 
@@ -31,35 +30,29 @@ NM_MAX_VERTS = 4000
 class DevTab:
     # ---- 「开发者选项」页（2026-11-21 用户要求：单独成页，排在最后）----
     # 只放给开发 / 离线分析用的东西，正常玩图不需要：
-    #   1) 开关：玩家坐标记录（要不要在本次场景画金色方块）
-    #   2) 玩家坐标记录卡片：记一条 / 看列表 / 删（写 player_marks.txt，只是日志）
-    #   3) 原始轨迹采集：逐帧 JSONL，交给 AI 找「跳跃 / 蹲行 / 传送」的识别阈值
-    #   4) 跟随式可通行性采样：面图用的地面真值（玩家脚下碰撞面，走一圈就采到）
+    #   1) 原始轨迹采集：逐帧 JSONL，交给 AI 找「跳跃 / 蹲行 / 传送」的识别阈值
+    #   2) 跟随式可通行性采样：面图用的地面真值（玩家脚下碰撞面，走一圈就采到）
+    # 2026-12-03：人机蹲跳 / 蹲走搬到「录制」页（见 record/tab.py「人机执行」卡片）。
     def build_dev_tab(self, tab):
-        r"""控制台「开发者选项」页：可视化开关 + 玩家坐标记录 + 原始轨迹采集 + 跟随采样。"""
+        r"""控制台「开发者选项」页：原始轨迹采集 + 跟随采样（人机蹲跳 / 蹲走在「录制」页）。"""
         body = ctk.CTkScrollableFrame(tab, corner_radius=0, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=2, pady=2)
         ctk.CTkLabel(
             body,
-            text="给开发 / 离线分析用的入口，正常玩图用不到。这里只做两件事："
-                 "记玩家坐标、采逐帧轨迹；都不改游戏本身，也不影响人机跑图。",
+            text="给开发 / 离线分析用的入口，正常玩图用不到。这一页只有两个采集入口："
+                 "逐帧轨迹、跟随地面；都不改游戏本身，也不影响人机跑图。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
             wraplength=620).pack(fill="x", padx=12, pady=(8, 2))
-        for key, label, desc, default in DEV_ITEMS:
+        for key, label, desc, default in DEV_ITEMS:      # 开关已搬走，循环留空
             self.switch_card(body, key, label, desc, default)
-        self.build_pmark_card(body)
         self.init_trace_state()          # 轨迹采集的运行态先备好，卡片里直接用
         self.build_trace_card(body)
         self.build_follow_card(body)
 
-    # ---- 跟随式可通行性采样（2026-11-28 用户要求）----------------------------
-    # 用户原话：「根据我在游戏中的玩家的周围、根据我脚下的碰撞地面去采集，
-    # 根据地面的实际形状 —— 有的是土丘，有的是有斜坡等等各种情况」。
-    # 为什么不用前两种做法（这也是面图一直补不齐的根因）：
-    #   从天上扫整图  -> 4 米高往下的那一遍打不到 4 米以上的室内地板；
-    #   导出视觉网格  -> 不是碰撞面，Recast 只覆盖得到三成左右的地面。
-    # 采**玩家脚下的真实碰撞面**：土丘 / 斜坡 / 楼梯 / 室内地板都在，
-    # 「跳上去才够得着的屋顶」天然采不到（玩家不会站上去）。
+    # ---- 跟随式可通行性采样（2026-11-28 建，2026-12-03 改为只采水平面）----
+    # 2026-12-03 用户要求：storm 放弃凹凸不平的可走面，只保留水平面。
+    # 插件侧按 RaycastHit.normal.y >= 0.96 过滤，斜坡 / 楼梯 / 土丘 / 凹凸不采。
+    # 仍然采**玩家脚下的真实碰撞面**；从天上扫打不到室内地板，导出的模型不是碰撞面。
     def build_follow_card(self, parent):
         r"""跟随式可通行性采样卡片：开始 / 停止 / 看计数 / 打开 log 目录。
 
@@ -77,9 +70,12 @@ class DevTab:
                      font=("Microsoft YaHei UI", 12, "bold"), anchor="w").pack(fill="x", padx=12, pady=(8, 2))
         ctk.CTkLabel(
             box,
-            text="进图后点「开始采样」，然后在图里走一圈：地面、楼梯、室内、土丘都走一下。\n"
-                 "插件每 0.25 秒以你脚下为中心、半径 8 米、1 米一格向下打射线，把真实碰撞地面"
-                 "按「格 x、格 z、地面高度 y」记下来。\n"
+            text="进图后点「开始采样」，然后在图里走一圈：只走平地/水平地面；"
+                 "楼梯、斜坡、土丘、凹凸不用走，采了也会被过滤掉。\n"
+                 "插件每 0.25 秒以你脚下为中心、半径 8 米、1 米一格向下打射线，"
+                 "只把法线朝上的水平面按「格 x、格 z、地面高度 y」记下来。\n"
+                 "格子周围 0.75 米内有墙 / 石头 / 栏杆的也不采（横着探一圈），"
+                 "烘面时再按导出的几何剔一遍，墙两侧不会连成一片。\n"
                  "为什么必须是你脚下：从天上往下扫打不到室内地板；导出的模型不是碰撞面"
                  "（之前面图补不齐就是这个原因）。「跳上去才够得着的屋顶」不会被采到——玩家不会站上去。\n"
                  "游戏里能看见：青色=采过的格，亮绿=刚采到的，黄色圆环=采样范围，左上角一行字是计数。\n"
@@ -104,7 +100,7 @@ class DevTab:
         self.fl_btn_bake = ctk.CTkButton(brow2, text="烘焙并安装可走面", width=150,
                                          fg_color="#2f6f4f", command=self.follow_bake)
         self.fl_btn_bake.pack(side="left", padx=(0, 6))
-        self.fl_bake = ctk.CTkLabel(brow2, text="采完点这里：只生成 navmesh.bin，不铺点",
+        self.fl_bake = ctk.CTkLabel(brow2, text="采完点这里：只生成 navmesh.bin（自动剔墙面），不铺点",
                                     font=FONT_S, text_color="#9aa0a6", anchor="w")
         self.fl_bake.pack(side="left")
         self.fl_stat = ctk.CTkLabel(box, text="没在采。点「开始采样」，再进图走一圈。",
@@ -146,7 +142,7 @@ class DevTab:
     def follow_bake(self):
         r"""把当前图的 ground_samples.txt 烘成 edit\navmesh.bin。
         路径优先读插件状态里的 dat=；没有就找最近改过的 ground_samples.txt。
-        只跑 sweep2navmesh.py，不再跑 mesh2points.py。"""
+        只跑 sweep2navmesh.py，不再跑 mesh2points.py；只烘水平面（max-rise 0.2 m/格）。"""
         st = _read_status(find_log("ground_follow.status")) or {}
         if st.get("on") == "1" and game_running():
             self.fl_bake.configure(text="采样还开着：先点「停止采样」再烘焙", text_color="#c9a227")
@@ -189,6 +185,9 @@ class DevTab:
                    "--map", os.path.basename(os.path.dirname(edit))]
             if cell:
                 cmd += ["--cell", str(cell)]
+            # 只烘水平面：每 1 m 格允许的高差 0.2 m（≈11°）。cell 变粗时按比例放宽，
+            # 否则 1.5 m 格会把平缓台阶也当斜坡整片丢掉。
+            cmd += ["--max-rise", "%.2f" % (0.2 * (cell or 1.0))]
             try:
                 cp = subprocess.run(cmd, cwd=APP, env=env, capture_output=True,
                                     encoding="utf-8", errors="replace")
@@ -271,155 +270,6 @@ class DevTab:
             text="● 采集中：已采 %d 格（本次 +%d）· 1 m 格 / 半径 8 m · 边走边采，走一圈就够"
                  % (cells, sess), text_color="#8fe38f")
         self.after(700, self.follow_poll)
-
-    # ---- 玩家坐标记录（2026-11-21 用户要求：从「可视化」搬到「开发者选项」页）----
-    def build_pmark_card(self, parent, row=None, col=None):
-        r"""记录当前位置 / 列表 / 单条删除 / 全部删除。
-
-        数据流：按钮 -> ucf_navcmd.txt 的 cmd=mark -> 插件向下打射线取脚下地面点
-        -> 追加 player_marks.txt（不覆盖）-> 插件在**当前场景**画一个金色方块。
-        2026-11-21 用户要求：方块只显示本次、不连折线，换图 / 重开游戏不再显示；
-        文件只是日志（本卡片负责查看 / 删除）。删改由控制台直接写文件。
-        """
-        box = ctk.CTkFrame(parent, corner_radius=8)
-        if row is None:
-            box.pack(fill="x", padx=10, pady=(10, 10))
-        else:
-            box.grid(row=row, column=col, sticky="nsew")
-        ctk.CTkLabel(box, text="玩家坐标记录", font=("Microsoft YaHei UI", 12, "bold"),
-                     anchor="w").pack(fill="x", padx=12, pady=(8, 2))
-        ctk.CTkLabel(box, text="点一次记一条，只追加不覆盖。游戏里只在本次记下时画一个金色方块（不连折线），"
-                              "换图 / 重开游戏就不再显示；坐标留在 player_marks.txt 当日志。"
-                              "记录的是你脚下站的那个点（和路点同一套口径）。",
-                     font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
-                     wraplength=600).pack(fill="x", padx=12, pady=(0, 6))
-        brow = ctk.CTkFrame(box, fg_color="transparent")
-        brow.pack(fill="x", padx=12, pady=(0, 8))
-        brow.grid_columnconfigure(0, weight=1)
-        brow.grid_columnconfigure(1, weight=1)
-        ctk.CTkButton(brow, text="记录当前位置",
-                      command=self.pmark_record).grid(
-            row=0, column=0, sticky="ew", padx=(0, 4), pady=(0, 6))
-        ctk.CTkButton(brow, text="刷新", fg_color="#3a3f45", hover_color="#4a5058",
-                      command=self.pmark_refresh).grid(
-            row=0, column=1, sticky="ew", padx=(4, 0), pady=(0, 6))
-        ctk.CTkButton(brow, text="全部删除", fg_color="#8a2b2b", hover_color="#a83232",
-                      command=self.pmark_clear).grid(
-            row=1, column=0, sticky="ew", padx=(0, 4))
-        ctk.CTkButton(brow, text="打开文件", fg_color="#3a3f45", hover_color="#4a5058",
-                      command=self.pmark_open_file).grid(
-            row=1, column=1, sticky="ew", padx=(4, 0))
-        self.pmark_box = ctk.CTkScrollableFrame(box, height=180, corner_radius=6)
-        self.pmark_box.pack(fill="x", padx=12, pady=(0, 10))
-        self.pmark_refresh()
-
-    def pmark_read(self):
-        r"""[(序号, x, y, z, 时间)] —— 空文件或没有文件都返回 []。"""
-        out = []
-        try:
-            with open(find_log("player_marks.txt"), "r", encoding="utf-8", errors="replace") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line or line.startswith("#"):
-                        continue
-                    parts = line.split()
-                    if len(parts) < 4:
-                        continue
-                    try:
-                        out.append((int(parts[0]), float(parts[1]), float(parts[2]),
-                                    float(parts[3]), " ".join(parts[4:])))
-                    except ValueError:
-                        continue
-        except OSError:
-            pass
-        return out
-
-    def pmark_write(self, rows):
-        r"""原子替换：插件正在读也不会读到半截。"""
-        lines = ["# ucf player marks  x y z  time"]
-        for idx, x, y, z, ts in rows:
-            lines.append("%d %.3f %.3f %.3f %s" % (idx, x, y, z, ts))
-        tmp = PMARK_TXT + ".tmp"
-        try:
-            d = os.path.dirname(PMARK_TXT)
-            if d:
-                os.makedirs(d, exist_ok=True)
-            with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-                f.write("\n".join(lines) + "\n")
-            os.replace(tmp, PMARK_TXT)
-            return True
-        except OSError as exc:
-            self.set_status("写 player_marks.txt 失败：%s" % exc)
-            return False
-
-    def pmark_open_file(self):
-        r"""用系统默认程序打开 player_marks.txt（文件不存在就先建一个带表头的）。"""
-        if not os.path.exists(PMARK_TXT):
-            try:
-                d = os.path.dirname(PMARK_TXT)
-                if d:
-                    os.makedirs(d, exist_ok=True)
-                with open(PMARK_TXT, "w", encoding="utf-8", newline="\n") as f:
-                    f.write("# ucf player marks  x y z  time\n")
-            except OSError as exc:
-                self.set_status("创建 player_marks.txt 失败：%s" % exc)
-                return
-        try:
-            os.startfile(PMARK_TXT)
-        except OSError as exc:
-            self.set_status("打开 player_marks.txt 失败：%s" % exc)
-        else:
-            self.set_status("已打开 player_marks.txt")
-
-    def pmark_refresh(self):
-        box = getattr(self, "pmark_box", None)
-        if box is None:
-            return
-        for w in box.winfo_children():
-            w.destroy()
-        rows = self.pmark_read()
-        if not rows:
-            ctk.CTkLabel(box, text="还没有记录。进游戏站好位置，点「记录当前位置」。",
-                         font=FONT_S, text_color="#9aa0a6", anchor="w").pack(
-                fill="x", padx=8, pady=6)
-            return
-        for idx, x, y, z, ts in rows:
-            line = ctk.CTkFrame(box, fg_color="transparent")
-            line.pack(fill="x", pady=2)
-            ctk.CTkButton(line, text="删", width=30, height=22,
-                          fg_color="#5a2626", hover_color="#7a3030",
-                          command=lambda i=idx: self.pmark_del(i)).pack(side="right", padx=(4, 0))
-            col = ctk.CTkFrame(line, fg_color="transparent")
-            col.pack(side="left", fill="x", expand=True, padx=(4, 0))
-            ctk.CTkLabel(col, text="#%d  (%.2f, %.2f, %.2f)" % (idx, x, y, z),
-                         font=FONT_S, anchor="w").pack(fill="x")
-            ctk.CTkLabel(col, text=ts, font=("Microsoft YaHei UI", 11),
-                         text_color="#8a9098", anchor="w").pack(fill="x")
-
-    def pmark_record(self):
-        try:
-            write_nav_cmd("mark")
-            self.set_status("已发送记录命令：切回游戏约 0.5 秒内记下你脚下这个点")
-        except OSError as exc:
-            self.set_status("写命令失败：%s" % exc)
-        self.after(1200, self.pmark_refresh)
-
-    def pmark_del(self, idx):
-        rows = [r for r in self.pmark_read() if r[0] != idx]
-        if self.pmark_write(rows):
-            self.pmark_refresh()
-            self.set_status("已删除 #%d" % idx)
-
-    def pmark_clear(self):
-        if not self.pmark_read():
-            self.set_status("本来就没有记录")
-            return
-        if not messagebox.askyesno("全部删除", "删掉 player_marks.txt 里所有玩家坐标记录？"
-                                   "已经画出来的方块要换图才会消失。"):
-            return
-        if self.pmark_write([]):
-            self.pmark_refresh()
-            self.set_status("已清空全部玩家坐标记录")
 
     # ---- 开发者选项页：原始轨迹采集（2026-11-21 用户要求：原先在录制页，已搬走）----
     # 录制 = 走一遍 -> 重采样成路点；这里 = 把每一帧原样写下来，交给离线分析
@@ -841,4 +691,3 @@ def _read_status(path):
             return out or None
     except OSError:
         return None
-

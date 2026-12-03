@@ -33,7 +33,7 @@ typedef struct { unsigned char walk; V3 pos; int cn; unsigned char* conn; } NAVB
 typedef struct {
   int kind; int dir; V3 a, b;      /* dir: 0 双向 / 1 A->B / 2 B->A */
   float jspeed;                    /* 跳链 needSpeed（-1 = 用默认 0） */
-  float jacc;                      /* 跳链 accuracy（-1 = 用默认 1.0） */
+  float jacc;                      /* 跳链 accuracy（-1 = 用默认 0.0，不做方向要求） */
   int   jdir;                      /* 跳链 direction: 0 = B-A 归一化 / 1 = 正上 / 2 = 前上 */
   /* 蹲（2026-11-27）：录制结算出来的「这一跳要蹲」。
    * jct0 / jct1 = 空中开始 / 结束蹲（相对起跳秒，-1 = 没蹲 / 蹲到落地）；
@@ -45,6 +45,10 @@ typedef struct {
    * 用户按一次撤销只看到一半变化（甚至只弹掉一条没有可见效果的 jump add），
    * 以为撤销坏了。现在一次动作整组反做。0 = 读盘的旧条目（没有组，一次撤一条）。 */
   int   grp;
+  /* 蹲走（2026-12-03）：node add 的第 5 列。1 = 这个点是录制时蹲着走过来的，
+   * 人机路过要蹲（见 ed_sample.c 的 crouch_walk_tick）；0 = 普通点，老文件没有第 5 列也是 0。
+   * 只对 NADD 有意义 —— 删点 / 边 / 跳链都用不到它。 */
+  int   crouch;
 } NAVED;
 /* 点图编辑的种类（NAVED.kind）。定义放前面：del_index / 撤销记录都要用。 */
 #define NADD 1     /* node add */
@@ -317,6 +321,16 @@ void elog(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
  * 撞在台沿下沿滑到地面；玩家同一条弧线蹲着就上去了。 */
 #define CJ_MAX 128
 
+/* ---- 蹲走驱动（2026-12-03）--------------------------------------------------
+ * 录制时 Ctrl 蹲着走的那段，落盘成 node add 的第 5 列（node add x y z 1）。
+ * 进图套完点后 nav_apply_crouch 按坐标把这些点找出来、记下 GraphNode 指针；
+ * 之后每 ~100 ms 扫一遍人机，只要它的 gNode_Nearset@0x88 / gNode_Next@0x8C
+ * 是表里的节点，就把 Bot.crouchEndTime@0xF0 顶到 now+0.5。
+ * 这和游戏自己的 Bot.TryCrouch 判据（节点 Tag == 1，CrouchArea）完全一样，
+ * 但**不碰节点的 Tag** —— 那 5 个 bit 是 A* 的 tag penalty 和「标签区」(tag 7)
+ * 共用的字段，改了会和它们打架。关掉：ucf_mod.json 里 "bot_crouchwalk": false。 */
+#define CW_MAX 512
+
 /* 2026-12-02 21:10：跳链两端节点单独记一份。射线过滤要问「这条边是不是跳链的
  * A->B 连接」—— 是的话即使中间是空也不能删，人机就是靠这条边被 A* 排成相邻，
  * 然后由 Bot_JumpLink 插跳跃段跳过去的（见 9689 那段注释）。 */
@@ -488,12 +502,6 @@ typedef struct { int a, b; unsigned char dir; } VE;
 /* yaw[] = 这个点「看哪儿」（度，0=北）：蹲守点 / 守卫点从 zoomPos 读出来，最多 3 个。
  * nyaw = 0 表示读不到（原生没写 / 还没轮到读）→ 画虚线 + 菜单写「未知」。 */
 typedef struct { V3 p; int kind; int aux; char name[48]; float yaw[DIR_MAXN]; unsigned char nyaw; } VF;
-/* 玩家坐标记录：控制台点「记录当前位置」-> ucf_navcmd.txt 的 cmd=mark ->
- * 这里向下打射线取脚下地面点，追加进 <插件目录>\player_marks.txt。
- * 控制台负责删除（直接改文件），这里每 0.5 s 比一次修改时间重读。
- * 2026-11-21 用户要求：文件只是日志 —— 场景里只画「本次」记下的点（g_pmSesP），
- * 换图 / 重开游戏就不画了；历史记录不再进场景，也不再连折线。 */
-#define PM_MAX 256
 void overlay_refresh(void);
 void overlay_reset(void);
 void menu_refresh(void);   /* 保存后立刻刷新「未保存 / 已保存」这一行 */
@@ -720,16 +728,19 @@ void menu_open(void);
 void menu_close(void);
 
 /* =============== 跟随式可通行性采样（player-follow traversability sampling） ===============
- * 2026-11-28 用户要求：「根据我在游戏中的玩家的周围、根据我脚下的碰撞地面去采集，
- * 根据地面的实际形状 —— 有的是土丘，有的是有斜坡等等各种情况」。
- * 规则（用户给的）：只要**地面** —— 楼梯 / 上楼 / 小土丘 / 可走斜坡 / 室内地板都要；
- *                    「跳上去的屋顶」不要（跳跃才够得着的地方不算地面）。
+ * 2026-11-28 用户要求：采玩家周围脚下的真实碰撞地面。
+ * 2026-12-03 用户改为：**只采水平面**；斜坡 / 楼梯 / 土丘 / 凹凸都不采。
  *
  * 做法：每 250 ms 一次，以玩家脚底为中心、半径 GF_R 米、GF_CELL 米一格：
  *   射线起点 = 脚底 + GF_UP(1.2 m)，向下 GF_DOWN(6 m)。
  *   ★ 起点只抬 1.2 m 是关键：抬到天上打的是屋顶 / 上层楼板；起点低于天花板，
  *     室内打到的一定是脚下那块地板 —— 这是"室内地面漏掉"的根因。
+ *   法线 y < GF_FLAT_NY(0.96，约 16°) 的丢掉：斜坡 / 凹凸不采。
  *   落点比脚低超过 GF_TOL(3 m) 的丢掉（桥下 / 悬崖下是另一层，不属于这一层）。
+ *   2026-12-03：格子地面 +GF_WALL_UP 向 8 个方向探 GF_WALL_R，命中竖面
+ *   （normal.y < GF_WALL_NY）的格子不采。为什么：往下打只记地面，墙不在数据里，
+ *   1 m 格子跨在墙上时烘出来的面会把墙两侧连成一条边，A* 就规划穿墙直线。
+ *   低矮路缘（< 0.3 m）射线从它上面过去，不挡；石头 / 栏杆 / 墙都会命中。
  *   采过的格直接跳过（哈希表里查得到就不打射线），所以站着不动 0 开销。
  *   「走过才采」天然满足规则：跳上去才够得着的屋顶，玩家不会站上去，也就采不到。
  *
@@ -752,6 +763,11 @@ void menu_close(void);
 #define GF_UP        1.20f     /* 射线起点 = 脚底 + 这个高度（必须低于天花板） */
 #define GF_DOWN      6.00f     /* 向下打多长 */
 #define GF_TOL       3.00f     /* 落点比脚低多少米以内算"这一层的地面" */
+#define GF_FLAT_NY   0.96f     /* 只采水平面：法线 y < 这个值当斜坡/凹凸，不采 */
+#define GF_WALL_R    0.75f     /* 墙探测长度：1 m 格半对角线 0.707 m，够覆盖整格 */
+#define GF_WALL_UP   0.45f     /* 墙探测高度 = 格子地面 + 这个值（低于路缘顶就不挡） */
+#define GF_WALL_NY   0.60f     /* 命中面法线 y < 这个值算竖面（墙 / 石头 / 栏杆） */
+#define GF_WALL_SKIP 0.35f     /* 命中点离射线起点太近：当玩家自己/人机，忽略 */
 #define GF_PERIOD_MS 250       /* 采样间隔（心跳本来就只有 4 Hz） */
 #define GF_NEW_MS   2000       /* 「刚采到」高亮持续多久 */
 #define GF_HASH     65536      /* 去重哈希表（格坐标 -> 下标+1，0 = 空） */
@@ -846,6 +862,8 @@ int cam_ray(V3* cpos, V3* fwd);
 int cam_xray(V3* o, V3* d);
 int cam_point_ray(V3* out, V3* ro, V3* rd);
 int cam_point(V3* out);
+/* 本地玩家脚底（菜单判「站在哪个守卫区」用）：1 = 玩家，2 = 相机 - 眼高，0 = 取不到 */
+int editor_player_feet(V3* out);
 void hz_warn(const char* who, unsigned n, double dur, int hz, long ticks);
 double ss_now(void);
 const char* ss_kind_name(void);
@@ -880,8 +898,6 @@ int obj_is(P o, P cls);
 void miss(const char* what);
 void read_nav(void);
 void read_spawns(void);
-int pm_load(int force);
-int pm_mark(void);
 void pend_area_tick(void);
 void dir_tick(void);
 void vis_show(int on);
@@ -917,6 +933,11 @@ int area_marker_of_aid(int aid);
 int area_move_whole(int ai, const V3* to);
 int make_escape(int aid, V3 p);
 int area_at(const V3* p);
+/* 守卫区编号（A/B/C…，按 aid 升序 = 新建顺序）与区内守卫点数：
+ * 菜单「归属区」和场上头顶标签共用同一套编号。 */
+int area_letter(int ai, char* out, int cap);
+int area_guard_count(int ai);
+int area_aid_live(int aid);
 void del_index_ex(int idx, int drop_nav);
 const char* mt_name(int t);
 int mt_count(int t);
@@ -928,6 +949,7 @@ void reset_markers(void);
 int spawn_parse_line(const char* line);
 int load_file(void);
 int ground_below(V3 p, float up, float maxd, V3* out);
+int ground_below_n(V3 p, float up, float maxd, V3* out, float* normal_y);
 float spawn_height_gap(void);
 void spawn_fix_height(V3* p);
 int spawn_count(int team);
@@ -941,8 +963,6 @@ void spawn_early_tick(void);
 void editor_spawn_tick(void);
 void spawn_restore_orig(void);
 int editor_crouch_made(void);
-int editor_pm_count(void);
-int editor_pm_get(int idx, float* x, float* y, float* z);
 void editor_on_scene(void* astar);
 void editor_mark_dirty(void);
 int nav_count(P g);
@@ -960,6 +980,7 @@ int nav_add_node(P g, const V3* p);
 void nav_refresh(P g);
 void nav_kill_node(P g, P nd);
 int nav_save(void);
+void nav_link_manual(void);   /* F2「建立路径 → 接面网」：准星选路点，连最近面网 */
 void editor_save_all(void);
 int nav_conn_apply(P g, const NAVED* e, int on);
 int nav_apply_edges(P g);
@@ -970,6 +991,9 @@ int make_jump_link(V3 a, V3 b);
 int jump_seen(const V3* a, const V3* b);
 void jump_unsee(const V3* a, const V3* b);
 int nav_apply_jumps(P g);
+int cw_has(P nd);            /* 蹲走表：这个点是不是录制里蹲着走的（ed_nav.c 建表） */
+int cw_near(const V3* p, float rxz, float ry);   /* 位置兜底：离蹲点多近 */
+void crouch_walk_tick(void); /* 蹲走：人机路过蹲点就顶 crouchEndTime（ed_sample.c） */
 int nav_add_live(P g, const V3* p);
 int mk_kill_jump(const V3* takeoff, const V3* landing);
 void nav_ed_desc(const NAVED* e, char* out, int cap);
@@ -1150,7 +1174,23 @@ extern int g_visOn;
 extern int g_visDirty, g_visNoMesh;
 extern int g_nmShow;
 extern int g_visNodes;
+extern int g_visNmlink;   /* 可视化：路点与可走面的连接（NodeLink） */
+extern int g_visBot;      /* 可视化：准星选中人机的路径 / 目标 / 行为 */
+extern int g_visBotAll;   /* 可视化：全员状态标签（人机头顶写行为，出问题补一行原因） */
+extern char g_botLine[256];
+extern P g_hudCanvasTr;   /* HUD 覆盖层 Canvas 的 Transform */
+void botinfo_tick(void);
+void botall_tick(void);
+void botall_label_tick(void);
+void area_label_tick(void);
+void area_label_reset(void);
+void botinfo_pin_next(void);
+void botinfo_draw(void);
+int nav_nodelink_vis_count(void);
+int nav_nodelink_vis_get(int i, V3* a, V3* b);
+int nav_nodelink_vis_refresh(void);
 extern int g_visNano;
+extern int g_visAreaLabel;   /* 守卫区头顶编号 A/B/C + 区内守卫点数 */
 extern int g_visEntry;
 extern int g_visEscape;
 extern int g_visELine;
@@ -1160,9 +1200,6 @@ extern int g_visSupply;
 extern int g_visBox;
 extern int g_visJump;
 extern int g_visTag;
-extern int g_visPm;
-extern int g_pmN;
-extern char g_pmPath[MAX_PATH];
 extern int g_visCompass;
 extern int g_nmWireTri, g_nmWireVert;
 extern int g_nmDirty;

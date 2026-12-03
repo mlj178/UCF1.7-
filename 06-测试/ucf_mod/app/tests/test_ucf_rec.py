@@ -208,6 +208,23 @@ def build_big_drop_jump():
     return samples, events
 
 
+def build_walk_crouch():
+    r"""30 m 直路：x 6~13.5 蹲着走（约 1.5 s），x 22 附近手滑按了两帧 Ctrl。
+
+    2026-12-03 用户要求：走路时按下蹲也要记下来，人机走同一条路线时跟着蹲。
+    以前只把 ct 用在跳链（空中蹲）上，走路蹲整个丢了。
+    """
+    samples = []
+    step = 0.033
+    n = int(30.0 / (5.0 * step))
+    for i in range(n + 1):
+        x = 30.0 * i / float(n)
+        samples.append(s(i * step, x, 0.0, 0.0, ct=1 if 6.0 <= x <= 13.5 else 0))
+    for k in (int(0.73 * n), int(0.73 * n) + 1):     # 两帧 = 0.033 s，短于 CR_MIN_TIME
+        samples[k]["ct"] = 1
+    return samples, []
+
+
 def check_bots():
     r"""录制文件也要能分出玩家 / 人机（2026-11-27）。
 
@@ -246,6 +263,33 @@ def check_bots():
         "录制页没显示人机台数 / 条数"
 
 
+def check_crouch_c():
+    r"""蹲走的三处实现要一起在：录制写第 5 列 / 插件读写第 5 列 / 人机路过时蹲。
+
+    2026-12-03：这条路跨 Python 和 C 两边，任何一边漏了都不会报错 ——
+    控制台照样保存，游戏里只是「人机不蹲」，很难看出是哪一头断的。
+    """
+    def src(name):
+        with open(os.path.join(UCF_ROOT, "src", name), "r", encoding="utf-8") as f:
+            return f.read()
+
+    nav = src("ed_nav.c")
+    assert "node add %.3f %.3f %.3f 1" in nav, "nav_save 没把蹲标记写回第 5 列"
+    assert '"node %15s %f %f %f %f"' in nav, "nav_edit_load 没读第 5 列"
+    assert "e.crouch = (ncw >= 5" in nav, "第 5 列没落到 NAVED.crouch"
+    assert "static int nav_apply_crouch(P g)" in nav and "nav_apply_crouch(g);" in nav, \
+        "进图后没有按坐标登记蹲点（nav_apply_all 里没调用）"
+    assert "int cw_has(P nd)" in nav, "没有 cw_has（人机侧查表用）"
+    sample = src("ed_sample.c")
+    assert "void crouch_walk_tick(void)" in sample, "缺 crouch_walk_tick"
+    assert "cw_has(nnd)" in sample and "0xF0" in sample, \
+        "crouch_walk_tick 没查蹲点 / 没写 Bot.crouchEndTime(0xF0)"
+    assert "crouch_walk_tick();" in src("ed_core.c"), "主循环没调用 crouch_walk_tick"
+    assert "bot_crouchwalk" in src("cfg.c"), "配置表里没有 bot_crouchwalk"
+    assert "e->crouch = 0" in src("ed_undo.c"), "nav_push 没清蹲标记（手加的点会带脏值）"
+    print("crouch C 侧：写第 5 列 / 读回来 / 建表 / 路过时蹲 全在")
+
+
 def main():
     check_bots()
     samples, events = build()
@@ -265,8 +309,9 @@ def main():
     assert not any("太长" in i for i in res["issues"]), res["issues"]
     # 落下：单向边
     assert len(res["drops"]) == 1 and abs(res["drops"][0]["drop"] - 4.0) < 0.3, res["drops"]
-    # 蹲点已经删掉：结果里永远是空
-    assert res["crouches"] == [], res["crouches"]
+    # 这段没有按过 Ctrl：一段蹲都没有（蹲点 Bot_CrouchPos 那套 2026-11-24 已删）
+    assert res["crouch_spans"] == [] and res["crouch_nodes"] == 0, (
+        res["crouch_spans"], res["crouch_nodes"])
     assert len(res["statics"]) >= 1, res["statics"]
     assert res["nodes"] >= 12, res["nodes"]
 
@@ -381,6 +426,53 @@ def main():
     print("crouch jump -> %s" % line10)
     # 净下落的主动跳只留单向边
     assert cj["oneway"], cj
+
+    # 走路蹲（2026-12-03）：Ctrl 按着走的那段要落到路点上，人机才跟着蹲
+    s7, e7 = build_walk_crouch()
+    r12 = ucf_rec.analyse(s7, step=4.0, events=e7)
+    print("walk crouch -> spans=%d nodes=%d summary=%s" % (
+        len(r12["crouch_spans"]), r12["crouch_nodes"], ucf_rec.summary(r12)))
+    assert r12["ok"] and len(r12["crouch_spans"]) == 1, r12["crouch_spans"]
+    sp = r12["crouch_spans"][0]
+    assert sp["dur"] >= 1.3 and abs(sp["t0"] - 1.2) < 0.2, sp      # 6 m / 5 m/s = 1.2 s
+    assert 1.4 <= sp["len"] <= 8.0, sp                              # 7.5 m 的蹲段
+    assert r12["crouch_nodes"] >= 2, r12["crouch_nodes"]
+    lines12 = ucf_rec.save_lines(r12)
+    marked = [l for l in lines12 if l.startswith("node add ") and l.endswith(" 1")]
+    assert len(marked) == r12["crouch_nodes"], (len(marked), r12["crouch_nodes"])
+    for l in lines12:
+        if l.startswith("node add "):
+            bits = l.split()
+            assert len(bits) in (5, 6), l
+            if len(bits) == 6:
+                assert bits[5] == "1", l
+    xs = [float(l.split()[2]) for l in marked]
+    assert min(xs) >= 5.5 and max(xs) <= 14.0, sorted(xs)     # 标记只落在 6~13.5 那段
+    # 蹲段两头都要有点：只靠段中间的节点，人机进蹲段时还是站着的
+    assert any(abs(x - 6.0) < 0.9 for x in xs), sorted(xs)
+    assert any(abs(x - 13.5) < 0.9 for x in xs), sorted(xs)
+    # 快手点一下 Ctrl（2 帧）不算
+    assert not any(21.5 <= x <= 22.5 for x in xs), sorted(xs)
+    # 第二遍保存不该再冒行
+    assert not ucf_rec.dedupe_lines(lines12, "\n".join(lines12)), "蹲标记不该让去重失效"
+    # 重录同一条路线：已有的裸 node add 要补上第 5 列（dedupe 只增不改，得单独补）
+    plain = "\n".join(l[:-2] if l.endswith(" 1") else l for l in lines12) + "\n"
+    up, n_up = ucf_rec.upgrade_crouch(plain, r12)
+    assert n_up == len(marked), (n_up, len(marked))
+    assert up.count(" 1\n") == n_up, up
+    up2, n2 = ucf_rec.upgrade_crouch(up, r12)
+    assert n2 == 0 and up2 == up, "已经带标记的行不该重复加"
+    # 开关关掉：一个蹲标记都不写
+    sw = dict(ucf_rec.SW_DEFAULT)
+    assert sw["crouch"], "走路下蹲默认要开"
+    sw["crouch"] = False
+    r13 = ucf_rec.analyse(s7, step=4.0, sw=sw, events=e7)
+    assert r13["crouch_nodes"] == 0 and r13["crouch_spans"] == [], r13["crouch_spans"]
+    assert not any(l.endswith(" 1") for l in ucf_rec.save_lines(r13))
+    print("crouch walk -> %d 点带蹲 / upgrade %d 行 / 开关关掉 0 点" % (
+        len(marked), n_up))
+
+    check_crouch_c()
 
     print("OK: ucf_rec 自检通过")
     return 0

@@ -1,0 +1,59 @@
+# ucf_mod markers v1  crouch=0 nanopos=26 area=9 tag=0 entrance=13 escape=0 spawnadd=0 spawndel=0 redbox=0 bluebox=0
+# crouch <team> <x> <y> <z> [yaw]        yaw = 朝向(度,0=北,90=东)，未知则省略
+# area <scale*10> <x> <y> <z> [aid]
+# nanopos <areaId> <x> <y> <z> <safety>   守卫点不再写 yaw（方向由 entrance 决定）
+# entrance <areaId> <x> <y> <z>   守卫区观察方向（并进每个守卫点的 zoomPos）
+# escape <areaId> <x> <y> <z>     守卫区被压时的逃跑落点
+# tag <tag> <x> <y> <z>
+# spawn <team 0BL/1GR/2中立> <x> <y> <z> <yaw>   / spawndel <team> <x> <y> <z>
+# redbox <x> <y> <z>    升级箱点位：红箱给幽灵方（62 s 掉），蓝箱给人类方（91 s 掉）
+# bluebox <x> <y> <z>
+# nano_safety 3   新建守卫点的默认安全等级（0~3，菜单里选）
+area 30 16.201 13.920 6.410 0
+area 30 20.248 13.920 6.433 1
+entrance 0 16.201 13.920 6.410
+nanopos 0 14.735 13.920 6.903 3
+nanopos 0 15.352 14.597 4.910 3
+nanopos 0 16.180 14.325 4.910 3
+nanopos 0 17.344 14.757 4.910 3
+nanopos 0 17.286 15.470 5.760 3
+nanopos 0 15.235 15.470 7.669 3
+nanopos 0 17.701 15.232 6.819 3
+entrance 1 20.248 13.920 6.433
+nanopos 1 19.970 13.920 5.371 3
+nanopos 1 20.444 15.470 5.928 3
+nanopos 1 20.045 15.470 6.872 3
+nanopos 1 18.881 15.470 6.628 3
+area 30 -15.846 9.583 -21.184 2
+area 30 -12.010 9.583 -21.209 3
+area 30 -11.661 9.583 -24.069 4
+area 30 -15.804 9.583 -24.187 5
+entrance 2 -15.846 9.583 -21.184
+nanopos 2 -15.784 9.583 -20.474 3
+entrance 3 -12.010 9.583 -21.209
+nanopos 3 -12.684 9.583 -20.006 3
+entrance 4 -11.661 9.583 -24.069
+nanopos 4 -10.719 10.643 -22.709 3
+entrance 5 -15.804 9.583 -24.187
+nanopos 5 -15.918 9.583 -23.865 3
+nanopos 4 -12.500 11.133 -24.260 3
+area 30 19.282 8.600 -34.425 6
+area 30 18.840 8.600 -30.852 7
+entrance 6 19.282 8.600 -34.425
+nanopos 6 19.388 8.600 -35.722 3
+nanopos 6 19.244 10.150 -34.022 3
+nanopos 6 20.292 10.150 -33.409 3
+nanopos 6 18.315 8.914 -32.925 3
+entrance 7 18.840 8.600 -30.852
+nanopos 7 18.997 8.600 -30.563 3
+nanopos 7 20.271 10.150 -31.029 3
+entrance 7 -16.334 -0.080 -32.856
+entrance 7 1.241 -0.087 -40.990
+entrance 7 4.730 -0.080 -13.813
+area 30 39.222 -0.080 -13.231 8
+entrance 8 39.222 -0.080 -13.231
+nanopos 8 37.726 -0.080 -12.115 3
+nanopos 8 40.179 1.470 -12.435 3
+nanopos 8 40.722 1.384 -13.771 3
+nanopos 8 39.101 1.470 -14.234 3
+entrance 8 22.393 -0.085 -15.581

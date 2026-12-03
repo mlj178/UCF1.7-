@@ -33,7 +33,7 @@ static const COL COL_EDGE   = { 0.25f, 0.45f, 0.95f, 1.0f };  /* point graph con
 
 static const COL COL_CYAN   = { 0.10f, 0.95f, 0.95f, 1.0f };
 
-static const COL COL_PURPLE = { 0.75f, 0.35f, 1.00f, 1.0f };
+static const COL COL_NMLINK = { 0.20f, 1.00f, 0.35f, 1.0f };  /* green: point <-> navmesh NodeLink */
 
 static const COL COL_PINK   = { 1.00f, 0.35f, 0.70f, 1.0f };
 
@@ -153,12 +153,12 @@ static const COL* col_of(int slot) {
   switch (slot) {
     case 1: return &COL_CROUCH;
     case 2: return &COL_POS;
-    case 3: return &COL_AREA;
+    case 3: return &COL_WHITE;   /* 原生逃跑点白方块 */
     case 4: return &COL_JUMP;
     case 5: return &COL_NODE;
     case 6: return &COL_CYAN;
     case 7: return &COL_NODE1;
-    case 8: return &COL_PURPLE;
+    case 8: return &COL_NMLINK;
     case 9: return &COL_PINK;
     case 10: return &COL_EDGE;
     case 11: return &COL_AREA;

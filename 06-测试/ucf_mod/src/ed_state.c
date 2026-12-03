@@ -359,8 +359,15 @@ int g_nmShow = 1;          /* cfg: navmesh_show —— 画不画 A* 可走面线
  * 换图瞬间它们还指着上一张图正在销毁的组件，读位置就是野指针（2026-11-17 沙漠要塞
  * 进图闪退就是这么死的）。哪一类出问题就单独关哪一类。 */
 int g_visNodes  = 1;       /* PointGraph 路点 / 连线（A* 图，不是名单） */
+int g_visNmlink = 1;       /* 可视化：路点与可走面的连接（NodeLink） */
+int g_visBot    = 1;       /* 可视化：准星选中人机的路径 / 目标 / 行为 */
+int g_visBotAll = 1;       /* 可视化：全员状态标签（每只人机头顶写「在干什么」） */
+char g_botLine[256];       /* 左上面板里那行人机信息 */
+P g_hudCanvasTr;           /* HUD 覆盖层 Canvas 的 Transform（人机头顶标签挂它） */
 
 int g_visNano   = 1;       /* SpareAreaList：守卫区 + 守卫点 */
+
+int g_visAreaLabel = 1;    /* 守卫区头顶编号 A/B/C + 区内守卫点数（vis_alabel） */
 
 int g_visEntry  = 1;       /* 我们建的守卫区入口点（黄球，g_mk MT_ENTRY） */
 
@@ -379,12 +386,6 @@ int g_visBox = 1;          /* MapManager：红箱 / 蓝箱（k 4-5，升级箱�
 int g_visJump   = 1;       /* Bot_JumpLink：跳点（FindObjectsOfType，不是名单） */
 
 int g_visTag    = 1;       /* PointNodeTagModifier：标签区（同上） */
-
-int g_visPm     = 1;       /* 玩家坐标记录：只画本次记下的位置（金色方块，不画折线） */
-
-int  g_pmN;
-
-char g_pmPath[MAX_PATH];
 
 int g_visCompass = 1;      /* 方向罗盘：屏幕下方汉字东南西北（独立于可视化总开关） */
 

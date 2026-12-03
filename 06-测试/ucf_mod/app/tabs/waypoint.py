@@ -14,7 +14,8 @@ import customtkinter as ctk
 from ui.consts import CMP_COLOR, CMP_SHORT, CMP_TEXT, FONT_S
 from ui.maps import _navmesh_name, find_map_doc, load_maps, load_scene_counts, maps_not_listed
 from ui.packs import (
-    final_stats, load_packs, pack_summary, pack_target_fp, pack_txt, runtime_fp,
+    _marker_text, _size_text, final_stats, load_packs, pack_summary, pack_target_fp,
+    pack_txt, runtime_fp,
 )
 from ui.util import _cut, file_sha256
 
@@ -123,29 +124,6 @@ class WaypointTab:
         self._final_built = False
         self.show_page("编辑中" if self.pack_on.get() else "成品")
 
-        # 游戏内编辑：两档共用（成品档里菜单照样能开，只是改动存不进去）
-        box = self.wp_card(body, "游戏内编辑", "配置写 ucf_mod.json")
-        grid = ctk.CTkFrame(box, fg_color="transparent")
-        grid.pack(fill="x", padx=8, pady=(4, 4))
-        switches = [
-            ("wp_menu", "编辑菜单（F2 / 长按 F）", True),
-            ("visualizer", "路点 / 边显示（Ctrl+V）", False),
-            ("navmesh_show", "可走面线框（Ctrl+Shift+6）", True),
-            ("wp_autoground", "加点自动落地", True),
-        ]
-        for idx, (key, label, default) in enumerate(switches):
-            self.wp_switch(grid, key, label, default).grid(
-                row=idx // 2, column=idx % 2, sticky="w",
-                padx=(8, 6), pady=5)
-        for c in range(2):
-            grid.grid_columnconfigure(c, weight=1)
-        ctk.CTkLabel(
-            box,
-            text="改完存进 ucf_mod.json；游戏开着时这些开关要重启才生效。"
-                 "游戏内快捷键（Ctrl+Shift+N/J/D/Z、Ctrl+V）仍然可用。",
-            font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
-            wraplength=600).pack(fill="x", padx=12, pady=(0, 8))
-
         self.on_pack_change(persist=False)
         self.refresh_wp_status()
 
@@ -243,6 +221,21 @@ class WaypointTab:
         frames, show = self.build_sub_tabs(page, ["本图草稿", "发布到成品"])
         self.page_edit_tabs = show
 
+        # 2026-12-03：现场编辑开关从页面顶部下沉到这里，只留编辑时真正要动的两个。
+        # 路点 / 边显示、可走面线框归「可视化」页，这里不再放第二份（两处入口会不同步）。
+        box = self.wp_card(frames["本图草稿"], "现场编辑", "配置写 ucf_mod.json")
+        srow = ctk.CTkFrame(box, fg_color="transparent")
+        srow.pack(fill="x", padx=12, pady=(4, 0))
+        self.wp_switch(srow, "wp_menu", "编辑菜单（F2 / 长按 F）", True).pack(
+            side="left", padx=(0, 20))
+        self.wp_switch(srow, "wp_autoground", "加点自动落地", True).pack(side="left")
+        ctk.CTkLabel(
+            box,
+            text="改完存进 ucf_mod.json；游戏开着时要重启才生效。"
+                 "路点 / 边显示、可走面线框在「可视化」页。",
+            font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
+            wraplength=620).pack(fill="x", padx=12, pady=(2, 8))
+
         box = self.wp_card(frames["本图草稿"], "本图草稿", "一张图只有一个；可写")
         self.card_pick = box
         self.lbl_draft = ctk.CTkLabel(box, text="", font=("Microsoft YaHei UI", 12, "bold"),
@@ -257,26 +250,63 @@ class WaypointTab:
         self.btn_open_draft = ctk.CTkButton(
             row, text="打开草稿目录", width=96, height=28, font=FONT_S,
             fg_color="#3a3f47", hover_color="#4a5058", command=self.open_packs_dir)
-        self.btn_open_draft.pack(side="left", padx=(0, 6))
-        self.btn_reset_draft = ctk.CTkButton(
-            row, text="重置本图草稿", width=96, height=28, font=FONT_S,
-            fg_color="#8a4b1e", hover_color="#a55d26", command=self.clear_pack_map)
-        self.btn_reset_draft.pack(side="left")
-        # 危险操作贴右边，和「重置」隔开：重置=清内容（草稿还在），删除=只搬草稿（图还在，回到没有草稿）
-        self.btn_delete_draft = ctk.CTkButton(
-            row, text="删除本图草稿", width=100, height=28, font=FONT_S,
-            fg_color="#8a1c1c", hover_color="#a32424", command=self.delete_draft)
-        self.btn_delete_draft.pack(side="right")
-        # 编辑标记（守卫区 / 守卫点 / 蹲守点 / 标签）不在草稿里：同一行给个数 + 清空入口，
-        # 别藏在下面（窗口矮时会被滚动视口裁掉，用户就以为“没删干净”）。
-        self.btn_clear_markers = ctk.CTkButton(
-            row, text="清空本图标记", width=104, height=28, font=FONT_S,
-            fg_color="#4a3a1f", hover_color="#5c4826", text_color="#f7cd74",
-            command=self.clear_markers)
-        self.btn_clear_markers.pack(side="right", padx=(0, 8))
-        self.lbl_markers = ctk.CTkLabel(row, text="", font=FONT_S, text_color="#8a8f96",
-                                        width=150, anchor="e", justify="right")
-        self.lbl_markers.pack(side="right", padx=(0, 10))
+        self.btn_open_draft.pack(side="left")
+        # 危险操作贴右边，和「重置」隔开：重置=清内容（草稿还在）；
+        # 清理这张图… = 弹窗，五个维度一次勾选（含跟随采样）。
+        self.btn_clean_map = ctk.CTkButton(
+            row, text="清理这张图…", width=104, height=28, font=FONT_S,
+            fg_color="#8a1c1c", hover_color="#a32424", command=self.clean_map)
+        self.btn_clean_map.pack(side="right")
+        # 旧截图脚本 / 自检还在按这个名字找按钮，别名先留着
+        self.btn_delete_draft = self.btn_clean_map
+
+        # 单项清理：四类各一个按钮，按钮下一行写清这一类里是什么、删了会怎样
+        ctk.CTkLabel(box, text="单项清理（只动这一类，其余原样；删掉的文件先进 archive\\ 回收站）",
+                     font=FONT_S, text_color="#8a8f96", anchor="w",
+                     justify="left", wraplength=620).pack(fill="x", padx=12, pady=(10, 0))
+        grid = ctk.CTkFrame(box, fg_color="transparent")
+        grid.pack(fill="x", padx=8)
+        grid.grid_columnconfigure(0, weight=1, uniform="clean")
+        grid.grid_columnconfigure(1, weight=1, uniform="clean")
+
+        def clean_cell(r, c, text, color, hover, cmd, attr, count_text, desc):
+            cell = ctk.CTkFrame(grid, corner_radius=7, fg_color="#262626",
+                                border_width=1, border_color="#333")
+            cell.grid(row=r, column=c, sticky="nsew", padx=4, pady=3)
+            btn = ctk.CTkButton(cell, text=text, width=132, height=28, font=FONT_S,
+                                fg_color=color, hover_color=hover, command=cmd)
+            btn.pack(anchor="w", padx=10, pady=(8, 2))
+            cnt = ctk.CTkLabel(cell, text=count_text, font=FONT_S, text_color="#c9d1d9",
+                               anchor="w", justify="left", wraplength=410)
+            cnt.pack(fill="x", padx=10)
+            ctk.CTkLabel(cell, text=desc, font=("Microsoft YaHei UI", 11),
+                         text_color="#8a8f96", anchor="w", justify="left",
+                         wraplength=410).pack(fill="x", padx=10, pady=(2, 8))
+            setattr(self, attr, btn)
+            return cnt
+
+        self.lbl_clean_draft = clean_cell(
+            0, 0, "清理路点草稿", "#8a1c1c", "#a32424", self.clean_draft, "btn_clean_draft",
+            "—",
+            "点 / 边 / 跳链的改动，连录制、调参备份；草稿元数据一起走，"
+            "删完这张图回到「还没有草稿」。")
+        self.lbl_clean_meta = clean_cell(
+            0, 1, "清理草稿元数据", "#8a4b1e", "#a55d26", self.clean_meta, "btn_clean_meta",
+            "—",
+            "manifest.json（建法 / 指纹 / 创建时间）+ nogen.txt（空白图别自动铺点）。"
+            "只删这两件，路线文件还留着。")
+        self.lbl_markers = clean_cell(
+            1, 0, "清理本图标记", "#4a3a1f", "#5c4826", self.clear_markers, "btn_clean_markers",
+            "本图标记：无",
+            "守卫区 / 守卫点 / 蹲守点 / 标签 / 出生点，外加守卫区视野、逃跑点、红蓝箱；"
+            "成品目录那份标记一起清。")
+        self.lbl_clean_navmesh = clean_cell(
+            1, 1, "清理可走面", "#24506b", "#2d6285", self.clean_navmesh_btn, "btn_clean_navmesh",
+            "—",
+            "edit\\navmesh.bin；删掉先归档，再把 native\\navmesh.bin 复制回来退回原生，"
+            "两档同时生效。")
+        # 旧名兼容（自检 / 截图脚本按 btn_clear_markers 找）
+        self.btn_clear_markers = self.btn_clean_markers
         # 详细状态在顶部「编辑中：…」那行；卡片里只留按钮，窗口矮时不会把按钮挤到下面。
 
         hint = self.missing_maps_hint()
@@ -293,13 +323,9 @@ class WaypointTab:
             box,
             text="草稿目录：data\\maps\\<序号_场景名中文名>\\edit\\，一张图一个，不再有包名/版本号。\n"
                  "两种底图：空白地图（grow，原生点全禁用、从 0 画）/ 原版基础 + 新增（keep，原版路线照常走，只加你的点）。\n"
-                 "成品里已有这张图时，默认「从成品继续改」；两种建法都不限点数，飓风危城原生 0 点用「空白地图」。\n"
-                 "「重置本图草稿」只清内容（草稿还在，接着画）；「删除本图草稿」只把草稿三件"
-                 "（manifest.json / <指纹>.txt / nogen.txt）挪到 archive\\pack_trash\\，"
-                 "这张图回到「还没有草稿」；点图 map.json / 可走面 / 成品 / 标记都不动。\n"
-                 "守卫区 / 守卫点 / 蹲守点 / 标签 / 出生点 不在草稿 txt 里，存在 <图>\\edit\\markers.txt；"
-                 "「删除本图草稿」默认连它们一起清（弹窗里可取消勾选），也能单独点「清空本图标记」"
-                 "（都先挪到 archive\\markers_trash\\，误清能挪回）。",
+                 "「单项清理」四个按钮各清一类，删前弹确认框。\n"
+                 "「清理这张图…」是弹窗，五类一次勾选（多一个跟随采样 ground_samples.txt），也可以只清其中几类。\n"
+                 "删掉的都进 archive\\<类>_trash\\，误清能挪回；点图 map.json 和成品 final\\ 不动。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
             wraplength=620).pack(fill="x", padx=12, pady=(2, 6))
         ctk.CTkLabel(
@@ -582,6 +608,7 @@ class WaypointTab:
         lv, lab, fp = self.current_map() if hasattr(self, "opt_map") else ("", "", "")
         self.btn_start_draft.configure(command=self.start_or_open_draft)
         exists = self.draft_exists()
+        cst = self.clean_state()          # 五个维度的计数：主按钮和四个单项按钮都读它
         if exists:
             man = self.draft_manifest()
             mode = ("空白地图" if (man.get("grow") or man.get("blank")) else
@@ -596,8 +623,7 @@ class WaypointTab:
                 # 有草稿时主按钮就是「打开草稿目录」，灰色那个收起来（两个同样的按钮没意义）
                 self.btn_start_draft.configure(text="打开草稿目录")
                 self.btn_open_draft.pack_forget()
-                self.btn_reset_draft.configure(state="normal")
-                self.btn_delete_draft.configure(state="normal", fg_color="#8a1c1c")
+                self.btn_clean_map.configure(state="normal", fg_color="#8a1c1c")
             except Exception:                 # noqa: BLE001
                 pass
         else:
@@ -607,23 +633,35 @@ class WaypointTab:
             try:
                 self.btn_start_draft.configure(text="开始编辑这张图")
                 if not self.btn_open_draft.winfo_manager():
-                    self.btn_open_draft.pack(side="left", padx=(0, 6),
-                                             before=self.btn_reset_draft)
-                self.btn_reset_draft.configure(state="disabled")
-                self.btn_delete_draft.configure(state="disabled", fg_color="#3a3f47")
+                    self.btn_open_draft.pack(side="left")
+                # 没有草稿也可能有标记 / 可走面 / 采样可清：按五个维度的实际内容决定亮不亮
+                has_any = self.clean_has_any(cst)
+                self.btn_clean_map.configure(state="normal" if has_any else "disabled",
+                                             fg_color="#8a1c1c" if has_any else "#3a3f47")
             except Exception:                 # noqa: BLE001
                 pass
-        # 本图标记：有/无草稿都要显示（标记按图存，草稿删了它们还在）
+        # 单项清理四格：计数行 + 按钮亮灭，跟着当前图实时算（没有草稿也要更新）
         try:
-            counts = self.marker_counts()
-            summary = self.marker_summary(counts)
-            if summary:
-                self.lbl_markers.configure(text="本图标记：%s" % summary,
-                                           text_color="#f7cd74")
-                self.btn_clear_markers.configure(state="normal")
-            else:
-                self.lbl_markers.configure(text="本图标记：无", text_color="#8a8f96")
-                self.btn_clear_markers.configure(state="disabled", fg_color="#3a3f47")
+            d, m = cst["draft"], cst["meta"]
+            nm, mk = cst["navmesh"], cst["markers"]
+            self.lbl_clean_draft.configure(
+                text=("%d 点 / %d 边 · %d 个文件 · %s" % (
+                    d["node"], d["edge"], len(d["files"]), _size_text(d["bytes"])))
+                if d["files"] else "这张图还没有草稿")
+            self.lbl_clean_meta.configure(
+                text=("manifest.json / nogen.txt · %d 个文件 · %s" % (
+                    len(m["files"]), _size_text(m["bytes"]))) if m["files"] else "无")
+            self.lbl_clean_navmesh.configure(
+                text=("edit\\navmesh.bin · " + _size_text(nm["bytes"])
+                      + (" · 可退回原生" if nm["native_bytes"] else " · 原生没有面图"))
+                if nm["bytes"] else "无")
+            self.lbl_markers.configure(
+                text="本图标记：" + (_marker_text(mk["kinds"]) or "无"))
+            for btn, has in ((self.btn_clean_draft, bool(d["files"])),
+                             (self.btn_clean_meta, bool(m["files"])),
+                             (self.btn_clean_markers, bool(mk["kinds"] or mk["final_bytes"])),
+                             (self.btn_clean_navmesh, bool(nm["bytes"]))):
+                btn.configure(state="normal" if has else "disabled")
         except Exception:                 # noqa: BLE001
             pass
         face = self.is_face_map()

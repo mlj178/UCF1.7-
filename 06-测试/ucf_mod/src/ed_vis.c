@@ -1,4 +1,4 @@
-/* ed_vis.c - 可视化层 A-E、批量网格、A* 可走面线框、玩家坐标记录、数据读取器
+/* ed_vis.c - 可视化层 A-E、批量网格、A* 可走面线框、数据读取器
  *
  * 由 editor.c（13791 行）拆分而来，2026-12-02。逻辑一行未改，只搬了位置。
  * 共享类型 / 宏 / 跨文件原型 / 共享状态声明都在 ucf.h。
@@ -18,6 +18,64 @@ static int g_veN;
 static int g_nN;
 
 static int g_eN;
+static V3 g_escP[VIS_NBMAX];     /* 原生守卫区的 escapePos：白色小方块 */
+static int g_escN;
+
+/* 人机路径/目标/行为：准星选中一只，Ctrl+B 钉住 / 切下一只 */
+static P  g_botSel;
+static V3 g_botPath[64];
+static int g_botPathN;
+static V3 g_botGoal;
+static int g_botHasGoal;
+
+/* 全员状态标签：每只人机头顶写「现在在干什么」（不汇总）
+ * 2026-12-03 用户要求：原来的「有路 / 终点偏 / 没路 / 无目标」只说明 A* 算没算出来，
+ * 看不出人机在干什么，也不说清「顶墙」到底是没路还是走不动。改成两行：
+ *   第一行 = 行为（闲逛 / 去区A / 找点A / 守点A / 蹲守 / 追敌 / 捡箱 / 逃跑…）
+ *   第二行只在出问题时出现：没路（A* 没算出路径）/ 顶墙（有路，2 s 没挪地方） */
+#define BOTALL_MAX 64
+#define BOTACT_IDLE       0   /* 没有可读的动作 */
+#define BOTACT_SAUNTER    1   /* 闲逛（Saunter） */
+#define BOTACT_GOTO_AREA  2   /* 去守卫区，还没进区 */
+#define BOTACT_GOTO_POS   3   /* 已进区，去区内那个守卫点 */
+#define BOTACT_GUARD      4   /* 已站定守卫点 */
+#define BOTACT_CROUCH     5   /* 去蹲守点 */
+#define BOTACT_DEST       6   /* Destination 指派 / 只有一条路径可跟 */
+#define BOTACT_CHASE      7   /* 有敌人 */
+#define BOTACT_BOX        8   /* 捡升级箱：BA_PickUpUpgradeBox.target 有盒子 */
+#define BOTACT_INFECT     9   /* 想被感染：BA_WantInfected.goDie = 1 */
+#define BOTACT_WATCH     10   /* 盯队友：BA_Nano_WatchOutTeammate.teammate 非空 */
+#define BOTACT_ESCAPE    11   /* 守卫区逃跑 */
+#define BOTBAD_NONE       0
+#define BOTBAD_NOPATH     1   /* 有目的地，但 A* 连续两次没给出路径 */
+#define BOTBAD_WALL       2   /* 有路径，但 2 s 原地没动（顶墙 / 卡住） */
+typedef struct {
+  P  b;
+  V3 pos;
+  V3 goal;
+  V3 anchor;     /* 「没挪地方」的起点：离它超过 0.3 m 就重置 */
+  int hasGoal;
+  int hasPath;   /* 这一拍到底有没有路径（没路 = hasGoal 且 !hasPath） */
+  int act;       /* BOTACT_* */
+  int letter;    /* 守卫区字母 'A'..'Z'；0 = 原生区或不是我们的区 */
+  int needMove;  /* 1 = 还有该走到却没走到的目的地（顶墙/没路只在这种人身上判） */
+  int trouble;   /* BOTBAD_* */
+  int still;     /* 连续原地不动采样次数（1 次 = 0.5 s） */
+  int noPath;    /* 连续没路径采样次数 */
+  DWORD logAt;   /* 上次为它打诊断日志的时间，防刷屏 */
+} BOTALL;
+static BOTALL g_ba[BOTALL_MAX];
+static int g_baN;
+static P g_baTxt[BOTALL_MAX];
+static P g_baTxtGo[BOTALL_MAX];
+static P g_baTxtTr[BOTALL_MAX];
+static char g_baTxtLast[BOTALL_MAX][48];
+static const COL* g_baTxtCol[BOTALL_MAX];
+static int g_baHi;          /* 是否已占用 10 ms 高精度定时器（标签跟位置用） */
+static int g_baDbg;         /* 首次建标签 / 首次投影只打一行日志，别刷屏 */
+static int g_baDbg2;
+static int g_baDbg3;        /* 首次看到人机后打一份原始字段快照，供核对偏移 */
+static int g_baSnap;        /* 快照计时：第 5 次采样（约 2.5 s）才拍 */
 
 static int g_jN;
 
@@ -31,16 +89,6 @@ static P g_visObj[80];
 static P g_edgeArrowGo;      /* 单向边箭头层：只在 F2 菜单打开时显示 */
 
 static int g_edgeArrowOn = -1;
-
-static V3   g_pmP[PM_MAX];        /* 文件里的全部记录：只当日志 / 给补蹲守点用，不画 */
-
-static V3   g_pmSesP[PM_MAX];     /* 本次（当前场景）记下的点：唯一会画出来的东西 */
-
-static int  g_pmSesN;
-
-static unsigned g_pmMtime;
-
-static int  g_pmLoaded;
 
 static P   g_nmObj[16];           /* 可走面自己的网格对象（和可视化对象分开） */
 
@@ -308,6 +356,20 @@ static void draw_vf(int kind, int slot, int wire, float sx, float sy, float sz) 
   if (c) vis_flush_mesh("vis_layer", slot, c);
 }
 
+/* 同一类里再按 aux 分颜色（蹲守点 BL/GR） */
+static void draw_vf_aux(int kind, int aux, int slot, float sx, float sy, float sz) {
+  int i, c = 0;
+  V3 h;
+  h.x = sx; h.y = sy; h.z = sz;
+  bs_reset();
+  for (i = 0; i < g_vfN; i++) {
+    if (g_vf[i].kind != kind || g_vf[i].aux != aux) continue;
+    bs_solid(g_vf[i].p, h);
+    c++;
+  }
+  if (c) vis_flush_mesh("vis_layer", slot, c);
+}
+
 void area_watch(void) {
   P l, items;
   int n, cap, i, bad = -1, pSum;
@@ -542,10 +604,9 @@ static void read_nano(void) {
     {
       P arr = *(P*)((char*)a + 0x1C);            /* escapePos */
       int en = arr ? *(int*)((char*)arr + 0x0C) : 0;
-      for (j = 0; j < en && j < 8 && g_eN < VIS_NBMAX; j++) {
-        g_eA[g_eN] = p;
-        g_eB[g_eN] = *(V3*)((char*)arr + 0x10 + j * 12);
-        g_eN++;
+      for (j = 0; j < en && j < 8; j++) {
+        V3 ep = *(V3*)((char*)arr + 0x10 + j * 12);
+        if (g_escN < VIS_NBMAX) g_escP[g_escN++] = ep;   /* 逃跑点只画白方块，不拉线 */
       }
     }
     {
@@ -559,20 +620,6 @@ static void read_nano(void) {
           g_nA[g_nN] = p;
           g_nB[g_nN] = apos[k];
           g_nN++;
-        }
-      }
-    }
-    {
-      P arr = *(P*)((char*)a + 0x18);            /* escapeAreas */
-      int nn = arr ? *(int*)((char*)arr + 0x0C) : 0;
-      for (j = 0; j < nn && j < 4 && g_eN < VIS_NBMAX; j++) {
-        P nb = *(P*)((char*)arr + 0x10 + j * 4);
-        int k;
-        for (k = 0; k < an; k++) if (aptr[k] == nb) break;
-        if (k < an) {
-          g_eA[g_eN] = p;
-          g_eB[g_eN] = apos[k];
-          g_eN++;
         }
       }
     }
@@ -711,87 +758,6 @@ static void read_tags(void) {
   }
 }
 
-/* ---- 玩家坐标记录：读文件 / 记一条 -------------------------------------- */
-/* 文件格式（控制台负责删除，这里只追加）：
- *   # ucf player marks
- *   1 -55.919 -16.590 1.235  2026-11-20 21:30:11
- * 返回 1 = 内容变了（要重画），0 = 没变。 */
-int pm_load(int force) {
-  WIN32_FILE_ATTRIBUTE_DATA fa;
-  unsigned mtime = 0;
-  FILE* f;
-  char line[256];
-  int n = 0;
-  if (!g_pmPath[0]) return 0;
-  if (GetFileAttributesExA(g_pmPath, GetFileExInfoStandard, &fa))
-    mtime = fa.ftLastWriteTime.dwLowDateTime ^ (unsigned)fa.ftLastWriteTime.dwHighDateTime;
-  if (!force && g_pmLoaded && mtime == g_pmMtime) return 0;
-  g_pmMtime = mtime;
-  g_pmLoaded = 1;
-  f = fopen(g_pmPath, "r");
-  if (!f) { g_pmN = 0; return 1; }
-  while (fgets(line, sizeof line, f) && n < PM_MAX) {
-    int idx;
-    float x, y, z;
-    if (line[0] == '#') continue;
-    if (sscanf(line, "%d %f %f %f", &idx, &x, &y, &z) == 4) {
-      g_pmP[n].x = x; g_pmP[n].y = y; g_pmP[n].z = z;
-      n++;
-    }
-  }
-  fclose(f);
-  g_pmN = n;
-  return 1;
-}
-
-/* 控制台「记录当前位置」：相机向下打射线取脚下地面点（和路点同一套口径），
- * 追加一行到文件，不覆盖；序号取现有最大值 +1，删中间也不会重号。 */
-int pm_mark(void) {
-  P cam, go, tr;
-  V3 pos, dir;
-  char hitbuf[128];
-  FILE* f;
-  int idx = 0;
-  char line[256];
-  SYSTEMTIME st;
-  if (!g_pmPath[0]) { elog("pmark: no path (g_dir not ready)"); return 0; }
-  cam = ((cam_main_t)RVA(R_CAM_MAIN))(0);
-  if (!cam) { elog("pmark: no main camera"); return 0; }
-  go = ((get_go_t)RVA(R_GETGO))(cam, 0);
-  tr = get_tr(go);
-  if (!tr) { elog("pmark: no camera transform"); return 0; }
-  ((get_pos_t)RVA(R_GET_POS_INJ))(tr, &pos, 0);
-  dir.x = 0.0f; dir.y = -1.0f; dir.z = 0.0f;
-  if (!((raycast_t)RVA(R_RAYCAST))(pos, dir, hitbuf, 120.0f, 1, 0)) {
-    elog("pmark: no ground below camera (%.2f %.2f %.2f)", pos.x, pos.y, pos.z);
-    return 0;
-  }
-  f = fopen(g_pmPath, "r");
-  if (f) {
-    while (fgets(line, sizeof line, f)) {
-      int k;
-      if (line[0] == '#') continue;
-      if (sscanf(line, "%d", &k) == 1 && k > idx) idx = k;
-    }
-    fclose(f);
-  }
-  f = fopen(g_pmPath, "a");
-  if (!f) { elog("pmark: append open failed: %s", g_pmPath); return 0; }
-  GetLocalTime(&st);
-  fprintf(f, "%d %.3f %.3f %.3f %04d-%02d-%02d %02d:%02d:%02d\n",
-          idx + 1, ((V3*)hitbuf)->x, ((V3*)hitbuf)->y, ((V3*)hitbuf)->z,
-          st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
-  fclose(f);
-  elog("pmark: #%d (%.3f %.3f %.3f) -> %s",
-       idx + 1, ((V3*)hitbuf)->x, ((V3*)hitbuf)->y, ((V3*)hitbuf)->z, g_pmPath);
-  pm_load(1);
-  /* 只在本次画：新点进会话表，换图即清；文件照旧留一份日志（控制台读写它） */
-  if (g_pmSesN < PM_MAX) g_pmSesP[g_pmSesN++] = *(V3*)hitbuf;
-  elog("pmark: session #%d, drawn in this scene only (file keeps the log)", g_pmSesN);
-  g_visDirty = 1;          /* 下一帧重画，新点立刻出现在游戏里 */
-  return 1;
-}
-
 /* 方向箭头：在 a->b 这条线的 62% 处画一个「>」形（两条短线），
  * 世界坐标直接算，不用旋转 —— 网格只在可视化重建时做一次。 */
 static void edge_arrow(V3 a, V3 b) {
@@ -817,6 +783,963 @@ static void edge_arrow(V3 a, V3 b) {
   b2.z = tip.z - d.z * 0.30f - perp.z * 0.17f;
   bs_line(tip, b1, 0.07f);
   bs_line(tip, b2, 0.07f);
+}
+
+/* ---- 人机路径 / 目标 / 行为：只显示准星选中那一只 ---------------------- */
+static const char* bot_act_zh(const char* n) {
+  if (!n) return "其他";
+  if (!strcmp(n, "Saunter")) return "闲逛";
+  if (!strcmp(n, "BA_WantInfected")) return "想被感染";
+  if (!strcmp(n, "BA_PickUpUpgradeBox")) return "捡升级箱";
+  if (!strcmp(n, "BA_BecomeHero")) return "变英雄";
+  if (!strcmp(n, "GoCrouchPos")) return "蹲守";
+  if (strstr(n, "Guard")) return "守点";
+  if (strstr(n, "Escape")) return "逃跑";
+  if (strstr(n, "Attack")) return "追敌";
+  if (strstr(n, "Jump")) return "跳跃";
+  if (strstr(n, "Box")) return "捡箱";
+  return "其他";
+}
+
+/* 准星射线附近最近的一只人机；没有就返回 0。 */
+static P botinfo_pick(void) {
+  V3 ro, rd;
+  P arr, best = 0;
+  int n, i;
+  float bd = 1.5f;
+  if (!cam_xray(&ro, &rd)) return 0;
+  {
+    float rl = sqrtf(rd.x * rd.x + rd.y * rd.y + rd.z * rd.z);
+    if (rl < 1e-5f) return 0;
+    rd.x /= rl; rd.y /= rl; rd.z /= rl;
+  }
+  {
+    P bt = bot_type_get();
+    if (!bt) return 0;
+    arr = ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0);
+  }
+  if (!arr) return 0;
+  n = *(int*)((char*)arr + 0x0C);
+  if (n < 0 || n > 64) return 0;
+  for (i = 0; i < n; i++) {
+    P b = *(P*)((char*)arr + 0x10 + i * 4);
+    V3 p;
+    float vx, vy, vz, t, px, py, pz, d;
+    if (!b || !uobj_live(b) || !comp_pos(b, &p)) continue;
+    vx = p.x - ro.x; vy = p.y - ro.y; vz = p.z - ro.z;
+    t = vx * rd.x + vy * rd.y + vz * rd.z;
+    if (t < 0.2f) continue;
+    px = vx - rd.x * t; py = vy - rd.y * t; pz = vz - rd.z * t;
+    d = sqrtf(px * px + py * py + pz * pz);
+    if (d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
+
+static int botinfo_index(P arr, int n, P b) {
+  int i;
+  for (i = 0; i < n; i++) if (*(P*)((char*)arr + 0x10 + i * 4) == b) return i;
+  return -1;
+}
+
+/* 读选中人机的路径、真正目标、正在跑的行为；文字全部用中文。 */
+static void botinfo_read(void) {
+  P b = g_botSel, path, sa, ei, ng, acts;
+  V3 p, tgt, guard, crouch, esc, epos, pend, goal;
+  int i, pts = 0, hasg = 0, hasc = 0, hase = 0, hasp = 0, en = 0, saOn = 0;
+  int an = 0;
+  const char* tgtname = "无";
+  char beh[96];
+  beh[0] = 0;
+  memset(&tgt, 0, sizeof tgt); memset(&guard, 0, sizeof guard);
+  memset(&crouch, 0, sizeof crouch); memset(&esc, 0, sizeof esc);
+  memset(&epos, 0, sizeof epos); memset(&pend, 0, sizeof pend);
+  goal = tgt;
+  g_botPathN = 0;
+  g_botHasGoal = 0;
+  if (!b || !uobj_live(b)) return;
+  if (!comp_pos(b, &p)) return;
+
+  /* 路径点 */
+  path = *(P*)((char*)b + 0x80);
+  if (pr_readable(path, 0x40)) {
+    P lst = *(P*)((char*)path + 0x2C);
+    if (pr_readable(lst, 0x20)) {
+      pts = *(int*)((char*)lst + 0x0C);
+      if (pts > 64) pts = 64;
+      for (i = 0; i < pts; i++) {
+        V3 q;
+        if (arr_v3(*(P*)((char*)lst + 0x08), i, &q) != 1) break;
+        g_botPath[g_botPathN++] = q;
+      }
+    }
+  }
+
+  /* 闲逛目标 */
+  sa = pr_readable((char*)b + 0x64, 0x30) ? *(P*)((char*)b + 0x64) : 0;
+  if (sa && pr_readable(sa, 0x30)) {
+    saOn = *(unsigned char*)((char*)sa + 0x10) ? 1 : 0;
+    tgt.x = *(float*)((char*)sa + 0x14);
+    tgt.y = *(float*)((char*)sa + 0x18);
+    tgt.z = *(float*)((char*)sa + 0x1C);
+  }
+
+  /* 敌人：和游戏一样用 Unity 的 != null（查 m_CachedPtr），死掉的幽灵不算 */
+  ei = pr_readable((char*)b + 0x28, 0x10) ? *(P*)((char*)b + 0x28) : 0;
+  if (ei && pr_readable(ei, 0x30) && uobj_live(*(P*)((char*)ei + 0x0C))) {
+    en = 1;
+    epos.x = *(float*)((char*)ei + 0x1C);
+    epos.y = *(float*)((char*)ei + 0x20);
+    epos.z = *(float*)((char*)ei + 0x24);
+  }
+
+  /* 守卫区 / 守卫点 / 逃跑 */
+  ng = pr_readable((char*)b + 0xC4, 0x30) ? *(P*)((char*)b + 0xC4) : 0;
+  if (ng && pr_readable(ng, 0x30)) {
+    P garea = *(P*)((char*)ng + 0x10);
+    P gpos  = *(P*)((char*)ng + 0x14);
+    hase = *(unsigned char*)((char*)ng + 0x1C) ? 1 : 0;
+    esc.x = *(float*)((char*)ng + 0x20);
+    esc.y = *(float*)((char*)ng + 0x24);
+    esc.z = *(float*)((char*)ng + 0x28);
+    if (uobj_live(gpos) && pr_readable(gpos, 0x20) &&
+        arr_v3(*(P*)((char*)gpos + 0x10), *(int*)((char*)gpos + 0x18), &guard) == 1)
+      hasg = 1;
+    if (!hasg && uobj_live(garea) && pr_readable(garea, 0x20) &&
+        arr_v3(*(P*)((char*)garea + 0x0C), 0, &guard) == 1)
+      hasg = 1;
+  }
+
+  /* 正在跑的行为（最多看 10 个动作） */
+  acts = *(P*)((char*)b + 0x58);
+  if (pr_readable(acts, 0x20)) {
+    P items = *(P*)((char*)acts + 0x08);
+    an = *(int*)((char*)acts + 0x0C);
+    if (pr_readable(items, 0x20)) {
+      int lim = an > 10 ? 10 : an, used = 0;
+      for (i = 0; i < lim; i++) {
+        P o = *(P*)((char*)items + 0x10 + i * 4);
+        const char* nm;
+        int fin;
+        if (!pr_readable(o, 0x10)) continue;
+        nm = type_name(*(P*)o);
+        fin = *(unsigned char*)((char*)o + 0x0C) ? 1 : 0;
+        if (!nm) nm = "?";
+        if (!strncmp(nm, "BotAction.", 10)) nm += 10;
+        if (!fin) {
+          const char* zh = bot_act_zh(nm);
+          if (used < 2) {
+            if (used) strncat(beh, "、", sizeof beh - strlen(beh) - 1);
+            strncat(beh, zh, sizeof beh - strlen(beh) - 1);
+            used++;
+          }
+          if (!strcmp(nm, "GoCrouchPos")) {
+            P ct = *(P*)((char*)o + 0x10);
+            if (ct && pr_readable(ct, 0x20) &&
+                arr_v3(*(P*)((char*)ct + 0x10), *(int*)((char*)ct + 0x14), &crouch) == 1)
+              hasc = 1;
+          }
+        }
+      }
+    }
+  }
+  if (!beh[0]) strcpy(beh, "待机");
+
+  /* 路径终点 */
+  if (pr_readable(path, 0x40)) {
+    P lst = *(P*)((char*)path + 0x2C);
+    if (pr_readable(lst, 0x20) && *(int*)((char*)lst + 0x0C) > 0 &&
+        arr_v3(*(P*)((char*)lst + 0x08), *(int*)((char*)lst + 0x0C) - 1, &pend) == 1)
+      hasp = 1;
+  }
+
+  /* 真正想去哪：逃跑 > 蹲守 > 闲逛 > 守卫 > 敌人 > 路径终点 */
+  if (hase)       { goal = esc;    tgtname = "逃跑点"; g_botHasGoal = 1; }
+  else if (hasc)  { goal = crouch; tgtname = "蹲守点"; g_botHasGoal = 1; }
+  else if (saOn)  { goal = tgt;    tgtname = "闲逛点"; g_botHasGoal = 1; }
+  else if (hasg)  { goal = guard;  tgtname = "守卫区"; g_botHasGoal = 1; }
+  else if (en)    { goal = epos;   tgtname = "敌人";   g_botHasGoal = 1; }
+  else if (hasp)  { goal = pend;   tgtname = "路径终点"; g_botHasGoal = 1; }
+  g_botGoal = goal;
+  if (g_botHasGoal)
+    snprintf(g_botLine, sizeof g_botLine, "人机：%s / 目标：%s (%.0f, %.0f, %.0f)",
+             beh, tgtname, goal.x, goal.y, goal.z);
+  else
+    snprintf(g_botLine, sizeof g_botLine, "人机：%s / 目标：无", beh);
+}
+
+void botinfo_tick(void) {
+  if (!g_visBot) {
+    if (g_botLine[0]) { g_botLine[0] = 0; overlay_refresh(); g_visDirty = 1; }
+    g_botSel = 0;
+    g_botPathN = 0;
+    g_botHasGoal = 0;
+    return;
+  }
+  if (!g_botSel || !uobj_live(g_botSel)) {
+    if (g_botLine[0]) { g_botLine[0] = 0; overlay_refresh(); }
+    g_botSel = 0;
+    g_botPathN = 0;
+    g_botHasGoal = 0;
+    return;
+  }
+  botinfo_read();
+  overlay_refresh();
+  g_visDirty = 1;
+}
+
+void botinfo_pin_next(void) {
+  P arr, pick, next = 0;
+  int n, i, idx;
+  if (!g_visBot) { elog("botinfo: vis_bot=off"); return; }
+  {
+    P bt = bot_type_get();
+    if (!bt) return;
+    arr = ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0);
+  }
+  if (!arr) return;
+  n = *(int*)((char*)arr + 0x0C);
+  if (n <= 0 || n > 64) return;
+  pick = botinfo_pick();
+  if (pick && pick != g_botSel) {
+    g_botSel = pick;
+  } else {
+    idx = g_botSel ? botinfo_index(arr, n, g_botSel) : -1;
+    for (i = 1; i <= n; i++) {
+      P b = *(P*)((char*)arr + 0x10 + ((idx + i) % n) * 4);
+      if (b && uobj_live(b)) { next = b; break; }
+    }
+    g_botSel = next;
+  }
+  if (!g_botSel) { toast_bad("准星没对着人机：先把准星放到一只人机身上再按 Ctrl+B"); return; }
+  botinfo_read();
+  g_visDirty = 1;
+  toast_ok("已选中人机：Ctrl+B 切下一只");
+  elog("botinfo: selected bot=%p", (void*)g_botSel);
+  overlay_refresh();
+}
+
+void botinfo_draw(void) {
+  int i;
+  if (!g_visBot || !g_botSel || !uobj_live(g_botSel)) return;
+  if (g_botPathN >= 2) {
+    bs_reset();
+    for (i = 0; i + 1 < g_botPathN; i++) bs_line(g_botPath[i], g_botPath[i + 1], 0.08f);
+    vis_flush_mesh("vis_botpath", 6, g_botPathN - 1);
+  }
+  if (g_botHasGoal) {
+    V3 h;
+    h.x = 0.28f; h.y = 0.28f; h.z = 0.28f;
+    bs_reset();
+    bs_solid(g_botGoal, h);
+    vis_flush_mesh("vis_bottgt", 4, 1);
+  }
+}
+
+/* ---- 全员状态标签：每只人机在干什么 ------------------------------------ */
+static float botall_dist(V3 a, V3 b) {
+  float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+  return sqrtf(x * x + y * y + z * z);
+}
+
+/* 路径终点：Bot.path@0x80 -> vectorPath@0x2C。只关心最后一点。 */
+static int botall_path_end(P b, V3* pend) {
+  P path, lst;
+  int n;
+  path = *(P*)((char*)b + 0x80);
+  if (!pr_readable(path, 0x40)) return 0;
+  lst = *(P*)((char*)path + 0x2C);
+  if (!pr_readable(lst, 0x20)) return 0;
+  n = *(int*)((char*)lst + 0x0C);
+  if (n <= 0 || n > 4096) return 0;
+  return arr_v3(*(P*)((char*)lst + 0x08), n - 1, pend) == 1;
+}
+
+/* 真正想去哪：逃跑 > 蹲守 > 闲逛 > 守卫 > 敌人。返回 0 = 没有明确目标。 */
+static int botall_goal(P b, V3* goal) {
+  P sa, ei, ng, acts;
+  V3 t;
+  int i, an;
+
+  ng = pr_readable((char*)b + 0xC4, 0x30) ? *(P*)((char*)b + 0xC4) : 0;
+  if (ng && pr_readable(ng, 0x30)) {
+    if (*(unsigned char*)((char*)ng + 0x1C)) {
+      goal->x = *(float*)((char*)ng + 0x20);
+      goal->y = *(float*)((char*)ng + 0x24);
+      goal->z = *(float*)((char*)ng + 0x28);
+      return 1;
+    }
+  }
+
+  /* 蹲守点挂在 GoCrouchPos 动作上 */
+  acts = *(P*)((char*)b + 0x58);
+  if (pr_readable(acts, 0x20)) {
+    P items = *(P*)((char*)acts + 0x08);
+    an = *(int*)((char*)acts + 0x0C);
+    if (pr_readable(items, 0x20)) {
+      int lim = an > 10 ? 10 : an;
+      for (i = 0; i < lim; i++) {
+        P o = *(P*)((char*)items + 0x10 + i * 4);
+        const char* nm;
+        if (!pr_readable(o, 0x10)) continue;
+        if (*(unsigned char*)((char*)o + 0x0C)) continue;   /* 已结束 */
+        nm = type_name(*(P*)o);
+        if (!nm || strcmp(nm, "GoCrouchPos")) continue;
+        {
+          P ct = *(P*)((char*)o + 0x10);
+          if (ct && pr_readable(ct, 0x20) &&
+              arr_v3(*(P*)((char*)ct + 0x10), *(int*)((char*)ct + 0x14), &t) == 1) {
+            *goal = t;
+            return 1;
+          }
+        }
+      }
+    }
+  }
+
+  sa = pr_readable((char*)b + 0x64, 0x30) ? *(P*)((char*)b + 0x64) : 0;
+  if (sa && pr_readable(sa, 0x30) && *(unsigned char*)((char*)sa + 0x10)) {
+    t.x = *(float*)((char*)sa + 0x14);
+    t.y = *(float*)((char*)sa + 0x18);
+    t.z = *(float*)((char*)sa + 0x1C);
+    if (t.x != 0.0f || t.y != 0.0f || t.z != 0.0f) { *goal = t; return 1; }
+  }
+
+  if (ng && pr_readable(ng, 0x30)) {
+    P gpos = *(P*)((char*)ng + 0x14);
+    P garea = *(P*)((char*)ng + 0x10);
+    if (uobj_live(gpos) && pr_readable(gpos, 0x20) &&
+        arr_v3(*(P*)((char*)gpos + 0x10), *(int*)((char*)gpos + 0x18), &t) == 1) {
+      *goal = t;
+      return 1;
+    }
+    if (uobj_live(garea) && pr_readable(garea, 0x20) &&
+        arr_v3(*(P*)((char*)garea + 0x0C), 0, &t) == 1) {
+      *goal = t;
+      return 1;
+    }
+  }
+
+  ei = pr_readable((char*)b + 0x28, 0x10) ? *(P*)((char*)b + 0x28) : 0;
+  if (ei && pr_readable(ei, 0x30) && uobj_live(*(P*)((char*)ei + 0x0C))) {
+    t.x = *(float*)((char*)ei + 0x1C);
+    t.y = *(float*)((char*)ei + 0x20);
+    t.z = *(float*)((char*)ei + 0x24);
+    *goal = t;
+    return 1;
+  }
+  return 0;
+}
+
+/* 颜色按「这件事属于哪一类」分，不按好坏分：
+ *   灰 = 待机、蓝 = 闲逛、绿 = 岗位（去区 / 找点 / 守点 / 蹲守）、
+ *   黄 = 任务（追敌 / 捡箱 / 变英雄 / 想被感染 / 盯队友）、粉 = 逃跑，
+ *   橙 = 顶墙、红 = 没路（这两个只在出问题时出现，压过上面的颜色）。 */
+static const COL BA_GRAY   = { 0.70f, 0.70f, 0.70f, 1.0f };
+static const COL BA_BLUE   = { 0.50f, 0.85f, 1.00f, 1.0f };
+static const COL BA_GREEN  = { 0.30f, 1.00f, 0.40f, 1.0f };
+static const COL BA_YELLOW = { 1.00f, 0.85f, 0.25f, 1.0f };
+static const COL BA_PINK   = { 1.00f, 0.55f, 0.90f, 1.0f };
+static const COL BA_ORANGE = { 1.00f, 0.45f, 0.00f, 1.0f };
+static const COL BA_RED    = { 1.00f, 0.20f, 0.15f, 1.0f };
+
+/* 守卫区指针 -> 菜单里那个区的字母 A/B/C。原生守卫区不在 g_mk 里，返回 0。 */
+static int botall_area_letter(P areaComp) {
+  char L[8];
+  int i;
+  if (!areaComp || !pr_readable(areaComp, 0x20)) return 0;
+  for (i = 0; i < g_n; i++) {
+    if (g_mk[i].type != MT_AREA || g_mk[i].comp != areaComp) continue;
+    if (!area_letter(i, L, sizeof L)) return 0;
+    return (unsigned char)L[0];
+  }
+  return 0;
+}
+
+static const char* botact_zh(int a) {
+  switch (a) {
+    case BOTACT_SAUNTER:   return "闲逛";
+    case BOTACT_GOTO_AREA: return "去区";
+    case BOTACT_GOTO_POS:  return "找点";
+    case BOTACT_GUARD:     return "守点";
+    case BOTACT_CROUCH:    return "蹲守";
+    case BOTACT_DEST:      return "赶路";
+    case BOTACT_CHASE:     return "追敌";
+    case BOTACT_BOX:       return "捡箱";
+    case BOTACT_INFECT:    return "想被感染";
+    case BOTACT_WATCH:     return "盯队友";
+    case BOTACT_ESCAPE:    return "逃跑";
+    default:               return "待机";
+  }
+}
+
+/* 字体没有中文字形时（g_cjk=0）退回英文，别把汉字全吞成空白 */
+static const char* botact_en(int a) {
+  switch (a) {
+    case BOTACT_SAUNTER:   return "ROAM";
+    case BOTACT_GOTO_AREA: return "TO AREA";
+    case BOTACT_GOTO_POS:  return "TO POST";
+    case BOTACT_GUARD:     return "GUARD";
+    case BOTACT_CROUCH:    return "CROUCH";
+    case BOTACT_DEST:      return "MOVE";
+    case BOTACT_CHASE:     return "CHASE";
+    case BOTACT_BOX:       return "BOX";
+    case BOTACT_INFECT:    return "INFECT";
+    case BOTACT_WATCH:     return "WATCH";
+    case BOTACT_ESCAPE:    return "RUN";
+    default:               return "IDLE";
+  }
+}
+
+/* 动作表（Bot.actionList@0x58）不是「正在做什么」的清单。
+ * Bot.Awake 就把 BA_BecomeHero / BA_PickUpUpgradeBox / BA_WantInfected / NanoGuard / Saunter
+ * 一次性塞进去，Bot.UpdateAction 只在 isFinished 置位时才 RemoveAt。
+ * 也就是说注册表常年在，isFinished=false 也不代表它在跑。
+ * 能证明「真在跑」的只有每个动作自己的状态字段，而且都按 Unity 的 != null 口径判：
+ *   BA_PickUpUpgradeBox.target@0x10        有盒子 = 正在去捡（DoAction 里 target==null 才去挑箱子）
+ *   BA_WantInfected.goDie@0x10             1 = 正在往敌人身上送（Destination_Listener 里 priority=999 直奔敌人）
+ *   BA_Nano_WatchOutTeammate.teammate@0x14 有队友 = 正在盯（ZoomDirection 只看这个字段）
+ *   GoCrouchPos.target@0x10                有蹲守点 = 正在去蹲
+ * BA_BecomeHero / MechanicHero 没有「进行中」字段，DoAction 一次性生效，不做标签。 */
+static void botall_act_scan(P b, int* box, int* infect, int* watch, int* crouch) {
+  P acts, items;
+  int i, an;
+  *box = *infect = *watch = *crouch = 0;
+  acts = pr_readable((char*)b + 0x58, 0x20) ? *(P*)((char*)b + 0x58) : 0;
+  if (!acts || !pr_readable(acts, 0x20)) return;
+  items = *(P*)((char*)acts + 0x08);
+  an = *(int*)((char*)acts + 0x0C);
+  if (!pr_readable(items, 0x20)) return;
+  if (an > 16) an = 16;
+  for (i = 0; i < an; i++) {
+    P o = *(P*)((char*)items + 0x10 + i * 4);
+    const char* nm;
+    if (!pr_readable(o, 0x20)) continue;
+    nm = type_name(*(P*)o);
+    if (!nm) continue;
+    if (!strncmp(nm, "BotAction.", 10)) nm += 10;
+    if (!strcmp(nm, "BA_PickUpUpgradeBox")) {
+      if (uobj_live(*(P*)((char*)o + 0x10))) *box = 1;
+    } else if (!strcmp(nm, "BA_WantInfected")) {
+      if (*(unsigned char*)((char*)o + 0x10)) *infect = 1;
+    } else if (!strcmp(nm, "BA_Nano_WatchOutTeammate")) {
+      if (uobj_live(*(P*)((char*)o + 0x14))) *watch = 1;
+    } else if (!strcmp(nm, "GoCrouchPos")) {
+      if (uobj_live(*(P*)((char*)o + 0x10))) *crouch = 1;
+    }
+  }
+}
+
+/* 读一只人机「现在在干什么」。
+ * 数据来源（都在 Bot 上，只读）：
+ *   nanoGuard@0xC4  -> isArriveArea@0x0C / isArrivePos@0x0D / guardArea@0x10 / isEscaping@0x1C
+ *   saunterAction@0x64 -> isSaunter@0x10 / isReach@0x21
+ *   enemyInfo@0x28  -> enemy@0x0C
+ *   actionList@0x58 -> 只有那几个动作自己的状态字段能说明它在跑（见 botall_act_scan）
+ * 优先级：逃跑 > 想被感染 > 捡箱 > 蹲守 > 盯队友 > 追敌 > 守卫推进 > 闲逛 > 待机。
+ * 守卫摆在闲逛前面：分到区的 Nano 人机走路都是去区 / 去点的路上。 */
+static void botall_state(P b, const V3* pos, BOTALL* s) {
+  P ng, sa, ei;
+  V3 goal, pend;
+  int escap = 0, chase = 0, saunter = 0, saReach = 0;
+  int tBox = 0, tInfect = 0, tWatch = 0, tCrouch = 0;
+  int arriveArea = 0, arrivePos = 0, hasGuard = 0, letter = 0;
+  int act, needMove = 0, hasGoal, hasPath;
+
+  memset(&goal, 0, sizeof goal);
+  s->pos = *pos;
+
+  ng = pr_readable((char*)b + 0xC4, 0x30) ? *(P*)((char*)b + 0xC4) : 0;
+  if (ng && pr_readable(ng, 0x30)) {
+    P garea = *(P*)((char*)ng + 0x10);
+    P gpos  = *(P*)((char*)ng + 0x14);
+    int areaLive = uobj_live(garea);
+    int posLive  = uobj_live(gpos);
+    escap = *(unsigned char*)((char*)ng + 0x1C) ? 1 : 0;
+    /* 守卫区 / 守卫点被删掉或换图销毁后，指针还在但 m_CachedPtr 已清零。
+     * 照 Unity 的 != null 口径判，死不当作「分到区了」。 */
+    if (areaLive) {
+      arriveArea = *(unsigned char*)((char*)ng + 0x0C) ? 1 : 0;
+      letter = botall_area_letter(garea);
+    }
+    if (posLive) arrivePos = *(unsigned char*)((char*)ng + 0x0D) ? 1 : 0;
+    if (areaLive || posLive) hasGuard = 1;
+  }
+
+  sa = pr_readable((char*)b + 0x64, 0x30) ? *(P*)((char*)b + 0x64) : 0;
+  if (sa && pr_readable(sa, 0x30)) {
+    saunter = *(unsigned char*)((char*)sa + 0x10) ? 1 : 0;
+    saReach = *(unsigned char*)((char*)sa + 0x21) ? 1 : 0;
+  }
+
+  /* 敌人：游戏自己判的是 BotEnemyInfo.enemy != null（Unity 口径，查 m_CachedPtr）。
+   * 上一回合的幽灵死了，托管对象还在、指针非空，只判「指针非空」会让全场一直显示追敌。 */
+  ei = pr_readable((char*)b + 0x28, 0x10) ? *(P*)((char*)b + 0x28) : 0;
+  if (ei && pr_readable(ei, 0x30) && uobj_live(*(P*)((char*)ei + 0x0C))) chase = 1;
+
+  botall_act_scan(b, &tBox, &tInfect, &tWatch, &tCrouch);
+
+  /* 优先级按「谁在指挥这具身体」排：逃跑和送人头会盖掉守点；
+   * 捡箱、蹲守也压过守卫推进（人已经离开岗位去拿东西了）。
+   * 盯队友不参与 needMove，站着看人不算卡住。 */
+  if (escap)              act = BOTACT_ESCAPE;
+  else if (tInfect)       act = BOTACT_INFECT;
+  else if (tBox)          act = BOTACT_BOX;
+  else if (tCrouch)       act = BOTACT_CROUCH;
+  else if (tWatch)        act = BOTACT_WATCH;
+  else if (chase)         act = BOTACT_CHASE;
+  else if (hasGuard)      act = arrivePos ? BOTACT_GUARD
+                                         : (arriveArea ? BOTACT_GOTO_POS : BOTACT_GOTO_AREA);
+  else if (saunter)       act = BOTACT_SAUNTER;
+  else                    act = BOTACT_IDLE;
+
+  hasGoal = botall_goal(b, &goal);
+  hasPath = botall_path_end(b, &pend);
+
+  /* 还有没有「该走到却没走到」。追敌时站着打枪是正常姿势，不参与判卡住；
+   * 已经站定的守卫点、已经到位的闲逛点同理。 */
+  if (act != BOTACT_CHASE && act != BOTACT_WATCH && hasGoal && botall_dist(*pos, goal) > 1.5f) {
+    if (act == BOTACT_SAUNTER)      needMove = saReach ? 0 : 1;
+    else if (act == BOTACT_GUARD)   needMove = 0;
+    else                            needMove = 1;
+  }
+  if (act == BOTACT_IDLE && needMove) act = BOTACT_DEST;
+
+  s->act = act;
+  s->letter = letter;
+  s->hasGoal = hasGoal;
+  s->hasPath = hasPath;
+  s->needMove = needMove;
+  s->goal = goal;
+  s->trouble = BOTBAD_NONE;
+}
+
+/* 状态判错时的对账工具：把原始字段和存活位原样打出来。
+ * 只在一局里拍一次（第 5 次采样），不长驻。 */
+static void botall_probe_log(P b, const BOTALL* e) {
+  P ng = pr_readable((char*)b + 0xC4, 0x30) ? *(P*)((char*)b + 0xC4) : 0;
+  P sa = pr_readable((char*)b + 0x64, 0x30) ? *(P*)((char*)b + 0x64) : 0;
+  P ei = pr_readable((char*)b + 0x28, 0x10) ? *(P*)((char*)b + 0x28) : 0;
+  P area = 0, gpos = 0, enemy = 0;
+  int aa = -1, ap = -1, esc = -1, saOn = -1, reach = -1;
+  if (ng && pr_readable(ng, 0x30)) {
+    area = *(P*)((char*)ng + 0x10);
+    gpos = *(P*)((char*)ng + 0x14);
+    aa   = *(unsigned char*)((char*)ng + 0x0C);
+    ap   = *(unsigned char*)((char*)ng + 0x0D);
+    esc  = *(unsigned char*)((char*)ng + 0x1C);
+  }
+  if (sa && pr_readable(sa, 0x30)) {
+    saOn  = *(unsigned char*)((char*)sa + 0x10);
+    reach = *(unsigned char*)((char*)sa + 0x21);
+  }
+  if (ei && pr_readable(ei, 0x30)) enemy = *(P*)((char*)ei + 0x0C);
+  {
+    int box = 0, inf = 0, wat = 0, cro = 0;
+    botall_act_scan(b, &box, &inf, &wat, &cro);
+    elog("botall probe acts: bot=%p box=%d infect=%d watch=%d crouch=%d", (void*)b, box, inf, wat, cro);
+  }
+  elog("botall probe: bot=%p pos=(%.1f,%.1f,%.1f) act=%s letter=%d | ng=%p arriveArea=%d arrivePos=%d "
+       "esc=%d area=%p(areaLive=%d) gpos=%p(gposLive=%d) | saunter=%p isS=%d reach=%d | "
+       "ei=%p enemy=%p(enemyLive=%d) | path=%d needMove=%d",
+       (void*)b, e->pos.x, e->pos.y, e->pos.z, botact_zh(e->act), e->letter,
+       (void*)ng, aa, ap, esc,
+       (void*)area, uobj_live(area), (void*)gpos, uobj_live(gpos),
+       (void*)sa, saOn, reach,
+       (void*)ei, (void*)enemy, uobj_live(enemy),
+       e->hasPath, e->needMove);
+}
+
+/* 第一行写行为，第二行只在出问题时写「顶墙 / 没路」。 */
+static void botall_label_text(const BOTALL* e, char* out, int cap) {
+  const char* nm = g_cjk ? botact_zh(e->act) : botact_en(e->act);
+  if (e->letter && (e->act == BOTACT_GOTO_AREA || e->act == BOTACT_GOTO_POS ||
+                    e->act == BOTACT_GUARD))
+    snprintf(out, (size_t)cap, "%s%c", nm, (char)e->letter);
+  else
+    snprintf(out, (size_t)cap, "%s", nm);
+  if (e->trouble == BOTBAD_NOPATH)
+    strncat(out, g_cjk ? "\n没路" : "\nNO PATH", (size_t)cap - strlen(out) - 1);
+  else if (e->trouble == BOTBAD_WALL)
+    strncat(out, g_cjk ? "\n顶墙" : "\nBLOCKED", (size_t)cap - strlen(out) - 1);
+}
+
+static const COL* botall_color(const BOTALL* e) {
+  if (e->trouble == BOTBAD_NOPATH) return &BA_RED;
+  if (e->trouble == BOTBAD_WALL)   return &BA_ORANGE;
+  switch (e->act) {
+    case BOTACT_SAUNTER:   return &BA_BLUE;
+    case BOTACT_GOTO_AREA:
+    case BOTACT_GOTO_POS:
+    case BOTACT_GUARD:
+    case BOTACT_CROUCH:    return &BA_GREEN;
+    case BOTACT_CHASE:
+    case BOTACT_BOX:
+    case BOTACT_INFECT:
+    case BOTACT_WATCH:     return &BA_YELLOW;
+    case BOTACT_ESCAPE:    return &BA_PINK;
+    default:               return &BA_GRAY;
+  }
+}
+
+static void botall_hide_labels(void) {
+  int i;
+  for (i = 0; i < BOTALL_MAX; i++)
+    if (g_baTxtGo[i] && uobj_live(g_baTxtGo[i]))
+      ((set_active_t)RVA(R_SETACTIVE))(g_baTxtGo[i], 0, 0);
+}
+
+static int botall_label_ensure(int i) {
+  P t, tr, go;
+  if (i < 0 || i >= BOTALL_MAX) return 0;
+  if (g_baTxt[i] && uobj_live(g_baTxt[i]) && g_baTxtTr[i])
+    return 1;
+  g_baTxt[i] = g_baTxtGo[i] = g_baTxtTr[i] = 0;
+  if (!g_hudCanvasTr || !uobj_live(g_hudCanvasTr)) {
+    overlay_refresh();
+    if (!g_hudCanvasTr || !uobj_live(g_hudCanvasTr)) return 0;
+  }
+  /* 框按两行留高：第二行只在顶墙/没路时才有字，正常时上面那行居中 */
+  t = mk_text_ui(g_hudCanvasTr, "UCF_BotTag", 0.0f, 0.0f, 0.5f, 0.0f,
+                 0.0f, 0.0f, 160.0f, 46.0f, 18);
+  if (!t) return 0;
+  ((set_int1_t)RVA(R_TEXT_ALIGN))(t, 4, 0);       /* MiddleCenter */
+  root_put(t);
+  tr = comp_tr(t);
+  go = ((get_go_t)RVA(R_GETGO))(t, 0);
+  if (!tr || !go) return 0;
+  g_baTxt[i] = t;
+  g_baTxtTr[i] = tr;
+  g_baTxtGo[i] = go;
+  g_baTxtLast[i][0] = 0;
+  g_baTxtCol[i] = 0;
+  if (!g_baDbg) {
+    g_baDbg = 1;
+    elog("botall: label created t=%p tr=%p go=%p canvas=%p font=%p cjk=%d",
+         (void*)t, (void*)tr, (void*)go, (void*)g_hudCanvasTr, (void*)g_guiFont, g_cjk);
+  }
+  return 1;
+}
+
+/* 字和颜色都没变就别再 SetText（每改一次都要新建一个 string，喂 GC） */
+static void botall_label_set(int i, const BOTALL* e) {
+  char s[48];
+  const COL* c;
+  if (!botall_label_ensure(i)) return;
+  botall_label_text(e, s, sizeof s);
+  c = botall_color(e);
+  if (g_baTxtCol[i] == c && !strcmp(g_baTxtLast[i], s)) return;
+  ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_baTxt[i], x_string_new(s), 0);
+  ((set_col_t)RVA(R_GRAPHIC_COL))(g_baTxt[i], *c, 0);
+  snprintf(g_baTxtLast[i], sizeof g_baTxtLast[i], "%s", s);
+  g_baTxtCol[i] = c;
+}
+
+/* 30 Hz 把标签贴到人机头顶（WM_TIMER 调用；屏幕坐标 = 世界点投影） */
+void botall_label_tick(void) {
+  static DWORD last;
+  DWORD now;
+  P cam;
+  int i;
+  if (!g_visBotAll || !g_visOn || !g_baN) { botall_hide_labels(); return; }
+  now = GetTickCount();
+  if (now - last < 30) return;
+  last = now;
+  cam = ((cam_main_t)RVA(R_CAM_MAIN))(0);
+  if (!cam || !uobj_live(cam)) {
+    botall_hide_labels();      /* 取不到相机：先藏起来，别把标签堆在屏幕左下角 */
+    return;
+  }
+  for (i = 0; i < g_baN; i++) {
+    V3 hp, sp, pos;
+    V2 ap;
+    if (!g_ba[i].b || !uobj_live(g_ba[i].b) || !comp_pos(g_ba[i].b, &pos)) continue;
+    if (!botall_label_ensure(i)) continue;
+    hp = pos;
+    hp.y += 2.15f;
+    sp.x = sp.y = sp.z = 0.0f;
+    ((w2s_inj_t)RVA(R_W2S_INJ))(cam, &hp, 2, &sp, 0);   /* eye = MonoOrStereoscopicEye.Mono */
+    if (!g_baDbg2) {
+      g_baDbg2 = 1;
+      elog("botall: first project world=(%.1f,%.1f,%.1f) screen=(%.1f,%.1f,%.1f) cam=%p "
+           "txt=%p tr=%p go=%p act=%d trouble=%d",
+           pos.x, pos.y, pos.z, sp.x, sp.y, sp.z, (void*)cam,
+           (void*)g_baTxt[i], (void*)g_baTxtTr[i], (void*)g_baTxtGo[i],
+           g_ba[i].act, g_ba[i].trouble);
+    }
+    if (sp.z < 0.0f || !uobj_live(g_baTxtGo[i])) {
+      ((set_active_t)RVA(R_SETACTIVE))(g_baTxtGo[i], 0, 0);
+      continue;
+    }
+    ap.x = sp.x;
+    ap.y = sp.y + 10.0f;      /* 框高 46、轴心在底边：字心落在头顶上方约 33 px */
+    ((set_v2_t)RVA(R_RT_APOS))(g_baTxtTr[i], ap, 0);
+    ((set_active_t)RVA(R_SETACTIVE))(g_baTxtGo[i], 1, 0);
+  }
+  for (i = g_baN; i < BOTALL_MAX; i++)
+    if (g_baTxtGo[i] && uobj_live(g_baTxtGo[i]))
+      ((set_active_t)RVA(R_SETACTIVE))(g_baTxtGo[i], 0, 0);
+}
+
+/* 2 Hz 采样一次：先认行为，再判「该走却没走」。
+ *   没路：needMove 且有目的地，但 A* 连续两次没给出路径（约 1 s）。
+ *         游戏本来就每 0.25~0.5 s 重算一次路径，中途会短暂为空，所以要连判两次。
+ *   顶墙：needMove 且路径非空，但离锚点 0.3 m 以内连续 4 次（约 2 s）。
+ *         用「离锚点的累计位移」而不是逐帧速度：蹲走很慢，逐帧判会误报。
+ * 没路优先于顶墙：A* 没路时人本来就不动，先让人看到根因。 */
+void botall_tick(void) {
+  BOTALL nw[BOTALL_MAX];
+  P bt, arr;
+  int n, i, tn = 0;
+  DWORD now = GetTickCount();
+
+  if (!g_visBotAll || !g_visOn) {
+    if (g_baN || g_baHi) {
+      botall_hide_labels();
+      g_baN = 0;
+      if (g_baHi) { navfix_hires_release(); g_baHi = 0; }
+    }
+    return;
+  }
+
+  bt = bot_type_get();
+  arr = bt ? ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0) : 0;
+  if (arr) {
+    n = *(int*)((char*)arr + 0x0C);
+    if (n < 0) n = 0;
+    if (n > BOTALL_MAX) n = BOTALL_MAX;
+    for (i = 0; i < n; i++) {
+      P b = *(P*)((char*)arr + 0x10 + i * 4);
+      BOTALL* old = 0;
+      BOTALL* e = &nw[tn];
+      V3 pos;
+      int j;
+      if (!b || !uobj_live(b) || !comp_pos(b, &pos)) continue;
+      for (j = 0; j < g_baN; j++) if (g_ba[j].b == b) { old = &g_ba[j]; break; }
+
+      botall_state(b, &pos, e);
+      e->b = b;
+      e->logAt = old ? old->logAt : 0;
+
+      /* 不动 / 没路 两本账，needMove 归零就一起清零 */
+      e->still = 0;
+      e->noPath = 0;
+      e->anchor = pos;
+      if (e->needMove) {
+        if (old && old->needMove && botall_dist(pos, old->anchor) <= 0.30f) {
+          e->still = old->still + 1;
+          e->anchor = old->anchor;
+        } else {
+          e->still = 1;
+        }
+        if (!e->hasPath) e->noPath = (old ? old->noPath : 0) + 1;
+      }
+
+      if (e->needMove) {
+        if (e->noPath >= 2)               e->trouble = BOTBAD_NOPATH;
+        else if (e->hasPath && e->still >= 4) e->trouble = BOTBAD_WALL;
+      }
+
+      /* 状态切换时补一行日志，离线也能查「哪只、在哪、想去哪」；同 10 s 只记一次 */
+      if (e->trouble != BOTBAD_NONE && e->trouble != (old ? old->trouble : BOTBAD_NONE) &&
+          (e->logAt == 0 || now - e->logAt > 10000)) {
+        e->logAt = now;
+        elog("botall: bot=%p %s act=%s pos=(%.1f,%.1f,%.1f) goal=(%.1f,%.1f,%.1f) "
+             "d=%.1fm path=%d still=%d node/edge=%d/%d",
+             (void*)b, e->trouble == BOTBAD_WALL ? "顶墙" : "没路", botact_zh(e->act),
+             pos.x, pos.y, pos.z, e->goal.x, e->goal.y, e->goal.z,
+             botall_dist(pos, e->goal), e->hasPath, e->still, g_nN, g_veN);
+      }
+      tn++;
+    }
+  }
+  if (tn) memcpy(g_ba, nw, sizeof(BOTALL) * (size_t)tn);
+  g_baN = tn;
+  if (g_baN > 0 && !g_baHi) { navfix_hires_acquire(); g_baHi = 1; }
+  else if (g_baN == 0 && g_baHi) { navfix_hires_release(); g_baHi = 0; }
+
+  /* 第一次看到人机之后的第 5 次采样（约 2.5 s）打一份原始字段，方便核对 */
+  if (!g_baDbg3 && g_baN > 0 && ++g_baSnap == 5) {
+    for (i = 0; i < g_baN && i < 5; i++) botall_probe_log(g_ba[i].b, &g_ba[i]);
+    g_baDbg3 = 1;
+  }
+
+  for (i = 0; i < g_baN; i++) botall_label_set(i, &g_ba[i]);
+  for (i = g_baN; i < BOTALL_MAX; i++)
+    if (g_baTxtGo[i] && uobj_live(g_baTxtGo[i]))
+      ((set_active_t)RVA(R_SETACTIVE))(g_baTxtGo[i], 0, 0);
+  botall_label_tick();   /* 4 Hz 也贴一次，别等高精度定时器 */
+}
+
+static void botall_reset(void) {
+  g_baN = 0;
+  g_baDbg3 = 0;
+  g_baSnap = 0;
+  if (g_baHi) { navfix_hires_release(); g_baHi = 0; }
+  memset(g_baTxt, 0, sizeof g_baTxt);
+  memset(g_baTxtGo, 0, sizeof g_baTxtGo);
+  memset(g_baTxtTr, 0, sizeof g_baTxtTr);
+  memset(g_baTxtLast, 0, sizeof g_baTxtLast);
+  memset(g_baTxtCol, 0, sizeof g_baTxtCol);
+}
+
+/* ---- 守卫区头顶编号 --------------------------------------------------------
+ * 2026-12-03 用户要求：守卫区上方显示 A/B/C，后面跟区内守卫点个数。
+ * 编号和菜单「归属区」共用 area_letter()（按 aid 升序 = 新建顺序，删区后顺延）。
+ * 每张图最多 AREALBL_MAX 个标签；标签挂在 HUD 覆盖层 Canvas 上（和 F2 菜单同一张），
+ * 30 ms 把区中心上方 2 m 的世界点投影成屏幕坐标，所以转镜头时会跟着走。
+ * 只读我们自己的 g_mk，不碰游戏组件表；跟随可视化总开关和 vis_nano。 */
+#define AREALBL_MAX 24
+typedef struct {
+  P   txt, go, tr;
+  int cls;           /* -1 未设 / 0 空区（金色）/ 1 有守卫点（绿色） */
+  char text[24];     /* 上一次写进去的字，变了才 SetText（避免每帧喂 GC） */
+} AREALBL;
+static AREALBL g_al[AREALBL_MAX];
+static int g_alHi;   /* 是否已占用 10 ms 高精度定时器 */
+static int g_alDbg;  /* 首次投影只打一行日志，别刷屏 */
+
+static const COL AL_GOLD  = { 1.00f, 0.86f, 0.30f, 1.0f };
+static const COL AL_GREEN = { 0.55f, 1.00f, 0.45f, 1.0f };
+
+static int arealbl_ensure(int i) {
+  P t, tr, go;
+  if (i < 0 || i >= AREALBL_MAX) return 0;
+  if (g_al[i].txt && uobj_live(g_al[i].txt) && g_al[i].tr) return 1;
+  g_al[i].txt = g_al[i].go = g_al[i].tr = 0;
+  g_al[i].text[0] = 0;
+  g_al[i].cls = -1;
+  if (!g_hudCanvasTr || !uobj_live(g_hudCanvasTr)) {
+    overlay_refresh();
+    if (!g_hudCanvasTr || !uobj_live(g_hudCanvasTr)) return 0;
+  }
+  /* 和 UCF_BotTag 用同一套锚点/轴心（左下锚点、底边轴心）：那条路径在游戏里验证过，
+   * 屏幕坐标 = anchoredPosition，别自己再换一套。 */
+  t = mk_text_ui(g_hudCanvasTr, "UCF_AreaTag", 0.0f, 0.0f, 0.5f, 0.0f,
+                 0.0f, 0.0f, 220.0f, 30.0f, 18);
+  if (!t) return 0;
+  ((set_int1_t)RVA(R_TEXT_ALIGN))(t, 4, 0);       /* MiddleCenter */
+  root_put(t);
+  tr = comp_tr(t);
+  go = ((get_go_t)RVA(R_GETGO))(t, 0);
+  if (!tr || !go) return 0;
+  g_al[i].txt = t;
+  g_al[i].tr = tr;
+  g_al[i].go = go;
+  return 1;
+}
+
+static void arealbl_set(int i, const char* s, int cls) {
+  const COL* c;
+  if (!arealbl_ensure(i)) return;
+  if (strcmp(g_al[i].text, s) != 0) {
+    snprintf(g_al[i].text, sizeof g_al[i].text, "%s", s);
+    ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_al[i].txt, x_string_new(g_al[i].text), 0);
+  }
+  if (g_al[i].cls != cls) {
+    c = cls ? &AL_GREEN : &AL_GOLD;
+    ((set_col_t)RVA(R_GRAPHIC_COL))(g_al[i].txt, *c, 0);
+    g_al[i].cls = cls;
+  }
+}
+
+static void arealbl_hide_from(int first) {
+  int i;
+  for (i = first; i < AREALBL_MAX; i++)
+    if (g_al[i].go && uobj_live(g_al[i].go))
+      ((set_active_t)RVA(R_SETACTIVE))(g_al[i].go, 0, 0);
+}
+
+void area_label_reset(void) {
+  arealbl_hide_from(0);
+  memset(g_al, 0, sizeof g_al);
+  g_alDbg = 0;
+  if (g_alHi) { navfix_hires_release(); g_alHi = 0; }
+}
+
+/* 30 Hz 贴标签；4 Hz 心跳也会调一次，高精度定时器没起来时最多慢半拍。 */
+void area_label_tick(void) {
+  static DWORD last;
+  DWORD now;
+  P cam;
+  int aid, slot = 0, show;
+
+  show = g_visOn && g_visNano && g_visAreaLabel && g_inited && g_n > 0;
+  if (!show) {
+    arealbl_hide_from(0);
+    if (g_alHi) { navfix_hires_release(); g_alHi = 0; }
+    return;
+  }
+  now = GetTickCount();
+  if (now - last < 30) return;
+  last = now;
+  cam = ((cam_main_t)RVA(R_CAM_MAIN))(0);
+  if (!cam || !uobj_live(cam)) { arealbl_hide_from(0); return; }
+  if (g_alDbg == 0) {
+    int na = 0, k;
+    for (k = 0; k < MAX_AID; k++)
+      if (area_aid_live(k) && area_marker_of_aid(k) >= 0) na++;
+    g_alDbg = 1;
+    elog("arealabel: first tick vis=%d nano=%d alabel=%d inited=%d n=%d areas=%d canvas=%p font=%p",
+         g_visOn, g_visNano, g_visAreaLabel, g_inited, g_n, na,
+         (void*)g_hudCanvasTr, (void*)g_guiFont);
+  }
+
+  for (aid = 0; aid < MAX_AID && slot < AREALBL_MAX; aid++) {
+    int ai, np;
+    char L[8], s[24];
+    V3 hp, sp;
+    V2 ap;
+    if (!area_aid_live(aid)) continue;
+    ai = area_marker_of_aid(aid);
+    if (ai < 0) continue;
+    if (!area_letter(ai, L, sizeof L)) {
+      if (g_alDbg <= 1) {
+        g_alDbg = 5;
+        elog("arealabel: letter failed aid=%d ai=%d type=%d live=%d n=%d", 
+             aid, ai, g_mk[ai].type, area_aid_live(aid), g_n);
+      }
+      continue;
+    }
+    np = area_guard_count(ai);
+    snprintf(s, sizeof s, "%s · %d点", L, np);
+    arealbl_set(slot, s, np > 0 ? 1 : 0);
+    if (!g_al[slot].go) {
+      if (g_alDbg <= 1) {
+        g_alDbg = 3;
+        elog("arealabel: ensure failed aid=%d ai=%d letter=%s canvas=%p font=%p texttype=%p",
+             aid, ai, L, (void*)g_hudCanvasTr, (void*)g_guiFont, (void*)g_textType);
+      }
+      continue;
+    }
+    hp = g_mk[ai].p;
+    hp.y += 2.0f;
+    sp.x = sp.y = sp.z = 0.0f;
+    /* eye 必须是 MonoOrStereoscopicEye.Mono = 2（见 ucf.h 的 W2S 注释）。
+     * 以前抄了旧 botall 代码里的 0（LeftEye），在单目相机上拿不到有效屏幕点，
+     * 标签建出来了却一直走 sp.z <= 0.1 的隐藏分支 —— 用户看到的就是「空的」。 */
+    ((w2s_inj_t)RVA(R_W2S_INJ))(cam, &hp, 2, &sp, 0);
+    if (g_alDbg <= 1) {
+      g_alDbg = 2;
+      elog("arealabel: first project aid=%d world=(%.1f,%.1f,%.1f) screen=(%.1f,%.1f,%.1f) "
+           "txt=%p go=%p canvas=%p vis=%d/%d/%d",
+           aid, hp.x, hp.y, hp.z, sp.x, sp.y, sp.z,
+           (void*)g_al[slot].txt, (void*)g_al[slot].go, (void*)g_hudCanvasTr,
+           g_visOn, g_visNano, g_visAreaLabel);
+    }
+    if (sp.z < 0.0f) {
+      ((set_active_t)RVA(R_SETACTIVE))(g_al[slot].go, 0, 0);
+    } else {
+      ap.x = sp.x;
+      ap.y = sp.y + 10.0f;
+      ((set_v2_t)RVA(R_RT_APOS))(g_al[slot].tr, ap, 0);
+      ((set_active_t)RVA(R_SETACTIVE))(g_al[slot].go, 1, 0);
+    }
+    slot++;
+  }
+  arealbl_hide_from(slot);
+  if (slot > 0 && !g_alHi) { navfix_hires_acquire(); g_alHi = 1; }
+  else if (slot == 0 && g_alHi) { navfix_hires_release(); g_alHi = 0; }
 }
 
 /* --- build / show ------------------------------------------------------- */
@@ -867,6 +1790,19 @@ static void vis_draw(void) {
     }
     g_edgeArrowOn = -1;
   }
+  if (g_visNmlink) {
+    int nc;
+    nav_nodelink_vis_refresh();       /* 原生 + 插件补的 NodeLink 都在这里扫 */
+    nc = nav_nodelink_vis_count();
+    if (nc > 0) {
+      bs_reset();
+      for (i = 0; i < nc; i++) {
+        V3 a, b;
+        if (nav_nodelink_vis_get(i, &a, &b)) bs_line(a, b, 0.07f);
+      }
+      vis_flush_mesh("vis_nmlink", 8, nc);
+    }
+  }
   if (g_visJump && g_jN) {
     bs_reset();
     for (i = 0; i < g_jN; i++) bs_line(g_jA[i], g_jB[i], 0.10f);
@@ -881,6 +1817,7 @@ static void vis_draw(void) {
     }
     vis_flush_mesh("vis_jump_pt", 4, g_jN * 2);
   }
+  if (g_visBot) botinfo_draw();
   if (g_visTag && g_tpN) {
     bs_reset();
     for (i = 0; i < g_tpN; i++) {
@@ -890,7 +1827,10 @@ static void vis_draw(void) {
     }
     vis_flush_mesh("vis_tags", 7, g_tpN);
   }
-  if (g_visCrouch) draw_vf(K_CROUCH, 1, 0, 0.18f, 0.24f, 0.18f);
+  if (g_visCrouch) {
+    draw_vf_aux(K_CROUCH, 0, 11, 0.18f, 0.24f, 0.18f);   /* BL：蓝 */
+    draw_vf_aux(K_CROUCH, 1, 1,  0.18f, 0.24f, 0.18f);   /* GR：红 */
+  }
   if (g_visNano) {
     /* 绿框只画 SpareAreaList 里的区（read_nano）。新建但还没挂守卫点的区不在这里，
      * 由 pend_area_tick() 单独用金色线框画 —— 它不受 VIS_SCENE_WAIT 的推迟影响。 */
@@ -907,6 +1847,15 @@ static void vis_draw(void) {
     bs_reset();
     for (i = 0; i < g_eN; i++) bs_line(g_eA[i], g_eB[i], 0.05f);
     vis_flush_mesh("vis_entr", 9, g_eN);
+  }
+  if (g_visEscape && g_escN) {
+    bs_reset();
+    for (i = 0; i < g_escN; i++) {
+      V3 h;
+      h.x = 0.16f; h.y = 0.16f; h.z = 0.16f;
+      bs_solid(g_escP[i], h);
+    }
+    vis_flush_mesh("vis_esc_pt", 3, g_escN);
   }
   if (g_visBorn || g_visSupply || g_visBox) {
     int k;
@@ -931,18 +1880,6 @@ static void vis_draw(void) {
       }
       if (c) vis_flush_mesh("vis_spawn", slot, c);
     }
-  }
-  /* 玩家坐标记录：只画本次记下的金色方块。
-   * 2026-11-21 用户要求：历史记录只留在 player_marks.txt 当日志，不进场景；
-   * 也不再连折线（那条金线会被当成跳点）。 */
-  if (g_visPm && g_pmSesN) {
-    bs_reset();
-    for (i = 0; i < g_pmSesN; i++) {
-      V3 h;
-      h.x = 0.22f; h.y = 0.22f; h.z = 0.22f;
-      bs_solid(g_pmSesP[i], h);
-    }
-    vis_flush_mesh("vis_pmarks", 14, g_pmSesN);
   }
 }
 
@@ -1049,7 +1986,7 @@ static void vis_clear(void) {
   g_edgeArrowOn = -1;
   g_vnN = g_veN = g_vfN = 0;
   g_nN = g_eN = g_jN = g_tpN = 0;
-  g_pmN = 0;
+  g_escN = 0;
 }
 
 void vis_rebuild(void) {
@@ -1057,23 +1994,22 @@ void vis_rebuild(void) {
   g_cArea = g_cPos = g_cCrouch = g_cSpawn = g_cJump = g_cTag = 0;
   g_miss[0] = 0;
   read_nav();
-  if (g_visNano || g_visELine) read_nano();
-  else miss("vis_nano/vis_eline=off");
+  if (g_visNano || g_visELine || g_visEscape) read_nano();
+  else miss("vis_nano/vis_eline/vis_escape=off");
   if (g_visCrouch) read_crouch(); else miss("vis_crouch=off");
   if (g_visBorn || g_visSupply || g_visBox) read_spawns();
   else miss("vis_born/supply=off");
   /* 跳点 / 标签区走 FindObjectsOfType，不碰静态名单，各有一个自己的开关。 */
   if (g_visJump) read_jump(); else miss("vis_jump=off");
   if (g_visTag)  read_tags(); else miss("vis_tag=off");
-  if (g_visPm)   pm_load(1);  else g_pmN = 0;   /* 玩家坐标记录：读文件 */
   vis_draw();
   vis_show(1);
   edge_dir_sync();          /* 刚重建的对象默认是 show 的，按菜单状态立刻纠正 */
   /* 2026-11-26：删掉 `guard=%d`。guard（旧 Bot_GuardArea）随旧守卫一起删了，计数器
    * 早没了、格式串漏改，结果从这里往后所有参数整体错位：spawn/jump/tag 打的是别的数，
    * badtr 打垃圾、missing 把野指针交给 %s。日志是排查的唯一入口，错位比没日志更坑。 */
-  elog("vis: nodes=%d edges=%d features=%d (area=%d pos=%d crouch=%d spawn=%d jump=%d tag=%d) badnode=%d badconn=%d badtr=%d missing=[%s]",
-       g_vnN, g_veN, g_vfN, g_cArea, g_cPos, g_cCrouch, g_cSpawn, g_cJump, g_cTag,
+  elog("vis: nodes=%d edges=%d features=%d (area=%d pos=%d crouch=%d spawn=%d jump=%d tag=%d esc=%d) badnode=%d badconn=%d badtr=%d missing=[%s]",
+       g_vnN, g_veN, g_vfN, g_cArea, g_cPos, g_cCrouch, g_cSpawn, g_cJump, g_cTag, g_escN,
        g_navBadNode, g_navBadConn, g_badTr, g_miss);
   {
     int i, s0 = 0, s1 = 0, s2 = 0;
@@ -1090,13 +2026,14 @@ void vis_rebuild(void) {
 
 /* the scene changed: the old overlay objects were destroyed with the level */
 void vis_scene_reset(void) {
+  area_label_reset();
   g_visObjN = 0;
-  g_pmSesN = 0;            /* 本次记的方块只活在这一张图：换图即清（文件里的日志不动） */
   g_edgeArrowGo = 0;
   g_edgeArrowOn = -1;
   g_vnN = g_veN = g_vfN = 0;
   g_nN = g_eN = g_jN = g_tpN = 0;
   g_miss[0] = 0;
+  botall_reset();
   g_sceneAge = 0;          /* 新图：组件表要等稳定才读 */
   g_badTr = 0;
   g_visDirty = g_visOn;
@@ -1306,20 +2243,6 @@ void nm_toggle(void) {
   nm_tick();
   elog("navmesh %s (%d tris / %d verts)", g_nmShow ? "ON" : "OFF", g_nmWireTri, g_nmWireVert);
   overlay_refresh();
-}
-
-/* 玩家坐标记录点：导出给 navfix，用来在记录位置直接造蹲守点
- * （用户站在箱子顶/路口记一条，人机就会把那里当目标走过去）。 */
-int editor_pm_count(void) {
-  return g_pmN;
-}
-
-int editor_pm_get(int idx, float* x, float* y, float* z) {
-  if (idx < 0 || idx >= g_pmN) return 0;
-  if (x) *x = g_pmP[idx].x;
-  if (y) *y = g_pmP[idx].y;
-  if (z) *z = g_pmP[idx].z;
-  return 1;
 }
 
 static void nm_log_tile(const char* tag, P g) {

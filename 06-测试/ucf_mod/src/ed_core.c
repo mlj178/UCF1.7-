@@ -435,14 +435,10 @@ void nav_cmd_tick(P g) {
   unsigned long long seq = 0;
   int have = 0;
   /* 可视化实时下发（控制台「插件开关 → 可视化」）：-1 = 这条命令没带这个字段，别动 */
-  int v_on = -1, v_nodes = -1, v_nano = -1, v_crouch = -1, v_born = -1, v_supply = -1;
-  int v_jump = -1, v_tag = -1, v_navmesh = -1, v_compass = -1, v_marks = -1;
-  int v_entry = -1, v_escape = -1, v_eline = -1, v_box = -1;
-  /* 控制台删了坐标：文件修改时间变了就重读并重画（0.5 s 一次，文件很小） */
-  if (g_pmPath[0] && g_visPm && pm_load(0)) {
-    elog("pmark: reloaded %d mark(s)", g_pmN);
-    g_visDirty = 1;
-  }
+  int v_on = -1, v_nodes = -1, v_nano = -1, v_alabel = -1, v_crouch = -1, v_born = -1, v_supply = -1;
+  int v_jump = -1, v_tag = -1, v_navmesh = -1, v_compass = -1;
+  int v_entry = -1, v_escape = -1, v_eline = -1, v_box = -1, v_nmlink = -1, v_bot = -1;
+  int v_botall = -1;
   if (!g_navCmdPath[0]) return;
   f = fopen(g_navCmdPath, "r");
   if (!f) return;
@@ -461,15 +457,18 @@ void nav_cmd_tick(P g) {
     if (sscanf(line, "on=%d", &v_on) == 1) continue;
     if (sscanf(line, "nodes=%d", &v_nodes) == 1) continue;
     if (sscanf(line, "nano=%d", &v_nano) == 1) continue;
+    if (sscanf(line, "alabel=%d", &v_alabel) == 1) continue;
     if (sscanf(line, "crouch=%d", &v_crouch) == 1) continue;
     if (sscanf(line, "born=%d", &v_born) == 1) continue;
     if (sscanf(line, "supply=%d", &v_supply) == 1) continue;
     if (sscanf(line, "box=%d", &v_box) == 1) continue;
     if (sscanf(line, "jump=%d", &v_jump) == 1) continue;
+    if (sscanf(line, "nmlink=%d", &v_nmlink) == 1) continue;
+    if (sscanf(line, "botall=%d", &v_botall) == 1) continue;
+    if (sscanf(line, "bot=%d", &v_bot) == 1) continue;
     if (sscanf(line, "tag=%d", &v_tag) == 1) continue;
     if (sscanf(line, "navmesh=%d", &v_navmesh) == 1) continue;
     if (sscanf(line, "compass=%d", &v_compass) == 1) continue;
-    if (sscanf(line, "marks=%d", &v_marks) == 1) continue;
     if (sscanf(line, "entry=%d", &v_entry) == 1) continue;
     if (sscanf(line, "escape=%d", &v_escape) == 1) continue;
     if (sscanf(line, "eline=%d", &v_eline) == 1) continue;
@@ -497,7 +496,6 @@ void nav_cmd_tick(P g) {
   if (!strcmp(cmd, "undo")) { ed_undo(); return; }
   if (!strcmp(cmd, "redo")) { ed_redo(); return; }
   if (!strcmp(cmd, "brush")) { set_brush(brush_from_name(brush)); return; }
-  if (!strcmp(cmd, "mark")) { pm_mark(); return; }
   if (!strcmp(cmd, "menu")) {
     if (menu[0] == '0' || !strcmp(menu, "off")) menu_close();
     else if (menu[0] == '1' || !strcmp(menu, "on")) menu_open();
@@ -534,6 +532,7 @@ void nav_cmd_tick(P g) {
   if (!strcmp(cmd, "vis")) {                      /* 可视化实时开关：控制台勾选框下发，不重进图 */
     if (v_nodes   >= 0) g_visNodes  = v_nodes ? 1 : 0;
     if (v_nano    >= 0) g_visNano   = v_nano ? 1 : 0;
+    if (v_alabel  >= 0) g_visAreaLabel = v_alabel ? 1 : 0;
     if (v_entry   >= 0) g_visEntry  = v_entry ? 1 : 0;
     if (v_escape  >= 0) g_visEscape = v_escape ? 1 : 0;
     if (v_eline   >= 0) g_visELine  = v_eline ? 1 : 0;
@@ -542,17 +541,20 @@ void nav_cmd_tick(P g) {
     if (v_supply  >= 0) g_visSupply = v_supply ? 1 : 0;
     if (v_box     >= 0) g_visBox    = v_box ? 1 : 0;
     if (v_jump    >= 0) g_visJump   = v_jump ? 1 : 0;
+    if (v_nmlink  >= 0) g_visNmlink = v_nmlink ? 1 : 0;
+    if (v_bot     >= 0) g_visBot    = v_bot ? 1 : 0;
+    if (v_botall  >= 0) g_visBotAll = v_botall ? 1 : 0;
     if (v_tag     >= 0) g_visTag    = v_tag ? 1 : 0;
-    if (v_marks   >= 0) g_visPm     = v_marks ? 1 : 0;
     if (v_on      >= 0) g_visOn     = v_on ? 1 : 0;
     if (v_navmesh >= 0) { g_nmShow = v_navmesh ? 1 : 0; g_nmDirty = 1; nm_tick(); }
     if (g_visOn) vis_rebuild();
     else { vis_show(0); g_visDirty = 0; }
     mk_vis_apply();
+    area_label_tick();              /* 编号标签跟着 vis_nano / vis_alabel 立即显隐 */
     if (v_compass >= 0) compass_apply(v_compass);
-    elog("vis cmd: on=%d nodes=%d nano=%d entry=%d escape=%d eline=%d crouch=%d born=%d supply=%d box=%d jump=%d tag=%d nm=%d compass=%d marks=%d",
-         g_visOn, g_visNodes, g_visNano, g_visEntry, g_visEscape, g_visELine, g_visCrouch, g_visBorn, g_visSupply,
-         g_visBox, g_visJump, g_visTag, g_nmShow, g_visCompass, g_visPm);
+    elog("vis cmd: on=%d nodes=%d nmlink=%d bot=%d botall=%d nano=%d alabel=%d entry=%d escape=%d eline=%d crouch=%d born=%d supply=%d box=%d jump=%d tag=%d nm=%d compass=%d",
+         g_visOn, g_visNodes, g_visNmlink, g_visBot, g_visBotAll, g_visNano, g_visAreaLabel, g_visEntry, g_visEscape, g_visELine, g_visCrouch, g_visBorn, g_visSupply,
+         g_visBox, g_visJump, g_visTag, g_nmShow, g_visCompass);
     return;
   }
   if (!strcmp(cmd, "stopall")) {                  /* 关控制台的收尾命令（旧版控制台还在发） */
@@ -609,14 +611,17 @@ void editor_tick(void) {
   toast_tick();               /* 屏幕中央提示：到点隐藏 */
   ss_tick();                  /* 采样会话（录制 / 采集同一套）：控制台开了才写文件，与可视化无关 */
   nav_edit_tick();            /* 等图稳定后自动套用本图的编辑（不看 vis 开关） */
+  { static int bt; if ((++bt & 1) == 0) { botinfo_tick(); botall_tick(); } }   /* 人机路径/目标/行为：~2 Hz */
   { static int pr; if ((++pr % 20) == 0) bot_probe(); }   /* 人机状态探针：~5 s 一次 */
   crouch_jump_tick();         /* 蹲跳：录到 ct 的跳链，人机在空中时顶成蹲（~10 Hz） */
+  crouch_walk_tick();         /* 蹲走：人机路过蹲点（node add 第 5 列）时顶成蹲（~10 Hz） */
   { static int dg; if ((++dg % 4) == 0) nav_diag(); }      /* 寻路诊断：~1 s 一行（只在测试包） */
   nav_path_probe();           /* 进图 25 s 后跑一次：BFS + ABPath，查清 A* 为什么不给路 */
   nm_tick();                  /* 可走面独立于可视化：Ctrl+V 关着也能显示 */
   compass_tick();             /* 方向罗盘独立于可视化：Ctrl+Shift+7 开关 */
   ghost_tick();               /* 放置前的虚影预览：独立于可视化，菜单一开就在 */
   dir_tick();                 /* 蹲守点 / 守卫点的朝向：只画准星正对着的那一个 */
+  area_label_tick();          /* 守卫区头顶编号 A/B/C + 区内守卫点数（vis 关掉时自己隐藏） */
   gf_tick();                  /* 跟随式可通行性采样：采 + 画 + 状态（独立于 Ctrl+V） */
   edge_dir_sync();            /* 单向边箭头：只有菜单开着才显示 */
   if (!g_visOn) {
@@ -694,6 +699,7 @@ void editor_on_key_mod(unsigned vk, int shift) {
   if (shift) return;
   if (vk == 'S') { editor_save_all(); return; }          /* 唯一保存入口 */
   if (vk == 'V') { vis_toggle(); return; }               /* 可视化总开关（含标记球） */
+  if (vk == 'B') { botinfo_pin_next(); return; }         /* 钉住准星人机 / 再按切下一只 */
   if (vk == VK_DELETE) { delete_nearest(); return; }     /* 删准星最近标记（原在编辑模式内） */
 }
 
@@ -740,15 +746,16 @@ void editor_start(const char* modDir) {
   }
   pack_init();   /* UCF_PACK / UCF_FP：这次读哪个目录、只对哪张图生效 */
   mk_set_path(); /* 编辑标记按地图分文件夹：markers\<包名>\markers.txt（pack_init 之后才知道包名） */
-  /* 玩家坐标记录：和日志一起放 log\（控制台读同一份；旧部署的根目录那份仍兼容） */
-  ucf_log_file(g_pmPath, sizeof g_pmPath, g_dir, "player_marks.txt");
-  pm_load(0);
   /* 开关全部来自 ucf_mod.json（cfg.c）：这里各取一次，日志里写清楚，
    * 关掉哪个在日志里都看得见，不用猜。 */
   g_visOn      = cfg_bool("visualizer", 0);
   g_nmShow     = cfg_bool("navmesh_show", 1);
   g_visNodes   = cfg_bool("vis_nodes", 1);
+  g_visNmlink  = cfg_bool("vis_nmlink", 1);
+  g_visBot     = cfg_bool("vis_bot", 1);
+  g_visBotAll  = cfg_bool("vis_bot_all", 1);
   g_visNano    = cfg_bool("vis_nano", 1);
+  g_visAreaLabel = cfg_bool("vis_alabel", 1);
   g_visEntry   = cfg_bool("vis_entry", 1);
   g_visEscape  = cfg_bool("vis_escape", 1);
   g_visELine   = cfg_bool("vis_eline", 1);
@@ -758,7 +765,6 @@ void editor_start(const char* modDir) {
   g_visBox     = cfg_bool("vis_box", 1);
   g_visJump    = cfg_bool("vis_jump", 1);
   g_visTag     = cfg_bool("vis_tag", 1);
-  g_visPm      = cfg_bool("vis_player_marks", 1);
   g_visCompass = cfg_bool("vis_compass", 1);
   g_wpMenuOn   = cfg_bool("wp_menu", 1);
   g_wpAutoGround = cfg_bool("wp_autoground", 1);
@@ -776,8 +782,8 @@ void editor_start(const char* modDir) {
     elog("spawn: hook 被配置关掉（spawn_hook=false），第一波出生仍会用原生点");
   elog("editor ready: visualizer=%d navmesh=%d file=%s", g_visOn, g_nmShow, g_file);
   elog("wpmenu: on=%d autoground=%d brush=%s", g_wpMenuOn, g_wpAutoGround, g_wpBrushName);
-  elog("vis data: nodes=%d nano=%d entry=%d escape=%d eline=%d crouch=%d born=%d supply=%d box=%d jump=%d tag=%d",
-       g_visNodes, g_visNano, g_visEntry, g_visEscape, g_visELine,
+  elog("vis data: nodes=%d nmlink=%d bot=%d nano=%d alabel=%d entry=%d escape=%d eline=%d crouch=%d born=%d supply=%d box=%d jump=%d tag=%d",
+       g_visNodes, g_visNmlink, g_visBot, g_visNano, g_visAreaLabel, g_visEntry, g_visEscape, g_visELine,
        g_visCrouch, g_visBorn, g_visSupply, g_visBox, g_visJump, g_visTag);
   elog("compass: vis_compass=%d (屏幕下方汉字罗盘；北=世界 -Z，Ctrl+Shift+7 开关)", g_visCompass);
   elog("packs=%s officialNavSave=%s",

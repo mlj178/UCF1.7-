@@ -37,25 +37,35 @@ GROUPS = [
         ("hidden_map", "加载暴风地图", "把隐藏图 Nano30_Storm 插进房间下拉框；关掉后选不到暴风", True),
         ("nm_path", "可走面接入寻路", "让插件把离线烘的 navmesh.bin 扫成 A* 可寻路面图；"
                                       "关掉后只显示，人机仍走点图（出问题时的回退开关）", True),
-        ("nm_link", "点图接面网", "给每条上层路线入口补一条跨图边，让人机能从面网走进你的路点路线；"
-                                  "关掉后两张图各走各的（出问题时的回退开关）", True),
     ]),
     # 2026-11-19 用户要求：可视化按数据类别拆成勾选框，一颗开关同时管「读不读」和「画不画」；
     # 总开关（visualizer）排在本页顶部。
     ("可视化", "进图时读什么、画什么都在这一页；关掉哪类就不读也不画。"
-                "给开发用的玩家坐标记录 / 原始轨迹采集在最后一页「开发者选项」", [
+                "给开发用的原始轨迹采集 / 跟随采样在最后一页「开发者选项」", [
         ("visualizer", "可视化总开关（Visualizer）", "整套彩色点线 + 点位小球的显隐总开关；关掉后进图不画（可走面独立，不受影响）；Ctrl+V 随时开关", False),
         ("vis_nodes", "路点 / 连线（PointNode / Connection）", "浅蓝点 = 普通路点，橙点 = 带标签，红点 = 禁走点；蓝线 = 连线", True),
-        ("vis_crouch", "蹲守点（Bot_CrouchPos）", "红色实心小方块（两阵营同色）", True),
+        ("vis_crouch", "蹲守点（Bot_CrouchPos）", "BL 蓝色 / GR 红色实心小方块", True),
         ("vis_nano", "守卫区 / 守卫点（Bot_NanoGuardArea / Bot_NanoGuardPos）", "绿色线框区 + 青色实心点", True),
+        ("vis_alabel", "守卫区编号（头顶 A/B/C）", "每个守卫区上方显示 A/B/C + 区内守卫点数；空区金色、有守卫点绿色。"
+                                                         "编号按新建顺序排，F2 菜单里的「归属区」用同一个号", True),
         ("vis_entry", "守卫区入口点（Entrance）", "黄色小球 = F2「守卫区工具 → 3 加入口」加的 entrancePos；只影响守卫点站定后往哪看，不决定从哪进区", True),
-        ("vis_escape", "守卫区逃跑点（Escape）", "白色小球 = F2「守卫区工具 → 4 加逃跑点」加的 escapePos；被压且没有更安全守卫点时随机跑一个", True),
-        ("vis_eline", "入口连线（粉色）", "粉色线 = 守卫区/守卫点到 entrancePos 的示意线，不是人机走的路；关掉只隐藏线，不影响入口数据", True),
+        ("vis_escape", "守卫区逃跑点（Escape）", "白色标记 = 逃跑点；F2 加的是白球，原生图是白方块；被压且没有更安全守卫点时随机跑一个。逃跑点不画线。", True),
+        ("vis_eline", "入口连线（entrancePos）", "粉色线 = 守卫区/守卫点到 entrancePos 的示意线，不是人机走的路；关掉只隐藏线，不影响入口数据", True),
         ("vis_born", "出生点（SpawnPoint）", "潜伏者(蓝)/保卫者(红)/中立点(灰)；个人竞技用中立点、全员敌对；生化/剑客与补给箱混布，叠色偏粉紫", True),
         ("vis_supply", "补给箱（SupplyBox）", "金色实心高柱 = 普通补给箱", True),
         ("vis_box", "升级箱（RedBox / BlueBox）", "粉/青实心高柱 = 红箱/蓝箱；多人终结者模式下幽灵方 62 s 掉红、人类方 91 s 掉蓝", True),
         ("vis_jump", "跳点（Bot_JumpLink）", "黄色连线 + 两端小方块；放跳链那次会话里起点上方还有个黄球，"
                                              "见本页最下面「点位上的小球」", True),
+        ("vis_nmlink", "路点与可走面的连接（NodeLink）", "绿色线 = 路点到可走面的连接；这不是人机走的路线，"
+                                                        "只用来看哪些路点没接上可走面；原生和插件补的都画", True),
+        ("vis_bot", "人机路径 / 目标 / 行为（准星选中）", "准星对着人机按 Ctrl+B 钉住：青色线 = 它当前的路径，"
+                                                        "黄块 = 它真正想去的地方，左上面板写中文行为和目标；"
+                                                        "再按 Ctrl+B 切下一只；不显示速度", True),
+        ("vis_bot_all", "人机状态（头顶标签）", "每只人机头顶写它现在在干什么，守卫类带守卫区字母（和 F2 菜单「归属区」同一个号）。"
+                                              "灰 = 待机、蓝 = 闲逛、绿 = 岗位（去区 / 找点 / 守点 / 蹲守）、"
+                                              "黄 = 任务（追敌 / 捡箱 / 变英雄 / 想被感染 / 盯队友）、粉 = 逃跑；"
+                                              "出问题才多一行：橙「顶墙」= 有路但 2 s 没挪地方，红「没路」= 有目的地但 A* 没算出路径；"
+                                              "只标个人，不做汇总", True),
         ("vis_tag", "标签区（PointNodeTagModifier）", "橙色线框小方块", True),
         ("navmesh_show", "可走面（NavMeshGraph）", "绿色三角网线框（人机真正在上面跑的面）；Ctrl+Shift+6 随时开关；与可视化总开关无关", True),
         # 2026-11-20 用户要求：工作台 / 3D 查看器 / 游戏里都要有「东南西北」，方向约定三处统一。
@@ -71,13 +81,9 @@ GROUPS = [
 
 # 2026-11-21 用户要求：给开发 / 离线分析用的入口单独成页「开发者选项」（页签排最后），
 # 从「可视化」「录制」里搬出来 —— 正常玩图那几页不再掺这些。
-# 这里的开关和 GROUPS 走同一套自检（cfg.c 里有 -> 面板里必须能关、默认值一致）。
-DEV_ITEMS = [
-    ("vis_player_marks", "玩家坐标记录", "金色方块 = 本次（这张图这一局）记下的玩家脚下位置；换图 / 重开游戏就不画了，也不连折线；坐标只留在 player_marks.txt 当日志，记录 / 删除在下面「玩家坐标记录」卡片里", True),
-    # 2026-11-27：录到 ct 的跳链，人机飞在空中时自动蹲（顶 Bot.crouchEndTime，靠游戏自己的 TryCrouch 生效）
-    ("bot_crouchjump", "人机蹲跳", "带 ct 的跳链：人机在空中时自动蹲下（只对人机、只在空中，靠游戏的 Bot.crouchEndTime）；"
-                                   "关掉就只记录不驱动", True),
-]
+# 2026-12-03 用户要求：人机蹲跳 / 蹲走从这一页挪到「录制」页（数据就是录制产出的），
+# 开发者选项归纯采集工具，开关表留空但保留常量（自检和 build_dev_tab 仍按它遍历）。
+DEV_ITEMS = []
 
 
 # ---- 控制台页签分组（2026-11-24 用户要求：按功能分组）------------------------
@@ -106,8 +112,9 @@ USER_PAGES = ("地图", "部署")
 # 顺序与 GROUPS 里各项的说明文字一一对应；C 侧改颜色这里要一起改。
 VIS_COLORS = {
     "vis_nodes": ("#CCE0FF", "#FF8C0D", "#FF261F", "#4073F2"),
-    "vis_crouch": ("#FF261F",),
+    "vis_crouch": ("#2666FF", "#FF261F"),
     "vis_nano": ("#1AFF40", "#1AF2F2"),
+    "vis_alabel": ("#FFDB4D", "#8CFF73"),
     "vis_entry": ("#FFE00D",),
     "vis_escape": ("#CCE0FF",),
     "vis_eline": ("#FF59B3",),
@@ -115,8 +122,10 @@ VIS_COLORS = {
     "vis_supply": ("#FFD933",),
     "vis_box": ("#FF59B3", "#1AF2F2"),
     "vis_jump": ("#FFE00D",),
+    "vis_nmlink": ("#33FF66",),
+    "vis_bot": ("#1AF2F2", "#FFE00D"),
+    "vis_bot_all": ("#B3B3B3", "#80D9FF", "#4DFF66", "#FFD940", "#FF8CE6", "#FF7300", "#FF3326"),
     "vis_tag": ("#FF8C0D",),
-    "vis_player_marks": ("#FFD933",),
     "navmesh_show": ("#26FF8C",),
     "vis_compass": ("#F2CC47", "#A3BDE0"),
 }
@@ -142,6 +151,7 @@ LIVE_VIS_KEYS = {
     "visualizer": "on",
     "vis_nodes": "nodes",
     "vis_nano": "nano",
+    "vis_alabel": "alabel",
     "vis_entry": "entry",
     "vis_escape": "escape",
     "vis_eline": "eline",
@@ -150,10 +160,12 @@ LIVE_VIS_KEYS = {
     "vis_supply": "supply",
     "vis_box": "box",
     "vis_jump": "jump",
+    "vis_nmlink": "nmlink",
+    "vis_bot": "bot",
+    "vis_bot_all": "botall",
     "vis_tag": "tag",
     "navmesh_show": "navmesh",
     "vis_compass": "compass",
-    "vis_player_marks": "marks",
 }
 
 

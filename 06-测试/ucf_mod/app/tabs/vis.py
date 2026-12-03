@@ -16,7 +16,6 @@ from ui.consts import FONT_S, MARK_BALLS
 class VisTab:
     # ---- 「可视化」页：总开关 + 各类数据（勾选）----
     # 2026-11-19 用户要求：一颗开关同时管「读不读」和「画不画」；总开关排最上面。
-    # 2026-11-21 用户要求：玩家坐标记录搬到「开发者选项」页，这一页只留「进图要看什么」。
     def build_vis_tab(self, tab, hint, items):
         body = ctk.CTkScrollableFrame(tab, corner_radius=0, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=2, pady=2)

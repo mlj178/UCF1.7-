@@ -1,4 +1,4 @@
-﻿# UCF 插件卸载 —— 默认只移除「部署物」，不动导航数据与工程源码
+# UCF 插件卸载 —— 默认只移除「部署物」，不动导航数据与工程源码
 #
 # 2026-11-25 起：新部署不再把本脚本放进游戏目录。卸载请用控制台「部署」页，
 # 或 python app\tabs\deploy\deploy_mod.py --game-exe "D:\...\UnityCrossFire.exe" --uninstall。
@@ -22,7 +22,7 @@ $loaders     = @('winhttp.dll', 'winhttp_orig.dll')                 # 游戏根
 $deployFiles = @('ucf_mod.dll', 'ucf_mod.json', 'ucf_navcmd.txt', 'collect.flag')
 $deployDirs  = @('vis', 'log')          # vis：旧采集输出；log：2026-11-23 起的日志目录
 # 旧部署（2026-11-23 之前）把日志写在 ucf_mod\ 根目录，卸载时一并清掉
-$legacyLogs  = @('ucf_mod.log', 'autotest.txt', 'player_marks.txt')
+$legacyLogs  = @('ucf_mod.log', 'autotest.txt')
 $dataDirs    = @('markers', 'backup')                                # 仅 -Purge 才删
 
 function Remove-Checked($path, $what) {

@@ -524,7 +524,10 @@ int make_jump_link_ex(V3 a, V3 b, float jspeed, float jacc, int jdir) {
   *(P*)((char*)links + 0x10) = endTr;              /* endTransform */
   *(P*)((char*)links + 0x14) = 0;                  /* endNode (OnLatePostScan 填) */
   *(float*)((char*)links + 0x18) = (jspeed < 0.0f) ? 0.0f : jspeed;   /* needSpeed */
-  *(float*)((char*)links + 0x1C) = (jacc < 0.0f) ? 1.0f : jacc;       /* accuracy */
+  /* 2026-12-03 用户要求：跳链不要速度/方向要求。
+   * needSpeed=0、accuracy=0 -> JumpCheck 的 dot >= 2*0-1 = -1 和投影 >= 0
+   * 恒成立，站着也能起跳；只剩「最近路点 == 跳链起点」这个结构条件。 */
+  *(float*)((char*)links + 0x1C) = (jacc < 0.0f) ? 0.0f : jacc;       /* accuracy */
   /* direction：0 = 沿 A->B（原来的行为）/ 1 = 正上 / 2 = 前上（水平分量 + 抬升）
    * 2026-11-25 对照实验用：看游戏到底是拿这个方向做什么。 */
   if (jdir == 1) {

@@ -472,8 +472,6 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
         elif name == "录制":
             self.rec_sync_from_wp()
             self.refresh_rec_ready()
-        elif name == "开发者选项":
-            self.pmark_refresh()         # 文件可能被编辑器 / 手改过，进来重读
         elif name == "地图总览":
             self.refresh_overview()
         elif name == "人机路点":

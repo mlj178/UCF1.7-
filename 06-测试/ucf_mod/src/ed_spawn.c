@@ -88,9 +88,10 @@ static P mm_inst(void) {
   return mm;
 }
 
-/* 从 p 上方 up 米往下打一条射线取脚下地面（返回碰撞点 y）。层掩码 1 和
- * cam_point_ray / 贴地用的同一条（地图地面在 Default 层）。 */
-int ground_below(V3 p, float up, float maxd, V3* out) {
+/* 从 p 上方 up 米往下打一条射线取脚下地面（返回碰撞点 y）。
+ * normal_y 可选：RaycastHit.normal.y（0..1），跟随采样用它筛掉斜坡/凹凸。
+ * 层掩码 1 和 cam_point_ray / 贴地用的同一条（地图地面在 Default 层）。 */
+int ground_below_n(V3 p, float up, float maxd, V3* out, float* normal_y) {
   V3 o, d;
   char hit[128];
   raycast_t rc = (raycast_t)RVA(R_RAYCAST);
@@ -98,7 +99,12 @@ int ground_below(V3 p, float up, float maxd, V3* out) {
   d.x = 0.0f; d.y = -1.0f; d.z = 0.0f;
   if (!rc(o, d, hit, maxd, 1, 0)) return 0;
   if (out) *out = *(V3*)hit;
+  if (normal_y) *normal_y = *(float*)(hit + 16);   /* RaycastHit.normal.y */
   return 1;
+}
+
+int ground_below(V3 p, float up, float maxd, V3* out) {
+  return ground_below_n(p, up, maxd, out, 0);
 }
 
 /* 本图"原生出生点比地面高多少"：拿原生点逐个往下打射线，取平均。

@@ -22,6 +22,9 @@ r"""录制轨迹的解析 / 重采样 / 事件识别 —— 控制台「录制�
             （游戏硬规则：两端 1 m 内吸附、两点之间要有 A->B 边）。
             太短的不建链，写进 issues —— 让人一眼看到「这一跳人机做不了」。
             带蹲的跳把蹲的起止写进 jump add 的第 10~12 列（见 save_lines）。
+    蹲走    走路时按着 Ctrl（样本 ct=1）连成蹲段，>= 0.2 s 才算；蹲段的边界强制落成节点，
+            节点落盘带第 5 列（node add x y z 1）。插件进图后记下这些点，人机路过时
+            顶 Bot.crouchEndTime 让它蹲着走（2026-12-03，见 docs/record/走路下蹲_2026-12-03.md）。
     落下    down 事件 -> 单向边，不建跳链；落差 < 2 m 的也建，只在 issues 里提一句。
     岔路    2.5 m 内第二次经过 -> 标黄候选（保存仍按双向边）。
     静止    2 s 没位移 -> 复盘里写一句，不影响节点。
@@ -85,11 +88,11 @@ SWITCHES = (
      "2.5 m 内第二次经过 -> 标黄待确认"),
     ("static", "静止提示",
      "2 s 没位移 -> 复盘里写一句，不加节点"),
-    ("need_speed", "跳链写助跑速度（实测用）",
-     "已实测：人机到跳点不会助跑，needSpeed>0 就永远不跳（顶着墙走）。别开，保持 0"),
+    ("crouch", "识别走路下蹲",
+     "Ctrl 蹲着走的那段（>= 0.2 s）落成 node add 第 5 列 1；这里只管记录，"
+     "人机跑图时蹲不蹲看下面「人机执行 · 人机蹲走」"),
 )
 SW_DEFAULT = {key: True for key, _l, _d in SWITCHES}
-SW_DEFAULT["need_speed"] = False
 # 采样间距：1.5 给窄道 / 拐角多的图，4 是默认。
 # 2026-11-26 实测（风暴 50.9 m 轨迹）：2.5 m 时折线偏离真实脚步 p90 9 cm / 最大 40 cm，
 # 1.5 m 时降到 p90 4.5 cm / 最大 25 cm，节点数 25 -> 35；再往下（<=1.05 m）会被
@@ -102,6 +105,10 @@ STEP_DEFAULT = 4.0
 # → DP ε=0.10 + 2.5 m 上限是 34 点 / 最大偏差 0.088 m。
 DP_EPS = 0.10
 COVER_R = 2.5     # 轨迹覆盖率：走路的采样点到最近节点 <= 这个距离算「覆盖到了」
+# 蹲走（2026-12-03）：Ctrl 按着走的那一段。连续 ct=1 的样本 >= 这么长才算一段；
+# 轻点一下 Ctrl、抬手蹭出来的零星一帧都不该给路点打蹲标记。空中不参与判定
+# （跳起来的蹲由跳链的 ct0/ct1 负责，见 _ct_of）。
+CR_MIN_TIME = 0.20
 
 KIND_CN = {"gap": "跨缺口", "mount": "跳上高台", "down": "跳下", "hop": "原地小跳"}
 
@@ -121,11 +128,16 @@ def code_stale():
 
 
 def dll_stale():
-    r"""run/build/ucf_mod.dll 比最新的 ucf_mod-<时间>-<hash>.dll 旧。
+    r"""run/build/ucf_mod.dll 是不是旧的。
 
-    构建脚本编译完会把它复制成 ucf_mod.dll —— 但游戏开着的时候这个文件是锁着的，
-    复制会失败，于是「编译成功、游戏还在跑旧 DLL」。2026-11-27 就这样白测了两轮
-    （蹲跳驱动根本没加载）。这里按 mtime 判一下，复盘页直接提示。
+    两种情况都算旧：
+      1) 比最新的 ucf_mod-<时间>-<hash>.dll 旧 —— 构建脚本编译完会复制成 ucf_mod.dll，
+         游戏开着时这个文件锁着，复制失败，于是「编译成功、游戏还在跑旧 DLL」
+         （2026-11-27 白测两轮，蹲跳驱动根本没加载）；
+      2) 比 src 下最新的 .c / .h 旧 —— 改了源码压根没编译。
+         2026-12-03 下午就是这样：蹲走代码写完了，run\build 里还是几小时前的 DLL，
+         人机当然不蹲，日志里一点提示都没有。
+    复盘页按这个提示「游戏跑的是旧插件」。
     """
     try:
         # ucf_rec.py 在 <项目根>/app/tabs/record/ → 往上 4 层才是项目根
@@ -139,6 +151,10 @@ def dll_stale():
         for name in os.listdir(d):
             if name.startswith("ucf_mod-") and name.endswith(".dll"):
                 newest = max(newest, os.path.getmtime(os.path.join(d, name)))
+        src = os.path.join(root, "src")
+        for name in os.listdir(src):
+            if name.endswith(".c") or name.endswith(".h"):
+                newest = max(newest, os.path.getmtime(os.path.join(src, name)))
         return newest > base_m + 5.0
     except OSError:
         return False
@@ -151,6 +167,11 @@ def norm_switch(sw):
             if key in sw:
                 out[key] = bool(sw[key])
     return out
+
+
+def _pkey(p):
+    r"""点 -> 可哈希键（坐标四舍五入到 1 mm）。点有时是 tuple、有时是 JSON 读出来的 list。"""
+    return (round(p[0], 3), round(p[1], 3), round(p[2], 3))
 
 
 def dist2(a, b):
@@ -419,10 +440,34 @@ def _cap_segments(nodes, maxlen):
     return out
 
 
-def _piece(points, step):
-    r"""一段连续走路 -> 节点链 + 双向边（DP 形状误差 + 最大段长）。"""
+def _piece(points, step, cts=None):
+    r"""一段连续走路 -> 节点链 + 双向边 + 每个节点的蹲标记。
+
+    2026-12-03：cts 给了就按蹲 / 不蹲切片，**蹲的边界一定落成节点**。
+    不切的话 4 m 间隔里一段 3 m 的蹲会被两头节点吞掉（节点全在蹲段外面），
+    人机走到那儿不会蹲。切片后每段节点继承本段的蹲标记；交界处 0.3 m 内的
+    重复点只留一个，标记按「或」（宁可多蹲一个边界点，也不要漏掉要蹲的）。
+    """
+    if cts is None:
+        cts = [0] * len(points)
+    nodes, flags = [], []
+    for seg, c in _split_ct(points, cts):
+        for p in _piece_plain(seg, step)["nodes"]:
+            if nodes and dist3(nodes[-1], p) < 0.30:   # 极近的点会让人机来回转头
+                if c:
+                    flags[-1] = True
+                continue
+            nodes.append(p)
+            flags.append(bool(c))
+    walk = [(i, i + 1) for i in range(len(nodes) - 1)
+            if dist2(nodes[i], nodes[i + 1]) >= 0.30]
+    return {"nodes": nodes, "walk": walk, "crouch": flags, "from": 0, "to": 0}
+
+
+def _piece_plain(points, step):
+    r"""一段折线 -> 节点（DP 按形状误差放点，再把超过 step 的段等分）。"""
     if len(points) < 2:
-        return {"nodes": list(points), "walk": [], "from": 0, "to": 0}
+        return {"nodes": list(points)}
     nodes = _dp_simplify(points, DP_EPS)
     nodes = _cap_segments(nodes, max(0.5, float(step)))
     out = [nodes[0]]
@@ -430,9 +475,21 @@ def _piece(points, step):
         if dist3(out[-1], p) < 0.30:      # 极近的点会让人机来回转头
             continue
         out.append(p)
-    walk = [(i, i + 1) for i in range(len(out) - 1)
-            if dist2(out[i], out[i + 1]) >= 0.30]
-    return {"nodes": out, "walk": walk, "from": 0, "to": 0}
+    return {"nodes": out}
+
+
+def _split_ct(points, cts):
+    r"""按蹲标记把一段折线切成 [(子段点, 蹲标记)]。
+
+    单点的子段也留着：它可能就是蹲段的起点，切掉的话蹲会在那里断掉。
+    """
+    out = []
+    a = 0
+    for i in range(1, len(points) + 1):
+        if i == len(points) or cts[i] != cts[a]:
+            out.append((points[a:i], cts[a]))
+            a = i
+    return out
 
 
 def _merge_nodes(pieces, links, drops, near=MERGE_NEAR, max_dy=0.5, lmax=LINK_MAX):
@@ -462,6 +519,15 @@ def _merge_nodes(pieces, links, drops, near=MERGE_NEAR, max_dy=0.5, lmax=LINK_MA
                 bd, best = d, q
         return best
 
+    # 点 -> 是不是蹲着走。合并（以及并到跳点上）时按「或」：
+    # 宁可多蹲一个边界点，也不能把真正要蹲的那个并掉 —— 并掉就过不去了。
+    # 键按坐标四舍五入到 1 mm：跳点端点有时是 list（JSON 读出来），不能直接当 dict 键。
+    cflag = {}
+    for piece in pieces:
+        for p, c in zip(piece["nodes"], piece.get("crouch") or []):
+            if c:
+                cflag[_pkey(p)] = True
+
     def build(protected):
         kept = list(protected)
         out = []
@@ -472,13 +538,18 @@ def _merge_nodes(pieces, links, drops, near=MERGE_NEAR, max_dy=0.5, lmax=LINK_MA
                 if q is None:
                     kept.append(p)
                     nodes.append(p)
-                elif not nodes or nodes[-1] != q:
-                    nodes.append(q)
+                else:
+                    if cflag.get(_pkey(p)):
+                        cflag[_pkey(q)] = True
+                    if not nodes or nodes[-1] != q:
+                        nodes.append(q)
             if not nodes:
                 continue
             walk = [(i, i + 1) for i in range(len(nodes) - 1)
                     if dist2(nodes[i], nodes[i + 1]) >= 0.30]
-            out.append({"nodes": nodes, "walk": walk, "from": 0, "to": 0})
+            out.append({"nodes": nodes, "walk": walk,
+                        "crouch": [bool(cflag.get(_pkey(q))) for q in nodes],
+                        "from": 0, "to": 0})
         return kept, out
 
     # 录到时本来就 >= 1.5 m 的跳，两端原样保留（后面的去重也不再吸）。
@@ -559,6 +630,59 @@ def _route_len(nodes, i, j):
     return total
 
 
+def _walk_runs(samples, walk_mask):
+    r"""把「在地面」的样本连成走路段 -> [{"pts": [(x,y,z)], "ct": [0/1], "t": [秒]}]。
+
+    2026-12-03：多带 ct / t —— 蹲走要按时间过滤短蹲（CR_MIN_TIME），
+    也只有在同一段折线上才能把蹲标记落到路点上。
+    """
+    runs = []
+    cur = {"pts": [], "ct": [], "t": []}
+    for idx, s in enumerate(samples):
+        if walk_mask[idx]:
+            cur["pts"].append((s["x"], s["y"], s["z"]))
+            cur["ct"].append(1 if s.get("ct") else 0)
+            cur["t"].append(float(s["t"]))
+        elif cur["pts"]:
+            if len(cur["pts"]) >= 2:
+                runs.append(cur)
+            cur = {"pts": [], "ct": [], "t": []}
+    if len(cur["pts"]) >= 2:
+        runs.append(cur)
+    return runs
+
+
+def _clean_crouch(run):
+    r"""一段走路里的蹲段 -> [{"t0","t1","dur","len","p"}]。
+
+    短于 CR_MIN_TIME 的蹲**就地抹掉**（把 run["ct"] 里的 1 改成 0）：
+    轻点一下 Ctrl、上下台阶蹭出来的零星一帧都不该给路点打蹲标记。
+    p = 这段的起点，复盘图上打点用。
+    """
+    ct, ts, pts = run["ct"], run["t"], run["pts"]
+    out = []
+    i, n = 0, len(ct)
+    while i < n:
+        if not ct[i]:
+            i += 1
+            continue
+        j = i
+        while j < n and ct[j]:
+            j += 1
+        dur = ts[j - 1] - ts[i]
+        if dur + 1e-9 >= CR_MIN_TIME:
+            ln = 0.0
+            for k in range(i + 1, j):
+                ln += dist2(pts[k - 1], pts[k])
+            out.append({"t0": ts[i], "t1": ts[j - 1], "dur": dur,
+                        "len": ln, "p": pts[i]})
+        else:
+            for k in range(i, j):
+                ct[k] = 0
+        i = j
+    return out
+
+
 def _walk_mask(samples, events):
   r"""哪些样本算「在地上走路」。
 
@@ -604,7 +728,7 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
         "ok": False, "why": "", "step": step, "sw": sw,
         "samples": len(samples or []), "duration": 0.0, "dist": 0.0,
         "pieces": [], "links": [], "jumps": [], "drops": [], "branches": [],
-        "crouches": [], "statics": [], "segments": 1, "issues": [],
+        "crouch_spans": [], "crouch_nodes": 0, "statics": [], "segments": 1, "issues": [],
         "skipped_jump": 0, "warp": 0, "nodes": 0, "edges": 0, "long_edges": 0,
         "links_bad": 0, "rise_typical": RISE_TYP, "est": False, "merged": 0,
     }
@@ -625,20 +749,13 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
 
     # ---- 走路段：把「在地面」的样本连成折线，空中不落点（短暂的射线打空会补回来）----
     walk_mask = _walk_mask(samples, events)
-    runs = []
-    cur = []
-    for idx, s in enumerate(samples):
-        if walk_mask[idx]:
-            cur.append((s["x"], s["y"], s["z"]))
-        elif cur:
-            if len(cur) >= 2:
-                runs.append(cur)
-            cur = []
-    if len(cur) >= 2:
-        runs.append(cur)
-
-    for pts in runs:
-        piece = _piece(pts, step)
+    for run in _walk_runs(samples, walk_mask):
+        # 蹲：先按时间滤掉短蹲（就地抹掉 ct），再按蹲/不蹲切片放点；开关关掉就全当不蹲
+        if sw["crouch"]:
+            out["crouch_spans"].extend(_clean_crouch(run))
+        else:
+            run["ct"] = [0] * len(run["ct"])
+        piece = _piece(run["pts"], step, run["ct"])
         if piece["nodes"]:
             out["pieces"].append(piece)
 
@@ -828,6 +945,9 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
                          if len(pc["nodes"]) >= 2 and pc["walk"]]
         out["orphan_dropped"] = len(out["orphans"])
         out["orphans"] = []
+    # 蹲点数量放在丢孤立点之后：统计的是「真要落盘的那些点」
+    out["crouch_nodes"] = sum(1 for pc in out["pieces"]
+                              for c in (pc.get("crouch") or []) if c)
 
     # ---- 岔路候选：2.5 m 内第二次经过，且中间绕了 8 m 以上 ----
     if sw["branch"]:
@@ -898,11 +1018,12 @@ def summary(result):
         return (result or {}).get("why") or "没有可复盘的数据"
     gaps = len(result.get("gaps") or [])
     orphans = len(result.get("orphans") or [])
-    return ("%d 分 %02d 秒 · %.1f m · %d 节点 / %d 边 · 跳链 %d（没用 %d）/ 落 %d / 岔 %d%s%s%s" % (
+    return ("%d 分 %02d 秒 · %.1f m · %d 节点 / %d 边 · 跳链 %d（没用 %d）/ 落 %d / 岔 %d%s%s%s%s" % (
         int(result["duration"] // 60), int(result["duration"] % 60),
         result["dist"], result["nodes"], result["edges"],
         len(result["jumps"]), result.get("links_bad", 0),
         len(result["drops"]), len(result["branches"]),
+        (" · 蹲 %d" % result["crouch_nodes"]) if result.get("crouch_nodes") else "",
         (" · 断口 %d" % gaps) if gaps else "",
         " · 覆盖 %.0f%%" % result.get("coverage", 100.0),
         (" · 孤儿 %d" % orphans) if orphans else ""))
@@ -915,26 +1036,42 @@ def _fmt(p):
 def save_lines(result, allow_both=True):
     r"""复盘结果 -> 包 txt 的增量行（只增不覆盖；去重由调用方做）。
 
-    走路的边双向；跳链 = jump add + A->B（参数固定 0 / 0.5，和竞技场原生跳链一致）；
+    走路的边双向；跳链 = jump add + A->B（参数固定 0 / 0，不做速度/方向要求）；
     落下只 A->B。3D >= 1.5 m 的跳都写（2026-11-27 起不设上限）。
 
     jump add 的列（老文件只有前 9 列，后 3 列是 2026-11-27 加的蹲信息）：
         A(3) B(3) needSpeed accuracy direction  ct0 ct1 ctb
     ct0 / ct1 = 空中开始 / 结束蹲（相对起跳秒，-1 = 没蹲 / 蹲到落地）；
-    ctb = 起跳那一帧是否已经蹲着。插件进图时读这三列（editor.c nav_load），
+    ctb = 起跳那一帧是否已经蹲着。插件进图时读这三列（ed_nav.c nav_edit_load），
     就算不认也不会报错 —— 老插件只读前 9 列。
+
+    2026-12-03 起 node add 多一个可选的第 5 列：1 = 这个路点是蹲着走的
+    （见 analyse 的蹲走识别）；没蹲的点不写第 5 列，老文件照旧读得回来。
     """
     lines = []
     if not result or not result.get("ok"):
         return lines
-    seen_nodes = set()
+    seen_nodes = {}          # 节点键 -> 那一行在 lines 里的下标（补蹲标记要用）
+    crouch_at = set()
+    for piece in result["pieces"]:
+        for p, c in zip(piece["nodes"], piece.get("crouch") or []):
+            if c:
+                crouch_at.add("%.3f|%.3f|%.3f" % (p[0], p[1], p[2]))
 
     def add_node(p):
         key = "%.2f|%.2f|%.2f" % (p[0], p[1], p[2])
+        crouch = "%.3f|%.3f|%.3f" % (p[0], p[1], p[2]) in crouch_at
         if key in seen_nodes:
+            # 同一个节点第二次出现：只有蹲标记可能不一样，补在原来那一行上
+            i = seen_nodes[key]
+            if crouch and not lines[i].endswith(" 1"):
+                lines[i] += " 1"
             return
-        seen_nodes.add(key)
-        lines.append("node add " + _fmt(p))
+        seen_nodes[key] = len(lines)
+        line = "node add " + _fmt(p)
+        if crouch:
+            line += " 1"
+        lines.append(line)
 
     for piece in result["pieces"]:
         for p in piece["nodes"]:
@@ -949,13 +1086,10 @@ def save_lines(result, allow_both=True):
         add_node(a)
         add_node(b)
         if link["kind"] == "jump":
-            # 和竞技场原生跳链一致：accuracy=0.5（朝向阈值降到 0，只有反向走才会失败）
-            # needSpeed：默认 0 = 不要求助跑速度；打开「跳链写助跑速度」后写录到的 run，
-            # 让游戏自己去卡「够快才起跳」（语义未逆证，属于实测开关）。
-            need = 0.0
-            if (result.get("sw") or {}).get("need_speed"):
-                need = max(0.0, min(9.9, round(float(link.get("run") or 0.0), 1)))
-            line = "jump add %s %s %.1f 0.5 0" % (_fmt(a), _fmt(b), need)
+            # 2026-12-03 用户要求：不做速度/方向要求。
+            # needSpeed=0 + accuracy=0 -> 游戏的 dot >= -1 / 投影 >= 0 恒成立；
+            # 剩下的只有「最近路点 == 跳链起点」这个结构条件。
+            line = "jump add %s %s 0.0 0.0 0" % (_fmt(a), _fmt(b))
             # 蹲：-1 / -1 / 0 也是有效值（= 录到了，全程没蹲），和「老文件没这三列」区分开
             line += " %.2f %.2f %d" % (float(link.get("ct0", -1.0)),
                                        float(link.get("ct1", -1.0)),
@@ -1097,6 +1231,44 @@ def dedupe_lines(lines, existing_text, near=MERGE_NEAR):
             edges.add(key)
             out.append("edge add %s %s" % (_fmt(a), _fmt(b)))
     return out
+
+
+def upgrade_crouch(existing_text, result, near=MERGE_NEAR):
+    r"""重录同一条路线时，给草稿里**已有**的 node add 补上第 5 列蹲标记。
+
+    为什么需要：dedupe_lines 只增不改 —— 点已经在包里时不会再写一行，
+    新录到的蹲标记就跟着那行一起被丢掉。2026-12-03 之前的草稿全是「没有第 5 列」
+    的裸点，用户蹲着重走一遍也补不上，除非先删点。
+    这里按坐标（<= near，和去重同一个半径）找命中的已有行，只在行尾补 " 1"：
+    **坐标一个字符都不动**，不重新格式化 —— 否则行里别的参数、备份对比都会冒出
+    无意义的差异。已经带第 5 列的行不再动。
+    返回 (新文本, 补了几行)。
+    """
+    if not existing_text or not result:
+        return existing_text, 0
+    pts = []
+    for piece in result.get("pieces") or []:
+        for p, c in zip(piece.get("nodes") or [], piece.get("crouch") or []):
+            if c:
+                pts.append(p)
+    if not pts:
+        return existing_text, 0
+    out, n = [], 0
+    for raw in existing_text.splitlines(True):
+        bits = raw.split()
+        if len(bits) == 5 and bits[0] == "node" and bits[1] == "add":
+            try:
+                p = (float(bits[2]), float(bits[3]), float(bits[4]))
+            except ValueError:
+                out.append(raw)
+                continue
+            if any(dist3(p, q) <= near for q in pts):
+                body = raw.rstrip("\r\n")
+                out.append(body + " 1" + raw[len(body):])
+                n += 1
+                continue
+        out.append(raw)
+    return "".join(out), n
 
 
 def _edge_key(a, b):

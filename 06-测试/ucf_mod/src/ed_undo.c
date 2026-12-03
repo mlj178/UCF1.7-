@@ -644,6 +644,10 @@ void nav_push(int kind, const V3* a, const V3* b) {
   e->jct0 = -1.0f;
   e->jct1 = -1.0f;
   e->jctb = -1;                 /* 菜单里手建的跳链没有蹲信息 */
+  e->crouch = 0;                /* 菜单里手加的点不是蹲着走过来的（2026-12-03） */
+  e->jspeed = 0.0f;             /* 不做速度要求 */
+  e->jacc = 0.0f;               /* 不做方向要求 */
+  e->jdir = 0;                  /* 沿 A->B */
   e->a = *a;
   if (b) e->b = *b; else memset(&e->b, 0, sizeof(e->b));
   e->grp = g_edStep;

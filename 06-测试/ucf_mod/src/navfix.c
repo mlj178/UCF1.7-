@@ -1207,19 +1207,13 @@ static void act_crouch(void) {
   raycast_t rc;
   char hit[96];
   int existing, made2 = 0;
-  int gridOn = 1, pmN = 0;
+  int gridOn = 1;
   float cx, cz;
 
   if (g_crDone) return;
   g_crDone = 1;
-  /* auto_crouch 只管 9 m 网格撒点；玩家记录点是用户亲自站过的位置，始终要造，
-   * 否则关掉网格就一条蹲守点都没有，人机又没目标了。 */
-  {
-    extern int editor_pm_count(void);
-    gridOn = cfg_bool("auto_crouch", 1);
-    pmN = editor_pm_count();
-    if (!gridOn && pmN <= 0) { nlog("[cfg] auto_crouch = off and no player marks, skip crouch"); return; }
-  }
+  gridOn = cfg_bool("auto_crouch", 1);
+  if (!gridOn) { nlog("[cfg] auto_crouch = off, skip crouch"); return; }
   if (!g_crouchCls || !i_class_get_type || !i_type_get_object) { nlog("crouch: Bot_CrouchPos class missing"); return; }
 
   spareField = i_class_get_field_from_name(g_crouchCls, "SpareList_BL");
@@ -1240,9 +1234,7 @@ static void act_crouch(void) {
   nameStr = i_string_new("CrouchPos");
   if (i_gchandle_new) hname2 = (P)i_gchandle_new(nameStr, 0);
 
-  if (!gridOn) {
-    nlog("crouch: grid off, player marks only");
-  } else if (existing > 0) {
+  if (existing > 0) {
     nlog("crouch: map already has %d, skip grid", existing);
   } else {
     for (cx = g_minX - 2.0f; cx <= g_maxX + 2.0f; cx += 9.0f)
@@ -1263,31 +1255,6 @@ static void act_crouch(void) {
         sp(ct, cpos, 0);
         made2++;
       }
-  }
-
-  /* 玩家坐标记录：每个记录点直接造一个蹲守点（记录的就是脚下地面，不再向下打射线）。
-   * 这样用户站在箱子顶 / 任意路口记一条，人机就会把那里当成目标走过去。 */
-  {
-    extern int editor_pm_get(int idx, float* x, float* y, float* z);
-    int k2, made3 = 0;
-    for (k2 = 0; k2 < pmN; k2++) {
-      float px, py, pz;
-      P co, comp, ct;
-      V3 cpos;
-      if (!editor_pm_get(k2, &px, &py, &pz)) continue;
-      co = i_object_new(g_goCls);
-      if (!co) continue;
-      ctor(co, nameStr, 0);
-      comp = addComp(co, typeObj, 0);
-      if (!comp) continue;
-      ct = gtr(co, 0);
-      cpos.x = px;
-      cpos.y = py + 0.05f;
-      cpos.z = pz;
-      sp(ct, cpos, 0);
-      made3++;
-    }
-    if (made3) nlog("crouch: player marks -> %d crouch points", made3);
   }
   {
     P list2 = 0;
@@ -1535,6 +1502,7 @@ static LRESULT CALLBACK NavProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     void editor_compass_tick(void);
     void editor_rec_tick(void);
     void editor_spawn_tick(void);
+    void botall_label_tick(void);
     InterlockedIncrement(&g_hiTicks);   /* 诊断：这个定时器到底有没有在派发 */
     editor_freecam_tick();
     editor_compass_tick();      /* 方向罗盘跟着镜头转（函数内部节流到 ~30 Hz） */
@@ -1542,6 +1510,8 @@ static LRESULT CALLBACK NavProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     /* 出生点：进房间时 MapManager 一就绪就写数组（≈15 ms 一跳）。
      * 等 4 Hz 的 editor_tick 或 navfix 的场景通知都太晚 —— 人机第一次出生已经过去了。 */
     editor_spawn_tick();
+    botall_label_tick();        /* 人机头顶标签跟着位置走（函数内部节流到 ~30 Hz） */
+    { void area_label_tick(void); area_label_tick(); }  /* 守卫区头顶编号（同样节流 ~30 Hz） */
     return 0;
   }
   if (msg == WM_CHAR || msg == WM_SYSCHAR) {

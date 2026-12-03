@@ -38,7 +38,7 @@ def main():
     assert "MARKERS = P.MARKERS" in env, "ui/env.py 丢了 MARKERS"
     body = packs[packs.index("def marker_path"):packs.index("def resolve_pack_id")]
     assert "markers.txt" in body and "MARKERS" in body, "marker_path 不再指向 markers\\<图>\\markers.txt"
-    assert "def marker_counts" in body and 'kind == "spawndel"' in body, \
+    assert "def marker_counts" in body and 'kinds.get("spawndel"' in body, \
         "marker_counts 不再按行统计（spawndel 也要算出生点改动）"
     assert "def marker_summary" in body, "packs.py 缺 marker_summary"
     assert "def clear_markers" in body, "packs.py 缺 clear_markers"
@@ -52,21 +52,28 @@ def main():
 
     # ---- 界面侧：一行数字 + 一个按钮 + 两态 ----
     assert "self.lbl_markers" in way, "waypoint.py 缺「本图标记」那行"
-    assert "self.btn_clear_markers" in way, "waypoint.py 缺「清空本图标记」按钮"
-    assert 'text="清空本图标记"' in way, "按钮文案不是「清空本图标记」"
-    assert "command=self.clear_markers" in way, "按钮没接到 clear_markers"
-    assert "本图标记：%s" in way, "卡片没写「本图标记：N」"
-    assert "不在草稿" in way and "默认连它们一起清" in way, \
-        "卡片没写「删草稿默认连标记一起清」（用户就是这么误会的）"
-    assert 'configure(state="disabled", fg_color="#3a3f47")' in way, \
+    assert "btn_clean_markers" in way, "waypoint.py 缺「清理本图标记」按钮"
+    assert '"清理本图标记"' in way, "按钮文案不是「清理本图标记」"
+    assert "self.clear_markers" in way, "按钮没接到 clear_markers"
+    assert "self.btn_clear_markers = self.btn_clean_markers" in way, \
+        "旧按钮名没留兼容别名（自检 / 截图脚本按它找）"
+    assert "本图标记：" in way, "格子计数行没写「本图标记：N」"
+    assert "守卫区 / 守卫点 / 蹲守点 / 标签 / 出生点，外加守卫区视野、逃跑点、红蓝箱" in way, \
+        "卡片没写清标记里有哪几类（用户就是这么误会的）"
+    assert 'btn.configure(state="normal" if has else "disabled")' in way, \
         "没有标记时按钮应置灰"
-    # 删草稿确认框要提醒标记还在
-    delb = packs[packs.index("def delete_draft"):packs.index("def default_pack_name")]
-    assert "marker_summary" in delb and "不在草稿里" in delb, \
-        "删草稿的确认框没解释「标记在 markers\\，不在草稿里」"
-    assert "同时清空本图标记" in delb, "删草稿没提供「连标记一起清」的勾选"
+    # 清理弹窗里「本图标记」那一行要写清文件在哪、成品那份也一起
+    dlg = packs[packs.index("def ask_clean_map"):packs.index("def do_clean_map")]
+    assert "本图标记" in dlg and "markers.txt" in dlg, "清理弹窗没解释标记文件"
+    assert "final" in dlg and "成品档读的是它" in dlg, \
+        "没提醒成品目录里还有一份 final\\markers.txt（成品档优先读它）"
+    # 清标记要连成品那份一起，否则成品档还在重放旧标记
+    mk = packs[packs.index("def clear_markers"):packs.index("def navmesh_path")]
+    assert "final_markers_path()" in mk and "markers.final.txt" in mk, \
+        "clear_markers 没处理成品目录的 markers.txt"
     # 说明文字要解释两种文件
-    assert "markers.txt" in way and "不在草稿 txt 里" in way, "卡片说明没写标记文件位置"
+    assert "守卫区 / 守卫点 / 蹲守点 / 标签 / 出生点" in way and "成品目录" in way, \
+        "卡片说明没写标记里有哪几类、要连成品那份一起"
 
     print("OK: 本图标记（守卫区/守卫点/蹲守点/标签/出生点）可见 + 可清空（挪 archive\\markers_trash）")
     return 0

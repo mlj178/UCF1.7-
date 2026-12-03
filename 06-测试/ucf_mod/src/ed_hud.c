@@ -732,6 +732,7 @@ int overlay_init(void) {
   dbg_init();
   if (g_dbgInactive) ((set_active_t)RVA(R_SETACTIVE))(canvasGo, 0, 0);
   canvasTr = get_tr(canvasGo);
+  g_hudCanvasTr = canvasTr;
 
   /* left-edge legend: three horizontal rows, stacked vertically */
   g_cat = mk_text_ui(canvasTr, "UCF_HUD_Cats", 0.0f, 0.5f, 0.0f, 0.5f, 14.0f, -140.0f, 520.0f, 132.0f, 26);
@@ -801,7 +802,7 @@ static void cat_refresh(void) {
   char s[512];
   int len = 0, spawn, box, color;
   if (!g_cat) return;
-  if (!g_visOn || (!g_visBorn && !g_visSupply && !g_visBox)) {
+  if (!g_visOn || (!g_visBorn && !g_visSupply && !g_visBox && !(g_visBot && g_botLine[0]))) {
     ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_cat, x_string_new(""), 0);
     return;
   }
@@ -834,6 +835,10 @@ static void cat_refresh(void) {
       len += sprintf(s + len, "Red/Blue %d", color);
     }
   }
+  if (g_visBot && g_botLine[0]) {
+    if (len) len += snprintf(s + len, sizeof(s) - (size_t)len, "\n");
+    len += snprintf(s + len, sizeof(s) - (size_t)len, "%s", g_botLine);
+  }
   ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_cat, x_string_new(s), 0);
 }
 
@@ -852,12 +857,14 @@ void overlay_refresh(void) {
 }
 
 void overlay_reset(void) {
+  g_hudCanvasTr = 0;
   g_cat = 0; g_catGo = 0; g_menu = 0; g_menuGo = 0;
   g_toast = 0; g_toastGo = 0; g_toastSh = 0; g_toastShGo = 0; g_toastUntil = 0;
   g_dirLabel = 0; g_dirLabelGo = 0; g_dirText[0] = 0;
   g_dirGo = 0; g_dirMf = 0; g_dirMr = 0; g_dirMesh = 0; g_dirSig = 0; g_dirShown = 0;
   g_gfHud = 0; g_gfHudGo = 0; g_gfHudText[0] = 0;
   compass_reset();          /* 罗盘挂在同一张 Canvas 上，一起丢 */
+  area_label_reset();       /* 守卫区头顶编号也挂这张 Canvas */
 }
 
 /* ---- 屏幕中央提示（toast）------------------------------------------------

@@ -44,7 +44,7 @@ r"""工程端 / 部署端 / 地图数据 的路径解析 —— 全工具唯一�
   日志（工程端 log\，2026-11-27 起全部集中这一处；都不进 git）：
       ucf_mod.log / ucf_mod.prev.log      插件主日志（16 MB 轮转，保 1 代）
       ucf_mod.prev_HHMMSS.log             车测开跑前的备份
-      autotest.txt / player_marks.txt     车测结果 / 玩家坐标记录
+      autotest.txt                        车测结果
       navdata.log / navdata.prev.log      命令行 stdout 抄本（16 MB 轮转）
       publish.log                         成品发布流水（TSV）
   ---------------------------------------------------------------------------
@@ -85,7 +85,7 @@ TOOLS_DATA = os.path.join(TOOLS, "data")
 CONSOLE = os.path.join(PROJ, "app")
 WEB = os.path.join(CONSOLE, "workbench", "web")
 #: 日志主位置：控制台用 UCF_LOG_DIR 指给插件，控制台/工具自己那份也写这里
-#: （ucf_mod.log / autotest.txt / player_marks.txt / navdata.log / publish.log）
+#: （ucf_mod.log / autotest.txt / navdata.log / publish.log）
 LOG_DIR = os.path.join(PROJ, "log")
 DOCS = os.path.join(PROJ, "docs")
 DATA_ROOT = os.path.join(PROJ, "data")    # 2026-11-24：数据统一进 data（geo + navdata）

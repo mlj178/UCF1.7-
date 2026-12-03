@@ -366,6 +366,44 @@ int area_marker_of_aid(int aid) {
   return parent;
 }
 
+/* 守卫区编号 A/B/C…：按 aid 升序（= 新建顺序）数还活着的区，所以永远从 A 开始、
+ * 没有空号；删掉中间一个区，后面的字母顺延。编号只对 g_mk 里我们自己建的区生效，
+ * 原生守卫区不在这张表里（也不能在这里编辑）。cap >= 2（"A"），多字母要 cap >= 3。 */
+int area_letter(int ai, char* out, int cap) {
+  int aid, i, k = 0;
+  if (!out || cap < 2) return 0;
+  out[0] = 0;
+  if (ai < 0 || ai >= g_n || g_mk[ai].type != MT_AREA) return 0;
+  aid = g_mk[ai].aid;
+  if (aid < 0 || aid >= MAX_AID || !g_aidUsed[aid]) return 0;
+  for (i = 0; i < aid; i++) if (g_aidUsed[i]) k++;
+  if (k < 26) {
+    out[0] = (char)('A' + k);
+    out[1] = 0;
+    return 1;
+  }
+  if (cap < 3) return 0;
+  k -= 26;
+  out[0] = (char)('A' + (k / 26) % 26);
+  out[1] = (char)('A' + k % 26);
+  out[2] = 0;
+  return 1;
+}
+
+/* 这个守卫区下面挂了多少个守卫点（g_mk 的 parent 指向区下标）。 */
+int area_guard_count(int ai) {
+  int i, c = 0;
+  if (ai < 0 || ai >= g_n || g_mk[ai].type != MT_AREA) return 0;
+  for (i = 0; i < g_n; i++)
+    if (g_mk[i].type == MT_NANOPOS && g_mk[i].parent == ai) c++;
+  return c;
+}
+
+/* 这个 aid 槽位还活着吗（菜单和头顶标签按 aid 升序遍历用）。 */
+int area_aid_live(int aid) {
+  return (aid >= 0 && aid < MAX_AID && g_aidUsed[aid]) ? 1 : 0;
+}
+
 /* 入口点变了以后，已有守卫点的 zoomPos 已经按旧入口算过；重算一遍，
  * 让新入口立刻参与“往哪看”。自己那一个方向从 g_mk[].yaw 恢复。 */
 static void refresh_area_guard_dirs(int parent) {

@@ -41,16 +41,19 @@ KIT = os.path.join(PROJ, "app", "ui", "kit.py")
 # 2026-11-19：用户要求整个「手动」页删除，collect_only 入口一并下线（collect.flag 仍可用）。
 RETIRED = {"auto_waypoints", "auto_crouch", "ghost_areas", "editor", "collect_only"}
 TABS = ["地图", "可视化"]             # 「测试数据」「数据」「车测」不是开关页；「快捷键」页已删
-# 非 bool 开关（画笔字符串等）：控件不是 switch，但必须在对应页有入口
-CUSTOM = {"wp_menu": "人机路点", "wp_autoground": "人机路点"}
+# 不属于 GROUPS 页 / 单独归页的开关：key -> 页名。
+# 2026-12-03：人机蹲跳 / 蹲走从「开发者选项」搬到「录制」（数据就是录制产出的）。
+CUSTOM = {"wp_menu": "人机路点", "wp_autoground": "人机路点",
+          "bot_crouchjump": "录制", "bot_crouchwalk": "录制"}
 # 2026-11-19：可视化改成逐类开关（读+画同一颗），全部落在「可视化」页
 # 2026-11-20：加 vis_compass（方向罗盘，东南西北）——它不读游戏数据，但同样是
 #              「画不画」，所以和可走面一样归在「可视化」页并在 editor.c 里读。
-# 2026-11-21：玩家坐标记录搬出「可视化」，和原始轨迹采集一起进新页「开发者选项」；
+# 2026-11-21：原始轨迹采集搬进新页「开发者选项」；
 #              该页的开关不在 GROUPS 里，单独定义在控制台的 DEV_ITEMS。
 # 2026-11-26：vis_guard（旧守卫 Bot_GuardArea/GuardPos）已删 —— 游戏没用这份数据。
-VIS_DATA = ("vis_nodes", "vis_crouch", "vis_nano", "vis_born",
-            "vis_supply", "vis_box", "vis_jump", "vis_tag", "navmesh_show", "vis_compass")
+VIS_DATA = ("vis_nodes", "vis_crouch", "vis_nano", "vis_alabel", "vis_born",
+            "vis_supply", "vis_box", "vis_jump", "vis_nmlink", "vis_bot", "vis_bot_all",
+            "vis_tag", "navmesh_show", "vis_compass")
 DEV_PAGE = "开发者选项"
 
 
@@ -136,24 +139,21 @@ def main():
     for key in VIS_DATA:
         assert seen.get(key) == "可视化", \
             "可视化开关 %s 必须在「可视化」页（2026-11-19 用户要求）" % key
-    # 2026-11-21 用户要求：玩家坐标记录 + 原始轨迹采集搬到「开发者选项」，不再在可视化 / 录制页
-    assert seen.get("vis_player_marks") == DEV_PAGE, \
-        "玩家坐标记录开关必须搬到「%s」页（2026-11-21 用户要求）" % DEV_PAGE
-    assert seen.get("vis_player_marks") != "可视化", "玩家坐标记录不能再留在「可视化」页"
+    assert "vis_player_marks" not in seen, "玩家坐标记录已删除，不能再出现在任何页"
 
-    editor_c = read(os.path.join(PROJ, "src", "editor.c"))
+    # 2026-12-02 拆分后没有 editor.c 了：拼所有 .c 做静态检索
+    src_dir = os.path.join(PROJ, "src")
+    editor_c = "\n".join(read(os.path.join(src_dir, fn))
+                         for fn in sorted(os.listdir(src_dir)) if fn.endswith(".c"))
     assert "editor_freecam_tick" in editor_c and "CinemachineBrain" in editor_c, \
         "车测自由视角（freecam）实现缺失：editor_freecam_tick / CinemachineBrain"
 
-    # 2026-11-21 用户要求：玩家坐标记录只在本次（当前场景）画金色方块，不连折线，
-    # 历史坐标只当日志 —— 旧代码会把文件里所有历史点和顺序折线一起画进场景。
-    assert "g_pmSesP[PM_MAX]" in editor_c and "g_pmSesN" in editor_c, \
-        "玩家坐标记录必须只画本次会话的点（g_pmSesP / g_pmSesN）"
-    assert "vis_pmark_line" not in editor_c, "玩家坐标记录不再连折线（vis_pmark_line 已删）"
-    assert "g_pmSesN = 0;" in editor_c, "换图时必须清空本次的玩家坐标记录"
-    assert "bs_solid(g_pmP[i]" not in editor_c, "vis_draw 不能再画 player_marks.txt 里的历史记录"
+    # 2026-12-03 用户要求：玩家坐标记录整块删除，源码里不许再留符号
+    for dead in ("vis_player_marks", "player_marks", "g_pmSesP", "g_pmPath",
+                 "pm_mark", "pm_load", "editor_pm_count", "editor_pm_get"):
+        assert dead not in editor_c, "玩家坐标记录残留：%s" % dead
 
-    # cfg.c 里加了键、editor.c 忘了读 -> 开关永远不生效，也不会报错
+    # cfg.c 里加了键、插件忘了读 -> 开关永远不生效，也不会报错
     for key in ("visualizer",) + VIS_DATA:
         assert ('cfg_bool("%s"' % key) in editor_c, \
             "cfg.c 有 %s，但 editor.c 没有 cfg_bool 读取" % key
@@ -161,8 +161,9 @@ def main():
     # 2026-11-26 用户要求：可视化各层改成"控制台勾选 → 实时下发"，不再占游戏内热键。
     # 控制台字段名必须和插件 cmd=vis 的解析一一对应，写错一个就静默失效。
     live = console_const("LIVE_VIS_KEYS")
-    assert live.get("visualizer") == "on" and live.get("vis_jump") == "jump" \
-        and live.get("vis_player_marks") == "marks", "LIVE_VIS_KEYS 映射不对"
+    assert live.get("visualizer") == "on" and live.get("vis_jump") == "jump", \
+        "LIVE_VIS_KEYS 映射不对"
+    assert "vis_player_marks" not in live, "玩家坐标记录已删除，LIVE_VIS_KEYS 不能再有"
     for key, field in live.items():
         assert key in seen, "实时下发的开关 %s 不在任何页" % key
         assert ('sscanf(line, "%s=%%d"' % field) in editor_c, \
@@ -200,25 +201,29 @@ def main():
         "数据页的「打开文件夹」按钮 / open_folder 不见了"
 
     # 2026-11-21 用户要求：新开一页「开发者选项」（页签排在最后），
-    # 玩家坐标记录从「可视化」、原始轨迹采集从「录制」搬进去。
+    # 原始轨迹采集从「录制」搬进去；2026-12-03 玩家坐标记录整块删除。
     assert "开发者选项" in pages_of["开发调试"], \
         "「开发者选项」必须是独立一页（收在「开发调试」组）"
     assert group_names.index("部署与测试") < group_names.index("开发调试"), \
         "「开发调试」组应排在最后"
     dev_src = read(DEV_TAB)
-    dev_body = dev_src[dev_src.index("def build_dev_tab("):dev_src.index("def build_pmark_card(")]
-    assert "self.build_pmark_card(body)" in dev_body, \
-        "「开发者选项」页少了玩家坐标记录卡片"
+    dev_body = dev_src[dev_src.index("def build_dev_tab("):dev_src.index("def init_trace_state(")]
+    assert "build_pmark_card" not in dev_src, "玩家坐标记录卡片已删除"
     assert "self.build_trace_card(body)" in dev_body, \
         "「开发者选项」页少了原始轨迹采集卡片"
     rec_src = read(REC_TAB)
     rec_body = rec_src[rec_src.index("def build_record_tab("):rec_src.index("def build_rec_ready(")]
     assert "build_trace_card" not in rec_body, \
         "「录制」页不该再放原始轨迹采集（2026-11-21 已搬到开发者选项）"
+    assert console_const("DEV_ITEMS") == [], \
+        "开发者选项不该再有开关（人机蹲跳 / 蹲走已搬到录制页）"
+    rec_ready = rec_src[rec_src.index("def build_rec_ready("):rec_src.index("def _rec_auto_tick(")]
+    assert "人机执行" in rec_ready and '"bot_crouchjump"' in rec_ready \
+        and '"bot_crouchwalk"' in rec_ready, \
+        "「录制」页缺「人机执行」卡片（人机蹲跳 / 蹲走）"
     vis_src = read(VIS_TAB)
     vis_body = vis_src[vis_src.index("def build_vis_tab("):]
-    assert "build_pmark_card" not in vis_body, \
-        "「可视化」页不该再放玩家坐标记录卡片（2026-11-21 已搬到开发者选项）"
+    assert "build_pmark_card" not in vis_body, "「可视化」页不该有玩家坐标记录卡片"
 
     # 车测页（2026-11-18 用户要求：启动器里能直接跑车测，不用命令行 autotest.ps1）
     assert "车测" in pages_of["部署与测试"], "车测必须是页签（收在「部署与测试」组）"

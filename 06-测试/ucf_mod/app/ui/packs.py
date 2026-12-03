@@ -26,12 +26,63 @@ from ui.util import _python, game_running
 
 _FINAL_FP_RE = re.compile(r"^n\d+-[0-9a-f]{16}\.txt$", re.I)   # 成品版本里的真图（不含 nogen.txt）
 
+#: 草稿文件（含插件写的 .bak-rec- / .bak-jump- 备份）：删草稿时整组搬走
+_DRAFT_ANY_RE = re.compile(r"^n\d+-[0-9a-f]{16}\.txt(\..*)?$", re.I)
+
 #: 本图编辑标记（<图>\markers.txt）的中文名：顺序就是界面上那一行的顺序
 MARKER_LABELS = (("area", "守卫区"), ("nanopos", "守卫点"), ("crouch", "蹲守点"),
                  ("tag", "标签"), ("spawn", "出生点"))
 
+#: markers.txt 里全部行类型：弹窗按这张表列条数（含界面汇总不算的入口 / 逃跑 / 红蓝箱）
+MARKER_SHOW = (("area", "守卫区"), ("nanopos", "守卫点"), ("crouch", "蹲守点"),
+               ("tag", "标签"), ("spawn", "出生点"), ("spawndel", "删原生出生点"),
+               ("entrance", "守卫区视野"), ("escape", "逃跑点"),
+               ("spawnadd", "加出生点"), ("redbox", "红箱"), ("bluebox", "蓝箱"))
+
 
 _CMD_SEQ = 0
+
+
+def _size_text(n):
+    r"""字节数给界面看：「空 / 812 B / 61 KB / 1.2 MB」，不显示小数点后多余的 0。"""
+    n = int(n or 0)
+    if n <= 0:
+        return "空"
+    if n < 1024:
+        return "%d B" % n
+    if n < 1024 * 1024:
+        return "%.0f KB" % (n / 1024.0)
+    return "%.1f MB" % (n / (1024.0 * 1024.0))
+
+
+def _read_marker_kinds(path):
+    r"""markers.txt 逐行数一遍：{行类型: 条数}；文件不在 / 读不了返回空 dict。"""
+    out = {}
+    if not path:
+        return out
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                s = line.strip()
+                if not s or s.startswith("#"):
+                    continue
+                kind = s.split()[0]
+                out[kind] = out.get(kind, 0) + 1
+    except OSError:
+        pass
+    return out
+
+
+def _marker_text(kinds):
+    r"""「守卫区 13 · 守卫点 31 · 守卫区视野 27」——弹窗里删之前要看见的全部条数。
+
+    界面那行只用 MARKER_LABELS 的 5 类；删标记会把 entrance / escape / 红蓝箱一起挪走，
+    所以这里一张表列全，免得删完又问「怎么还有」。
+    """
+    if not kinds:
+        return "无"
+    bits = ["%s %d" % (lab, kinds[k]) for k, lab in MARKER_SHOW if kinds.get(k)]
+    return " · ".join(bits) if bits else "（文件里没有有效条目）"
 
 
 def prepare_final_root():
@@ -396,11 +447,18 @@ class PackMixin:
         self.refresh_final_combo()
         self.refresh_compare()
         self.refresh_launch_strip()
-        if title == "删除本图草稿" and code == 0:
-            # 启动档还停在「编辑中」时这张图已经没草稿了：说清楚，免得以为没生效
+        if title in ("删除本图草稿", "清理这张图", "清理路点草稿"):
+            kept = getattr(self, "_clean_done", "")
+            prefix = (kept + "；") if kept else ""
+            self._clean_done = ""
+            if code != 0:
+                self.set_status(prefix + "草稿没删掉（看上面的输出）")
+                return
+            tail = ""
             if getattr(self, "pack_on", None) and self.pack_on.get() and not self.draft_exists():
-                self.set_status("草稿已删；启动档还是「编辑中」，这张图会走原版。"
-                                "要做新的点「开始编辑这张图」。")
+                # 启动档还停在「编辑中」时这张图已经没草稿了：说清楚，免得以为没生效
+                tail = "；启动档还是「编辑中」，这张图会走原版，要做新的点「开始编辑这张图」"
+            self.set_status(prefix + "草稿已删：这张图回到「还没有草稿」" + tail)
 
     def _guard_game(self, title):
         r"""游戏开着时部署/还原不会报错，但这一局读的还是旧数据 —— 先问一句，别让人以为改完没生效。"""
@@ -574,26 +632,24 @@ class PackMixin:
         ed = os.path.join(base, P.EDIT_SUB)
         return os.path.join(ed if os.path.isdir(ed) else base, "markers.txt")
 
-    def marker_counts(self):
-        r"""当前图标记条数 {area/nanopos/crouch/tag/spawn: n}；没文件全 0。"""
+    def marker_counts(self, path=""):
+        r"""当前图标记条数 {area/nanopos/crouch/tag/spawn: n}；没文件全 0。
+
+        path 可以指定别的文件（成品目录那份 final\markers.txt），不给就是 edit 的。
+        """
         counts = {k: 0 for k, _lab in MARKER_LABELS}
-        p = self.marker_path()
-        if not p:
-            return counts
-        try:
-            with open(p, "r", encoding="utf-8", errors="replace") as f:
-                for line in f:
-                    s = line.strip()
-                    if not s or s.startswith("#"):
-                        continue
-                    kind = s.split()[0]
-                    if kind == "spawndel":
-                        counts["spawn"] += 1      # 删原生出生点也是一条改动
-                    elif kind in counts:
-                        counts[kind] += 1
-        except OSError:
-            pass
+        kinds = _read_marker_kinds(path or self.marker_path())
+        counts["area"] = kinds.get("area", 0)
+        counts["nanopos"] = kinds.get("nanopos", 0)
+        counts["crouch"] = kinds.get("crouch", 0)
+        counts["tag"] = kinds.get("tag", 0)
+        counts["spawn"] = kinds.get("spawn", 0) + kinds.get("spawndel", 0)   # 删原生出生点也是一条改动
         return counts
+
+    def final_markers_path(self):
+        r"""成品目录里那份标记：<图>\final\markers.txt（插件成品档优先读它）。"""
+        folder = self.current_folder() if hasattr(self, "opt_map") else ""
+        return os.path.join(PACKS, folder, P.FINAL_SUB, "markers.txt") if folder else ""
 
     def marker_summary(self, counts=None, max_items=2):
         r"""「守卫区 9 · 守卫点 2」——只列非 0 的；类型多时收成「等 N 项」，别把按钮挤掉。"""
@@ -604,48 +660,472 @@ class PackMixin:
             bits.append("等 %d 项" % len(items))
         return " · ".join(bits)
 
-    def clear_markers(self, ask=True):
-        r"""清空当前图的编辑标记：markers.txt 挪到 ② archive\markers_trash\<图>__<时间>\。
+    def clear_markers(self, ask=True, include_final=True):
+        r"""清空当前图的编辑标记：edit\markers.txt 挪到 archive\markers_trash\<图>__<时间>\。
 
+        成品目录里那份 <图>\final\markers.txt 也一起挪：插件成品档优先读它
+        （ed_markers.c 的 mk_set_path），只清 edit 的等于清了个寂寞。
         不真删（和删草稿一个思路），误清能从 archive 挪回来。
-        ask=False 给「删除本图草稿」复用（那边已经确认过了，不再二次弹框）。
+        ask=False 给「清理这张图」复用（那边已经确认过了，不再二次弹框）。
         返回 True = 真的挪走了；False = 没动。
         """
         folder = self.current_folder() if hasattr(self, "opt_map") else ""
         p = self.marker_path()
-        if not folder or not p or not os.path.isfile(p):
+        fp = self.final_markers_path() if include_final else ""
+        if not folder or not ((p and os.path.isfile(p)) or (fp and os.path.isfile(fp))):
             if ask:
                 self.set_status("这张图没有编辑标记（守卫区 / 守卫点 / 蹲守点 / 标签）")
             return False
-        counts = self.marker_counts()
-        summary = self.marker_summary(counts) or "（文件里没有有效条目）"
+        # 计数优先用 edit 的；只有成品那份时读成品，别让弹窗显示「无」
+        src = p if (p and os.path.isfile(p)) else fp
+        kinds = _read_marker_kinds(src)
+        summary = _marker_text(kinds)
         if ask and not self._guard_game("清空本图标记"):
             return False
-        if ask and not self.confirm_danger(
-                "清空本图标记",
-                ["「%s」的编辑标记整份清掉。" % (self.folder_label(folder) or folder),
+        lines = ["「%s」的编辑标记整份清掉。" % (self.folder_label(folder) or folder),
                  "",
                  "现有：" + summary,
-                 "文件：%s\\edit\\markers.txt" % folder.replace("/", "\\"),
-                 "",
-                 "守卫区 / 守卫点 / 蹲守点 / 标签 / 出生点 都存在 edit\\markers.txt 里，不在草稿里；",
-                 "所以删草稿不会带走它们。标记按图存、不分档：清空后成品档和原版也一起没有。",
-                 "文件先挪到 archive\\markers_trash\\，误清可以挪回来。",
-                 "",
-                 "游戏开着时，重进图或按 Ctrl+7 才按新文件重放。"],
-                ok_text="清空标记"):
+                 "文件：%s\\edit\\markers.txt" % folder.replace("/", "\\")]
+        if fp and os.path.isfile(fp):
+            lines.append("成品目录里还有一份 final\\markers.txt（成品档读的是它），一并清。")
+        lines += ["",
+                  "守卫区 / 守卫点 / 蹲守点 / 标签 / 出生点 / 守卫区视野 / 逃跑点 / 红蓝箱",
+                  "都存在 markers.txt 里，不在草稿里；所以删草稿不会带走它们。",
+                  "标记按图存、不分档：清空后成品档和原版也一起没有。",
+                  "文件先挪到 archive\\markers_trash\\，误清可以挪回来。",
+                  "",
+                  "游戏开着时，重进图或按 Ctrl+7 才按新文件重放。"]
+        if ask and not self.confirm_danger("清空本图标记", lines, ok_text="清空标记"):
             return False
         dst_dir = os.path.join(P.ARCHIVE, "markers_trash",
                                "%s__%s" % (folder, time.strftime("%Y%m%d_%H%M%S")))
         try:
             os.makedirs(dst_dir, exist_ok=True)
-            shutil.move(p, os.path.join(dst_dir, "markers.txt"))
+            if p and os.path.isfile(p):
+                shutil.move(p, os.path.join(dst_dir, "markers.txt"))
+            if fp and os.path.isfile(fp):
+                shutil.move(fp, os.path.join(dst_dir, "markers.final.txt"))
         except OSError as exc:
             self.set_status("清空标记失败：%s" % exc)
             return False
         self.refresh_draft_panel()
         self.set_status("已清空本图标记（%s）：文件在 archive\\markers_trash\\；重进图生效" % summary)
         return True
+
+    # ---- 清理这张图：五个维度 -------------------------------------------------
+    # 2026-12-03：用户「删除本图草稿只删路点，维度太少」。弹窗里逐项列条数 + 一行说明，
+    # 勾谁清谁；每类各进自己的回收站，清错一项不影响别的。
+    def navmesh_path(self):
+        r"""编辑中的可走面：<图>\edit\navmesh.bin（插件编辑中档和成品档都读这份）。"""
+        d = self.draft_dir()
+        return os.path.join(d, P.NAVMESH) if d else ""
+
+    def native_navmesh_path(self):
+        r"""原生冻结的可走面：<图>\native\navmesh.bin（删完可走面退回它）。"""
+        folder = self.current_folder() if hasattr(self, "opt_map") else ""
+        return os.path.join(PACKS, folder, P.NATIVE_SUB, P.NAVMESH) if folder else ""
+
+    def samples_path(self):
+        r"""跟随采样：<图>\edit\ground_samples.txt（烘焙面图的原料，只追加不改写）。"""
+        d = self.draft_dir()
+        return os.path.join(d, "ground_samples.txt") if d else ""
+
+    def clean_state(self):
+        r"""当前图五个清理维度的现状：文件、条数、体积。弹窗和按钮都读这一个字典。"""
+        folder = self.current_folder() if hasattr(self, "opt_map") else ""
+        st = {"folder": folder,
+              "draft": {"files": [], "bytes": 0, "backups": 0, "node": 0, "edge": 0},
+              "meta": {"files": [], "bytes": 0},
+              "markers": {"path": "", "bytes": 0, "kinds": {}, "final": "", "final_bytes": 0},
+              "navmesh": {"path": "", "bytes": 0, "native": "", "native_bytes": 0},
+              "samples": {"path": "", "bytes": 0, "lines": 0}}
+        if not folder:
+            return st
+        d = self.draft_dir()
+        if d and os.path.isdir(d):
+            try:
+                for fn in sorted(os.listdir(d)):
+                    p = os.path.join(d, fn)
+                    if not os.path.isfile(p):
+                        continue
+                    if _DRAFT_ANY_RE.match(fn):
+                        st["draft"]["files"].append(p)
+                        st["draft"]["bytes"] += os.path.getsize(p)
+                        if ".txt." in fn:
+                            st["draft"]["backups"] += 1      # .bak-rec- / .bak-jump- 这类
+                    elif fn in ("manifest.json", "nogen.txt"):
+                        st["meta"]["files"].append(p)
+                        st["meta"]["bytes"] += os.path.getsize(p)
+            except OSError:
+                pass
+        st["draft"]["node"], st["draft"]["edge"] = self.draft_counts()
+
+        p = self.marker_path()
+        st["markers"]["path"] = p
+        if p and os.path.isfile(p):
+            st["markers"]["bytes"] = os.path.getsize(p)
+            st["markers"]["kinds"] = _read_marker_kinds(p)
+        fp = self.final_markers_path()
+        st["markers"]["final"] = fp
+        if fp and os.path.isfile(fp):
+            st["markers"]["final_bytes"] = os.path.getsize(fp)
+            if not st["markers"]["kinds"]:
+                st["markers"]["kinds"] = _read_marker_kinds(fp)
+
+        nm = self.navmesh_path()
+        st["navmesh"]["path"] = nm
+        if nm and os.path.isfile(nm):
+            st["navmesh"]["bytes"] = os.path.getsize(nm)
+        nat = self.native_navmesh_path()
+        st["navmesh"]["native"] = nat
+        if nat and os.path.isfile(nat):
+            st["navmesh"]["native_bytes"] = os.path.getsize(nat)
+
+        sp = self.samples_path()
+        st["samples"]["path"] = sp
+        if sp and os.path.isfile(sp):
+            st["samples"]["bytes"] = os.path.getsize(sp)
+            try:
+                with open(sp, "rb") as f:
+                    st["samples"]["lines"] = sum(1 for _ in f)
+            except OSError:
+                pass
+        return st
+
+    @staticmethod
+    def clean_has_any(st):
+        r"""这张图有没有可清的：五个维度任一非空就返回 True。"""
+        return bool(st["draft"]["files"] or st["meta"]["files"]
+                    or st["markers"]["kinds"] or st["markers"]["final_bytes"]
+                    or st["navmesh"]["bytes"] or st["samples"]["bytes"])
+
+    def clean_navmesh(self):
+        r"""删可走面：edit\navmesh.bin 进 archive\navmesh_trash\，再把 native\ 那份复制回来。
+
+        插件两档都读 <图>\edit\navmesh.bin，删掉不会自动退回原生；所以「删」和「退回」
+        是一件事，这里顺手把 native\navmesh.bin 放回去。返回 (True, 说明) / (False, 原因)。
+        """
+        folder = self.current_folder() if hasattr(self, "opt_map") else ""
+        p = self.navmesh_path()
+        if not folder or not p or not os.path.isfile(p):
+            return False, "这张图没有编辑中的可走面"
+        dst_dir = os.path.join(P.ARCHIVE, "navmesh_trash",
+                               "%s__%s" % (folder, time.strftime("%Y%m%d_%H%M%S")))
+        try:
+            os.makedirs(dst_dir, exist_ok=True)
+            shutil.move(p, os.path.join(dst_dir, P.NAVMESH))
+        except OSError as exc:
+            return False, "可走面挪不走：%s" % exc
+        nat = self.native_navmesh_path()
+        if nat and os.path.isfile(nat):
+            try:
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                shutil.copy2(nat, p)
+                return True, "已归档，退回 native\\navmesh.bin"
+            except OSError as exc:
+                return True, "已归档，但原生面图没复制回来：%s" % exc
+        return True, "已归档；这张图原生没有面图，现在只剩点图寻路"
+
+    def clean_samples(self):
+        r"""删跟随采样：edit\ground_samples.txt 进 archive\samples_trash\。
+
+        它是烘焙面图的原料，删了下次烘焙要重新进图走一圈；已经装好的 navmesh.bin 不受影响。
+        """
+        folder = self.current_folder() if hasattr(self, "opt_map") else ""
+        p = self.samples_path()
+        if not folder or not p or not os.path.isfile(p):
+            return False, "这张图没有跟随采样文件"
+        dst_dir = os.path.join(P.ARCHIVE, "samples_trash",
+                               "%s__%s" % (folder, time.strftime("%Y%m%d_%H%M%S")))
+        try:
+            os.makedirs(dst_dir, exist_ok=True)
+            shutil.move(p, os.path.join(dst_dir, "ground_samples.txt"))
+        except OSError as exc:
+            return False, "采样文件挪不走：%s" % exc
+        return True, "已归档"
+
+    # ---- 单项清理：卡片上四个按钮，各清一类 --------------------------------
+    def clean_draft(self):
+        r"""单项：清路点草稿（连草稿元数据、历史备份），等于弹窗里勾「路点草稿」。"""
+        if not hasattr(self, "opt_map"):
+            return
+        folder = self.current_folder()
+        lv, lab, _fp = self.current_map()
+        where = lab or lv or folder
+        if not folder or not self.draft_exists():
+            self.set_status("「%s」还没有草稿，没有可清的" % where)
+            return
+        if not self._guard_game("清理路点草稿"):
+            return
+        st = self.clean_state()
+        d = st["draft"]
+        lines = ["「%s」的路点草稿整份清掉。" % where,
+                 "",
+                 "现有：%d 点 / %d 边（%d 个文件，含 %d 份录制 / 调参备份）" % (
+                     d["node"], d["edge"], len(d["files"]) + len(st["meta"]["files"]),
+                     d["backups"]),
+                 "目录：%s\\edit\\" % folder.replace("/", "\\"),
+                 "",
+                 "搬走的是点 / 边 / 跳链的改动（<指纹>.txt）和草稿元数据（manifest.json / nogen.txt）；",
+                 "删完这张图回到「还没有草稿」，重画点「开始编辑这张图」。",
+                 "文件进 archive\\pack_trash\\，误删能挪回；",
+                 "点图 map.json / 可走面 / 本图标记 / 成品 final\\ 都不动。"]
+        if not self.confirm_danger("清理路点草稿", lines, ok_text="清理草稿"):
+            return
+        self._clean_done = ""
+        self.run_navdata(["pack", "rm", folder], "清理路点草稿")
+
+    def clean_meta(self):
+        r"""单项：只搬 manifest.json + nogen.txt，路线文件 <指纹>.txt 留着。
+
+        单独删元数据会留下「没有身份、也不再禁止自动铺点」的草稿；确认框里把后果写全，
+        常规做法仍是连路点草稿一起清（clean_draft）。
+        """
+        if not hasattr(self, "opt_map"):
+            return
+        folder = self.current_folder()
+        lv, lab, _fp = self.current_map()
+        where = lab or lv or folder
+        st = self.clean_state()
+        files = st["meta"]["files"]
+        if not folder or not files:
+            self.set_status("「%s」没有草稿元数据（manifest.json / nogen.txt）" % where)
+            return
+        if not self._guard_game("清理草稿元数据"):
+            return
+        lines = ["「%s」的草稿元数据清掉，路线文件不动。" % where,
+                 "",
+                 "要搬：manifest.json（建法 / 指纹 / 创建时间）、nogen.txt（空白图别自动铺点）",
+                 "不搬：<指纹>.txt —— 点 / 边 / 跳链的改动全部保留",
+                 "",
+                 "清完这张图仍算「有草稿」，但建法会退回「增量」显示；",
+                 "nogen.txt 没了，空白地图下次进图会被插件自动铺原生点。",
+                 "常规做法是连路点草稿一起清（「清理路点草稿」），只删元数据是给排查用的。",
+                 "文件进 archive\\pack_trash\\，误删能挪回。"]
+        if not self.confirm_danger("清理草稿元数据", lines, ok_text="清理元数据"):
+            return
+        dst_dir = os.path.join(P.ARCHIVE, "pack_trash",
+                               "%s__%s" % (folder, time.strftime("%Y%m%d_%H%M%S")))
+        try:
+            os.makedirs(dst_dir, exist_ok=True)
+            for p in files:
+                shutil.move(p, os.path.join(dst_dir, os.path.basename(p)))
+        except OSError as exc:
+            self.set_status("清理元数据失败：%s" % exc)
+            return
+        self.refresh_draft_panel()
+        self.set_status("已清草稿元数据（%d 个文件）：%s\\edit\\；路线文件还在，清点用「清理路点草稿」" % (
+            len(files), folder.replace("/", "\\")))
+
+    def clean_navmesh_btn(self):
+        r"""单项：清可走面并退回原生，等于弹窗里勾「可走面」。"""
+        if not hasattr(self, "opt_map"):
+            return
+        folder = self.current_folder()
+        lv, lab, _fp = self.current_map()
+        where = lab or lv or folder
+        p = self.navmesh_path()
+        if not folder or not p or not os.path.isfile(p):
+            self.set_status("「%s」没有编辑中的可走面" % where)
+            return
+        if not self._guard_game("清理可走面"):
+            return
+        nat = self.native_navmesh_path()
+        has_nat = bool(nat and os.path.isfile(nat))
+        lines = ["「%s」编辑中的可走面归档。" % where,
+                 "",
+                 "文件：%s\\edit\\navmesh.bin（%s）" % (folder.replace("/", "\\"),
+                                                           _size_text(os.path.getsize(p))),
+                 "",
+                 ("归档后把 native\\navmesh.bin（%s）复制回来，这张图退回原生面图。" %
+                  _size_text(os.path.getsize(nat))) if has_nat else
+                 "这张图原生没有面图，归档后只剩点图寻路（人机按你画的路点走）。",
+                 "编辑中档和成品档都读 edit\\navmesh.bin，两档同时生效。",
+                 "误删能从 archive\\navmesh_trash\\ 挪回。"]
+        if not self.confirm_danger("清理可走面", lines, ok_text="清理可走面"):
+            return
+        ok, msg = self.clean_navmesh()
+        self.refresh_draft_panel()
+        self.set_status(("已清可走面：%s" if ok else "可走面没清掉：%s") % msg)
+
+    def clean_map(self):
+        r"""「清理这张图…」总入口：弹窗里按五个维度勾选，一次清掉。"""
+        if not hasattr(self, "opt_map"):
+            return
+        folder = self.current_folder()
+        lv, lab, _fp = self.current_map()
+        where = lab or lv or folder
+        if not folder:
+            self.set_status("先在「编辑中」页选一张图")
+            return
+        st = self.clean_state()
+        if not self.clean_has_any(st):
+            self.set_status("「%s」没有可清理的编辑数据（草稿 / 标记 / 可走面 / 采样都是空的）" % where)
+            return
+        if not self._guard_game("清理这张图"):
+            return
+        picks = self.ask_clean_map(where, st)
+        if not picks:
+            return
+        self.do_clean_map(picks, st)
+
+    def ask_clean_map(self, where, st):
+        r"""清理弹窗：五行勾选，每行标题 + 条数，下一行写清里面是什么。返回选中集合。"""
+        top = ctk.CTkToplevel(self)
+        top.title("清理这张图")
+        top.resizable(False, False)
+        top.transient(self)
+        if bool(self.topmost_var.get()):
+            top.attributes("-topmost", True)
+        try:
+            top.grab_set()
+        except tk.TclError:
+            top.after(150, lambda: top.winfo_exists() and top.grab_set())
+        top.bind("<Escape>", lambda _e: top.destroy())
+
+        out = {"picks": set()}
+        vars = {}
+        boxes = {}
+
+        head = ctk.CTkFrame(top, fg_color="transparent")
+        head.pack(fill="x", padx=16, pady=(14, 0))
+        ctk.CTkLabel(head, text="清理「%s」的编辑数据" % where,
+                     font=("Microsoft YaHei UI", 15, "bold"), anchor="w").pack(side="left")
+        ctk.CTkLabel(top,
+                     text="只动这张图。勾中的文件先挪进 archive\\<类>_trash\\<图>__<时间>\\，误清能挪回来；"
+                          "成品 final\\ 不动，要撤发布去「成品」页。",
+                     font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
+                     wraplength=520).pack(fill="x", padx=16, pady=(4, 6))
+
+        body = ctk.CTkFrame(top, fg_color="transparent")
+        body.pack(fill="x", padx=14)
+
+        def add_row(key, title, count, desc, enabled=True, checked=False):
+            row = ctk.CTkFrame(body, corner_radius=7, fg_color="#262626",
+                               border_width=1, border_color="#383838")
+            row.pack(fill="x", pady=3)
+            hrow = ctk.CTkFrame(row, fg_color="transparent")
+            hrow.pack(fill="x", padx=10, pady=(6, 0))
+            var = tk.BooleanVar(value=bool(checked))
+            cb = ctk.CTkCheckBox(hrow, text=title, variable=var,
+                                 font=("Microsoft YaHei UI", 12, "bold"),
+                                 checkbox_width=18, checkbox_height=18,
+                                 fg_color="#8a1c1c", hover_color="#a32424",
+                                 state="normal" if enabled else "disabled")
+            cb.pack(side="left")
+            ctk.CTkLabel(hrow, text=count, font=FONT_S, text_color="#8a8f96",
+                         anchor="e").pack(side="right")
+            ctk.CTkLabel(row, text=desc, font=FONT_S, text_color="#8a8f96",
+                         anchor="w", justify="left", wraplength=490).pack(
+                fill="x", padx=(40, 12), pady=(0, 6))
+            vars[key] = var
+            boxes[key] = cb
+
+        d, m = st["draft"], st["meta"]
+        mk, nm, sp = st["markers"], st["navmesh"], st["samples"]
+
+        add_row(
+            "draft", "路点草稿",
+            ("%d 点 / %d 边 · %d 个文件 · %s" % (d["node"], d["edge"], len(d["files"]),
+                                                _size_text(d["bytes"])))
+            if d["files"] else "这张图还没有草稿",
+            "路点、边、跳链的增删改动（edit\\<指纹>.txt）"
+            + ("，连 %d 份录制 / 调参备份一起" % d["backups"] if d["backups"] else "")
+            + "。删完这张图回到「还没有草稿」，重画点「开始编辑这张图」。",
+            enabled=bool(d["files"]), checked=bool(d["files"]))
+
+        add_row(
+            "meta", "草稿元数据（随路点草稿）",
+            "manifest.json / nogen.txt · %d 个文件 · %s" % (len(m["files"]), _size_text(m["bytes"]))
+            if m["files"] else "无",
+            "manifest.json 记建法（空白地图 / 原版+新增）、指纹、创建时间；nogen.txt 让空白图别自动铺点。"
+            "它是草稿的身份证，不能单独删（留下来只会是一份没有身份的草稿），勾路点草稿就自动带上。",
+            enabled=False, checked=bool(m["files"]) and bool(d["files"]))
+
+        mk_count = _marker_text(mk["kinds"])
+        if mk["final_bytes"]:
+            mk_count += " · 另成品目录一份"
+        add_row(
+            "markers", "本图标记", mk_count,
+            "守卫区 / 守卫点 / 蹲守点 / 标签 / 出生点，外加守卫区视野、逃跑点、红蓝箱"
+            "（markers.txt 里一起存）。挪走 edit\\markers.txt；成品目录里的 final\\markers.txt "
+            "也一起，成品档读的是它。",
+            enabled=bool(mk["kinds"] or mk["final_bytes"]), checked=bool(mk["kinds"] or mk["final_bytes"]))
+
+        nm_count = ("edit\\navmesh.bin · " + _size_text(nm["bytes"])) if nm["bytes"] else "无"
+        if nm["bytes"] and nm["native_bytes"]:
+            nm_count += " · 原生有备份可退回"
+        add_row(
+            "navmesh", "可走面", nm_count,
+            "自己烘焙或跟随采出来的面图（NavMesh）。删掉先归档，再把 native\\navmesh.bin "
+            "复制回来退回原生；原生没有面图的图（运输船 / 生化酒店）删完只剩点图寻路。",
+            enabled=bool(nm["bytes"]), checked=False)
+
+        add_row(
+            "samples", "跟随采样",
+            ("ground_samples.txt · %s · %d 行" % (_size_text(sp["bytes"]), sp["lines"]))
+            if sp["bytes"] else "无",
+            "跟随采样记下的地面点，是烘焙面图的原料。删了下次烘焙要重新进图走一圈；"
+            "已经装好的 navmesh.bin 不受影响。",
+            enabled=bool(sp["bytes"]), checked=False)
+
+        def link(*_a):
+            # 元数据永远跟着路点草稿：勾上一起删，取消一起留
+            vars["meta"].set(bool(vars["draft"].get()))
+            boxes["meta"].configure(state="disabled")
+
+        vars["draft"].trace_add("write", link)
+        link()
+
+        bar = ctk.CTkFrame(top, fg_color="transparent")
+        bar.pack(fill="x", padx=16, pady=(10, 14))
+
+        def ok():
+            out["picks"] = {k for k, v in vars.items() if v.get()}
+            top.destroy()
+
+        ctk.CTkButton(bar, text="清理选中项", width=112, height=32, font=FONT,
+                      fg_color="#8a1c1c", hover_color="#a32424",
+                      command=ok).pack(side="right")
+        ctk.CTkButton(bar, text="取消", width=90, height=32, font=FONT,
+                      fg_color="#3a3f47", hover_color="#4a5058",
+                      command=top.destroy).pack(side="right", padx=(0, 8))
+        top.update_idletasks()
+        try:
+            x = self.winfo_rootx() + (self.winfo_width() - top.winfo_width()) // 2
+            y = self.winfo_rooty() + (self.winfo_height() - top.winfo_height()) // 3
+            top.geometry("+%d+%d" % (max(x, 0), max(y, 0)))
+        except tk.TclError:
+            pass
+        self.wait_window(top)
+        return out["picks"]
+
+    def do_clean_map(self, picks, st):
+        r"""按勾选逐个清：本地三项先搬，草稿最后交给 navdata.py pack rm（输出贴到日志区）。"""
+        folder = self.current_folder()
+        done, notes = [], []
+        if "markers" in picks:
+            if self.clear_markers(ask=False):
+                done.append("本图标记")
+            else:
+                notes.append("本图标记没清掉（文件被占用？）")
+        if "navmesh" in picks:
+            ok, msg = self.clean_navmesh()
+            (done if ok else notes).append("可走面：%s" % msg)
+        if "samples" in picks:
+            ok, msg = self.clean_samples()
+            (done if ok else notes).append("跟随采样：%s" % msg)
+        head = "已清理：" + ("、".join(done) if done else "（没有本地项）")
+        if notes:
+            head += "；没清掉：" + "；".join(notes)
+        if picks & {"draft", "meta"}:
+            self._clean_done = head
+            self.set_status(head + "；草稿交给 navdata 删 …")
+            self.run_navdata(["pack", "rm", folder], "清理这张图")
+            return
+        self.refresh_draft_panel()
+        self.set_status(head + "；重进图生效")
+        self.refresh_launch_strip()
 
     def resolve_pack_id(self, pid):
         r"""老配置里存的是平铺包名：按尾名找回分类后的 id（地图文件夹/包名）。"""
@@ -791,118 +1271,13 @@ class PackMixin:
         else:
             self.set_status("游戏没开：已选中 %s，点「开始游戏」生效" % short)
 
-    def clear_pack_map(self):
-        name = self.current_folder() if hasattr(self, "opt_map") else ""
-        if not name or not self.draft_exists():
-            self.set_status("这张图还没有草稿")
-            return
-        fp = pack_target_fp(name) or self.selected_fp()
-        if not fp:
-            self.set_status("不知道这张图的指纹：先选一张地图")
-            return
-        if not messagebox.askyesno(
-                "重置本图草稿",
-                "把 %s 的草稿清成%s？\n"
-                "只重写 packs\\%s\\%s.txt，成品不动。"
-                % (self.folder_label(name) if hasattr(self, "folder_label") else name, fp,
-                   "「原版基础 + 新增」（原生点原样保留，只清掉你加的点）"
-                   if (pack_manifest(name).get("keep")
-                       or pack_summary(name, fp)["keep"]) else "「空白地图」",
-                   name.replace("/", "\\"), fp),
-                parent=self):
-            return
-        pdir = pack_dir(name)
-        txt = os.path.join(pdir, fp + ".txt")
-        summ = pack_summary(name, fp)
-        keep_native = bool(pack_manifest(name).get("keep") or summ["keep"])
-        try:
-            os.makedirs(pdir, exist_ok=True)
-            with open(txt, "w", encoding="utf-8", newline="\n") as f:
-                if keep_native:
-                    # keep 包：原生点原样保留，清掉的只是你加的点
-                    f.write("# ucf-navedit v1 fp=%s\nkeep\n" % fp)
-                else:
-                    f.write("# ucf-navedit v1 fp=%s\ngrow\n" % fp)
-            with open(os.path.join(pdir, "nogen.txt"), "w", encoding="utf-8") as f:
-                f.write("")
-            man = pack_manifest(name)
-            man.setdefault("name", "%s_%s" % (map_scene(self.current_map()[0], fp),
-                                              time.strftime("%Y%m%d")))
-            man.setdefault("folder", name)
-            man.setdefault("fp", fp)
-            if "level" not in man:
-                man["level"] = self.map_disp.get(self.opt_map.get(), ("", "", ""))[0]
-            man["grow"] = not keep_native
-            man["keep"] = keep_native
-            man.pop("blank", None)
-            man.pop("seed", None)
-            man["cleared"] = time.strftime("%Y-%m-%d %H:%M:%S")
-            with open(os.path.join(pdir, "manifest.json"), "w", encoding="utf-8",
-                      newline="\n") as f:
-                json.dump(man, f, ensure_ascii=False, indent=2)
-                f.write("\n")
-        except OSError as exc:
-            self.set_status("清空失败：%s" % exc)
-            return
-        self.send_pack_cmd("apply")
-        self.set_status("已清空 %s / %s：进图后从 0 画（Ctrl+Shift+N 加点）" % (name, fp))
-
     def delete_draft(self):
-        r"""删掉当前地图的草稿 —— 只搬 manifest / <指纹>.txt / nogen.txt，图数据原地不动。
+        r"""老入口：截图脚本 / 旧自检还在按这个名字调。
 
-        重置 = 留着草稿、把点/边清成 0（下次接着画）；
-        删除 = 这张图回到「还没有草稿」，地图本身还在（下拉里选得到），要重做得重新「开始编辑这张图」。
-        **不能整份目录搬**：一图一夹之后 map.json / navmesh.bin / native\ / final\ 都在同一个目录里。
-        草稿之外还有 markers\ 里的守卫区 / 守卫点 / 蹲守点 / 标签 / 出生点：默认连草稿一起清
-        （弹窗里的勾选框，默认勾上；取消勾选就只删草稿、留着标记）。
-        两样都不真删：草稿挪 archive\pack_trash\，标记挪 archive\markers_trash\，误删都能挪回。
-        成品 final\<指纹>.txt 不动（要撤发布去「成品」页）。
+        2026-12-03 起统一走「清理这张图…」：弹窗里按路点草稿 / 草稿元数据 / 本图标记 /
+        可走面 / 跟随采样勾选，单维度删除不再有第二个实现。
         """
-        if not hasattr(self, "opt_map"):
-            return
-        lv, lab, _fp = self.current_map()
-        folder = self.current_folder()
-        where = lab or lv or folder
-        if not folder or not self.draft_exists():
-            self.set_status("这张图还没有草稿，没有可删的（「重置本图草稿」只清空已有的草稿）")
-            return
-        if not self._guard_game("删除本图草稿"):
-            return
-        man = self.draft_manifest()
-        nd, ed = self.draft_counts()
-        mode = ("空白地图" if (man.get("grow") or man.get("blank")) else
-                "原版 + 新增" if man.get("keep") else "增量")
-        lines = ["「%s」这张图的草稿删掉（点图、可走面、成品、标记都留着）。" % where,
-                 "",
-                 "草稿：%d 点 / %d 边 · %s · 创建于 %s" % (
-                     nd, ed, mode, (man.get("created") or "-")[:16]),
-                 "目录：packs\\%s\\" % folder.replace("/", "\\"),
-                 "",
-                 "删完这张图回到「还没有草稿」，要重做点「开始编辑这张图」。",
-                 "成品里已发布的那份不动（要撤发布去「成品」页）。",
-                 "只搬草稿三件（manifest.json / nogen.txt / <指纹>.txt）到 archive\\pack_trash\\；",
-                 "map.json / 可走面 / 本图标记原地不动，误删可以挪回来。"]
-        counts = self.marker_counts()
-        has_markers = any(counts.values())
-        marker_summary = self.marker_summary(counts) if has_markers else ""
-        extra = {"checked": has_markers}
-        if has_markers:
-            # 守卫区/蹲守点等不在草稿里：默认一起清，用户要的就是「删干净」
-            lines += ["",
-                      "本图标记：%s（守卫区 / 守卫点 / 蹲守点 / 标签 / 出生点）" % marker_summary,
-                      "它们在 markers\\<图>\\markers.txt，不在草稿里 —— 不清的话，新建空白草稿进图还会看到。"]
-        # 自定义确认框：× / Esc / 取消 一律当「否」（askyesno 在 Windows 上关窗会返回「是」）
-        if not self.confirm_danger(
-                "删除本图草稿", lines, ok_text="删除草稿",
-                checkbox_text=("同时清空本图标记（%s）" % marker_summary) if has_markers else "",
-                checkbox_checked=True, out=extra):
-            return
-        if has_markers and extra.get("checked"):
-            if not self.clear_markers(ask=False):
-                # 标记挪不走就停手：不然草稿没了、旧标记还挂着，比现在更乱
-                self.set_status("本图标记没清掉，草稿没删：先关掉游戏再试一次" )
-                return
-        self.run_navdata(["pack", "rm", folder], "删除本图草稿")
+        self.clean_map()
 
     def default_pack_name(self, lv, fp):
         r"""测试包默认名：地图英文场景名 + 当前日期时间，如 TransportShip_20261119_213512。

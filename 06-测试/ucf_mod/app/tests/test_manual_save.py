@@ -44,7 +44,10 @@ def section(src, start, end):
 
 
 def main():
-    ed = read(os.path.join("src", "editor.c"))
+    # 2026-12-02 拆分后没有 editor.c 了：拼所有 .c 做静态检索
+    src_dir = os.path.join(UCF_ROOT, "src")
+    ed = "\n".join(read(os.path.join("src", fn))
+                    for fn in sorted(os.listdir(src_dir)) if fn.endswith(".c"))
     nv = read(os.path.join("src", "navfix.c"))
     consts = read(os.path.join("app", "ui", "consts.py"))
     rec = read(os.path.join("app", "tabs", "record", "tab.py"))
@@ -117,8 +120,11 @@ def main():
     check("重算（不重录）" in rec, "「重新采样」改名「重算（不重录）」")
     check("rec_step_seg_done" in rec, "复盘页能直接改采样间距")
     nxt = section(rec, "def rec_next_segment(", "def rec_save(")
-    check("self.rec_save()" in nxt and "self.after(1200, self.rec_start)" in nxt,
-          "「保存并接着录下一段」先保存再开录")
+    check("self.rec_save()" in nxt and "self.rec_reset()" in nxt,
+          "「保存，回准备」先保存再回录前准备")
+    check("self.after(1200, self.rec_start)" not in nxt and "self.rec_start()" not in nxt,
+          "保存后不自动开录，等用户点「开始录制」")
+    check("点「开始录制」" in nxt, "提示用户点「开始录制」再录下一段")
 
     print("[8] 文档")
     check("Ctrl+S 才写文件" in readme, "README 写清「Ctrl+S 才写文件」")

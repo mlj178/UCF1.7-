@@ -31,7 +31,7 @@ const CFG_DEF* cfg_table(void);
  * 任何一步都不许静默失败：最差也得落在 modDir —— 日志是排错唯一的证据。
  * fopen 在父目录不存在时是**静默失败**，所以这里负责逐级建目录。
  *   ucf_log_dir()  : 拿日志目录。返回 2 = UCF_LOG_DIR，1 = <modDir>\log，0 = 回退 <modDir>
- *   ucf_log_file() : 拼 <日志目录>\<name>（ucf_mod.log / autotest.txt / player_marks.txt）
+ *   ucf_log_file() : 拼 <日志目录>\<name>（ucf_mod.log / autotest.txt）
  */
 void ucf_mkdir_p(const char* path);          /* 逐级建目录（跨盘、多层都行） */
 
