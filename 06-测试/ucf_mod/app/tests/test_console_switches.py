@@ -53,7 +53,7 @@ CUSTOM = {"wp_menu": "人机路点", "wp_autoground": "人机路点",
 # 2026-11-26：vis_guard（旧守卫 Bot_GuardArea/GuardPos）已删 —— 游戏没用这份数据。
 VIS_DATA = ("vis_nodes", "vis_crouch", "vis_nano", "vis_alabel", "vis_born",
             "vis_supply", "vis_box", "vis_jump", "vis_nmlink", "vis_bot", "vis_bot_all",
-            "vis_tag", "navmesh_show", "vis_compass")
+            "vis_pathtest", "vis_tag", "navmesh_show", "vis_compass")
 DEV_PAGE = "开发者选项"
 
 

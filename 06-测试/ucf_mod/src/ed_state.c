@@ -143,7 +143,7 @@ P g_mmCls, g_mmInstField;
 
 P g_mfType, g_mrType, g_jumpType, g_tagType;
 
-P g_matSlot[16];  /* cached material per marker type 1..15   */
+P g_matSlot[17];  /* cached material per marker type 1..16   */
 
 int g_matReady;
 

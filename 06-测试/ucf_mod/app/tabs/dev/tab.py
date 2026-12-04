@@ -71,10 +71,10 @@ class DevTab:
         ctk.CTkLabel(
             box,
             text="进图后点「开始采样」，然后在图里走一圈：只走平地/水平地面；"
-                 "楼梯、斜坡、土丘、凹凸不用走，采了也会被过滤掉。\n"
-                 "插件每 0.25 秒以你脚下为中心、半径 8 米、1 米一格向下打射线，"
+                 "楼梯可以走（水平踏面照采，台阶高差 ≤0.6 米会连起来）；斜坡、土丘、凹凸不用走，采了也会被过滤掉。\n"
+                 "插件每 0.25 秒以你脚下为中心、半径 10 米、1 米一格向下打射线，"
                  "只把法线朝上的水平面按「格 x、格 z、地面高度 y」记下来。\n"
-                 "格子周围 0.75 米内有墙 / 石头 / 栏杆的也不采（横着探一圈），"
+                 "格子周围 0.60 米内有墙 / 石头 / 栏杆的也不采（横着探一圈）；0.6 米以内的台阶 / 平台边不挡，"
                  "烘面时再按导出的几何剔一遍，墙两侧不会连成一片。\n"
                  "为什么必须是你脚下：从天上往下扫打不到室内地板；导出的模型不是碰撞面"
                  "（之前面图补不齐就是这个原因）。「跳上去才够得着的屋顶」不会被采到——玩家不会站上去。\n"
@@ -142,7 +142,7 @@ class DevTab:
     def follow_bake(self):
         r"""把当前图的 ground_samples.txt 烘成 edit\navmesh.bin。
         路径优先读插件状态里的 dat=；没有就找最近改过的 ground_samples.txt。
-        只跑 sweep2navmesh.py，不再跑 mesh2points.py；只烘水平面（max-rise 0.2 m/格）。"""
+        只跑 sweep2navmesh.py，不再跑 mesh2points.py；只烘水平面，台阶高差按 0.6 m 连通。"""
         st = _read_status(find_log("ground_follow.status")) or {}
         if st.get("on") == "1" and game_running():
             self.fl_bake.configure(text="采样还开着：先点「停止采样」再烘焙", text_color="#c9a227")
@@ -178,16 +178,17 @@ class DevTab:
         chosen, chosen_cell = "", 0.0
         nv = nt = 0
         last_err = ""
-        for cell in (0.0, 1.5, 2.0, 3.0, 4.0):
+        for cell in (0.0, 1.2, 1.5, 2.0, 3.0, 4.0):
             out = os.path.join(bake, "follow_%s%s.navmesh" % (
                 ts, "" if not cell else "_%gm" % cell))
             cmd = [_python(), "-u", GEO_SWEEP, "--sweep", dat, "--out", out,
                    "--map", os.path.basename(os.path.dirname(edit))]
             if cell:
                 cmd += ["--cell", str(cell)]
-            # 只烘水平面：每 1 m 格允许的高差 0.2 m（≈11°）。cell 变粗时按比例放宽，
-            # 否则 1.5 m 格会把平缓台阶也当斜坡整片丢掉。
-            cmd += ["--max-rise", "%.2f" % (0.2 * (cell or 1.0))]
+            # 2026-12-04：台阶高差按 0.6 m 连通，别再按 0.2 × 格子。
+            # 0.2 m/格会把 0.3~0.6 m 的台阶、平台边整片切断，平面分成孤岛。
+            # 0.6 m 约等于一级台阶 / 平台边；超过它的落差仍不连。
+            cmd += ["--max-rise", "0.6", "--fill", "1"]
             try:
                 cp = subprocess.run(cmd, cwd=APP, env=env, capture_output=True,
                                     encoding="utf-8", errors="replace")

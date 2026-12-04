@@ -24,7 +24,7 @@ class RecordTab:
     # ---- 「录制」页：录前准备 → 录制中 → 复盘（只写 ② 开发版 · 编辑中）----
     # 设计：design/record-mode.html。控制台只做三件事：
     #   1) 把 rec start/stop/pause 写进 ucf_navcmd.txt（插件的 src/editor.c rec_tick 采样）；
-    #   2) 每 0.3 s 读 jsonl，调 ucf_rec 做重采样 / 跳跃 / 落下 / 岔路识别；
+    #   2) 每 0.35 s 读 jsonl，调 ucf_rec 抽点 / 连边 / 建跳链；
     #   3) 复盘确认后，把增量行追加进 ② packs\<图>\<包>\<指纹>.txt（只增不覆盖）。
     def build_record_tab(self, tab):
         r"""控制台「录制」页：录前准备 / 录制中 / 复盘三态，卡片样式跟人机路点一致。"""
@@ -134,8 +134,8 @@ class RecordTab:
 
         # ② 采样与自动识别
         box = self.wp_card(frame, "自动识别",
-                           "插件 30 Hz 采玩家脚底坐标；落地由游戏自己的 isGrounded 结算，"
-                           "跳链只保留 3D 1.5~3.0 m（人机真能跳的窗口）；"
+                           "插件 30 Hz 采玩家脚底坐标；节点只在采样帧里挑，坐标不插值不合并，"
+                           "路点一定落在你走过的地方。跳链按插件结算的起落点写，不按长度裁剪；"
                            "Ctrl 蹲着走的那段记在路点上，人机路过会蹲下")
         row = ctk.CTkFrame(box, fg_color="transparent")
         row.pack(fill="x", padx=12, pady=(6, 0))
@@ -150,7 +150,7 @@ class RecordTab:
             command=self.on_rec_step)
         self.rec_step_seg.pack(side="left")
         self.rec_step_seg.set("%g m" % self.rec["step"])
-        ctk.CTkLabel(row, text="按形状放点（误差≤10 cm）；这里选最大段长，4 m 默认", font=FONT_S,
+        ctk.CTkLabel(row, text="两个点最多隔这么远；折线偏离轨迹超过 0.5 m 会补点", font=FONT_S,
                      text_color="#8a8f96").pack(side="left", padx=(10, 0))
 
         row2 = ctk.CTkFrame(box, fg_color="transparent")
@@ -667,11 +667,11 @@ class RecordTab:
         bot_note = (" · 人机 %d 台 / %d 条" % (n_bots, n_bot_rows)) if n_bot_rows else ""
         if res.get("ok"):
             self.rec_sub.configure(text="采集对象：%s · %d 玩家样本 · %d 节点 / %d 边 · "
-                                        "跳 %d / 落 %d / 岔 %d / 蹲 %d%s%s%s" % (
+                                        "跳 %d / 落 %d / 蹲 %d%s%s%s" % (
                 ucf_trace.who_label(self.rec_who_active),
                 res["samples"], res["nodes"], res["edges"], len(res["jumps"]),
-                len(res["drops"]), len(res["branches"]), res.get("crouch_nodes", 0),
-                (" · 断口 %d" % len(res.get("gaps") or [])) if res.get("gaps") else "",
+                len(res["drops"]), res.get("crouch_nodes", 0),
+                (" · 断 %d" % len(res.get("gaps") or [])) if res.get("gaps") else "",
                 bot_note,
                 (" · 已暂停" if self.rec_paused else "")),
                 text_color="#9aa0a6")
@@ -701,8 +701,6 @@ class RecordTab:
         for d in res.get("drops", [])[-2:]:
             ev.append("落下 · 下降 %.1f m%s" % (
                 d["drop"], " · 可能摔伤" if d.get("hurt") else " · 落差 ≥ 2 m"))
-        for b in res.get("branches", [])[:2]:
-            ev.append("岔路候选 · 2.5 m 内回访 · 绕 %.0f m" % b["gap"])
         # 2026-11-27：不再报「超长 = 人机做不了」（长度上限取消，进游戏看）。
         # 改报蹲：录到空中蹲的跳，把起蹲时间亮出来，方便对照人机复现。
         for j in res.get("jumps", []):
@@ -910,7 +908,7 @@ class RecordTab:
             new = ucf_rec.dedupe_lines(lines, existing)
             if not new and not up:
                 self.set_status("这些节点 / 边包里已经有了（按 %.2f m 去重）"
-                                % ucf_rec.MERGE_NEAR)
+                                % ucf_rec.NODE_GAP)
                 self.rec_saved = True
                 self.rec_save_info.configure(text="没有新增：包里已经有这条路线")
                 self.rec_sync_saved_ui()
@@ -1013,9 +1011,6 @@ class RecordTab:
             for d in res.get("drops", []):
                 x, y = P(d["a"])
                 cv.create_oval(x - 4, y - 4, x + 4, y + 4, outline="#ff8c0d", width=2)
-            for b in res.get("branches", []):
-                x, y = P(b["p"])
-                cv.create_oval(x - 5, y - 5, x + 5, y + 5, outline="#ffd43b")
             if pts:
                 x, y = P(pts[0])
                 cv.create_oval(x - 4, y - 4, x + 4, y + 4, fill="#2f9e44", outline="")

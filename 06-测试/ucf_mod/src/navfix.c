@@ -1527,6 +1527,14 @@ static LRESULT CALLBACK NavProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     if (w == VK_DELETE) {
       void editor_delete_nearest(void);
       editor_delete_nearest();
+    } else if (w == VK_F8) {
+      /* 现场寻路测试：禁用时返回 0，F8 照旧交给游戏 */
+      int pathtest_key(void);
+      if (pathtest_key()) return 0;
+    } else if (w == 'R') {
+      /* 寻路测试已点好 A/B 时，R = 按当前图重算；没进测试模式就留给游戏 */
+      int pathtest_recheck_key(void);
+      if (pathtest_recheck_key()) return 0;
     } else if (w == VK_F7) {
       void editor_freecam_toggle(void);
       editor_freecam_toggle();
@@ -1550,11 +1558,11 @@ static LRESULT CALLBACK NavProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
   }
   if (msg == WM_LBUTTONDOWN || msg == WM_RBUTTONDOWN) {
     int editor_menu_is_open(void);
-    void editor_on_mouse(int);
+    int editor_on_mouse(int);
     int open = editor_menu_is_open();
-    editor_on_mouse(msg == WM_LBUTTONDOWN ? 1 : 2);
-    /* 菜单开着时连右键也吞掉，避免右键瞄准/退出菜单被游戏接走 */
-    if (open) return 0;
+    int hit = editor_on_mouse(msg == WM_LBUTTONDOWN ? 1 : 2);
+    /* 菜单 / 寻路测试点选时吞掉，避免开火或右键瞄准被游戏接走 */
+    if (open || hit) return 0;
   }
   if (msg == WM_MOUSEWHEEL) {
     int editor_menu_is_open(void);

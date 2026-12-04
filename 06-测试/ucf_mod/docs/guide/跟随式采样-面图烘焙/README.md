@@ -11,7 +11,7 @@
 
 ```text
 控制台「跟随式采样」 → 人走一圈
-      | 插件格子周围 0.75 m 横探一圈，命中墙 / 石头 / 栏杆的格子不采
+      | 插件格子周围 0.60 m 横探（格子地面 +0.65 m），命中墙 / 石头 / 栏杆的格子不采
       v
 data/maps/<图>/edit/ground_samples.txt   每行 x z y（1 m 格，玩家脚下打到的碰撞面）
       | app/tools/geo/sweep2navmesh.py --geo auto（撞墙格整格丢 + 跨墙共享边切索引）
@@ -38,7 +38,7 @@ data/maps/<图>/edit/<fp>.txt       grow 包：node add / edge add / jump add（
 python "06-测试/ucf_mod/app/tools/geo/sweep2navmesh.py" ^
   --sweep "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/ground_samples.txt" ^
   --out   "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit/bake/storm_follow_v2.navmesh" ^
-  --map nano30_storm --geo auto
+  --map nano30_storm --cell 1.2 --max-rise 0.6 --fill 1 --geo auto
 
 # ② 面 → 点图（--user 填你手摆的路线包，跳链会原样带上）
 python "06-测试/ucf_mod/app/tools/geo/mesh2points.py" ^
@@ -75,13 +75,14 @@ Copy-Item <新包> "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit
 | 点图 `n0-….txt` | 768 点 / 2,000 边行 / 21 跳（用户手工编辑后） |
 | 待装 v5 | 737 点（删 31 孤立点）+ 补 8 桥 → 主块 95%、孤立点 0（见 `规范.md` §10.5） |
 | 2026-12-03 重烘 | 1.0 m 格：3874 顶点 / 5803 三角；撞墙丢 749 格；三角形内部压墙 0；共享边跨墙 0；详见 `docs/record/Storm墙面排除_2026-12-03.md` |
+| 2026-12-04 算法 | storm 按用户要求没重烘；采样半径 10 m、墙探 0.60/0.65、烘面按 0.6 m 台阶 + `--fill 1`；详见 `docs/guide/02-答疑-可走面设置心得.md` §10 |
 
 ## 4. 插件改动
 
 | 文件 | 改动 |
 | --- | --- |
 | `src/ed_vis.c` | `nm_load_tick()`：读 `<图>/navmesh.bin`（兼容老名 `navmesh_auto.bin`）→ 建 Mesh → 建 NavMeshGraph |
-| `src/ed_sample.c` | `gf_*`：跟随式采样（每 250 ms、半径 8 m、1 m 格、脚 +1.2 m 向下 6 m）+ 游戏内可视化；`gf_wall_near()` 横探 0.75 m 剔除贴墙格；数据写 `<图>\edit\ground_samples.txt` |
+| `src/ed_sample.c` | `gf_*`：跟随式采样（每 250 ms、半径 10 m、1 m 格、脚 +1.2 m 向下 6 m）+ 游戏内可视化；`gf_wall_near()` 在格子地面 +0.65 m 横探 0.60 m，剔除贴墙格；数据写 `<图>\edit\ground_samples.txt` |
 | `src/ed_nav.c` | `nav_apply_grow()` + `bot_rebind_after_apply()`：点图应用后人机重绑（否则路径引用变野指针） |
 | `app/tabs/dev/tab.py` | 「开发者选项」页新增跟随采样卡片（开始/停止/计数/打开地图数据文件夹） |
 
@@ -102,6 +103,7 @@ Copy-Item <新包> "06-测试/ucf_mod/data/maps/10_Nano30_Storm飓风危城/edit
    改完建议跑一次连通性检查（`规范.md` §10.4）。
 3. **同一 x,z 只记一层**：高度表本质如此，屋顶正下方已采过的街面会挡住屋顶采样。
 4. **屋顶/高层要自己走上去**：玩家没站过的层采不到，只能补走或补跳链。
+5. **平面之间的台阶按 0.6 m 连通**（2026-12-04）：0.3~0.6 m 的台阶、平台边不再被 0.2 × 格子切断；0.6 m 以上的落差仍不连。重叠楼层（同一 x,z 上下两层）仍只记一层。
 
 ## 7. 回滚
 

@@ -66,6 +66,10 @@ GROUPS = [
                                               "黄 = 任务（追敌 / 捡箱 / 变英雄 / 想被感染 / 盯队友）、粉 = 逃跑；"
                                               "出问题才多一行：橙「顶墙」= 有路但 2 s 没挪地方，红「没路」= 有目的地但 A* 没算出路径；"
                                               "只标个人，不做汇总", True),
+        ("vis_pathtest", "寻路测试（A→B 现场验证）", "游戏里按 F8 进入点选：准星对准地面，左键放 A、再左键放 B；"
+                                                  "插件直接调游戏的 A*（ABPath）算一条真路径，青色折线 = 真实节点路径，"
+                                                  "绿色 A / 红色 B 是两个点，屏幕左侧那行写通不通、长度、段数、跨图次数和两端吸附距离。"
+                                                  "改完路线按 R 用当前图重算；右键清除，F8 退出（结果保留）。独立于 Ctrl+V 总开关；不走 Seeker 平滑，看到的是人机真正会走的节点折线。", True),
         ("vis_tag", "标签区（PointNodeTagModifier）", "橙色线框小方块", True),
         ("navmesh_show", "可走面（NavMeshGraph）", "绿色三角网线框（人机真正在上面跑的面）；Ctrl+Shift+6 随时开关；与可视化总开关无关", True),
         # 2026-11-20 用户要求：工作台 / 3D 查看器 / 游戏里都要有「东南西北」，方向约定三处统一。
@@ -125,6 +129,7 @@ VIS_COLORS = {
     "vis_nmlink": ("#33FF66",),
     "vis_bot": ("#1AF2F2", "#FFE00D"),
     "vis_bot_all": ("#B3B3B3", "#80D9FF", "#4DFF66", "#FFD940", "#FF8CE6", "#FF7300", "#FF3326"),
+    "vis_pathtest": ("#1AFF40", "#FF261F", "#1AF2F2"),
     "vis_tag": ("#FF8C0D",),
     "navmesh_show": ("#26FF8C",),
     "vis_compass": ("#F2CC47", "#A3BDE0"),
@@ -163,6 +168,7 @@ LIVE_VIS_KEYS = {
     "vis_nmlink": "nmlink",
     "vis_bot": "bot",
     "vis_bot_all": "botall",
+    "vis_pathtest": "pathtest",
     "vis_tag": "tag",
     "navmesh_show": "navmesh",
     "vis_compass": "compass",
@@ -174,6 +180,11 @@ LIVE_VIS_KEYS = {
 HUD_KEYS = (
     "【Ctrl 键（2026-11-26 精简后只剩这些）】\n"
     "Ctrl+S 保存全部   Ctrl+V 可视化总开关（数据 + 点位小球）   Delete 删除准星最近标记\n"
+    "\n"
+    "【F8 现场寻路测试（2026-12-04）】\n"
+    "F8 进入 / 退出点选；准星对准地面，左键放 A，再左键放 B；R 重算，右键清除。\n"
+    "青色折线 = 游戏 A* 真实算出的 vectorPath；左侧一行写通不通 / 长度 / 吸附距离。\n"
+    "开关在控制台「插件开关 → 可视化 → 寻路测试」。\n"
     "\n"
     "【F2 路点菜单（长按 F 0.45 s 也能开）】\n"
     "1 添加点位   2 建立路径   3 守卫区工具   4 删除点图连线 / 路点\n"

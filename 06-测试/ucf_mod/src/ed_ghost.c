@@ -523,11 +523,14 @@ int make_jump_link_ex(V3 a, V3 b, float jspeed, float jacc, int jdir) {
   if (x_gchandle_new) h = (int)x_gchandle_new(links, 0);
   *(P*)((char*)links + 0x10) = endTr;              /* endTransform */
   *(P*)((char*)links + 0x14) = 0;                  /* endNode (OnLatePostScan 填) */
+  /* 2026-12-04 用户要求：回到原生标准 —— 没指定参数时按原生跳链写 3.00 / 0.50。
+   * needSpeed = 起跳前的助跑速度下限（3.00 = 别站着原地跳）；
+   * accuracy  = 方向阈值，判据是 dot >= 2*accuracy-1（0.50 = 不能背着落点走，0 = 不限制）。
+   * 2026-12-04 22:12 回退：实测 needSpeed=3.0 时人机认出了跳链（nextJumpStartNode 有值）
+   * 但走不出 3 m/s 的助跑，卡在起跳点来回抖（日志 njspeed=3.0 / spd=0.4~3.2）。
+   * 默认回到 needSpeed=0（不要助跑），accuracy 仍用 0.5（不能背着落点走）。 */
   *(float*)((char*)links + 0x18) = (jspeed < 0.0f) ? 0.0f : jspeed;   /* needSpeed */
-  /* 2026-12-03 用户要求：跳链不要速度/方向要求。
-   * needSpeed=0、accuracy=0 -> JumpCheck 的 dot >= 2*0-1 = -1 和投影 >= 0
-   * 恒成立，站着也能起跳；只剩「最近路点 == 跳链起点」这个结构条件。 */
-  *(float*)((char*)links + 0x1C) = (jacc < 0.0f) ? 0.0f : jacc;       /* accuracy */
+  *(float*)((char*)links + 0x1C) = (jacc < 0.0f) ? 0.5f : jacc;       /* accuracy */
   /* direction：0 = 沿 A->B（原来的行为）/ 1 = 正上 / 2 = 前上（水平分量 + 抬升）
    * 2026-11-25 对照实验用：看游戏到底是拿这个方向做什么。 */
   if (jdir == 1) {

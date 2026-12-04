@@ -30,7 +30,7 @@ $sources = @(
     'ed_state.c', 'ed_core.c',
     'ed_markers.c', 'ed_spawn.c', 'ed_nav.c', 'ed_undo.c',
     'ed_vis.c', 'ed_hud.c', 'ed_menu.c', 'ed_ghost.c',
-    'ed_sample.c', 'ed_probe.c', 'ed_freecam.c'
+    'ed_sample.c', 'ed_probe.c', 'ed_freecam.c', 'ed_pathtest.c'
 )
 
 # ---- gcc ----

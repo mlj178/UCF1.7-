@@ -66,7 +66,8 @@ def main():
     # 2026-11-26：Ctrl+2 / Ctrl+5 两条热键路径删掉后只剩 5 处（菜单 + 删除 + 建区等）
     check(ed.count("editor_dirty_mk();") >= 5, "markers 编辑都走 editor_dirty_mk（>=5 处）")
     check(ed.count("editor_dirty_nav();") >= 4, "点图编辑都走 editor_dirty_nav（>=4 处）")
-    push = section(ed, "static void nav_push(int kind", "static void nav_push_dir")
+    # 2026-12-02 拆分后 nav_push 落在 ed_undo.c 且已公开（ed_nav.c / ed_ghost.c 都要调）
+    push = section(ed, "void nav_push(int kind", "void nav_push_dir")
     check("editor_dirty_nav();" in push, "nav_push 只 mark，不写盘")
     check("nav_save" not in push, "nav_push 里没有 nav_save")
     check("记录一条编辑：只改内存" in ed, "nav_push 的注释写清「只改内存」")
@@ -92,7 +93,8 @@ def main():
     check("g_dirtyNav = 0;" in scene and "g_dirtyMk = 0;" in scene, "换房间时清脏标记")
     quit_body = section(ed, "void editor_on_quit(void)", "static void freecam")
     check("丢弃未保存的游戏内编辑" in quit_body, "退出游戏时打日志说明未保存编辑丢弃")
-    pack = section(ed, "static int nav_cmd_set_pack", "static void nav_cmd_tick")
+    # 2026-12-04：nav_cmd_tick 已从 static 改成公开（ed_nav.c 要调），结束标记跟着改
+    pack = section(ed, "static int nav_cmd_set_pack", "void nav_cmd_tick")
     check("切包 / 重新载入会丢弃未保存的游戏内编辑" in pack, "切包 / 重新载入前提醒")
     check("g_dirtyNav = 0;" in pack and "g_dirtyMk = 0;" in pack, "切包后清脏标记")
     # 2026-11-26：F2 菜单里的「重读并套用」整项删除（用户要求），

@@ -30,6 +30,17 @@ static unsigned char g_probeSeen[65536];
 
 static P g_probeQ[8192];
 
+/* 2026-12-04：人机起不起跳，只看「当前最近节点 == 跳链起点」（Bot.JumpCheck 第一道门）。
+ * 人机的 transform 比脚底高 1.34 m，面网节点在脚底那一层，所以两者天然差 1.34 m；
+ * 点图节点必须比面网节点更近，GetNearest 才会选中它，否则人机只会走、永远不跳。
+ * 日志里 nearKind 这一列就是判这个：mesh + nearD 偏大 = 站在面上，跳链没戏。 */
+static const char* pr_node_kind(P g, P nd) {
+  int i, n = g ? nav_count(g) : 0;
+  if (!nd) return "-";
+  for (i = 0; i < n; i++) if (nav_node(g, i) == nd) return "point";
+  return "mesh";
+}
+
 /* ---- 本文件内部用的前置声明 ---- */
 static int pr_walk_count(P g);
 static float pr_near_walk(P g, const V3* p, P* out);
@@ -133,7 +144,7 @@ void bot_probe(void) {
     int pts = -1;
     if (!b || !uobj_live(b)) continue;
     cnt++;
-    if (shown >= 3) continue;
+    if (shown >= 16) continue;   /* 2026-12-04：3 个不够——8 人机里第 5 个卡住就一条日志都没有 */
     tr = ((get_tr_t)RVA(R_COMP_TR))(b, 0);   /* Component.get_transform：传 GameObject 那个会崩 */
     if (!tr) continue;
     ((get_pos_t)RVA(R_GET_POS_INJ))(tr, &p, 0);
@@ -230,6 +241,21 @@ void bot_probe(void) {
                b, p.x, p.y, p.z, spd, sk, d0, ga2, names, isS, tp.x, tp.y, tp.z, over, reach,
                path, pts, enemy, enemyD, gnear, d, gnext, bg, bvy,
                njs, nend, nspd, nacc, ntime);
+          /* 2026-12-04：最近节点 / 下一个路径节点的坐标和连通块。
+           * 判读：nextP 的 y 一路往上涨 = A* 真把人机往二楼引；
+           * nextP 一直贴着脚下那一层 = 终点被换成同块里最近的点（楼下）。 */
+          {
+            V3 np2, nx2;
+            np2.x = np2.y = np2.z = 0.0f;
+            nx2 = np2;
+            if (gnear && pr_readable(gnear, 0x24)) nav_pos(gnear, &np2);
+            if (gnext && pr_readable(gnext, 0x24)) nav_pos(gnext, &nx2);
+            elog("beh2: bot=%p nearP=(%.2f,%.2f,%.2f) nearA=%d nearD=%.2f nearKind=%s nextP=(%.2f,%.2f,%.2f) nextA=%d jump=%d",
+                 b, np2.x, np2.y, np2.z, gnear ? nav_node_area(gnear) : -9,
+                 d, pr_node_kind(g, gnear),
+                 nx2.x, nx2.y, nx2.z, gnext ? nav_node_area(gnext) : -9,
+                 (gnear && njs && gnear == njs) ? 1 : 0);
+          }
         }
       }
     }
@@ -515,4 +541,75 @@ void nav_path_probe(void) {
      * 会闪退，日志停在 pathprobe BFS 之后、ABPath 结果行之前。ABPath 是池化对象，
      * 缺 Seeker 的 callback / context 上下文，不能手搓。只保留 BFS，图连不连通它就能答。 */
   }
+}
+
+/* ---- 2026-12-04 route 探针：二楼守卫点到底走不走得到 -----------------------
+ * 每 5 s 一行、最多 12 行，一旦判出「可达」就停，回答两件事：
+ *   ① start（人机脚下最近节点，Bot.gNode_Nearset，A* 自己挑的那个）
+ *      和 end（离守卫点最近的面网节点）是不是同一连通块。
+ *      不同块 = A* 会把终点静默换成同块里离目标最近的点，人机就停在正下方那一层。
+ *   ② 人工点链最末一个点从 start 走不走得到（走得到 = 链挂在人机那块图上）。
+ * end 必须在 start 那块里，reach 才会是 1；那时的才叫「接通」。 */
+void nav_route_probe(void) {
+  static P lastA;
+  static DWORD nextAt;
+  static int n, hit;
+  P a = navfix_astar(), bt, arr, rb = 0, start = 0, end = 0, chainTop = 0, pg;
+  V3 rp, rg, sp, ep;
+  DWORD now;
+  int i, cnt, hasg = 0, aS, aE, reach, chainR;
+  if (a != lastA) { lastA = a; nextAt = 0; n = 0; hit = 0; }
+  if (!a || hit || n >= 12) return;
+  now = GetTickCount();
+  if (nextAt && (DWORD)(now - nextAt) < 5000) return;
+  bt = bot_type_get();
+  if (!bt) return;
+  arr = ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0);
+  cnt = arr ? *(int*)((char*)arr + 0xC) : 0;
+  if (cnt <= 0 || cnt > 64) return;
+  rp.x = rp.y = rp.z = 0.0f;
+  rg = rp;
+  /* 优先挑一只有守卫目标的人机：只有这样才问得到「守卫点在不在同一块」 */
+  for (i = 0; i < cnt; i++) {
+    P b = *(P*)((char*)arr + 0x10 + i * 4), ng, gpos, tr;
+    if (!b || !uobj_live(b) || !pr_readable(b, 0xC8)) continue;
+    ng = pr_readable((char*)b + 0xC4, 4) ? *(P*)((char*)b + 0xC4) : 0;
+    gpos = (ng && pr_readable(ng, 0x20)) ? *(P*)((char*)ng + 0x14) : 0;
+    if (!gpos || !pr_readable(gpos, 0x20)) continue;
+    if (arr_v3(*(P*)((char*)gpos + 0x10), *(int*)((char*)gpos + 0x18), &rg) != 1) continue;
+    tr = ((get_tr_t)RVA(R_COMP_TR))(b, 0);
+    if (!tr) continue;
+    ((get_pos_t)RVA(R_GET_POS_INJ))(tr, &rp, 0);
+    rb = b;
+    hasg = 1;
+    break;
+  }
+  nextAt = now;
+  if (!hasg) return;                 /* 还没人拿到守卫目标：5 s 后再看 */
+  n++;
+  pg = navfix_point_graph();
+  start = pr_readable((char*)rb + 0x88, 4) ? *(P*)((char*)rb + 0x88) : 0;
+  end = navfix_nearest_navmesh_node(&rg, 8.0f, 0);
+  if (!end) {
+    int gi = pg ? nav_find(pg, &rg, 3.0f) : -1;
+    if (gi >= 0) end = nav_node(pg, gi);
+  }
+  chainTop = (pg && nav_count(pg) > 0) ? nav_node(pg, nav_count(pg) - 1) : 0;
+  aS = start ? nav_node_area(start) : -9;
+  aE = end ? nav_node_area(end) : -9;
+  reach = (start && end) ? nav_probe_reach(start, end) : -1;
+  chainR = (start && chainTop) ? nav_probe_reach(start, chainTop) : -1;
+  sp.x = sp.y = sp.z = 0.0f;
+  ep = sp;
+  if (start) nav_pos(start, &sp);
+  if (end) nav_pos(end, &ep);
+  elog("route: bot=(%.1f,%.1f,%.1f) start=(%.1f,%.1f,%.1f) area=%d | guard=(%.1f,%.1f,%.1f) "
+       "end=(%.1f,%.1f,%.1f) area=%d | reach=%d sameArea=%d dy=%.1f chainReach=%d | %s",
+       rp.x, rp.y, rp.z, sp.x, sp.y, sp.z, aS,
+       rg.x, rg.y, rg.z, ep.x, ep.y, ep.z, aE,
+       reach, (aS == aE) ? 1 : 0, ep.y - sp.y, chainR,
+       (reach == 1) ? "守卫点可达：A* 会把人机往上面引"
+                    : ((reach == 0) ? "守卫点不可达：A* 终点被换成同块最近点（正下方那一层）"
+                                    : "起点或终点取不到节点"));
+  if (reach == 1) hit = 1;
 }

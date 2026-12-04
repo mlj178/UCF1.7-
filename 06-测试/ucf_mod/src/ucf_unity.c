@@ -12,7 +12,7 @@ static P g_matProto;     /* working template material (game shader) */
 
 static char g_shaderName[96]; /* cached shader path, so materials survive asset unloads */
 
-static unsigned g_matSlotH[16];  /* 每个槽位材质的 gchandle（换图时释放，见 mat_reset） */
+static unsigned g_matSlotH[17];  /* 每个槽位材质的 gchandle（换图时释放，见 mat_reset） */
 
 static unsigned g_matProtoH;     /* g_matProto 的 gchandle */
 
@@ -42,6 +42,8 @@ static const COL COL_GOLD   = { 1.00f, 0.85f, 0.20f, 1.0f };
 static const COL COL_GRAY   = { 0.70f, 0.70f, 0.70f, 1.0f };
 
 static const COL COL_NAVM   = { 0.15f, 1.00f, 0.55f, 1.0f };  /* A* 可走面（NavMeshGraph 三角网） */
+
+static const COL COL_LINKED = { 0.80f, 0.35f, 1.00f, 1.0f };  /* 已接面网的路线（点和边） */
 
 /* ---- 守卫区列表看门狗 -------------------------------------------------
  * 2026-11-17 12:39 的闪退（沙漠要塞、进图 13 s、有人机）：
@@ -166,6 +168,7 @@ static const COL* col_of(int slot) {
     case 13: return &COL_GRAY;
     case 14: return &COL_GOLD;
     case 15: return &COL_NAVM;
+    case 16: return &COL_LINKED;
     default: return &COL_WHITE;
   }
 }
@@ -243,7 +246,7 @@ P mat_for(int slot) {
   P m;
   has_prop_t hasProp;
   set_col_s_t setColS;
-  if (slot < 0 || slot > 15) slot = 0;
+  if (slot < 0 || slot > 16) slot = 0;
   if (g_matSlot[slot]) return g_matSlot[slot];
   if (!g_matReady && !mat_setup()) return 0;
   c = *col_of(slot);
@@ -292,7 +295,7 @@ int mat_alive(P m) {
 }
 
 void mat_drop(int slot) {
-  if (slot < 1 || slot > 15) return;
+  if (slot < 1 || slot > 16) return;
   if (g_matSlotH[slot] && x_gchandle_free) x_gchandle_free((P)g_matSlotH[slot]);
   g_matSlotH[slot] = 0;
   g_matSlot[slot] = 0;
@@ -301,7 +304,7 @@ void mat_drop(int slot) {
 /* 换图 / 检测到材质失效：整批丢掉，下一帧按当前场景重新建 */
 void mat_reset(const char* why) {
   int i, n = 0;
-  for (i = 1; i <= 15; i++) { if (g_matSlot[i]) n++; mat_drop(i); }
+  for (i = 1; i <= 16; i++) { if (g_matSlot[i]) n++; mat_drop(i); }
   if (g_matProtoH && x_gchandle_free) x_gchandle_free((P)g_matProtoH);
   g_matProtoH = 0;
   g_matProto = 0;
@@ -455,18 +458,25 @@ P mk_text_ui(P canvasTr, const char* name, float ax, float ay, float px, float p
                     float x, float y, float w, float h, int fs) {
   P go, comp, tr;
   V2 v;
+  /* 2026-12-04 闪退（ucf_mod+0xCFF0，调用链 area_label_tick -> mk_text_ui）：
+   * 换图那一瞬 Text 类型 / GameObject / Transform / 字体有一个是空的或已销毁，
+   * 以前直接往下写 RectTransform 就是空指针写，游戏直接消失。
+   * 现在每一步都先确认活着；任何一步不成立就返回 0，让调用方下一帧再试。 */
+  if (!g_textType || !x_object_new) return 0;
   go = new_go(name);
-  if (!go) return 0;
+  if (!go || !uobj_live(go)) return 0;
   comp = ((addcomp_t)RVA(R_ADDCOMP))(go, g_textType, 0);
-  if (!comp) return 0;
+  if (!comp || !uobj_live(comp)) return 0;
   tr = get_tr(go);
-  if (canvasTr && tr) ((set_parent_t)RVA(R_SET_PARENT))(tr, canvasTr, 0, 0);
+  if (!tr || !uobj_live(tr)) return 0;
+  if (canvasTr && uobj_live(canvasTr)) ((set_parent_t)RVA(R_SET_PARENT))(tr, canvasTr, 0, 0);
   v.x = ax; v.y = ay; ((set_v2_t)RVA(R_RT_AMIN))(tr, v, 0);
   v.x = ax; v.y = ay; ((set_v2_t)RVA(R_RT_AMAX))(tr, v, 0);
   v.x = px; v.y = py; ((set_v2_t)RVA(R_RT_PIVOT))(tr, v, 0);
   v.x = x;  v.y = y;  ((set_v2_t)RVA(R_RT_APOS))(tr, v, 0);
   v.x = w;  v.y = h;  ((set_v2_t)RVA(R_RT_SDELTA))(tr, v, 0);
-  ((set_font_t)RVA(R_TEXT_SETFONT))(comp, g_guiFont, 0);
+  if (g_guiFont && uobj_live(g_guiFont))
+    ((set_font_t)RVA(R_TEXT_SETFONT))(comp, g_guiFont, 0);
   ((set_int1_t)RVA(R_TEXT_SETSIZE))(comp, fs, 0);
   ((set_int1_t)RVA(R_TEXT_ALIGN))(comp, 0, 0);
   ((set_int1_t)RVA(R_TEXT_HOVER))(comp, 1, 0);

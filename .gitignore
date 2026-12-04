@@ -50,6 +50,9 @@ Thumbs.db
 # 注意：.ignore 只影响 ripgrep，不影响 git；git 必须在这里排除
 .dsh-tmp*
 
+# 3D 导出资源库（AssetRipper 工程 + 工作台数据备份，体积大，不入库）
+00-游戏逆向分析-相关信息/地图3D资源导出/
+
 # Runtime logs and data
 **/game_modifier/logs/
 **/game_modifier/data/*.json

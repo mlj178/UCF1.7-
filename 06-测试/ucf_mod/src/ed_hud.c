@@ -802,7 +802,13 @@ static void cat_refresh(void) {
   char s[512];
   int len = 0, spawn, box, color;
   if (!g_cat) return;
-  if (!g_visOn || (!g_visBorn && !g_visSupply && !g_visBox && !(g_visBot && g_botLine[0]))) {
+  /* 寻路测试独立于 Ctrl+V：总开关关着时只显示这一行 */
+  if (!g_visOn) {
+    ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_cat,
+        x_string_new(g_pathLine[0] ? g_pathLine : ""), 0);
+    return;
+  }
+  if ((!g_visBorn && !g_visSupply && !g_visBox && !(g_visBot && g_botLine[0]) && !g_pathLine[0])) {
     ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_cat, x_string_new(""), 0);
     return;
   }
@@ -838,6 +844,10 @@ static void cat_refresh(void) {
   if (g_visBot && g_botLine[0]) {
     if (len) len += snprintf(s + len, sizeof(s) - (size_t)len, "\n");
     len += snprintf(s + len, sizeof(s) - (size_t)len, "%s", g_botLine);
+  }
+  if (g_pathLine[0]) {
+    if (len) len += snprintf(s + len, sizeof(s) - (size_t)len, "\n");
+    len += snprintf(s + len, sizeof(s) - (size_t)len, "%s", g_pathLine);
   }
   ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_cat, x_string_new(s), 0);
 }

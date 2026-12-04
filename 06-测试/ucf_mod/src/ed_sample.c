@@ -56,6 +56,7 @@ static void tr_json(const char* s, char* out, int cap);
 static void tr_player_lookup(void);
 static P tr_player(void);
 static int tr_read_player(P pl, PlSt* st);
+static void snap_feet(V3* p);
 static void jr_reset(JumpRec* j, FILE* fp);
 static void jr_line(JumpRec* j, const PlSt* st, double t);
 static void jr_step(JumpRec* j, const PlSt* st, double t, double run);
@@ -224,8 +225,10 @@ static void jr_reset(JumpRec* j, FILE* fp) {
 static void jr_line(JumpRec* j, const PlSt* st, double t) {
   double h, dy, rise, air;
   const char* kind;
-  V3 a = j->a, b = st->pos;
+  V3 a = j->a, b = st->pos, af = a, bf = b;
   if (!j->fp) return;
+  snap_feet(&af);                 /* 2026-12-04：事件里的起落点也按脚底写 */
+  snap_feet(&bf);
   air = t - j->t0;
   if (air < 0.06 || air > 3.0) return;
   h = sqrt((double)(b.x - a.x) * (b.x - a.x) + (double)(b.z - a.z) * (b.z - a.z));
@@ -248,7 +251,7 @@ static void jr_line(JumpRec* j, const PlSt* st, double t) {
                  "\"b\":[%.3f,%.3f,%.3f],\"h\":%.3f,\"rise\":%.3f,"
                  "\"air\":%.3f,\"v0\":%.1f,\"run\":%.1f,\"kind\":\"%s\","
                  "\"ct\":[%.3f,%.3f],\"ctb\":%d}\n",
-          t, a.x, a.y, a.z, b.x, b.y, b.z, h, rise, air, j->v0, j->run, kind,
+          t, af.x, af.y, af.z, bf.x, bf.y, bf.z, h, rise, air, j->v0, j->run, kind,
           j->ct0, j->ct1, j->ctb);
 }
 
@@ -466,6 +469,13 @@ int ss_begin(int kind, const char* path, int hz, int who,
 }
 
 /* ---- 采样 ------------------------------------------------------------- */
+/* 2026-12-04 用户要求：录制坐标按脚底。玩家对象给的是容器中心（实测比地板高约 1.3 m），
+ * 从它正下方向下打一条射线取地板高度；打不到（空中 / 虚空）就保留原值。 */
+static void snap_feet(V3* p) {
+  V3 g;
+  if (ground_below(*p, 0.10f, 120.0f, &g)) p->y = g.y;
+}
+
 /* 玩家：一个样本一行（字段表见 header 的 fields），落地那一帧插件多写一行 ev=jump。
  * 换玩家对象（换图 / 重生）写 ev=cam 断段；场景名变了每秒最多写一行 ev=scene。 */
 static void ss_sample_player(void) {
@@ -525,9 +535,13 @@ static void ss_sample_player(void) {
   ct = (GetAsyncKeyState(VK_CONTROL) & 0x8000) ? 1 : 0;
   st.ct = ct;                                 /* 跳事件按这一帧的蹲状态结算（空中蹲） */
   jr_step(&g_ss.jump, &st, t, run);           /* 起跳/落地结算（录制和采集同一套） */
-  fprintf(g_ss.fp, "{\"t\":%.3f,\"dt\":%.3f,\"x\":%.3f,\"y\":%.3f,\"z\":%.3f,"
-                   "\"g\":%d,\"vy\":%.2f,\"sp\":%d,\"ct\":%d}\n",
-          t, dt, st.pos.x, st.pos.y, st.pos.z, st.grounded ? 1 : 0, st.vy, sp, ct);
+  {
+    V3 feet = st.pos;
+    snap_feet(&feet);                         /* 落盘坐标按脚底，内部判定仍用容器 */
+    fprintf(g_ss.fp, "{\"t\":%.3f,\"dt\":%.3f,\"x\":%.3f,\"y\":%.3f,\"z\":%.3f,"
+                     "\"g\":%d,\"vy\":%.2f,\"sp\":%d,\"ct\":%d}\n",
+            t, dt, feet.x, feet.y, feet.z, st.grounded ? 1 : 0, st.vy, sp, ct);
+  }
   g_ss.prev = st.pos;
   g_ss.hasPrev = 1;
   g_ss.prevT = t;

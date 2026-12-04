@@ -440,6 +440,8 @@ def main():
     ap.add_argument("--wall-granularity", choices=("cell", "tri"), default="cell",
                     help="cell = 整格不烘（默认，面干净）；tri = 只删撞墙的那半个三角形")
     ap.add_argument("--keep-walls", action="store_true", help="调试：不做墙面排除（等同 --geo none）")
+    ap.add_argument("--fill", type=int, default=1,
+                    help="补洞轮数：把 3/4 或 4/4 邻居同高、且没有墙穿过的空格补上（0 = 关）")
     args = ap.parse_args()
 
     global CELL
@@ -497,6 +499,40 @@ def main():
                         os.path.basename(geo_path), walls.n, walls.n_total))
                 except Exception as exc:      # 几何坏了不能让烘焙整个失败
                     print("walls: 读 %s 失败（%s），跳过墙面排除" % (geo_path, exc))
+
+    # 2026-12-04：采样会在墙边 / 台阶边留下 1 格空档，平面之间因此断开。
+    # 补洞只补「三面或四面都是同高度地面、且没有墙穿过」的空格；不向外扩边界。
+    def fill_holes(cells, rounds):
+        total = 0
+        for r in range(rounds):
+            add = {}
+            dirs = ((1, 0), (-1, 0), (0, 1), (0, -1))
+            for (j, i) in list(cells.keys()):
+                for dj, di in dirs:
+                    k = (j + dj, i + di)
+                    if k in cells or k in add:
+                        continue
+                    ns = [cells[(k[0] + a, k[1] + b)] for a, b in dirs
+                          if (k[0] + a, k[1] + b) in cells]
+                    need = 3 if walls.ready else 4
+                    if len(ns) < need or max(ns) - min(ns) > 0.30:
+                        continue
+                    y = sorted(ns)[len(ns) // 2]
+                    if walls.ready:
+                        x0 = X0 + k[1] * CELL; z0 = Z0 + k[0] * CELL
+                        t1 = np.array([[x0, z0], [x0 + CELL, z0 + CELL], [x0 + CELL, z0]])
+                        t2 = np.array([[x0, z0], [x0, z0 + CELL], [x0 + CELL, z0 + CELL]])
+                        if walls.hit_tri(t1, y) or walls.hit_tri(t2, y):
+                            continue
+                    add[k] = y
+            if not add:
+                break
+            cells.update(add)
+            total += len(add)
+            print("fill: round %d +%d cells" % (r + 1, len(add)))
+        return total
+
+    filled = fill_holes(cells, args.fill) if args.fill > 0 else 0
 
     # 一格 = 两个三角形（对角线同一套）。撞墙就整格不烘 / 只删那一半。
     # 高度用格子自己量到的 y（不是四角中位数），否则墙顶格会被邻格抬高。
@@ -587,6 +623,7 @@ def main():
     head = json.dumps({"map": args.map, "cell": CELL, "verts": int(len(V)), "tris": int(len(T)),
                        "walls": ({"geo": os.path.basename(geo_path), "n": int(walls.n),
                                   "drop": int(dropped)} if walls.ready else None),
+                       "fill": int(filled),
                        "bbox": [[float(V[:,0].min()), float(V[:,2].min())],
                                 [float(V[:,0].max()), float(V[:,2].max())]]},
                       separators=(",", ":")).encode("utf-8")

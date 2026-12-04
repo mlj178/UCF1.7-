@@ -504,6 +504,15 @@ typedef struct { int a, b; unsigned char dir; } VE;
 typedef struct { V3 p; int kind; int aux; char name[48]; float yaw[DIR_MAXN]; unsigned char nyaw; } VF;
 void overlay_refresh(void);
 void overlay_reset(void);
+/* 现场寻路测试：真实 ABPath 查询 + A/B 画面（ed_pathtest.c） */
+void pathtest_init(void);
+void pathtest_tick(void);
+void pathtest_scene_reset(void);
+void pathtest_set_enabled(int on);
+int  pathtest_key(void);
+int  pathtest_recheck_key(void);
+int  pathtest_click(int btn);
+extern char g_pathLine[320];
 void menu_refresh(void);   /* 保存后立刻刷新「未保存 / 已保存」这一行 */
 void nm_tick(void);           /* A* 可走面：按需重建（定义在 nm_walk 之后） */
 void nm_toggle(void);
@@ -757,15 +766,15 @@ void menu_close(void);
  *   左上角一行字：跟随采样 ON · 已采 N 格 · 本次 +M
  * ========================================================================================= */
 #define GF_CELL      1.00f     /* 采样格边长（米） */
-#define GF_R         8.00f     /* 玩家周围采样半径（米） */
+#define GF_R        10.00f     /* 2026-12-04：8 -> 10 m，覆盖更宽 */
 #define GF_DRAW_R   20.00f     /* 画多远（太远看不见，还费顶点） */
 #define GF_MAX      24000      /* 最多记多少格（内存表；1 m 格覆盖 24000 m²） */
 #define GF_UP        1.20f     /* 射线起点 = 脚底 + 这个高度（必须低于天花板） */
 #define GF_DOWN      6.00f     /* 向下打多长 */
 #define GF_TOL       3.00f     /* 落点比脚低多少米以内算"这一层的地面" */
 #define GF_FLAT_NY   0.96f     /* 只采水平面：法线 y < 这个值当斜坡/凹凸，不采 */
-#define GF_WALL_R    0.75f     /* 墙探测长度：1 m 格半对角线 0.707 m，够覆盖整格 */
-#define GF_WALL_UP   0.45f     /* 墙探测高度 = 格子地面 + 这个值（低于路缘顶就不挡） */
+#define GF_WALL_R    0.60f     /* 2026-12-04：0.75 -> 0.60，缝更窄；仍盖住 1 m 格 */
+#define GF_WALL_UP   0.65f     /* 2026-12-04：0.45 -> 0.65，0.6 m 以内台阶不挡 */
 #define GF_WALL_NY   0.60f     /* 命中面法线 y < 这个值算竖面（墙 / 石头 / 栏杆） */
 #define GF_WALL_SKIP 0.35f     /* 命中点离射线起点太近：当玩家自己/人机，忽略 */
 #define GF_PERIOD_MS 250       /* 采样间隔（心跳本来就只有 4 Hz） */
@@ -780,7 +789,7 @@ typedef struct { int kx, kz; float x, z, y; unsigned long long t; } GFCELL;
  * 让它们下一帧重新找路；开局时这些字段本来就是 null，Bot.Update 能处理。 */
 P bot_type_get(void);
 /* 主菜单项数。WP_MENU 定义在 ed_state.c：跨文件 sizeof 算不了未定长数组，这里写常量 */
-#define WP_MENU_N 11
+#define WP_MENU_N 13
 /* 添加点位子菜单只放点位型标记；守卫点/守卫区走「守卫区工具」，
  * 标签区不再从菜单提供（控制台 brush tag 仍可用）。
  * 2026-11-25：加出生点 BL/GR；2026-11-27 加中立（SP_Netural）并把新增点排到数组最前。 */
@@ -968,6 +977,7 @@ void editor_mark_dirty(void);
 int nav_count(P g);
 P nav_node(P g, int i);
 void nav_pos(P nd, V3* p);
+int nav_node_area(P nd);   /* 节点所在的 A* 连通块编号（-1 = 读不到） */
 void nav_put_pos(P nd, const V3* p);
 float nav_d2(const V3* a, const V3* b);
 int nav_walk(P nd);
@@ -980,7 +990,15 @@ int nav_add_node(P g, const V3* p);
 void nav_refresh(P g);
 void nav_kill_node(P g, P nd);
 int nav_save(void);
-void nav_link_manual(void);   /* F2「建立路径 → 接面网」：准星选路点，连最近面网 */
+void nav_link_manual(void);   /* F2「建立路径 → 接面网」：两步，先选路点再选面网 */
+int  nav_link_cancel(void);   /* 取消只选了路点、还没选面的接面网 */
+int  nav_move_pick(void);     /* F2「移动点位」：准星选一个点图节点，进入移动模式 */
+int  nav_move_active(void);
+int  nav_move_key(unsigned vk); /* 移动模式按键：8/2/4/6 平移，7/9 升降，5/Esc 结束 */
+void nav_cut_tick(void);      /* 删除可走面：面网就绪后套用 navcut.txt */
+void nav_cut_here(float r);   /* 准星处删除半径 r 内的可走面 */
+void nav_cut_clear(void);     /* 清空本图删除区（重进图恢复） */
+int  nav_cut_blocks(const V3* p); /* 点是否在删除区里（可视化跳过三角面） */
 void editor_save_all(void);
 int nav_conn_apply(P g, const NAVED* e, int on);
 int nav_apply_edges(P g);
@@ -1024,7 +1042,7 @@ void editor_map_name(char* out, int cap);
 void menu_activate(void);
 int editor_menu_key(unsigned vk, int ext);
 void editor_on_key_plain(unsigned vk);
-void editor_on_mouse(int btn);
+int  editor_on_mouse(int btn);
 void editor_menu_wheel(int delta);
 int editor_menu_is_open(void);
 void menu_tick(void);
@@ -1033,6 +1051,7 @@ void crouch_jump_tick(void);
 int arr_v3(P arr, int idx, V3* out);
 void nav_diag(void);
 void nav_path_probe(void);
+void nav_route_probe(void);   /* 守卫点(二楼)和脚下是不是同一块图：每 5 s 一行，判出可达就停 */
 void nm_load_tick(void);
 void editor_tick(void);
 int editor_nogen(void);
@@ -1080,7 +1099,7 @@ extern P g_meshCls, g_mfCls, g_mrCls, g_vec3Cls, g_i32Cls;
 extern P g_jumpCls, g_tagCls, g_jumpLinkCls;
 extern P g_mmCls, g_mmInstField;
 extern P g_mfType, g_mrType, g_jumpType, g_tagType;
-extern P g_matSlot[16];
+extern P g_matSlot[17];
 extern int g_matReady;
 extern int g_matDeadLog;
 extern NAVED g_ned[NAV_ED_MAX];

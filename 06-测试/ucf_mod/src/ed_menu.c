@@ -4,6 +4,8 @@
  * 共享类型 / 宏 / 跨文件原型 / 共享状态声明都在 ucf.h。
  */
 #include "ucf.h"
+#define MENU_HI_ON  "<color=#FFD24A>"
+#define MENU_HI_OFF "</color>"
 
 /* ---- 本文件独占的状态（ed_menu.c）----
  * 拆分后这些变量只被本文件引用，所以从 ed_state.c 挪回来并恢复 static。
@@ -36,10 +38,11 @@ static int g_wpHoldFired;
 /* 2026-11-27：主菜单加第 9 项「朝向工具」（蹲守点 / 守卫点的朝向）。
  * 放在「显示图层」前面 = 数字键 9 给朝向工具，「显示图层」挪到第 10 项（8/2 移过去），
  * 1-8 的数字键完全不变，不会打乱已经用熟的手感。 */
-static const char* WP_MENU[11] = {
+static const char* WP_MENU[13] = {
   "添加点位", "建立路径", "守卫区工具", "删除点图连线 / 路点",
   "删除点位（按类型选）", "删除区域（守卫区）", "落地 / 贴地", "撤销 / 恢复 / 保存",
-  "朝向工具（蹲守点）", "显示图层", "关闭菜单（Esc 逐级返回）"
+  "朝向工具（蹲守点）", "显示图层", "删除可走面（区域）", "移动点位（点图节点）",
+  "关闭菜单（Esc 逐级返回）"
 };
 
 static const char* WP_TYPES[WP_TYPE_N] = {
@@ -57,7 +60,7 @@ static const char* WP_TYPES[WP_TYPE_N] = {
 static const int WP_TYPE_BRUSH[WP_TYPE_N] = { 0, 1, 2, 6, 7, 8, 9, 10 };
 
 static const char* WP_PATHS[4] = { "双向", "单向 A -> B", "单向 B -> A",
-                                  "接面网（准星路点 → 面网）" };
+                                  "接面网（1 选路点，2 选面网）" };
 
 static const char* WP_AREAS[7] = {
   "新建守卫区（Bot_NanoGuardArea）", "加守卫点（Bot_NanoGuardPos）",
@@ -65,6 +68,14 @@ static const char* WP_AREAS[7] = {
   "删除入口（准星对准 · 可撤销）", "删除逃跑点（准星对准 · 可撤销）",
   "整体移动守卫区（连带守卫点/入口/逃跑点）"
 };
+
+/* 删除可走面（sub 12）：1-3 选半径，5 在准星处删一块，4 清空本图删除区 */
+static const char* WP_NAVCUT[5] = {
+  "半径 1.0 m", "半径 2.0 m", "半径 4.0 m",
+  "删除准星处一块（按当前半径）", "清空本图所有删除区"
+};
+static const float WP_NAVCUT_R[3] = { 1.0f, 2.0f, 4.0f };
+static float g_navCutR = 2.0f;
 
 /* 加守卫点子页（sub 10）：1-4 直接切安全等级，5 放一个；Esc 回守卫区工具。 */
 static const char* WP_GADD[5] = {
@@ -225,6 +236,13 @@ static void menu_sub_title(char* out, int cap) {
 
   else if (g_wpMenuSub == 8) s = "删除区域：守卫区（5/Delete 删）";
   else if (g_wpMenuSub == 9) s = "朝向工具（准星对着你放的蹲守点）";
+  else if (g_wpMenuSub == 11) s = nav_move_active()
+      ? "移动点位：8/2/4/6 平移，7/9 升降，5 结束"
+      : "移动点位：准星对着点按 5 选中（普通 / 跳跃端点一起动）";
+  else if (g_wpMenuSub == 12) {
+    snprintf(out, (size_t)cap, "删除可走面：当前半径 %.1f m（1-3 选，4 删一块，5 清空）", g_navCutR);
+    return;
+  }
   snprintf(out, (size_t)cap, "%s", s);
 }
 
@@ -239,6 +257,8 @@ static int menu_sub_count(void) {
   if (g_wpMenuSub == 7) return WP_DELPT_N;
   if (g_wpMenuSub == 8) return 1;
   if (g_wpMenuSub == 9) return WP_DIR_N;
+  if (g_wpMenuSub == 11) return 1;
+  if (g_wpMenuSub == 12) return 5;
   return WP_MENU_N;
 }
 
@@ -282,6 +302,19 @@ static const char* menu_sub_label(int i) {
     snprintf(sty, sizeof sty, "%s（当前：%s）", WP_DIR[4],
              g_dirStyle == 0 ? "关" : (g_dirStyle == 2 ? "扇形" : "射线"));
     return sty;
+  }
+  if (g_wpMenuSub == 11)
+    return nav_move_active() ? "已在移动中：8/2/4/6 平移，7/9 升降，5 结束"
+                             : "选中准星下的点（5）；普通路点 / 跳跃端点一起动";
+  if (g_wpMenuSub == 12) {
+    static char buf[80];
+    if (i < 0 || i >= 5) return "";
+    if (i < 3) {
+      snprintf(buf, sizeof buf, "%s%s", WP_NAVCUT[i],
+               (g_navCutR == WP_NAVCUT_R[i]) ? "（当前）" : "");
+      return buf;
+    }
+    return WP_NAVCUT[i];
   }
   return "";
 }
@@ -660,6 +693,8 @@ void menu_open(void) {
 
 void menu_close(void) {
   if (!g_wpMenuOpen) return;
+  nav_link_cancel();               /* 接面网只选了路点没选面：关菜单就作废 */
+  if (nav_move_active()) nav_move_key(VK_ESCAPE);   /* 关菜单 = 结束移动 */
   g_wpMenuOpen = 0;
   g_wpArm = 0;
   g_wpLinkStep = 0;
@@ -674,6 +709,12 @@ static void menu_toggle(void) {
 }
 
 static void menu_back(void) {
+  /* 接面网只按了第一步（选了路点、还没选面）：Esc 先取消这件事，人留在方向页 */
+  if (nav_link_cancel()) {
+    toast_bad("已取消接面网：还没选面");
+    menu_refresh();
+    return;
+  }
   /* 连续模式下的 Esc / 0：只结束"当前这种动作"，人停在类型页/方向页，
    * 想换类型直接 1-6、想换方向直接 1-3，不用重开菜单（2026-11-20 用户需求：
    * "保持某一种类型的编辑，除非想换种类再 Esc 回退一下"）。 */
@@ -747,7 +788,12 @@ static void menu_move(int delta) {
     } else if (g_wpMenuSub == 8) {
       g_delType = MT_AREA;
       elog("wpmenu: 删除区域 = 守卫区");
+    } else if (g_wpMenuSub == 12) {
+      if (g_wpMenuSubSel < 3) g_navCutR = WP_NAVCUT_R[g_wpMenuSubSel];
     }
+    /* 接面网只选了路点、还没选面：挪到别的项就作废，免得下次按 5 接错 */
+    if (g_wpMenuSub == 2 && g_wpMenuSubSel != 3 && nav_link_cancel())
+      elog("wpmenu: 离开接面网项，已取消待接面网");
   } else {
     g_wpMenuSel = (g_wpMenuSel + delta + n) % n;
   }
@@ -914,7 +960,21 @@ void menu_activate(void) {
       return;
     }
     if (i == 9) { g_wpMenuSub = 5; g_wpMenuSubSel = 0; menu_refresh(); return; }   /* 显示图层 */
-    if (i == 10) { menu_close(); return; }
+    if (i == 10) {
+      g_wpMenuSub = 12;
+      g_wpMenuSubSel = 0;
+      elog("wpmenu: 删除可走面 —— 1-3 选半径，5 在准星处删一块，4 清空");
+      menu_refresh();
+      return;
+    }
+    if (i == 11) {
+      g_wpMenuSub = 11;
+      g_wpMenuSubSel = 0;
+      elog("wpmenu: 移动点位 —— 准星对着点按 5 选中；之后 8/2/4/6 平移，7/9 升降，5 结束");
+      menu_refresh();
+      return;
+    }
+    if (i == 12) { menu_close(); return; }
     return;
   }
   i = g_wpMenuSubSel;
@@ -1144,6 +1204,24 @@ static void menu_confirm(void) {
     menu_refresh();
     return;
   }
+  if (g_wpMenuSub == 11) {                      /* 移动点位：5 = 选中准星下的点 */
+    nav_move_pick();
+    menu_refresh();
+    return;
+  }
+  if (g_wpMenuSub == 12) {                      /* 删除可走面 */
+    int k = g_wpMenuSubSel;
+    if (k >= 0 && k < 3) {
+      g_navCutR = WP_NAVCUT_R[k];
+      elog("wpmenu: 可走面删除半径 -> %.1f m", g_navCutR);
+    } else if (k == 3) {
+      nav_cut_here(g_navCutR);
+    } else if (k == 4) {
+      nav_cut_clear();
+    }
+    menu_refresh();
+    return;
+  }
   if (g_wpMenuSub == 7 || g_wpMenuSub == 8) {   /* 删除页：5 = 删当前选中的类型 */
     if (g_delType < 0) { elog("wpmenu: 先选删除类型（1-9）再按 5"); toast_bad("先选删除类型（1-9）再按 5"); }
     else if (!delete_nearest_of(g_delType))
@@ -1187,6 +1265,9 @@ int editor_menu_key(unsigned vk, int ext) {
       (GetAsyncKeyState(VK_CONTROL) & 0x8000) &&
       (GetAsyncKeyState(VK_SHIFT) & 0x8000)) return 0;
   if (menu_sys_key(vk)) return 0;
+
+  /* 移动点位：8/2/4/6 平移、7/9 升降、5/Esc 结束；移动中这些键不走菜单导航 */
+  if (nav_move_active() && nav_move_key(vk)) return 1;
 
   /* 菜单开着时旧版把其余键全部吞掉：Delete 根本到不了编辑器，蹲守点就“删不了”。
    * 这里直接走和游戏内 Delete 同一条路径；删除标记页里只删当前选中的类型。 */
@@ -1255,7 +1336,7 @@ int editor_menu_key(unsigned vk, int ext) {
          *   4 撤销 / 恢复 / 保存：按 1 就直接撤销；
          *   6 删除点图连线 / 路点：按 1 就直接断边（破坏性最强）。
          * 添加点位(1)/建立路径(2) 不在此列：那里数字键=选类型/方向并上膛，是效率来源。 */
-        if (g_wpMenuSub == 3 || g_wpMenuSub == 4 || g_wpMenuSub == 6) {
+        if (g_wpMenuSub == 3 || g_wpMenuSub == 4 || g_wpMenuSub == 6 || g_wpMenuSub == 12) {
           elog("wpmenu: 选中 %d（%s）—— 按 5 / 左键 才执行", i + 1, menu_sub_label(i));
           menu_refresh();
         } else {
@@ -1285,10 +1366,15 @@ int editor_menu_key(unsigned vk, int ext) {
 /* 兼容旧调用：WM_APP+0x53 测试钩子仍走这里 */
 void editor_on_key_plain(unsigned vk) { (void)editor_menu_key(vk, 0); }
 
-void editor_on_mouse(int btn) {
-  if (!g_wpMenuOpen) return;
-  if (btn == 1) menu_confirm();
-  else if (btn == 2) menu_back();
+int editor_on_mouse(int btn) {
+  if (g_wpMenuOpen) {
+    if (btn == 1) menu_confirm();
+    else if (btn == 2) menu_back();
+    return 1;
+  }
+  /* 寻路测试点选：F8 打开后才接管左/右键 */
+  if (pathtest_click(btn)) return 1;
+  return 0;
 }
 
 void editor_menu_wheel(int delta) {

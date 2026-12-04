@@ -15,6 +15,15 @@ static VE g_ve[VIS_MAXE];
 
 static int g_veN;
 
+/* 2026-12-04：路线有没有接面网（只给可视化上色用）。
+ * read_nav 扫 GraphNode.connections 时，目标节点不在本点图里（pm_get < 0）且能读，
+ * 就是跨图连接（NodeLink 连到面网三角形）。再按 g_ve 把标记传遍整个连通块：
+ * 一条路线只要有一头接了面网，整条都算「已接」。 */
+static unsigned char g_vnLink[VIS_MAXN];
+static int g_vnPar[VIS_MAXN];
+static unsigned char g_vnRootLink[VIS_MAXN];
+static int g_linkRoutes;          /* 已接面网的路线（连通块）条数，日志用 */
+
 static int g_nN;
 
 static int g_eN;
@@ -484,6 +493,7 @@ static int pm_get(P k) {
 void read_nav(void) {
   P pg, arr;
   int n, i;
+  g_linkRoutes = 0;
   if (!g_visNodes) return;
   pg = navfix_point_graph();
   if (!pg) { miss("pointgraph"); return; }
@@ -496,6 +506,7 @@ void read_nav(void) {
   g_navBadNode = g_navBadConn = 0;
   pm_reset();
   memset(g_vn, 0, sizeof(VN) * (size_t)(n > 0 ? n : 1));
+  memset(g_vnLink, 0, (size_t)n);
   for (i = 0; i < n; i++) {
     P nd = *(P*)((char*)arr + 0x10 + i * 4);
     unsigned fl;
@@ -522,7 +533,13 @@ void read_nav(void) {
       P other = *(P*)((char*)cons + 0x10 + j * 12);
       int oi = pm_get(other);
       int back;
-      if (oi < 0 || oi == i) continue;
+      if (oi < 0) {
+        /* 不在本点图里，但能读、类型也不同 = 连到了别的图（面网三角形）。
+         * 只要有一条这样的连接，这个点就算「已接面网」。 */
+        if (other && mem_ok(other, 0x28) && *(P*)other != *(P*)nd) g_vnLink[i] = 1;
+        continue;
+      }
+      if (oi == i) continue;
       /* 每条无向边只记一次（索引小的当 a），方向在这里就判掉：
        *   back = 对方也连回来 → 双向；否则只有 i->oi 一条。
        * 旧代码只记 oi > i，单向边 b->a（大索引指向小索引）会被整条漏掉，
@@ -539,6 +556,30 @@ void read_nav(void) {
         g_ve[g_veN].dir = 2;      /* 真正方向是 b->a */
         g_veN++;
       }
+    }
+  }
+  /* 连通块传播：一条路线只要有一端接了面网，整条都算已接（颜色统一） */
+  {
+    int k, r, ra, rb;
+    for (k = 0; k < n; k++) g_vnPar[k] = k;
+    for (k = 0; k < g_veN; k++) {
+      ra = g_ve[k].a; rb = g_ve[k].b;
+      while (g_vnPar[ra] != ra) { g_vnPar[ra] = g_vnPar[g_vnPar[ra]]; ra = g_vnPar[ra]; }
+      while (g_vnPar[rb] != rb) { g_vnPar[rb] = g_vnPar[g_vnPar[rb]]; rb = g_vnPar[rb]; }
+      if (ra != rb) g_vnPar[rb] = ra;
+    }
+    memset(g_vnRootLink, 0, (size_t)n);
+    for (k = 0; k < n; k++) {
+      if (!g_vnLink[k]) continue;
+      r = k;
+      while (g_vnPar[r] != r) { g_vnPar[r] = g_vnPar[g_vnPar[r]]; r = g_vnPar[r]; }
+      g_vnRootLink[r] = 1;
+    }
+    for (r = 0; r < n; r++) if (g_vnRootLink[r]) g_linkRoutes++;
+    for (k = 0; k < n; k++) {
+      r = k;
+      while (g_vnPar[r] != r) { g_vnPar[r] = g_vnPar[g_vnPar[r]]; r = g_vnPar[r]; }
+      g_vnLink[k] = g_vnRootLink[r];
     }
   }
 }
@@ -1399,6 +1440,9 @@ static int botall_label_ensure(int i) {
     overlay_refresh();
     if (!g_hudCanvasTr || !uobj_live(g_hudCanvasTr)) return 0;
   }
+  /* 2026-12-04：字体/Text 类型在换图那一瞬可能是空的，mk_text_ui 里会崩（已加防护），
+   * 这里也先挡一道，别每帧都白试。 */
+  if (!g_textType || !g_guiFont || !uobj_live(g_guiFont)) return 0;
   /* 框按两行留高：第二行只在顶墙/没路时才有字，正常时上面那行居中 */
   t = mk_text_ui(g_hudCanvasTr, "UCF_BotTag", 0.0f, 0.0f, 0.5f, 0.0f,
                  0.0f, 0.0f, 160.0f, 46.0f, 18);
@@ -1442,6 +1486,8 @@ void botall_label_tick(void) {
   P cam;
   int i;
   if (!g_visBotAll || !g_visOn || !g_baN) { botall_hide_labels(); return; }
+  /* 2026-12-04 闪退：换图后 HUD 画布/字体还是上一张图的，等场景稳定几拍再建标签。 */
+  if (g_sceneAge < 12) { botall_hide_labels(); return; }
   now = GetTickCount();
   if (now - last < 30) return;
   last = now;
@@ -1670,6 +1716,10 @@ void area_label_tick(void) {
     if (g_alHi) { navfix_hires_release(); g_alHi = 0; }
     return;
   }
+  /* 2026-12-04 闪退：换图后 g_inited / g_n 立刻就有值，但 HUD 画布、字体、Text 类型
+   * 还是上一张图的，这时建标签就是空指针写（ucf_mod+0xCFF0，mk_text_ui）。
+   * 等场景稳定几拍再做。 */
+  if (g_sceneAge < 12) { arealbl_hide_from(0); return; }
   now = GetTickCount();
   if (now - last < 30) return;
   last = now;
@@ -1747,26 +1797,46 @@ static void vis_draw(void) {
   int i, g;
   /* create every layer material before the big vertex/index arrays exist, so a
    * GC during those allocations cannot invalidate a material we still need */
-  for (i = 1; i <= 15; i++) if (!g_matSlot[i]) mat_for(i);
+  for (i = 1; i <= 16; i++) if (!g_matSlot[i]) mat_for(i);
   if (g_visNodes) {
-    for (g = 0; g < 3; g++) {
-      int c = 0;
+    for (g = 0; g < 4; g++) {
+      int c = 0, slot;
+      const char* name;
       bs_reset();
       for (i = 0; i < g_vnN; i++) {
         V3 h;
-        int grp = !g_vn[i].walk ? 2 : (g_vn[i].tag ? 1 : 0);
+        int grp;
+        if (!g_vn[i].walk) grp = 2;
+        else if (g_vn[i].tag) grp = 1;
+        else grp = g_vnLink[i] ? 3 : 0;   /* 3 = 已接面网的路线 */
         if (!g_vn[i].walk && g_nedBlank && g_packName[0]) continue;  /* 空白底图：原生点不画，屏幕才是真空白 */
         if (grp != g) continue;
         h.x = 0.14f; h.y = 0.14f; h.z = 0.14f;
         bs_solid(g_vn[i].p, h);
         c++;
       }
-      if (c) vis_flush_mesh(g == 0 ? "vis_nodes" : (g == 1 ? "vis_nodes_tag" : "vis_nodes_blk"),
-                            g == 0 ? 5 : (g == 1 ? 7 : 1), c);
+      if (!c) continue;
+      name = (g == 3) ? "vis_nodes_link" : (g == 0 ? "vis_nodes" : (g == 1 ? "vis_nodes_tag" : "vis_nodes_blk"));
+      slot = (g == 3) ? 16 : (g == 0 ? 5 : (g == 1 ? 7 : 1));
+      vis_flush_mesh(name, slot, c);
     }
-    bs_reset();
-    for (i = 0; i < g_veN; i++) bs_line(g_vn[g_ve[i].a].p, g_vn[g_ve[i].b].p, 0.05f);
-    vis_flush_mesh("vis_edges", 10, g_veN);
+    {
+      int c1 = 0, c2 = 0;
+      bs_reset();
+      for (i = 0; i < g_veN; i++) {
+        if (!(g_vnLink[g_ve[i].a] && g_vnLink[g_ve[i].b])) continue;
+        bs_line(g_vn[g_ve[i].a].p, g_vn[g_ve[i].b].p, 0.05f);
+        c1++;
+      }
+      vis_flush_mesh("vis_edges_link", 16, c1);
+      bs_reset();
+      for (i = 0; i < g_veN; i++) {
+        if (g_vnLink[g_ve[i].a] && g_vnLink[g_ve[i].b]) continue;
+        bs_line(g_vn[g_ve[i].a].p, g_vn[g_ve[i].b].p, 0.05f);
+        c2++;
+      }
+      vis_flush_mesh("vis_edges", 10, c2);
+    }
     /* 单向边箭头（橙，slot 7）：双向边不画，所以一千多条边的图也不会糊。
      * 这一层默认关着，只在 F2 菜单打开时由 edge_dir_sync() 打开。 */
     g_edgeArrowGo = 0;
@@ -1985,6 +2055,7 @@ static void vis_clear(void) {
   g_edgeArrowGo = 0;
   g_edgeArrowOn = -1;
   g_vnN = g_veN = g_vfN = 0;
+  g_linkRoutes = 0;
   g_nN = g_eN = g_jN = g_tpN = 0;
   g_escN = 0;
 }
@@ -2008,8 +2079,8 @@ void vis_rebuild(void) {
   /* 2026-11-26：删掉 `guard=%d`。guard（旧 Bot_GuardArea）随旧守卫一起删了，计数器
    * 早没了、格式串漏改，结果从这里往后所有参数整体错位：spawn/jump/tag 打的是别的数，
    * badtr 打垃圾、missing 把野指针交给 %s。日志是排查的唯一入口，错位比没日志更坑。 */
-  elog("vis: nodes=%d edges=%d features=%d (area=%d pos=%d crouch=%d spawn=%d jump=%d tag=%d esc=%d) badnode=%d badconn=%d badtr=%d missing=[%s]",
-       g_vnN, g_veN, g_vfN, g_cArea, g_cPos, g_cCrouch, g_cSpawn, g_cJump, g_cTag, g_escN,
+  elog("vis: nodes=%d edges=%d features=%d (area=%d pos=%d crouch=%d spawn=%d jump=%d tag=%d esc=%d) linked_routes=%d badnode=%d badconn=%d badtr=%d missing=[%s]",
+       g_vnN, g_veN, g_vfN, g_cArea, g_cPos, g_cCrouch, g_cSpawn, g_cJump, g_cTag, g_escN, g_linkRoutes,
        g_navBadNode, g_navBadConn, g_badTr, g_miss);
   {
     int i, s0 = 0, s1 = 0, s2 = 0;
@@ -2031,6 +2102,7 @@ void vis_scene_reset(void) {
   g_edgeArrowGo = 0;
   g_edgeArrowOn = -1;
   g_vnN = g_veN = g_vfN = 0;
+  g_linkRoutes = 0;
   g_nN = g_eN = g_jN = g_tpN = 0;
   g_miss[0] = 0;
   botall_reset();
@@ -2171,6 +2243,13 @@ static void nm_walk(int draw) {
       a.x = vi[ia * 3] * 0.001f; a.y = vi[ia * 3 + 1] * 0.001f + 0.05f; a.z = vi[ia * 3 + 2] * 0.001f;
       b.x = vi[ib * 3] * 0.001f; b.y = vi[ib * 3 + 1] * 0.001f + 0.05f; b.z = vi[ib * 3 + 2] * 0.001f;
       c.x = vi[ic * 3] * 0.001f; c.y = vi[ic * 3 + 1] * 0.001f + 0.05f; c.z = vi[ic * 3 + 2] * 0.001f;
+      {
+        V3 mid;
+        mid.x = (a.x + b.x + c.x) / 3.0f;
+        mid.y = (a.y + b.y + c.y) / 3.0f - 0.05f;
+        mid.z = (a.z + b.z + c.z) / 3.0f;
+        if (nav_cut_blocks(&mid)) continue;   /* 删除区的三角面不画 */
+      }
       bs_line(a, b, 0.035f); bs_line(b, c, 0.035f); bs_line(c, a, 0.035f);
       tri++;
       /* 一条线 = 8 顶点 / 12 索引；批上限 20000 顶点、70000 索引。
@@ -2206,7 +2285,7 @@ static void nm_build(void) {
   g_nmWireTri = g_nmWireVert = 0;
   if (!g_nmShow) return;
   if (!navfix_navmesh_graph()) return;
-  for (i = 1; i <= 15; i++) if (!g_matSlot[i]) mat_for(i);
+  for (i = 1; i <= 16; i++) if (!g_matSlot[i]) mat_for(i);
   nm_walk(1);
 }
 
@@ -2446,6 +2525,12 @@ void nm_load_tick(void) {
   char dir[160], path[MAX_PATH];
   if (a != lastAstar) { lastAstar = a; done[0] = 0; stage = 0; graph = 0; wait = 0; navfix_navmesh_reset(); }
   if (!a || !g_packRoot[0]) return;
+  /* 2026-12-04 闪退（Player-prev.log：nm_load_tick -> GameAssembly -> UnityPlayer）：
+   * 换图瞬间 AstarPath.active 还是上一张图的指针（AstarPath.OnDestroy 刚打印过
+   * "Destroying Graphs"），这时建 Mesh / 挂 NavMeshGraph 会在 Unity 内部崩。
+   * 先确认场景起身并且 AstarPath 还活着。 */
+  if (g_sceneAge < 6) return;
+  if (!uobj_live(a)) return;
   if (g_mapDirName[0]) snprintf(dir, sizeof dir, "%s", g_mapDirName);
   else if (g_packName[0]) snprintf(dir, sizeof dir, "%s", g_packName);
   else return;

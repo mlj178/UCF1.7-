@@ -99,6 +99,8 @@ void editor_on_scene(void* astar) {
   elog("scene: ui reset");
   vis_scene_reset();
   elog("scene: vis reset");
+  pathtest_scene_reset();
+  elog("scene: pathtest reset");
   ghost_reset();          /* 预置虚线框/虚线点随场景一起没了，网格缓存也要重来 */
   roots_clear();          /* 上一张图的对象已经销毁，句柄还回去 */
   g_rootsFull = 0;
@@ -438,7 +440,7 @@ void nav_cmd_tick(P g) {
   int v_on = -1, v_nodes = -1, v_nano = -1, v_alabel = -1, v_crouch = -1, v_born = -1, v_supply = -1;
   int v_jump = -1, v_tag = -1, v_navmesh = -1, v_compass = -1;
   int v_entry = -1, v_escape = -1, v_eline = -1, v_box = -1, v_nmlink = -1, v_bot = -1;
-  int v_botall = -1;
+  int v_botall = -1, v_pathtest = -1;
   if (!g_navCmdPath[0]) return;
   f = fopen(g_navCmdPath, "r");
   if (!f) return;
@@ -465,6 +467,7 @@ void nav_cmd_tick(P g) {
     if (sscanf(line, "jump=%d", &v_jump) == 1) continue;
     if (sscanf(line, "nmlink=%d", &v_nmlink) == 1) continue;
     if (sscanf(line, "botall=%d", &v_botall) == 1) continue;
+    if (sscanf(line, "pathtest=%d", &v_pathtest) == 1) continue;
     if (sscanf(line, "bot=%d", &v_bot) == 1) continue;
     if (sscanf(line, "tag=%d", &v_tag) == 1) continue;
     if (sscanf(line, "navmesh=%d", &v_navmesh) == 1) continue;
@@ -544,6 +547,7 @@ void nav_cmd_tick(P g) {
     if (v_nmlink  >= 0) g_visNmlink = v_nmlink ? 1 : 0;
     if (v_bot     >= 0) g_visBot    = v_bot ? 1 : 0;
     if (v_botall  >= 0) g_visBotAll = v_botall ? 1 : 0;
+    if (v_pathtest >= 0) pathtest_set_enabled(v_pathtest);
     if (v_tag     >= 0) g_visTag    = v_tag ? 1 : 0;
     if (v_on      >= 0) g_visOn     = v_on ? 1 : 0;
     if (v_navmesh >= 0) { g_nmShow = v_navmesh ? 1 : 0; g_nmDirty = 1; nm_tick(); }
@@ -552,8 +556,8 @@ void nav_cmd_tick(P g) {
     mk_vis_apply();
     area_label_tick();              /* 编号标签跟着 vis_nano / vis_alabel 立即显隐 */
     if (v_compass >= 0) compass_apply(v_compass);
-    elog("vis cmd: on=%d nodes=%d nmlink=%d bot=%d botall=%d nano=%d alabel=%d entry=%d escape=%d eline=%d crouch=%d born=%d supply=%d box=%d jump=%d tag=%d nm=%d compass=%d",
-         g_visOn, g_visNodes, g_visNmlink, g_visBot, g_visBotAll, g_visNano, g_visAreaLabel, g_visEntry, g_visEscape, g_visELine, g_visCrouch, g_visBorn, g_visSupply,
+    elog("vis cmd: on=%d nodes=%d nmlink=%d bot=%d botall=%d pathtest=%d nano=%d alabel=%d entry=%d escape=%d eline=%d crouch=%d born=%d supply=%d box=%d jump=%d tag=%d nm=%d compass=%d",
+         g_visOn, g_visNodes, g_visNmlink, g_visBot, g_visBotAll, v_pathtest, g_visNano, g_visAreaLabel, g_visEntry, g_visEscape, g_visELine, g_visCrouch, g_visBorn, g_visSupply,
          g_visBox, g_visJump, g_visTag, g_nmShow, g_visCompass);
     return;
   }
@@ -615,8 +619,11 @@ void editor_tick(void) {
   { static int pr; if ((++pr % 20) == 0) bot_probe(); }   /* 人机状态探针：~5 s 一次 */
   crouch_jump_tick();         /* 蹲跳：录到 ct 的跳链，人机在空中时顶成蹲（~10 Hz） */
   crouch_walk_tick();         /* 蹲走：人机路过蹲点（node add 第 5 列）时顶成蹲（~10 Hz） */
+  nav_cut_tick();             /* 删除可走面：面网扫好后套用 navcut.txt */
   { static int dg; if ((++dg % 4) == 0) nav_diag(); }      /* 寻路诊断：~1 s 一行（只在测试包） */
   nav_path_probe();           /* 进图 25 s 后跑一次：BFS + ABPath，查清 A* 为什么不给路 */
+  nav_route_probe();          /* 守卫点能不能走到：起点/终点连通块、可达、点链挂没挂上 */
+  pathtest_tick();            /* 寻路测试：真实 ABPath 查询 / 画面（F8 现场点 A/B） */
   nm_tick();                  /* 可走面独立于可视化：Ctrl+V 关着也能显示 */
   compass_tick();             /* 方向罗盘独立于可视化：Ctrl+Shift+7 开关 */
   ghost_tick();               /* 放置前的虚影预览：独立于可视化，菜单一开就在 */
@@ -636,7 +643,7 @@ void editor_tick(void) {
   /* 材质被卸载后，已经建好的那些网格不会自己换材质 —— 查一次，死了就整层重建 */
   if (g_visObjN && (ticks % 8) == 0) {
     int mi, dead = 0;
-    for (mi = 1; mi <= 15; mi++)
+    for (mi = 1; mi <= 16; mi++)
       if (g_matSlot[mi] && !mat_alive(g_matSlot[mi])) { dead = 1; break; }
     if (dead) {
       elog("vis: material dead after scene load - rebuild all layers");
@@ -786,6 +793,7 @@ void editor_start(const char* modDir) {
        g_visNodes, g_visNmlink, g_visBot, g_visNano, g_visAreaLabel, g_visEntry, g_visEscape, g_visELine,
        g_visCrouch, g_visBorn, g_visSupply, g_visBox, g_visJump, g_visTag);
   elog("compass: vis_compass=%d (屏幕下方汉字罗盘；北=世界 -Z，Ctrl+Shift+7 开关)", g_visCompass);
+  pathtest_init();
   elog("packs=%s officialNavSave=%s",
        g_packRoot, g_navReadOnly ? "blocked(read-only)" : "allowed");
   veh_install();   /* 挂了 VEH：任何崩溃都会把调用链写进 ucf_mod.log */
