@@ -10,6 +10,9 @@
 /* DllMain 里调用一次：定位 ucf_mod.json / ucf_mod.log，读进内存 */
 void cfg_init(const char* modDir);
 
+/* 用户身份：1 = 普通用户（默认），0 = 开发者。读 UCF_ROLE；只有 dev/developer/1 算开发者。 */
+int  ucf_user_mode(void);
+
 /* 开关查询。缺文件、缺字段、字段类型不对 -> 返回 def。 */
 int  cfg_bool(const char* key, int def);
 int  cfg_int(const char* key, int def);

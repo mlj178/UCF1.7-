@@ -14,6 +14,7 @@ __pycache__/
 
 # 会话临时产物（截图 / 取色 / 一次性复现脚本）：不进库
 .dsh-tmp-shots/
+.dsh-tmp-*/
 screenshots/
 
 # 运行日志（插件 + 控制台 + 工具统一写工程端 log/）：
@@ -27,6 +28,8 @@ log/
 # 构建产物（run/build/ 下的 dll 也由下面的 *.dll 兜住）
 run/build/
 run/_tmp*
+# 控制台 0.1 安装器构建中间目录（release/ 由根 .gitignore 兜住）
+build_console/
 
 # 运行时状态（控制台 ↔ 插件的配置 / 命令 / 部署清单）：机器相关，不进库
 run/runtime/

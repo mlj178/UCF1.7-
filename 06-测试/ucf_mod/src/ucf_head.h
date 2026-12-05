@@ -472,7 +472,6 @@ P navfix_nearest_navmesh_node(const V3* p, float maxDist, float* outDist);
 int navfix_connect_nodes(P a, P b, unsigned cost);     /* 跨图 AddConnection，双向调用 */
 void navfix_pg_reset(void);
 P navfix_astar(void);
-P navfix_add_guard_area(float x, float y, float z);
 
 #define VIS_MAXN    6000
 #define VIS_MAXE    20000

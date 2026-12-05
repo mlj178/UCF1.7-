@@ -343,7 +343,16 @@ static void pt_request(void) {
   pt_update_hud();
 }
 
+void pathtest_cancel(void) {
+  if (!g_pt.armed) return;
+  g_pt.armed = 0;
+  g_pt.dirty = 1;
+  pt_update_hud();
+  elog("pathtest: disarmed (switch to bot route)");
+}
+
 int pathtest_key(void) {
+  if (ucf_user_mode()) return 0;
   if (!g_pt.enabled) {
     toast_bad("寻路测试已在控制台关闭：插件开关 → 可视化 → 寻路测试");
     return 1;
@@ -351,6 +360,7 @@ int pathtest_key(void) {
   if (!navfix_astar()) { toast_bad("不在房间里：没有 A*"); return 1; }
   g_pt.armed = !g_pt.armed;
   if (g_pt.armed) {
+    botroute_cancel();
     toast_ok("寻路测试：左键放 A，再左键放 B；右键清除；F8 退出");
     elog("pathtest: armed");
   } else {
@@ -362,6 +372,7 @@ int pathtest_key(void) {
 }
 
 int pathtest_recheck_key(void) {
+  if (ucf_user_mode()) return 0;
   if (!g_pt.enabled || !g_pt.armed || !g_pt.hasA || !g_pt.hasB) return 0;
   if (g_pt.pending) {
     g_pt.cancel = 1;

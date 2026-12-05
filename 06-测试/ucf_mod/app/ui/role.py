@@ -4,10 +4,11 @@ r"""身份（用户 / 开发者）——谁能看到哪些页。
 
 2026-11-24 用户要求：别人拿到这份东西，自己选当用户还是开发者。
 
-    user  用户      只有 地图 / 部署 两页（装好就能玩）
-    dev   开发者    全部 11 页（含用户那两页，不用切身份）
+    user  用户      地图 / 成品 / 部署 三页（装好就能玩；成品是只读页）
+    dev   开发者    9 个顶层页；地图 / 部署也在里面，成品在「人机路点 → 成品」
 
 存哪：ucf_mod.json 的 ui.role；UCF_ROLE 环境变量优先（脚本 / 快捷方式用）。
+2026-12-05：重新开放身份切换，右上角按钮可用；UCF_ROLE=dev 仍可强制开发者启动。
 """
 
 import os
@@ -20,6 +21,10 @@ from ui.util import load_cfg, save_cfg
 ROLE_USER = "user"
 ROLE_DEV = "dev"
 ROLE_LABEL = {ROLE_USER: "用户", ROLE_DEV: "开发者"}
+
+#: True = 允许在用户 / 开发者之间切换：没有 ui.role 时首次启动弹身份选择，右上角按钮可用。
+#: 2026-12-05 用户要求重新开放（此前 0.1 用户包曾关闭该入口）。
+ROLE_SWITCH_OPEN = True
 ROLE_ALIAS = {
     "user": ROLE_USER, "player": ROLE_USER, "用户": ROLE_USER, "玩家": ROLE_USER, "1": ROLE_USER,
     "dev": ROLE_DEV, "developer": ROLE_DEV, "开发者": ROLE_DEV, "2": ROLE_DEV,
@@ -108,8 +113,9 @@ def ask_role(default=ROLE_USER):
         cards[role] = card
         return card
 
-    make(ROLE_USER, "用户", "装好就能玩，界面只有两页。",
-         "· 地图：多加一张暴风图\n· 部署：装进游戏 / 修复 / 卸载\n· 开始游戏一键启动", 268)
+    make(ROLE_USER, "用户", "装好就能玩，界面三页。",
+         "· 地图：多加一张暴风图\n· 成品：只读查看已发布路线\n"
+         "· 部署：装进游戏 / 修复 / 卸载\n· 开始游戏一键启动", 268)
     make(ROLE_DEV, "开发者", "做路点、调地图、跑车测，全部 9 页。",
          "· 地图 / 可视化\n· 地图总览 / 人机路点 / 录制 / 数据\n· 部署 / 车测 / 开发者选项", 268)
     for r in cards:

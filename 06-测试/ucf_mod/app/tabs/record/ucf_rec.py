@@ -15,23 +15,34 @@ r"""录制轨迹 -> 路点：抽点、连边、跳链、落盘。
             "ct":[c0,c1],"ctb":0}
            起跳判据在插件里（vy > 6 m/s），落点用游戏自己的 isGrounded
 
-## 算法（2026-12-04 重写）
+## 算法（2026-12-05 重写）
 
-1. 抽点。按时间走一遍采样，只挑「在地面」的帧当节点，三种情况落一个点：
+0. 丢掉吸附错层的落地帧（_drop_islands）。跳箱子落地那一帧，插件可能把 y 吸附到楼面
+   （8.97 的平台写成 3.37）。一串落地帧持续不到 0.4 s、又比前后两层都矮 1 m 以上，
+   就当它吸错了，整串丢掉。
+1. 抽点（_chain）。按时间走一遍「在地面」的帧，三种情况落一个节点：
    离上一个节点 >= 采样间距（1.5 / 2.5 / 4 / 6 m）；
    折线偏离真实轨迹超过 DEV_MAX（走廊法，把偏得最远的那一帧落成节点）；
    蹲标记翻转（按 Ctrl / 松开的那一帧）。
-   节点坐标就是那一帧的采样坐标，不插值、不合并、不平滑。跳事件的起跳帧和落地帧强制成节点。
-2. 连边。链上相邻两点之间一定有一条边，中间有离地帧或者竖直跳变时按高差分类：
-   上升 / 同高 = 跳链；下降超过 FALL_DY = 只写 A->B 的单向边（走下去 / 掉下去）。
-   插件结算的跳事件一律写跳链，长度不裁剪，只在超过游戏 3.0 m 上限时提一句。
+   节点坐标就是那一帧的采样坐标，不插值、不合并、不平滑。
+   跳事件的起跳帧 / 落地帧、蹲段的两个边界、两帧之间竖直跳了 CLIMB_STEP 以上的两端，
+   都强制成节点。
+2. 连边。链上相邻两点之间一定有一条边，按中间有没有离地帧 / 竖直跳变分类：
+   插件结算的跳事件（起跳速度 v0 >= 6 m/s）一律写跳链，长度不裁剪，只在超过游戏
+   3.0 m 上限时提一句；v0 < 6 的离地算掉落，落点更低就只写 A->B 单向边；
+   没结算到事件的上下层按高差补跳链或单向边；其余是普通双向边。
+   落地帧被吸附到下层时，0.27 s 内那个更高的落地帧才是真落点（_event_span）。
 3. 落盘。node add（第 5 列蹲标记）、edge add（走路双向）、jump add（跳链）、单向边（掉落）。
    y 统一抬 Y_FIX（半个方框 + 玩家脚底与人机 transform 的高度差）。
+4. 岔路（_branches）：链上两点 2.5 m 以内、沿链绕了 8 m 以上 = 同一处走过两遍，
+   在复盘图上打黄圈、事件栏写一句。只做提示，落盘照旧按普通边。
 
 ## 和旧版相比删掉的东西
 
 * 不按 1.05 m 合并节点。合并会把点挪到 1 m 外，这是「点跑到行动路径之外」的主因。
-* 不插值补点，不猜断段收口，不剪孤立点，不识别岔路，不按单帧毛刺改写 y。
+* 不插值补点，不猜断段收口，不剪孤立点，不按单帧毛刺改写 y。
+* 岔路（同一处走过两遍）和蹲（走路蹲 / 跳蹲）照旧记：岔路只在复盘图上打黄圈提示，
+  蹲写进 node add 第 5 列和 jump add 第 10~12 列。
 * 断口只剩「单帧水平位移 > 15 m」的传送，路线其余部分按构造是连着的。
 
 只做纯计算（不读文件、不碰 tkinter），tests/test_ucf_rec.py 可以离线跑。
@@ -72,6 +83,14 @@ JUMP_V0 = 6.0
 # 游戏 Bot_JumpLink 的硬上限（原生最长 2.91 m，超过会「触发但跳不过去」）。
 # 这里只用来提示，不裁剪数据。
 JUMP_LEN_MAX = 3.0
+# 连续跳链的接缝：上一跳落点到下一跳起点的水平 / 高差。
+# 2026-12-05：普通节点去重仍按 NODE_GAP=0.35（1.05 会把新点吸到老点上）；
+# 只有「跳链落点 -> 下一跳起点」这一种关系允许按 1.5 / 0.5 合并。
+SEAM_H = 1.5
+SEAM_V = 0.5
+# 合并后下一跳的 3D 长度必须还在这个范围；否则宁可不合并
+# （避免把两段 2.5 m 平跳接成 4 m，直接跳不过去）。
+JUMP_LEN_MIN = 1.5
 # 单帧水平位移超过这个 = 传送（换图 / 坐标跳变），那一条边不建。
 WARP_STEP = 15.0
 # 边长超过这个值在复盘里标一句：人机可能绕不过去。
@@ -80,6 +99,10 @@ EDGE_MAX = 4.6
 STATIC_TIME = 2.0
 # 蹲走：Ctrl 按着走的连续段，短于这个秒数的不算（轻点一下 Ctrl 不该给点打蹲标记）。
 CR_MIN_TIME = 0.20
+# 岔路：链上两点水平/竖直都在 BRANCH_NEAR 以内、但沿链绕了 BRANCH_LOOP 以上，
+# 说明同一处被走过两遍。只做提示（复盘图上打黄圈），落盘照旧按普通边。
+BRANCH_NEAR = 2.5
+BRANCH_LOOP = 8.0
 
 # 落盘时把 y 抬多高（2026-12-04 用户要求：录制的点位比脚底高半个方框）。
 # 采样是玩家脚底（Transform.position），游戏里路点方框半高 0.14 m（src/ed_vis.c 的
@@ -99,6 +122,9 @@ SWITCHES = (
      "插件结算的跳事件 -> jump add。关掉就只写普通边，路线照样连着"),
     ("drop", "自动识别掉落",
      "没有起跳速度的离地（走下去 / 掉下去）-> 一条 A->B 单向边。关掉按普通双向边连"),
+    ("branch", "自动识别岔路",
+     "同一处走过两遍（2.5 m 内、沿路绕了 8 m 以上）-> 复盘图上打黄圈提示；"
+     "落盘照旧按普通边，不影响数据"),
     ("crouch", "识别走路下蹲",
      "Ctrl 蹲着走的那段（>= 0.2 s）落成 node add 第 5 列 1；这里只管记录，"
      "人机跑图时蹲不蹲看上面「人机执行 · 人机蹲走」"),
@@ -408,13 +434,17 @@ def _event_span(samples, e):
                 break
     # 落地那一帧常被吸附到下层（射线从箱子里打空，直接打到楼面），过一两帧才回到真高度。
     # 0.27 s 内出现比它高 1 m 以上的落地帧，就当那才是真落点。
-    for k in range(i1 + 1, min(i1 + 8, n)):
+    seen = 0
+    for k in range(i1 + 1, min(i1 + 10, n)):
         if not _grounded(samples[k]):
             continue
+        seen += 1
         if samples[k]["y"] - samples[i1]["y"] > 1.0:
             i1 = k
             break
         if samples[k]["y"] < samples[i1]["y"] - 1.0:
+            break
+        if seen >= 3:          # 连着三帧都在这一层：落点没被吸附错，别往后推
             break
     if i0 < 0 or i1 <= i0:
         return None, None
@@ -503,6 +533,138 @@ def _static_spans(samples, sw):
     return out
 
 
+def _branches(pos, sw):
+    r"""岔路候选：同一处被走过两遍。
+
+    链上第 i 个点和第 j 个点（隔了至少 3 个点）三维距离 <= BRANCH_NEAR，
+    但沿链走过去的里程 >= BRANCH_LOOP —— 中间绕了一大圈又回到原处。
+    每个 i 只记一次。只做复盘提示：落盘照旧按普通边，不额外建跳链 / 单向边。
+    """
+    out = []
+    if not sw["branch"]:
+        return out
+    n = len(pos)
+    if n < 5:
+        return out
+    acc = [0.0]
+    for k in range(n - 1):
+        acc.append(acc[-1] + dist3(pos[k], pos[k + 1]))
+    for i in range(n):
+        for j in range(i + 3, n):
+            if acc[j] - acc[i] < BRANCH_LOOP:
+                continue
+            if dist3(pos[i], pos[j]) <= BRANCH_NEAR:
+                out.append({"p": pos[i], "pi": i, "gap": acc[j] - acc[i]})
+                break
+    return out
+
+
+def _merge_jump_seams(out):
+    r"""把「上一跳落点」和「下一跳起点」中间的缝合并成一个节点。
+
+    只在两种条件同时满足时合并：
+      1) 水平 <= SEAM_H、竖直 <= SEAM_V；
+      2) 合并后下一跳的 3D 长度仍在 JUMP_LEN_MIN ~ JUMP_LEN_MAX。
+
+    为什么不在全局去重里放宽：普通节点放宽到 1.05 m 会把新录的点吸到
+    路点外的老点上（2026-12-04 的回归）。这里只认连续跳链这一种关系。
+
+    返回合并次数；out 原地改：jumps / links / pieces 的坐标一起改写，
+    pieces 里合并后相邻的重复点会塌掉，nodes / edges 重新按结果算。
+    """
+    jumps = out.get("jumps") or []
+    if len(jumps) < 2:
+        return 0
+    merged = 0
+
+    def same(a, b):
+        return dist3(a, b) < 1e-6
+
+    def replace(old, new):
+        for j in out.get("jumps") or []:
+            if same(j.get("a"), old):
+                j["a"] = new
+            if same(j.get("b"), old):
+                j["b"] = new
+        for ln in out.get("links") or []:
+            if same(ln.get("a"), old):
+                ln["a"] = new
+            if same(ln.get("b"), old):
+                ln["b"] = new
+        for d in out.get("drops") or []:
+            if same(d.get("a"), old):
+                d["a"] = new
+            if same(d.get("b"), old):
+                d["b"] = new
+        for pc in out.get("pieces") or []:
+            pc["nodes"] = [new if same(p, old) else p for p in pc.get("nodes") or []]
+        for br in out.get("branches") or []:
+            if same(br.get("p"), old):
+                br["p"] = new
+
+    for i in range(len(jumps) - 1):
+        prev, cur = jumps[i], jumps[i + 1]
+        a, b = prev.get("b"), cur.get("a")
+        if not a or not b or same(a, b):
+            continue
+        if dist2(a, b) > SEAM_H or abs(a[1] - b[1]) > SEAM_V:
+            continue
+        new_l3 = dist3(a, cur.get("b"))
+        if new_l3 < JUMP_LEN_MIN or new_l3 > JUMP_LEN_MAX:
+            continue
+        replace(b, a)
+        merged += 1
+
+    if not merged:
+        return 0
+
+    # 合并后相邻重复点塌掉，walk 下标跟着重排
+    for pc in out.get("pieces") or []:
+        nodes, crouch, mapping = [], [], {}
+        old_nodes = pc.get("nodes") or []
+        old_crouch = pc.get("crouch") or [False] * len(old_nodes)
+        for idx, p in enumerate(old_nodes):
+            if nodes and same(p, nodes[-1]):
+                mapping[idx] = len(nodes) - 1
+                if idx < len(old_crouch) and old_crouch[idx]:
+                    crouch[-1] = True
+                continue
+            mapping[idx] = len(nodes)
+            nodes.append(p)
+            crouch.append(bool(old_crouch[idx]) if idx < len(old_crouch) else False)
+        walk = []
+        for i, j in pc.get("walk") or []:
+            ni, nj = mapping.get(i), mapping.get(j)
+            if ni is None or nj is None or ni == nj:
+                continue
+            walk.append((ni, nj))
+        pc["nodes"] = nodes
+        pc["walk"] = walk
+        pc["crouch"] = crouch
+
+    # 去掉零长度 link，重算节点 / 边 / 蹲点计数
+    out["links"] = [ln for ln in out.get("links") or []
+                    if dist3(ln["a"], ln["b"]) >= 1e-6]
+    out["jumps"] = [j for j in out.get("jumps") or []
+                    if dist3(j["a"], j["b"]) >= 1e-6]
+    for j in out["jumps"]:
+        j["h"] = dist2(j["a"], j["b"])
+        j["l3"] = dist3(j["a"], j["b"])
+    for ln in out["links"]:
+        if ln.get("kind") == "jump":
+            ln["h"] = dist2(ln["a"], ln["b"])
+            ln["l3"] = dist3(ln["a"], ln["b"])
+    out["nodes"] = sum(len(pc.get("nodes") or []) for pc in out.get("pieces") or [])
+    out["edges"] = (sum(len(pc.get("walk") or []) for pc in out.get("pieces") or [])
+                    + len(out["links"]))
+    out["crouch_nodes"] = sum(1 for pc in out.get("pieces") or []
+                              for c in pc.get("crouch") or [] if c)
+    out["issues"].append(
+        "合并 %d 处连续跳链接缝（上一跳落点 = 下一跳起点，合并后跳距仍在 %.1f~%.1f m）"
+        % (merged, JUMP_LEN_MIN, JUMP_LEN_MAX))
+    return merged
+
+
 # ---------------------------------------------------------------- 主分析
 def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
     r"""轨迹 -> 一条有序节点链 + 跳链 / 掉落 + 问题清单。
@@ -515,7 +677,7 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
     out = {
         "ok": False, "why": "", "step": step, "sw": sw,
         "samples": len(samples or []), "duration": 0.0, "dist": 0.0,
-        "pieces": [], "links": [], "jumps": [], "drops": [],
+        "pieces": [], "links": [], "jumps": [], "drops": [], "branches": [],
         "crouch_spans": [], "crouch_nodes": 0, "statics": [],
         "issues": [], "nodes": 0, "edges": 0, "gaps": [],
         "long_edges": 0, "max_dev": 0.0, "warp": 0, "spikes": 0,
@@ -569,6 +731,22 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
     for j in jumps:
         forced.add(j["i0"])
         forced.add(j["i1"])
+    # 蹲段的两个边界也落成节点：人机要在进蹲段前蹲下、走完最后一步才站起来。
+    # 出蹲的那一帧本身还蹲着（ct=1），落盘带第 5 列，蹲的范围才不早退。
+    for i in range(n):
+        if not ct[i]:
+            continue
+        if i == 0 or not ct[i - 1]:
+            forced.add(i)
+        if i == n - 1 or not ct[i + 1]:
+            forced.add(i)
+    # 两帧都落地却竖直跳了 CLIMB_STEP 以上（被顶上平台 / 电梯 / 踩斜面）：两端都落成节点。
+    # 少了这一步，补出来的跳链会从上一个采样点量起，比真实的起落点长出一大截。
+    for i in range(n - 1):
+        if (walk[i] and walk[i + 1]
+                and abs(samples[i + 1]["y"] - samples[i]["y"]) > CLIMB_STEP):
+            forced.add(i)
+            forced.add(i + 1)
     chain = _collapse(samples, _chain(samples, walk, ct, forced, step), forced)
     if len(chain) < 2:
         out["why"] = "重采样后不到 2 个节点：走得太短，或采样没进来"
@@ -627,7 +805,7 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
             if sw["jump"]:
                 out["jumps"].append(rec)
                 links.append({"kind": "jump", "a": a, "b": b, "h": h, "l3": d3,
-                              "oneway": rec["oneway"]})
+                              "oneway": rec["oneway"], "ct0": c0, "ct1": c1, "ctb": cb})
             else:
                 walk_pair.add(k)
             continue
@@ -654,7 +832,7 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
         if sw["jump"]:
             out["jumps"].append(rec)
             links.append({"kind": "jump", "a": a, "b": b, "h": h, "l3": d3,
-                          "oneway": False})
+                          "oneway": False, "ct0": -1.0, "ct1": -1.0, "ctb": 0})
         else:
             walk_pair.add(k)
 
@@ -692,8 +870,12 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
     out["nodes"] = len(chain)
     out["edges"] = (len(chain) - 1) - len(gaps)
     out["crouch_nodes"] = sum(1 for k in range(len(chain)) if ct[chain[k]])
+    out["branches"] = _branches(pos, sw)
     out["statics"] = _static_spans(samples, sw)
     out["ok"] = out["nodes"] >= 2
+
+    # ---- 7.5 连续跳链接缝：落点 = 下一跳起点，避免 Bot.JumpCheck 的指针相等条件卡死
+    _merge_jump_seams(out)
 
     # ---- 8. 问题清单：只说人要看的那几句 ----
     iss = out["issues"]
@@ -718,6 +900,9 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
     for d in out["drops"]:
         if d["hurt"]:
             iss.append("落差 %.1f m（> 6 m）可能摔伤" % d["drop"])
+    if out["branches"]:
+        iss.append("%d 处岔路候选（同一处走过两遍）：只标黄提示，落盘照旧按普通边"
+                   % len(out["branches"]))
     if out["statics"]:
         iss.append("静止 %d 段：采样照常，没有多出来的节点" % len(out["statics"]))
     if out["crouch_nodes"]:
@@ -729,10 +914,10 @@ def summary(result):
     r"""一行字：时长 / 距离 / 节点 / 事件（控制台复盘标题用）。"""
     if not result or not result.get("ok"):
         return (result or {}).get("why") or "没有可复盘的数据"
-    return ("%d 分 %02d 秒 · %.1f m · %d 节点 / %d 边 · 跳 %d / 落 %d%s%s%s" % (
+    return ("%d 分 %02d 秒 · %.1f m · %d 节点 / %d 边 · 跳 %d / 落 %d / 岔 %d%s%s%s" % (
         int(result["duration"] // 60), int(result["duration"] % 60),
         result["dist"], result["nodes"], result["edges"],
-        len(result["jumps"]), len(result["drops"]),
+        len(result["jumps"]), len(result["drops"]), len(result.get("branches") or []),
         (" · 蹲 %d" % result["crouch_nodes"]) if result.get("crouch_nodes") else "",
         (" · 断 %d" % len(result.get("gaps") or [])) if result.get("gaps") else "",
         (" · 偏离 %.2f m" % result["max_dev"]) if result.get("max_dev", 0.0) > 0.25 else ""))

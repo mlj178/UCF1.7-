@@ -1250,6 +1250,7 @@ static int menu_sys_key(unsigned vk) {
 }
 
 int editor_menu_key(unsigned vk, int ext) {
+  if (ucf_user_mode()) return 0;
   (void)ext;
   /* Win 组合键交给系统（Win+L / Win+Tab 等） */
   if ((GetAsyncKeyState(VK_LWIN) & 0x8000) || (GetAsyncKeyState(VK_RWIN) & 0x8000))
@@ -1367,6 +1368,7 @@ int editor_menu_key(unsigned vk, int ext) {
 void editor_on_key_plain(unsigned vk) { (void)editor_menu_key(vk, 0); }
 
 int editor_on_mouse(int btn) {
+  if (ucf_user_mode()) return 0;
   if (g_wpMenuOpen) {
     if (btn == 1) menu_confirm();
     else if (btn == 2) menu_back();
@@ -1374,15 +1376,18 @@ int editor_on_mouse(int btn) {
   }
   /* 寻路测试点选：F8 打开后才接管左/右键 */
   if (pathtest_click(btn)) return 1;
+  /* 人机路线查看：F9 打开后左键选人机、右键取消 */
+  if (botroute_click(btn)) return 1;
   return 0;
 }
 
 void editor_menu_wheel(int delta) {
+  if (ucf_user_mode()) return;
   if (!g_wpMenuOpen) return;
   menu_move(delta > 0 ? -1 : 1);
 }
 
-int editor_menu_is_open(void) { return g_wpMenuOpen; }
+int editor_menu_is_open(void) { return ucf_user_mode() ? 0 : g_wpMenuOpen; }
 
 
 /* 每 tick：长按 F 计时 + 菜单文本刷新（0.3 s 一次） */

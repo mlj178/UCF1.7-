@@ -1166,7 +1166,7 @@ def _no_of(file_name, row):
 
 
 def _map_entry(file_name, path, info, row, ctx=None):
-    """一条地图行：文件统计 + 索引行 + ②成品/编辑中/导出 + 自动铺设触发判断。"""
+    """一条地图行：文件统计 + 索引行 + ②成品/编辑中/导出。"""
     info = info or {}
     row = row or {}
     level = str(info.get("level") or row.get("level") or "")
@@ -1241,11 +1241,6 @@ def _map_entry(file_name, path, info, row, ctx=None):
         "final": fin,
         "packs": packs,
         "exports": exports,
-        "auto": {
-            "waypoints": nodes == 0,
-            "crouch": sum(crouch_aux.values()) == 0,
-            "guard": int(kinds.get("nano_area") or 0) == 0,
-        },
     }
 
 
@@ -1464,7 +1459,7 @@ def collect_packs():
 
 
 def collect_config():
-    r"""工程端 run\runtime\ucf_mod.json：自动铺设三个开关和当前测试包。"""
+    r"""工程端 run\runtime\ucf_mod.json：当前测试包和开关。"""
     p = P.CFG_PATH
     out = {"path": p, "exists": os.path.isfile(p), "enabled": None,
            "scene": "", "label": "", "features": {}, "pack": {}}
@@ -1480,8 +1475,7 @@ def collect_config():
     out["scene"] = str(cfg.get("scene") or "")
     out["label"] = str(cfg.get("label") or "")
     out["features"] = {k: bool(feats.get(k)) for k in
-                       ("auto_waypoints", "auto_crouch", "ghost_areas",
-                        "collect_only", "editor")}
+                       ("collect_only", "editor")}
     out["pack"] = cfg.get("pack") or {}
     return out
 

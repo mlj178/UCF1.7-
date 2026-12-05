@@ -58,6 +58,7 @@ typedef struct {
 #define JADD 5     /* jump add：进图套完点和边后建 Bot_JumpLink（跳箱 / 上下层） */
 #define NMOVE 6    /* 贴地：a = 原坐标，b = 新坐标（会话级，不落盘） */
 #define NPOPADD 7  /* 删掉「本次会话里加的点」：a = 坐标，dir = g_drop 槽位 */
+#define NMOVEP 8   /* node move：a = 原坐标，b = 新坐标（落盘；keep 包改原生点靠它） */
 #define NAV_ED_MAX 8192   /* 2026-11-28：4096 装不下一张面图铺出来的点+边（4.6k）；翻倍留余量 */
 #define NAV_MAXN 20000
 /* 删掉「本次会话里加的点」时从清单摘掉的条目：撤销要把它们原样补回去。
@@ -472,7 +473,6 @@ P navfix_nearest_navmesh_node(const V3* p, float maxDist, float* outDist);
 int navfix_connect_nodes(P a, P b, unsigned cost);     /* 跨图 AddConnection，双向调用 */
 void navfix_pg_reset(void);
 P navfix_astar(void);
-P navfix_add_guard_area(float x, float y, float z);
 
 #define VIS_MAXN    6000
 #define VIS_MAXE    20000
@@ -512,7 +512,18 @@ void pathtest_set_enabled(int on);
 int  pathtest_key(void);
 int  pathtest_recheck_key(void);
 int  pathtest_click(int btn);
+void pathtest_cancel(void);
 extern char g_pathLine[320];
+
+/* 人机路线查看（F9）：所有路径 + 选中轨迹（ed_vis.c） */
+void botroute_tick(void);
+void botroute_hires_tick(void);
+void botroute_scene_reset(void);
+void botroute_cancel(void);
+int  botroute_key(void);
+int  botroute_click(int btn);
+int  botroute_wheel(int delta);
+extern char g_botRouteLine[320];
 void menu_refresh(void);   /* 保存后立刻刷新「未保存 / 已保存」这一行 */
 void nm_tick(void);           /* A* 可走面：按需重建（定义在 nm_walk 之后） */
 void nm_toggle(void);
@@ -667,6 +678,10 @@ void make_tag(V3 p, int tag, float radius);
  * 不看可走性）取人机脚下最近的节点，死点留在原地就会一直赢过真正可走的点。
  * 挪走之后按原坐标还能找回它（nav_find_any 会试着加回这个高度）。 */
 #define NAV_DEAD_DY 20000.0f
+/* node move 的坐标匹配半径。比 nav_find 的 0.35 m 紧，因为「移动点位」按 0.1 m 一步走：
+ * 用 0.35 m 找源位置，刚挪 0.1 m 的点会被当成“还在旧位置”，每次重套再挪 0.1 m。
+ * 文件里的坐标是 3 位小数，0.05 m 足够容下舍入误差。 */
+#define NAV_MOVE_EPS 0.05f
 int nav_conn_has(P nd, P other);
 /* 清单里的改动是否还在图上（用来判断图是不是被游戏重扫掉了）。
  *
@@ -988,11 +1003,13 @@ int nav_find_dead_at(P g, const V3* p);
 int nav_conn_set(P nd, P other, int add);
 int nav_add_node(P g, const V3* p);
 void nav_refresh(P g);
+int  nav_blank_canvas(void);   /* grow 草稿已套用：可视化只画用户自己加的点 */
 void nav_kill_node(P g, P nd);
 int nav_save(void);
 void nav_link_manual(void);   /* F2「建立路径 → 接面网」：两步，先选路点再选面网 */
 int  nav_link_cancel(void);   /* 取消只选了路点、还没选面的接面网 */
 int  nav_move_pick(void);     /* F2「移动点位」：准星选一个点图节点，进入移动模式 */
+int  nav_move_point(const V3* from, const V3* to); /* 移点：节点 + 清单 + 场景物体一起动（撤销复用） */
 int  nav_move_active(void);
 int  nav_move_key(unsigned vk); /* 移动模式按键：8/2/4/6 平移，7/9 升降，5/Esc 结束 */
 void nav_cut_tick(void);      /* 删除可走面：面网就绪后套用 navcut.txt */

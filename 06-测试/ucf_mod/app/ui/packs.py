@@ -88,7 +88,7 @@ def _marker_text(kinds):
 def prepare_final_root():
     r"""成品开跑前补齐三件事（幂等，每次启动游戏前调一次）：
 
-      1) nogen.txt —— 编辑中的 grow/keep 草稿都带这个文件（空图不自动铺点），成品要一致；
+      1) nogen.txt —— 编辑中的 grow/keep 草稿都带这个文件（空图标记，兼容旧数据），成品要一致；
       2) *.txt 设只读 —— 成品不允许游戏内保存（DLL 的 fopen("w") 会失败）；
       3) navmesh.bin 设只读 —— 可走面发布进成品后同样不许改。
 
@@ -96,20 +96,31 @@ def prepare_final_root():
     返回成品根（= data\maps，给控制台的 UCF_PACK_DIR 用）；一份成品都没有就返回空串。
     """
     n = 0
+    readonly = os.environ.get("UCF_READONLY_DATA") == "1"
     for name in P.folder_names():
         d = P.final_dir(name)
         if not os.path.isdir(d):
             continue
+        if not readonly:
+            try:
+                ng = os.path.join(d, "nogen.txt")
+                if not os.path.isfile(ng):
+                    with open(ng, "w", encoding="utf-8", newline="\n") as f:
+                        f.write("")
+            except OSError:
+                pass
         try:
-            ng = os.path.join(d, "nogen.txt")
-            if not os.path.isfile(ng):
-                with open(ng, "w", encoding="utf-8", newline="\n") as f:
-                    f.write("")
             for fn in os.listdir(d):
-                if _FINAL_FP_RE.match(fn) or fn.lower() == P.NAVMESH.lower():
-                    os.chmod(os.path.join(d, fn), 0o444)
-                    if _FINAL_FP_RE.match(fn):
-                        n += 1
+                is_route = bool(_FINAL_FP_RE.match(fn))
+                if not (is_route or fn.lower() == P.NAVMESH.lower()):
+                    continue
+                if not readonly:
+                    try:
+                        os.chmod(os.path.join(d, fn), 0o444)
+                    except OSError:
+                        pass
+                if is_route:
+                    n += 1
         except OSError:
             pass
     return FINAL_ROOT if n else ""
@@ -286,7 +297,7 @@ def pack_summary(pid, fp=""):
                 if s in ("grow", "blank"):
                     out["grow"] = True       # blank 是旧写法：原生点全禁 + AddNode 新建
                 elif s == "keep":
-                    out["keep"] = True       # 原版基础 + 新增：原生点全保留，只新建节点
+                    out["keep"] = True       # 原版基础 + 新增：原生点默认保留，删 / 移 / 加点按增量套
                 elif s.startswith("node add "):
                     out["nadd"] += 1
                 elif s.startswith("node del "):
@@ -878,7 +889,7 @@ class PackMixin:
     def clean_meta(self):
         r"""单项：只搬 manifest.json + nogen.txt，路线文件 <指纹>.txt 留着。
 
-        单独删元数据会留下「没有身份、也不再禁止自动铺点」的草稿；确认框里把后果写全，
+        单独删元数据会留下「没有身份、也没有空图标记」的草稿；确认框里把后果写全，
         常规做法仍是连路点草稿一起清（clean_draft）。
         """
         if not hasattr(self, "opt_map"):
@@ -895,11 +906,11 @@ class PackMixin:
             return
         lines = ["「%s」的草稿元数据清掉，路线文件不动。" % where,
                  "",
-                 "要搬：manifest.json（建法 / 指纹 / 创建时间）、nogen.txt（空白图别自动铺点）",
+                 "要搬：manifest.json（建法 / 指纹 / 创建时间）、nogen.txt（空图标记）",
                  "不搬：<指纹>.txt —— 点 / 边 / 跳链的改动全部保留",
                  "",
                  "清完这张图仍算「有草稿」，但建法会退回「增量」显示；",
-                 "nogen.txt 没了，空白地图下次进图会被插件自动铺原生点。",
+                 "nogen.txt 没了，空图标记不完整；插件已不自动铺点，不影响路线。",
                  "常规做法是连路点草稿一起清（「清理路点草稿」），只删元数据是给排查用的。",
                  "文件进 archive\\pack_trash\\，误删能挪回。"]
         if not self.confirm_danger("清理草稿元数据", lines, ok_text="清理元数据"):
@@ -1038,7 +1049,7 @@ class PackMixin:
             "meta", "草稿元数据（随路点草稿）",
             "manifest.json / nogen.txt · %d 个文件 · %s" % (len(m["files"]), _size_text(m["bytes"]))
             if m["files"] else "无",
-            "manifest.json 记建法（空白地图 / 原版+新增）、指纹、创建时间；nogen.txt 让空白图别自动铺点。"
+            "manifest.json 记建法（空白地图 / 原版+新增）、指纹、创建时间；nogen.txt 是空图标记（兼容旧数据）。"
             "它是草稿的身份证，不能单独删（留下来只会是一份没有身份的草稿），勾路点草稿就自动带上。",
             enabled=False, checked=bool(m["files"]) and bool(d["files"]))
 
@@ -1318,8 +1329,8 @@ class PackMixin:
                      anchor="w").pack(fill="x", padx=18, pady=(16, 0))
         ctk.CTkLabel(
             top,
-            text="两种建法：空白地图 = 原生路点全禁用、从 0 画；"
-                 "原版基础 + 新增 = 原版路线照常走，只加你的点。",
+            text="两种建法：空白地图（grow）= 原生路点全禁用、从 0 画；"
+                 "原版基础 + 新增（keep）= 原版路线照常走，可删点 / 移点 / 加点。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
             wraplength=460).pack(fill="x", padx=18, pady=(4, 10))
 
@@ -1328,9 +1339,9 @@ class PackMixin:
         ctk.CTkLabel(top, text="新建方式", font=FONT_S, text_color="#9aa0a6",
                      anchor="w").pack(fill="x", padx=20, pady=(2, 4))
         seg = ctk.CTkSegmentedButton(
-            top, values=["空白地图（新建节点）", "原版基础 + 新增"],
+            top, values=["空白地图（新建节点 · grow）", "原版基础 + 新增（keep）"],
             font=FONT_S, height=32)
-        seg.set("空白地图（新建节点）")
+        seg.set("空白地图（新建节点 · grow）")
         seg.pack(fill="x", padx=18)
         mode_hint = ctk.CTkLabel(top, text="", font=FONT_S, text_color="#9aa0a6",
                                  anchor="w", justify="left", wraplength=460)
@@ -1358,10 +1369,11 @@ class PackMixin:
             keep = str(seg.get()).startswith("原版")
             mode["keep"] = keep
             if keep:
-                text = ("原版基础 + 新增：原生路点一个都不动，原版路线照常能走；"
-                        "你加的点按 PointGraph.AddNode 新建，数量不限。")
+                text = ("原版基础 + 新增（keep）：原生路点默认保留，原版路线照常能走；"
+                        "新点按 PointGraph.AddNode 新建，数量不限。"
+                        "删原生点、移原生点也会写进草稿，重进图仍然生效。")
             else:
-                text = ("空白地图：进图后原生路点全部禁用、自动铺点也一起关掉，"
+                text = ("空白地图：进图后原生路点全部禁用，"
                         "人机只走你画的路线；新点按 PointGraph.AddNode 新建，数量不限"
                         "（同一张图只建一次，大改点集要重进图）。")
             mode_hint.configure(text=text)
@@ -1458,7 +1470,7 @@ class PackMixin:
             return
         has_final = ND.final_store_has(fp)
         choices = (["从成品继续改（推荐）"] if has_final else []) + [
-            "空白地图（新建节点）", "原版基础 + 新增"]
+            "空白地图（新建节点 · grow）", "原版基础 + 新增（keep）"]
         out = {"mode": choices[0] if choices else "", "go": False}
         top = ctk.CTkToplevel(self)
         top.title("开始编辑这张图")
@@ -1495,11 +1507,11 @@ class PackMixin:
             if now.startswith("从成品"):
                 text = "成品那一份原样复制成草稿；改完发布就是覆盖回成品。"
             elif now.startswith("空白"):
-                text = ("空白地图：原生点全部禁用、自动铺点关闭，只走你画的路线；"
+                text = ("空白地图：原生点全部禁用，只走你画的路线；"
                         "新点按 AddNode 新建，数量不限。")
             else:
-                text = ("原版基础 + 新增：原生点一个都不动，原版路线照常走；"
-                        "只把新点按 AddNode 追加到原图上。")
+                text = ("原版基础 + 新增（keep）：原生点默认保留，原版路线照常走；"
+                        "新点按 AddNode 追加到原图上，删点 / 移点也记进草稿。")
             hint.configure(text=text)
             out["mode"] = now
 
@@ -1541,12 +1553,12 @@ class PackMixin:
                 shutil.copyfile(ND.final_store_map(fp), tpath)
             elif keep:
                 with open(tpath, "w", encoding="utf-8", newline="\n") as f:
-                    f.write("# ucf-navedit v1 fp=%s\n# keep: 原生点原样保留，只新增节点\nkeep\n" % fp)
+                    f.write("# ucf-navedit v1 fp=%s\n# keep: 原生点默认保留，可删点 / 移点 / 加点\nkeep\n" % fp)
             else:
                 with open(tpath, "w", encoding="utf-8", newline="\n") as f:
                     f.write("# ucf-navedit v1 fp=%s\ngrow\n" % fp)
             with open(os.path.join(pdir, "nogen.txt"), "w", encoding="utf-8") as f:
-                f.write("")                       # 存在即关掉自动铺点
+                f.write("")                       # 空图标记（兼容旧数据；插件不再自动铺点）
             now = time.strftime("%Y-%m-%d %H:%M:%S")
             summ = pack_summary(folder, fp)
             man = {
@@ -1561,7 +1573,7 @@ class PackMixin:
                 "keep": bool(keep or summ["keep"]),
                 "note": ("grow 草稿（空白地图）：原生点全禁用 + 新点按 AddNode 新建"
                          if not keep and not mode.startswith("从成品") else
-                         "keep 草稿：原生点原样保留 + 新点按 AddNode 新建"
+                         "keep 草稿：原生点默认保留 + 新点 / 删点 / 移点按增量套用"
                          if keep else "草稿：复制成品后继续改"),
             }
             with open(os.path.join(pdir, "manifest.json"), "w", encoding="utf-8",

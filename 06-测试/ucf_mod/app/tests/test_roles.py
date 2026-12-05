@@ -4,13 +4,14 @@ r"""自检：身份（用户 / 开发者）与页表的对应关系。
 
 跑法：python app/tests/test_roles.py
 
-只读，不开窗口。查 6 件事：
+只读，不开窗口。查 7 件事：
   1) normalize_role 认得 user/dev/用户/开发者/大小写，认不出返回空串
   2) UCF_ROLE 环境变量优先
-  3) USER_PAGES = 地图 / 部署，而且是开发页的子集
+  3) USER_PAGES = 地图 / 成品 / 部署，成品是用户只读页
   4) 开发页 9 个、一组一个不重不漏；TAB_OLD_MAP 覆盖全部页名
   5) 控制台入口有 on_flat_tab / switch_role / App(role=...)；ui/role.py 有 ask_role
   6) 用户页里没有开发页（防止手滑把「人机路点」塞进用户身份）
+  7) 身份切换已开放（ROLE_SWITCH_OPEN=True）
 """
 import importlib.util
 import os
@@ -63,10 +64,13 @@ def main():
         else:
             os.environ["UCF_ROLE"] = old
 
-    print("== 3) 用户身份的两页")
+    print("== 3) 用户身份的三页")
     dev_pages = [p for _g, pages in TAB_GROUPS for p in pages]
-    check(tuple(USER_PAGES) == ("地图", "部署"), "USER_PAGES = 地图 / 部署（实际 %s）" % (USER_PAGES,))
-    check(set(USER_PAGES) <= set(dev_pages), "用户的两页都在开发页里（超集关系）")
+    check(tuple(USER_PAGES) == ("地图", "成品", "部署"),
+          "USER_PAGES = 地图 / 成品 / 部署（实际 %s）" % (USER_PAGES,))
+    check(set(USER_PAGES) - {"成品"} <= set(dev_pages),
+          "用户页除成品外都在开发页里")
+    check("成品" not in dev_pages, "成品是用户只读页，不占开发页名额")
     check(not (set(USER_PAGES) & {"地图总览", "人机路点", "录制", "数据", "可视化",
                                   "车测", "开发者选项"}),
           "用户身份里没有开发页")
@@ -88,6 +92,18 @@ def main():
     print("== 6) 身份写在配置里")
     ui = read(os.path.join("app", "ui", "role.py"))
     check('ui["role"]' in ui and "UCF_ROLE" in ui, "role.py 读写 ui.role / UCF_ROLE")
+
+    print("== 7) 身份开关")
+    check(R.ROLE_SWITCH_OPEN is True, "ROLE_SWITCH_OPEN=True（用户 / 开发者可切换）")
+    check("state=(\"normal\" if ROLE_SWITCH_OPEN else \"disabled\")" in con,
+          "切换身份按钮按 ROLE_SWITCH_OPEN 启用")
+    check("role = env_role() or role_from_cfg()" in con and "role = ask_role()" in con,
+          "开放身份切换后读环境变量 / 配置，首次启动弹身份选择")
+    check('elif page == "成品"' in con and "build_user_final_tab(frame)" in con,
+          "控制台把「成品」分派到用户只读页")
+    way = read(os.path.join("app", "tabs", "waypoint.py"))
+    check("def build_user_final_tab" in way and "def refresh_user_final" in way,
+          "waypoint.py 有用户「成品」页的构建与刷新")
 
     if FAIL:
         print("\n!! %d 项没过" % len(FAIL))

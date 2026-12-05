@@ -808,7 +808,8 @@ static void cat_refresh(void) {
         x_string_new(g_pathLine[0] ? g_pathLine : ""), 0);
     return;
   }
-  if ((!g_visBorn && !g_visSupply && !g_visBox && !(g_visBot && g_botLine[0]) && !g_pathLine[0])) {
+  if ((!g_visBorn && !g_visSupply && !g_visBox && !(g_visBot && g_botLine[0]) &&
+       !g_botRouteLine[0] && !g_pathLine[0])) {
     ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_cat, x_string_new(""), 0);
     return;
   }
@@ -845,6 +846,10 @@ static void cat_refresh(void) {
     if (len) len += snprintf(s + len, sizeof(s) - (size_t)len, "\n");
     len += snprintf(s + len, sizeof(s) - (size_t)len, "%s", g_botLine);
   }
+  if (g_botRouteLine[0]) {
+    if (len) len += snprintf(s + len, sizeof(s) - (size_t)len, "\n");
+    len += snprintf(s + len, sizeof(s) - (size_t)len, "%s", g_botRouteLine);
+  }
   if (g_pathLine[0]) {
     if (len) len += snprintf(s + len, sizeof(s) - (size_t)len, "\n");
     len += snprintf(s + len, sizeof(s) - (size_t)len, "%s", g_pathLine);
@@ -854,6 +859,7 @@ static void cat_refresh(void) {
 
 /* 屏幕覆盖层：只建出生点/补给箱图例和 F2 菜单；数据面板已删除，数看 ucf_mod.log */
 void overlay_refresh(void) {
+  if (ucf_user_mode()) return;
   /* 大厅/房间没有 PointGraph：不建任何 UGUI 对象。 */
   if (!navfix_point_graph()) return;
   /* 换图后旧 Canvas 已被场景销毁，但 AstarPath 指针可能没变 -> editor_on_scene
@@ -949,12 +955,14 @@ static void toast_v(const COL* col, unsigned ms, const char* fmt, va_list ap) {
  * 「提示下一步」那类黄字（已选 A、当前类型…）用户明确说不要，已删除 ——
  * 下一步怎么做菜单里本来就写着，屏幕上再弹一遍只会挡视线。 */
 void toast_ok(const char* fmt, ...) {
+  if (ucf_user_mode()) return;
   va_list ap;
   va_start(ap, fmt);
   toast_v(&COL_TOAST_OK, TOAST_MS_OK, fmt, ap);
   va_end(ap);
 }
 void toast_bad(const char* fmt, ...) {
+  if (ucf_user_mode()) return;
   va_list ap;
   va_start(ap, fmt);
   toast_v(&COL_TOAST, TOAST_MS_ERR, fmt, ap);
@@ -962,6 +970,7 @@ void toast_bad(const char* fmt, ...) {
 }
 /* 到点隐藏（主线程 tick 调） */
 void toast_tick(void) {
+  if (ucf_user_mode()) return;
   if (!g_toastUntil) return;
   if (!g_toast || !uobj_live(g_toast)) { g_toastUntil = 0; return; }
   if ((int)(GetTickCount() - g_toastUntil) >= 0) {

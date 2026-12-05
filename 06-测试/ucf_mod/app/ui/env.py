@@ -24,9 +24,14 @@ import sys
 _UI_DIR = os.path.dirname(os.path.abspath(__file__))   # app\ui
 APP = os.path.dirname(_UI_DIR)                          # app\
 HERE = APP          # 兼容原 控制台.pyw 的语义：控制台“所在目录”= app\（子进程 cwd / 相对路径基准）
-UCF_ROOT = APP
-while not os.path.isfile(os.path.join(UCF_ROOT, ".ucfroot")) and os.path.dirname(UCF_ROOT) != UCF_ROOT:
-    UCF_ROOT = os.path.dirname(UCF_ROOT)      # 项目根：靠 .ucfroot 标记，本文件搬到哪都对
+# 2026-12-05：PyInstaller onedir 下 __file__ 在 bundle 内部，.ucfroot 上溯会走到盘符根；
+# 冻结时 UCF_ROOT 直接取 sys._MEIPASS，源码运行仍按 .ucfroot 找。
+if getattr(sys, "frozen", False):
+    UCF_ROOT = os.path.abspath(getattr(sys, "_MEIPASS", APP))
+else:
+    UCF_ROOT = APP
+    while not os.path.isfile(os.path.join(UCF_ROOT, ".ucfroot")) and os.path.dirname(UCF_ROOT) != UCF_ROOT:
+        UCF_ROOT = os.path.dirname(UCF_ROOT)      # 项目根：靠 .ucfroot 标记，本文件搬到哪都对
 for _p in (os.path.join(UCF_ROOT, "app", "core"), UCF_ROOT, APP,
            os.path.join(APP, "tabs", "deploy"),
            os.path.join(APP, "tabs", "record"),
@@ -52,8 +57,9 @@ CFG_PATH = P.CFG_PATH
 # 2026-11-27：控制台/工具自己的两份日志也收进来了（以前散在 data\navdata\_logs\ 和
 # dev\final\），所以 log\ 现在是一处看全：ucf_mod.log / autotest.txt /
 # navdata.log / publish.log。
-LOG_DIR = P.LOG_DIR                            # 主：工程端 log\
+LOG_DIR = P.LOG_DIR                            # 主：HOME\log（安装版在 %LOCALAPPDATA%）
 GAME_LOG_DIR = os.path.join(DEPLOY, "log")     # 备：没走控制台的落点
+NO_LOG = os.environ.get("UCF_NO_LOG") == "1"   # 0.1 用户包：不建日志目录、不写日志文件
 LOG_PATH = os.path.join(LOG_DIR, "ucf_mod.log")
 AUTOTEST_TXT = os.path.join(LOG_DIR, "autotest.txt")   # 车测：每张图 OK + 最后 RESULT 写这里
 MAP_MD = doc("00-游戏事实与标准-ucf1.7原版地图数据标准.md")

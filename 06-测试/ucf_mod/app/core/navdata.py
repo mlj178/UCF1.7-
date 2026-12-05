@@ -115,9 +115,12 @@ class _Tee(object):
         return getattr(self.stream, name)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-UCF_ROOT = HERE
-while not os.path.isfile(os.path.join(UCF_ROOT, ".ucfroot")) and os.path.dirname(UCF_ROOT) != UCF_ROOT:
-    UCF_ROOT = os.path.dirname(UCF_ROOT)      # 项目根：靠 .ucfroot 标记，本文件搬到哪都对
+if getattr(sys, "frozen", False):
+    UCF_ROOT = os.path.abspath(getattr(sys, "_MEIPASS", os.path.dirname(sys.executable)))
+else:
+    UCF_ROOT = HERE
+    while not os.path.isfile(os.path.join(UCF_ROOT, ".ucfroot")) and os.path.dirname(UCF_ROOT) != UCF_ROOT:
+        UCF_ROOT = os.path.dirname(UCF_ROOT)      # 项目根：靠 .ucfroot 标记，本文件搬到哪都对
 for _p in (os.path.join(UCF_ROOT, "app", "core"), HERE):
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -302,7 +305,7 @@ def final_map_files(d):
 
 
 def final_ensure_nogen(d):
-    r"""版本目录补一份 nogen.txt：空图不自动铺点（和编辑中的 grow/keep 包保持一致）。"""
+    r"""版本目录补一份 nogen.txt：空图标记（兼容旧数据）。"""
     if not d:
         return
     os.makedirs(d, exist_ok=True)
@@ -905,7 +908,7 @@ def empty_stub(level, cn, scene, why):
             "node_count": 0, "edge_count": 0, "fingerprint": "",
             "native_only": True,
             "note": "UCF 原版这张图没有原生导航数据：%s；"
-                    "游戏里能跑的点是插件 auto_waypoints 运行时铺的（不落盘，不算原生）。" % why,
+                    "插件不再自动铺点，路线只读成品或编辑中的数据。" % why,
         },
         "counts": {"nodes": 0, "edges": 0, "features": 0},
         "nodes": [], "edges": [], "features": [],
@@ -1793,7 +1796,8 @@ def cmd_pack_new(args):
         with open(dst, "w", encoding="utf-8", newline="\n") as f:
             f.write("# ucf-navedit v1 fp=%s\nkeep\n" % fp)
         source = "keep"
-        print("  keep：原生点一个都不动（原版路线照常走），新点按 PointGraph.AddNode 新建")
+        print("  keep：原生点默认保留（原版路线照常走），新点按 PointGraph.AddNode 新建；"
+              "删点 / 移点写进草稿")
     elif grow:
         with open(dst, "w", encoding="utf-8", newline="\n") as f:
             f.write("# ucf-navedit v1 fp=%s\ngrow\n" % fp)
@@ -1826,7 +1830,7 @@ def cmd_pack_new(args):
         "grow": bool(grow or (source == "copy-final" and pack_flags(dst)[0])),
         "keep": bool(keep or (source == "copy-final" and pack_flags(dst)[1])),
         "note": ("grow 草稿：原生点全禁用 + 新点按 AddNode 新建" if grow else
-                 "keep 草稿：原生点一个都不动 + 新点按 AddNode 新建" if keep else
+                 "keep 草稿：原生点默认保留 + 新点按 AddNode 新建（可删点 / 移点）" if keep else
                  "草稿：只对 %s(%s) 生效" % (info["label"], info["level"])),
     }
     write_json(os.path.join(pdir, "manifest.json"), man)
@@ -2136,7 +2140,7 @@ def main():
     q2.add_argument("--grow", action="store_true",
                     help="空白地图：原生点全禁用 + 新点按 AddNode 新建（数量不受原生点数限制）")
     q2.add_argument("--keep", action="store_true",
-                    help="原版基础 + 新增：原生点一个都不动，只把新点按 AddNode 建上去")
+                    help="原版基础 + 新增：原生点默认保留，新点按 AddNode 建上去；node del / node move 也落盘")
     q2.add_argument("--force", action="store_true", help="这张图已有草稿也重建（覆盖草稿，成品不动）")
     q2.set_defaults(func=cmd_pack_new)
     q2 = ps.add_parser("diff", help="草稿 vs 成品（同一张图）")

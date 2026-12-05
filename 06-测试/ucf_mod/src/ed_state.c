@@ -170,7 +170,7 @@ int g_nedBlank;      /* 1 = 空白地图：原生点全禁；旧文件里的 bla
 
 int g_nedGrow;       /* 1 = 文件写了 grow：原生点标死 + 用 AddNode 新建节点 */
 
-int g_nedKeep;       /* 1 = 文件写了 keep：原生点一个都不动，只新增节点 */
+int g_nedKeep;       /* 1 = 文件写了 keep：原生点默认保留，只套 node add / del / move 增量 */
 
 P   g_growGraph;     /* 已经 grow 过的图：同一张图只新建一次（节点没有删除 API） */
 

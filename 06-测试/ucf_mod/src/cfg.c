@@ -20,9 +20,6 @@ static int  g_ok;          /* 文件读进来了 */
 static const CFG_DEF g_defs[] = {
   { "enabled",        1, "总开关：关掉等于插件不动作" },
   { "hidden_map",     1, "往房间地图列表塞隐藏地图" },
-  { "auto_waypoints", 1, "没路点的图自动铺路点 + 连线" },
-  { "auto_crouch",    1, "没有蹲守点时自动补" },
-  { "ghost_areas",    1, "凭空造守卫区" },
   { "visualizer",     0, "进图就画导航网格" },
   { "vis_nodes",      1, "可视化：路点 / 连线（PointNode / Connection）" },
   { "navmesh_show",   1, "画 A* 可走面（NavMeshGraph 三角网线框）" },
@@ -51,6 +48,21 @@ static const CFG_DEF g_defs[] = {
 };
 
 const CFG_DEF* cfg_table(void) { return g_defs; }
+
+int ucf_user_mode(void) {
+  static int cached = -1;
+  if (cached < 0) {
+    char v[32];
+    DWORD n = GetEnvironmentVariableA("UCF_ROLE", v, sizeof v);
+    cached = 1;
+    if (n > 0 && n < sizeof v) {
+      v[n] = 0;
+      if (!lstrcmpiA(v, "dev") || !lstrcmpiA(v, "developer") || !strcmp(v, "1"))
+        cached = 0;
+    }
+  }
+  return cached;
+}
 
 /* ---------------------------------------------------------------- 日志目录 */
 #define UCF_LOG_MAX_BYTES (16L * 1024 * 1024)      /* 超了轮转，保 1 代 */
@@ -124,6 +136,14 @@ static int ucf_cfg_log_dir(char* out, int n, const char* modDir) {
   return out[0] ? 1 : 0;
 }
 
+/* 2026-12-05：0.1 用户包不落日志。控制台注入 UCF_NO_LOG=1 时，
+ * 所有日志路径直接返回空串；调用方 fopen 失败即跳过，不建目录、不写文件。 */
+static int ucf_no_log(void) {
+  char v[8];
+  if (GetEnvironmentVariableA("UCF_NO_LOG", v, (DWORD)sizeof v) <= 0) return 0;
+  return v[0] == '1';
+}
+
 /* 日志目录：**永远不写游戏目录**（2026-11-24 用户要求）。
  *   1) UCF_LOG_DIR        控制台启动时注入 = 工程端 log\（日常走这条）
  *   2) ucf_mod.json 的 log_dir（手工配置，双击启动也能指回工程端）
@@ -134,6 +154,7 @@ int ucf_log_dir(char* out, int n, const char* modDir) {
   DWORD attrs;
   if (!out || n <= 1) return 0;
   out[0] = 0;
+  if (ucf_no_log()) return -1;
   if (GetEnvironmentVariableA("UCF_LOG_DIR", dir, (DWORD)sizeof dir) > 0 && dir[0]) {
     ucf_mkdir_p(dir);
     attrs = GetFileAttributesA(dir);
@@ -179,8 +200,11 @@ int ucf_log_dir(char* out, int n, const char* modDir) {
 
 int ucf_log_file(char* out, int n, const char* modDir, const char* name) {
   char dir[MAX_PATH];
-  int inLog = ucf_log_dir(dir, sizeof dir, modDir);
-  if (!out || n <= 1) return inLog;
+  int inLog;
+  if (!out || n <= 1) return 0;
+  out[0] = 0;
+  if (ucf_no_log()) return -1;
+  inLog = ucf_log_dir(dir, sizeof dir, modDir);
   snprintf(out, (size_t)n, "%s\\%s", dir, name ? name : "");
   return inLog;
 }

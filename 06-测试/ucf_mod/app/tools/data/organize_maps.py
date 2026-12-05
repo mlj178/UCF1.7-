@@ -354,7 +354,7 @@ def write_canonical(level, snap, names):
     mp["level"] = level
     mp["scene"] = ASCII_OF.get(level, "")
     mp["origin"] = "mod-generated" if (snap.get("source") == "ours") else "game-scan"
-    mp["generated_by"] = ("ucf_mod 自动铺点" if mp["origin"] == "mod-generated" else "游戏自己 Scan")
+    mp["generated_by"] = ("ucf_mod（旧版运行时生成，历史数据）" if mp["origin"] == "mod-generated" else "游戏自己 Scan")
     mp["original"] = True
     mp["exported_from"] = snap["file"]
     mp["bbox"] = mp.get("bbox") or bbox_of(snap["points"])

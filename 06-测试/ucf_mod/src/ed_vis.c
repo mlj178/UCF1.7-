@@ -31,11 +31,29 @@ static V3 g_escP[VIS_NBMAX];     /* 原生守卫区的 escapePos：白色小方�
 static int g_escN;
 
 /* 人机路径/目标/行为：准星选中一只，Ctrl+B 钉住 / 切下一只 */
+#define BOT_PATH_MAX 128
 static P  g_botSel;
-static V3 g_botPath[64];
+static V3 g_botPath[BOT_PATH_MAX];
 static int g_botPathN;
 static V3 g_botGoal;
 static int g_botHasGoal;
+
+/* 2026-12-05：人机路线查看（F9）。选中一只后画：
+ *   青色粗线 = 它当前的 A* vectorPath
+ *   白 -> 蓝 -> 灰 = 最近约 12 秒实际走过的轨迹（10 Hz 采样）
+ *   黄块 = 它真正想去的位置
+ * F9 打开时所有活人机的当前路径也画成细线（按序号配色），左键选、滚轮切、右键取消。 */
+#define BR_TRAIL_MAX 128
+#define BR_TRAIL_HZ_MS 100
+static int g_botRouteView;
+static V3 g_brTrail[BR_TRAIL_MAX];
+static DWORD g_brTrailT[BR_TRAIL_MAX];
+static int g_brTrailN;
+static DWORD g_brLastSample;
+static P g_brLastSel;
+static int g_brHi;
+static int g_visQuiet;      /* 人机路线批量建网格时不逐条打 vis: mesh 日志 */
+char g_botRouteLine[320];
 
 /* 全员状态标签：每只人机头顶写「现在在干什么」（不汇总）
  * 2026-12-03 用户要求：原来的「有路 / 终点偏 / 没路 / 无目标」只说明 A* 算没算出来，
@@ -158,6 +176,10 @@ static void read_jump(void);
 static void read_tags(void);
 static void edge_arrow(V3 a, V3 b);
 static void vis_draw(void);
+static void botroute_draw(void);
+static void botroute_status(void);
+static void botroute_cycle(int dir);
+static int  bot_path_read(P b, V3* out, int cap);
 static void pend_draw_set(int k, const V3* pos, int n, int slot, unsigned sig);
 static void vis_clear(void);
 static unsigned long long fnv_u32(unsigned long long h, unsigned int v);
@@ -342,7 +364,8 @@ static int flush_mesh_to(const char* name, int slot, int items, P* list, int* co
   ((set_shmat_t)RVA(R_REND_SETSM))(mr, mat, 0);
   ((set_int1_t)RVA(R_REND_SHADOW))(mr, 0, 0);
   if (*count < cap) { list[(*count)++] = go; root_put(go); }
-  elog("vis: mesh '%s' slot=%d items=%d verts=%d tris=%d", name, slot, items, g_bNV, g_bNI / 3);
+  if (!g_visQuiet)
+    elog("vis: mesh '%s' slot=%d items=%d verts=%d tris=%d", name, slot, items, g_bNV, g_bNI / 3);
   return 1;
 }
 
@@ -907,7 +930,7 @@ static void botinfo_read(void) {
     P lst = *(P*)((char*)path + 0x2C);
     if (pr_readable(lst, 0x20)) {
       pts = *(int*)((char*)lst + 0x0C);
-      if (pts > 64) pts = 64;
+      if (pts > BOT_PATH_MAX) pts = BOT_PATH_MAX;
       for (i = 0; i < pts; i++) {
         V3 q;
         if (arr_v3(*(P*)((char*)lst + 0x08), i, &q) != 1) break;
@@ -1015,6 +1038,7 @@ void botinfo_tick(void) {
     g_botSel = 0;
     g_botPathN = 0;
     g_botHasGoal = 0;
+    g_brTrailN = 0;
     return;
   }
   if (!g_botSel || !uobj_live(g_botSel)) {
@@ -1022,6 +1046,7 @@ void botinfo_tick(void) {
     g_botSel = 0;
     g_botPathN = 0;
     g_botHasGoal = 0;
+    g_brTrailN = 0;
     return;
   }
   botinfo_read();
@@ -1053,8 +1078,12 @@ void botinfo_pin_next(void) {
     g_botSel = next;
   }
   if (!g_botSel) { toast_bad("准星没对着人机：先把准星放到一只人机身上再按 Ctrl+B"); return; }
+  g_brTrailN = 0;
+  g_brLastSel = g_botSel;
+  g_brLastSample = 0;
   botinfo_read();
   g_visDirty = 1;
+  if (g_botRouteView) botroute_status();
   toast_ok("已选中人机：Ctrl+B 切下一只");
   elog("botinfo: selected bot=%p", (void*)g_botSel);
   overlay_refresh();
@@ -1075,6 +1104,333 @@ void botinfo_draw(void) {
     bs_solid(g_botGoal, h);
     vis_flush_mesh("vis_bottgt", 4, 1);
   }
+}
+
+
+/* ---- 人机路线查看（F9）：所有路径 + 选中轨迹 ---------------------------- */
+
+/* 读一只人机当前的 A* vectorPath。返回点数，0 = 没有路径 / 读不到。 */
+static int bot_path_read(P b, V3* out, int cap) {
+  P path, lst, items;
+  int n, i;
+  if (!b || !out || cap <= 0) return 0;
+  path = *(P*)((char*)b + 0x80);
+  if (!pr_readable(path, 0x40)) return 0;
+  lst = *(P*)((char*)path + 0x2C);
+  if (!pr_readable(lst, 0x20)) return 0;
+  n = *(int*)((char*)lst + 0xC);
+  if (n < 0) n = 0;
+  if (n > cap) n = cap;
+  items = *(P*)((char*)lst + 0x8);
+  for (i = 0; i < n; i++) {
+    if (arr_v3(items, i, &out[i]) != 1) break;
+  }
+  return i;
+}
+
+static int botroute_sel_index(void) {
+  P bt, arr;
+  int n;
+  if (!g_botSel) return -1;
+  bt = bot_type_get();
+  if (!bt) return -1;
+  arr = ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0);
+  if (!arr || !pr_readable(arr, 0x10)) return -1;
+  n = *(int*)((char*)arr + 0xC);
+  if (n < 0 || n > 64) return -1;
+  return botinfo_index(arr, n, g_botSel);
+}
+
+static void botroute_status(void) {
+  char s[320];
+  int idx;
+  float len = 0.0f;
+  int i;
+  if (!g_botRouteView) {
+    if (g_botRouteLine[0]) {
+      g_botRouteLine[0] = 0;
+      overlay_refresh();
+    }
+    return;
+  }
+  if (!g_botSel) {
+    snprintf(s, sizeof s, "人机路线：F9 退出 | 左键点一只人机 | 滚轮切换 | 右键取消");
+  } else {
+    idx = botroute_sel_index();
+    for (i = 0; i + 1 < g_botPathN; i++) {
+      float dx = g_botPath[i+1].x - g_botPath[i].x;
+      float dy = g_botPath[i+1].y - g_botPath[i].y;
+      float dz = g_botPath[i+1].z - g_botPath[i].z;
+      len += sqrtf(dx*dx + dy*dy + dz*dz);
+    }
+    if (g_botPathN >= 2) {
+      snprintf(s, sizeof s,
+               "人机路线：F9 退出 | 左键选 / 滚轮切 / 右键取消 | #%d %s | 路径 %d 点 / %.1f m",
+               idx + 1, g_botLine, g_botPathN, len);
+    } else {
+      snprintf(s, sizeof s,
+               "人机路线：F9 退出 | 左键选 / 滚轮切 / 右键取消 | #%d %s | 当前无路径",
+               idx + 1, g_botLine);
+    }
+  }
+  if (strcmp(g_botRouteLine, s) != 0) {
+    snprintf(g_botRouteLine, sizeof g_botRouteLine, "%s", s);
+    overlay_refresh();
+  }
+}
+
+static void botroute_cycle(int dir) {
+  P bt, arr, b = 0;
+  int n, idx, k;
+  if (!g_botRouteView) return;
+  bt = bot_type_get();
+  if (!bt) { toast_bad("当前没有人机"); return; }
+  arr = ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0);
+  if (!arr || !pr_readable(arr, 0x10)) { toast_bad("当前没有人机"); return; }
+  n = *(int*)((char*)arr + 0xC);
+  if (n <= 0 || n > 64) { toast_bad("当前没有人机"); return; }
+  idx = g_botSel ? botinfo_index(arr, n, g_botSel) : -1;
+  if (idx < 0) idx = (dir > 0) ? -1 : 0;
+  for (k = 0; k < n; k++) {
+    idx = (idx + dir + n) % n;
+    b = *(P*)((char*)arr + 0x10 + idx * 4);
+    if (b && uobj_live(b)) break;
+    b = 0;
+  }
+  if (!b) { toast_bad("没有活的人机"); return; }
+  g_botSel = b;
+  g_brTrailN = 0;
+  g_brLastSel = b;
+  g_brLastSample = 0;
+  botinfo_read();
+  botroute_status();
+  g_visDirty = 1;
+  elog("botroute: wheel select #%d", idx + 1);
+}
+
+int botroute_key(void) {
+  if (ucf_user_mode()) return 0;
+  if (!g_visBot) {
+    toast_bad("控制台「可视化」里没开「人机寻路路线」");
+    return 1;
+  }
+  if (!g_visOn) {
+    toast_bad("Ctrl+V 可视化总开关关着");
+    return 1;
+  }
+  if (!g_botRouteView) {
+    pathtest_cancel();
+    g_botRouteView = 1;
+    g_brTrailN = 0;
+    g_brLastSel = g_botSel;
+    g_brLastSample = 0;
+    toast_ok("人机路线：左键选人机，滚轮切换，右键取消，F9 退出");
+    elog("botroute: ON");
+  } else {
+    botroute_cancel();
+    toast_ok("人机路线：关闭");
+  }
+  g_visDirty = 1;
+  botroute_tick();
+  return 1;
+}
+
+void botroute_cancel(void) {
+  if (!g_botRouteView) return;
+  g_botRouteView = 0;
+  g_brTrailN = 0;
+  if (g_brHi) { navfix_hires_release(); g_brHi = 0; }
+  g_botRouteLine[0] = 0;
+  g_visDirty = 1;
+  overlay_refresh();
+  elog("botroute: OFF");
+}
+
+int botroute_click(int btn) {
+  P pick;
+  if (!g_botRouteView) return 0;
+  if (btn == 2) {
+    g_botSel = 0;
+    g_brTrailN = 0;
+    g_botPathN = 0;
+    g_botHasGoal = 0;
+    g_botLine[0] = 0;
+    botroute_status();
+    g_visDirty = 1;
+    toast_ok("已取消选中");
+    return 1;
+  }
+  if (btn != 1) return 0;
+  pick = botinfo_pick();
+  if (!pick) {
+    toast_bad("准星没对着人机：把准星放到人机身上再左键");
+    return 1;
+  }
+  if (pick != g_botSel) {
+    g_botSel = pick;
+    g_brTrailN = 0;
+  }
+  g_brLastSel = pick;
+  g_brLastSample = 0;
+  botinfo_read();
+  botroute_status();
+  g_visDirty = 1;
+  toast_ok("已选中人机：滚轮切换，右键取消");
+  elog("botroute: click select %p", (void*)pick);
+  return 1;
+}
+
+int botroute_wheel(int delta) {
+  if (ucf_user_mode()) return 0;
+  if (!g_botRouteView) return 0;
+  botroute_cycle(delta > 0 ? -1 : 1);
+  return 1;
+}
+
+void botroute_hires_tick(void) {
+  V3 p;
+  DWORD now;
+  if (!g_botRouteView || !g_botSel || !uobj_live(g_botSel)) return;
+  now = GetTickCount();
+  if (g_brLastSample && (DWORD)(now - g_brLastSample) < BR_TRAIL_HZ_MS) return;
+  g_brLastSample = now;
+  if (!comp_pos(g_botSel, &p)) return;
+  if (g_brTrailN >= BR_TRAIL_MAX) {
+    memmove(g_brTrail, g_brTrail + 1, sizeof(V3) * (BR_TRAIL_MAX - 1));
+    memmove(g_brTrailT, g_brTrailT + 1, sizeof(DWORD) * (BR_TRAIL_MAX - 1));
+    g_brTrailN = BR_TRAIL_MAX - 1;
+  }
+  g_brTrail[g_brTrailN] = p;
+  g_brTrailT[g_brTrailN] = now;
+  g_brTrailN++;
+}
+
+void botroute_tick(void) {
+  if (g_botRouteView && (!g_visBot || !g_visOn)) botroute_cancel();
+  if (!g_botRouteView) {
+    if (g_brHi) { navfix_hires_release(); g_brHi = 0; }
+    if (g_botRouteLine[0]) {
+      g_botRouteLine[0] = 0;
+      overlay_refresh();
+    }
+    return;
+  }
+  if (!g_brHi) { navfix_hires_acquire(); g_brHi = 1; }
+  if (g_botSel && !uobj_live(g_botSel)) {
+    g_botSel = 0;
+    g_brTrailN = 0;
+    g_botPathN = 0;
+    g_botHasGoal = 0;
+    g_botLine[0] = 0;
+  }
+  if (g_brLastSel != g_botSel) {
+    g_brLastSel = g_botSel;
+    g_brTrailN = 0;
+    g_brLastSample = 0;
+  }
+  if (!g_botSel) {
+    g_botPathN = 0;
+    g_botHasGoal = 0;
+    g_botLine[0] = 0;
+  } else {
+    botinfo_read();
+  }
+  botroute_status();
+  {
+    static int bt;
+    if ((++bt & 1) == 0) g_visDirty = 1;   /* 所有路径 2 Hz 刷新 */
+  }
+}
+
+static int botroute_slot(int i) {
+  static const int slots[8] = { 7, 8, 9, 11, 12, 14, 16, 5 };
+  return slots[i & 7];
+}
+
+static void botroute_draw(void) {
+  P bt, arr;
+  int n, i, j, c;
+  DWORD now = GetTickCount();
+  V3 path[BOT_PATH_MAX];
+  if (!g_botRouteView || !g_visBot || !g_visOn) return;
+  bt = bot_type_get();
+  if (!bt) return;
+  arr = ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0);
+  if (!arr || !pr_readable(arr, 0x10)) return;
+  n = *(int*)((char*)arr + 0xC);
+  if (n < 0) n = 0;
+  if (n > 64) n = 64;
+
+  g_visQuiet = 1;
+  for (i = 0; i < n; i++) {
+    P b = *(P*)((char*)arr + 0x10 + i * 4);
+    V3 p;
+    int pn, slot;
+    if (!b || !uobj_live(b)) continue;
+    slot = botroute_slot(i);
+    if (b != g_botSel) {
+      pn = bot_path_read(b, path, BOT_PATH_MAX);
+      if (pn >= 2) {
+        bs_reset();
+        for (j = 0; j + 1 < pn; j++) bs_line(path[j], path[j + 1], 0.05f);
+        vis_flush_mesh("botroute", slot, pn - 1);
+      }
+    }
+    if (comp_pos(b, &p)) {
+      V3 top = p;
+      top.y += 1.2f;
+      bs_reset();
+      bs_line(p, top, b == g_botSel ? 0.09f : 0.05f);
+      vis_flush_mesh("botroute_h", b == g_botSel ? 5 : slot, 1);
+    }
+  }
+
+  if (g_botSel && g_botPathN >= 2) {
+    bs_reset();
+    for (j = 0; j + 1 < g_botPathN; j++) bs_line(g_botPath[j], g_botPath[j + 1], 0.10f);
+    vis_flush_mesh("botroute_sel", 6, g_botPathN - 1);
+  }
+  if (g_botSel && g_botHasGoal) {
+    V3 h;
+    h.x = 0.28f; h.y = 0.28f; h.z = 0.28f;
+    bs_reset();
+    bs_solid(g_botGoal, h);
+    vis_flush_mesh("botroute_goal", 4, 1);
+  }
+
+  if (g_brTrailN >= 2) {
+    /* 0~1.5 s 白，1.5~4 s 蓝，>4 s 灰。三段分开建，颜色不会互相盖住。 */
+    c = 0; bs_reset();
+    for (j = 0; j + 1 < g_brTrailN; j++) {
+      if ((DWORD)(now - g_brTrailT[j]) < 1500u) { bs_line(g_brTrail[j], g_brTrail[j + 1], 0.07f); c++; }
+    }
+    if (c) vis_flush_mesh("botroute_tr0", 5, c);
+    c = 0; bs_reset();
+    for (j = 0; j + 1 < g_brTrailN; j++) {
+      DWORD age = (DWORD)(now - g_brTrailT[j]);
+      if (age >= 1500u && age < 4000u) { bs_line(g_brTrail[j], g_brTrail[j + 1], 0.07f); c++; }
+    }
+    if (c) vis_flush_mesh("botroute_tr1", 10, c);
+    c = 0; bs_reset();
+    for (j = 0; j + 1 < g_brTrailN; j++) {
+      if ((DWORD)(now - g_brTrailT[j]) >= 4000u) { bs_line(g_brTrail[j], g_brTrail[j + 1], 0.06f); c++; }
+    }
+    if (c) vis_flush_mesh("botroute_tr2", 13, c);
+  }
+  g_visQuiet = 0;
+}
+
+void botroute_scene_reset(void) {
+  g_botRouteView = 0;
+  g_brTrailN = 0;
+  g_brLastSel = 0;
+  g_brLastSample = 0;
+  g_botSel = 0;
+  g_botPathN = 0;
+  g_botHasGoal = 0;
+  g_botLine[0] = 0;
+  g_botRouteLine[0] = 0;
+  if (g_brHi) { navfix_hires_release(); g_brHi = 0; }
 }
 
 /* ---- 全员状态标签：每只人机在干什么 ------------------------------------ */
@@ -1887,7 +2243,10 @@ static void vis_draw(void) {
     }
     vis_flush_mesh("vis_jump_pt", 4, g_jN * 2);
   }
-  if (g_visBot) botinfo_draw();
+  if (g_visBot) {
+    if (g_botRouteView) botroute_draw();
+    else botinfo_draw();
+  }
   if (g_visTag && g_tpN) {
     bs_reset();
     for (i = 0; i < g_tpN; i++) {
@@ -2061,18 +2420,25 @@ static void vis_clear(void) {
 }
 
 void vis_rebuild(void) {
+  if (ucf_user_mode()) return;
   vis_clear();
   g_cArea = g_cPos = g_cCrouch = g_cSpawn = g_cJump = g_cTag = 0;
   g_miss[0] = 0;
   read_nav();
-  if (g_visNano || g_visELine || g_visEscape) read_nano();
-  else miss("vis_nano/vis_eline/vis_escape=off");
-  if (g_visCrouch) read_crouch(); else miss("vis_crouch=off");
-  if (g_visBorn || g_visSupply || g_visBox) read_spawns();
-  else miss("vis_born/supply=off");
-  /* 跳点 / 标签区走 FindObjectsOfType，不碰静态名单，各有一个自己的开关。 */
-  if (g_visJump) read_jump(); else miss("vis_jump=off");
-  if (g_visTag)  read_tags(); else miss("vis_tag=off");
+  if (nav_blank_canvas()) {
+    /* 空白地图：只留用户自己加的点（read_nav 已画）。原版的可走面 / 蹲点 / 出生点 /
+     * 跳链 / 标签区一律不画 —— grow 期间它们不该出现在画面上。 */
+    miss("grow blank");
+  } else {
+    if (g_visNano || g_visELine || g_visEscape) read_nano();
+    else miss("vis_nano/vis_eline/vis_escape=off");
+    if (g_visCrouch) read_crouch(); else miss("vis_crouch=off");
+    if (g_visBorn || g_visSupply || g_visBox) read_spawns();
+    else miss("vis_born/supply=off");
+    /* 跳点 / 标签区走 FindObjectsOfType，不碰静态名单，各有一个自己的开关。 */
+    if (g_visJump) read_jump(); else miss("vis_jump=off");
+    if (g_visTag)  read_tags(); else miss("vis_tag=off");
+  }
   vis_draw();
   vis_show(1);
   edge_dir_sync();          /* 刚重建的对象默认是 show 的，按菜单状态立刻纠正 */
@@ -2098,6 +2464,7 @@ void vis_rebuild(void) {
 /* the scene changed: the old overlay objects were destroyed with the level */
 void vis_scene_reset(void) {
   area_label_reset();
+  botroute_scene_reset();
   g_visObjN = 0;
   g_edgeArrowGo = 0;
   g_edgeArrowOn = -1;
@@ -2132,7 +2499,7 @@ void vis_scene_reset(void) {
 void vis_toggle(void) {
   g_visOn = !g_visOn;
   if (g_visOn) { g_visDirty = 0; vis_rebuild(); }
-  else vis_show(0);
+  else { botroute_cancel(); vis_show(0); }
   /* 2026-11-26：标记球跟着总开关一起显隐（以前它们脱离 Ctrl+V，关掉可视化还漂在场景里） */
   mk_vis_apply();
   elog("vis %s (features=%d)", g_visOn ? "ON" : "OFF", g_vfN);

@@ -14,6 +14,13 @@ import time
 import tkinter as tk
 from tkinter import messagebox
 
+# 2026-12-05：0.1 用户包不落日志。必须在 import ui.env / tabs 之前设置，
+# 这些模块在 import 时就会算日志路径。
+if getattr(sys, "frozen", False):
+    os.environ.setdefault("UCF_NO_LOG", "1")
+    os.environ.setdefault("UCF_NO_LOG_TEE", "1")
+    os.environ.setdefault("UCF_READONLY_DATA", "1")
+
 import customtkinter as ctk
 
 from tabs.autotest import AutotestTab
@@ -24,11 +31,13 @@ from tabs.overview import OverviewTab
 from tabs.record.tab import RecordTab
 from tabs.vis import VisTab
 from tabs.waypoint import WaypointTab
-from ui.consts import FONT, FONT_B, FONT_S, GROUPS, LIVE_VIS_KEYS, TAB_GROUPS, TAB_OLD_MAP, USER_PAGES
+from ui.consts import (APP_TITLE, APP_VERSION, FONT, FONT_B, FONT_S, GROUPS, LIVE_VIS_KEYS,
+                       TAB_GROUPS, TAB_OLD_MAP, USER_PAGES)
 from ui.env import (BUILD_DLL, CFG_PATH, DEPLOY, DEV, FINAL_ROOT, GAME_EXE, HERE, LOG_DIR,
                     MARKERS, NAVSERVER, P, PACKS, PAYLOAD_DLL, RUNTIME)
 from ui.kit import Kit
-from ui.role import ROLE_DEV, ROLE_LABEL, ROLE_USER, ask_role, env_role, normalize_role, role_from_cfg, save_role
+from ui.role import (ROLE_DEV, ROLE_LABEL, ROLE_SWITCH_OPEN, ROLE_USER, ask_role, env_role,
+                     normalize_role, role_from_cfg, save_role)
 from ui.packs import (
     PackMixin, final_stats, pack_manifest, pack_summary, pack_target_fp,
     prepare_final_root, write_nav_cmd,
@@ -40,9 +49,9 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
           RecordTab, DataTab, AutotestTab, DevTab, ctk.CTk):
     def __init__(self, role=None):
         super().__init__()
-        # 2026-11-24 用户要求：身份决定建哪些页（用户=地图/部署，开发者=全部 10 页）
-        self.role = normalize_role(role) or ROLE_DEV
-        self.title("UCF 控制台")
+        # 2026-11-24 用户要求：身份决定建哪些页（0.1 用户=地图/成品/部署，开发者=9 个顶层页）
+        self.role = normalize_role(role) or ROLE_USER
+        self.title("%s %s" % (APP_TITLE, APP_VERSION))
         # 高分屏 125% 缩放时 900 逻辑高会把底部按钮顶到任务栏外：
         # 按实际 DPI 折算屏幕可用高度，再夹在 680~900 之间。
         try:
@@ -81,7 +90,9 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
 
         self.head = ctk.CTkFrame(self, fg_color="transparent")
         self.head.pack(fill="x", padx=18, pady=(16, 4))
-        ctk.CTkLabel(self.head, text="UCF 控制台", font=FONT_B).pack(side="left")
+        ctk.CTkLabel(self.head, text=APP_TITLE, font=FONT_B).pack(side="left")
+        ctk.CTkLabel(self.head, text="v%s" % APP_VERSION, font=FONT_S,
+                     text_color="#7f8792").pack(side="left", padx=(8, 0))
         # 身份牌：一眼看出这台机器是「用户」还是「开发者」；旁边随时可切（会重启）
         self.role_chip = ctk.CTkLabel(
             self.head, text=ROLE_LABEL[self.role], width=72, height=24, corner_radius=12,
@@ -89,9 +100,12 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
             fg_color="#23343f" if self.role == ROLE_USER else "#2a2438",
             text_color="#7fd0e8" if self.role == ROLE_USER else "#c3a6ff")
         self.role_chip.pack(side="left", padx=(14, 4))
-        self.btn_role = ctk.CTkButton(self.head, text="切换身份", width=80, height=24,
-                                      font=FONT_S, fg_color="#3a3f47", hover_color="#4a5058",
-                                      command=self.switch_role)
+        self.btn_role = ctk.CTkButton(
+            self.head, text=("切换身份" if ROLE_SWITCH_OPEN else "切换身份（未开放）"),
+            width=(80 if ROLE_SWITCH_OPEN else 128), height=24, font=FONT_S,
+            fg_color="#3a3f47", hover_color="#4a5058",
+            state=("normal" if ROLE_SWITCH_OPEN else "disabled"),
+            text_color_disabled="#7f8792", command=self.switch_role)
         self.btn_role.pack(side="left")
         # 2026-11-19 用户要求：右上角加「窗口置顶」勾选 + 折叠成小条的开关。
         self.btn_fold = ctk.CTkButton(self.head, text="折叠", width=52, height=24,
@@ -119,7 +133,8 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
 
         if self.role == ROLE_USER:
             intro_text = ("只有从本窗口「开始游戏」才会加载 mod；直接双击 UnityCrossFire.exe 是原版。\n"
-                          "装好之后，选好图点下面「开始游戏」就行。要改路点 / 做数据，点右上角「切换身份」。")
+                          "地图 / 成品 / 部署三页：成品页只读显示已经发布的路线，开始游戏时自动加载。\n"
+                          "右上角「切换身份」可切到开发者（会重启控制台）。")
         else:
             intro_text = ("只有从本窗口「开始游戏」才会加载 mod；直接双击 UnityCrossFire.exe 是原版。\n"
                           "开关改完存进 ucf_mod.json，下次启动生效（游戏开着时要重开）。\n"
@@ -275,6 +290,8 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
             self.build_overview_tab(frame)              # 11 张图的状态总览（只读）
         elif page == "人机路点":
             self.build_waypoint_tab(frame)              # SyPB 式现场编辑入口
+        elif page == "成品":
+            self.build_user_final_tab(frame)            # 用户身份：只读成品路线
         elif page == "录制":
             self.build_record_tab(frame)                # 走一遍就把路线录下来（只写 ② 编辑中）
         elif page == "数据":
@@ -481,6 +498,8 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
                 if cur and self.disp_of(cur):
                     self.opt_pack.set(self.disp_of(cur))
             self.refresh_wp_tab()
+        elif name == "成品":
+            self.refresh_user_final()                   # 用户身份：刷成品列表 + 底部按钮
 
     def _restore_tab(self):
         r"""上次停在哪：先看这个身份自己的位置（切换身份时记下的），再看通用记录。"""
@@ -543,7 +562,15 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
 
         页面是按身份建出来的（用户身份根本不建那 8 页），动态换页签会把控件状态全丢，
         重启最干净，也复用首次设置向导那套 _restart_after_setup()。
+
+        2026-12-05：ROLE_SWITCH_OPEN=True，切换入口已开放；下面的拦截保留，
+        以后若再次关闭，脚本 / 旧入口也绕不过。
         """
+        if not ROLE_SWITCH_OPEN:
+            messagebox.showinfo("切换身份",
+                                "0.1 只开放用户身份，开发者入口暂未开放。",
+                                parent=self)
+            return
         fixed = env_role()
         if fixed:
             messagebox.showinfo("切换身份",
@@ -938,8 +965,8 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
         where = ("%s（%s）" % (label, level)) if (label and level) else (label or level or "（未知）")
         scope = "只对这张图生效"
         if keepn:
-            alert = ("原版基础 + 新增（keep）：原生点一个都不动，原版路线照常能走；"
-                     "草稿内 %d 处改动只按 AddNode 追加新点，数量不限。" % ops)
+            alert = ("原版基础 + 新增（keep）：原生点默认保留，原版路线照常能走；"
+                     "草稿内 %d 处改动按新点追加 / 删点 / 移点套到原图上，数量不限。" % ops)
         elif grow and ops == 0:
             alert = ("注意：空白地图（grow）+ 草稿内 0 处改动。进图后原生点全部禁用、"
                      "又不会新建节点，人机没有可走路点，不会移动。")
@@ -1054,6 +1081,8 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
         """
         env = dict(os.environ)
         env["UCF_MOD"] = "1"
+        # 用户身份不把可视化/编辑器交给插件；开发者用 UCF_ROLE=dev 才开放。
+        env["UCF_ROLE"] = "dev" if getattr(self, "role", ROLE_USER) == ROLE_DEV else "user"
         # 2026-11-25：开发直读 —— 加载器直接从 run\build 取最新编译的插件；
         # 配置/命令也在工程端 run\runtime\，游戏目录不再需要 ucf_mod\。
         dll = BUILD_DLL if os.path.isfile(BUILD_DLL) else PAYLOAD_DLL
@@ -1072,15 +1101,23 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
             except OSError:
                 pass
         env["UCF_PACK_DIR"] = PACKS
-        # 2026-11-23：日志写到工程端 log\，游戏目录不再生成；插件建不出目录才落回游戏端
-        env["UCF_LOG_DIR"] = LOG_DIR
-        # 2026-11-24：编辑标记（蹲守点/守卫点/守卫区/tag）也放工程端，按地图分子文件夹
-        env["UCF_MARKERS_DIR"] = MARKERS
-        for _d in (LOG_DIR, MARKERS):
+        # 2026-11-23：日志写到 HOME\log，游戏目录不再生成；插件建不出目录才落回游戏端。
+        # 2026-12-05：0.1 用户包设 UCF_NO_LOG=1，不注入可写日志目录，插件也不写。
+        if os.environ.get("UCF_NO_LOG") == "1":
+            env["UCF_NO_LOG"] = "1"
+            env.pop("UCF_LOG_DIR", None)
+        else:
+            env["UCF_LOG_DIR"] = LOG_DIR
             try:
-                os.makedirs(_d, exist_ok=True)
+                os.makedirs(LOG_DIR, exist_ok=True)
             except OSError:
                 pass
+        # 2026-11-24：编辑标记（蹲守点/守卫点/守卫区/tag）也放工程端，按地图分子文件夹
+        env["UCF_MARKERS_DIR"] = MARKERS
+        try:
+            os.makedirs(MARKERS, exist_ok=True)
+        except OSError:
+            pass
         pk = self.pack_dict() if hasattr(self, "seg_mode") else {}
         enabled = bool(self.master_var.get()) if hasattr(self, "master_var") else True
         note = "mod 已启用"
@@ -1200,13 +1237,17 @@ def main():
         _restart_after_setup()
         return 0
     # 2026-11-24 用户要求：别人拿到自己选身份。UCF_ROLE 环境变量 > 配置 ui.role > 首次弹窗。
-    role = env_role() or role_from_cfg()
-    if not role:
-        role = ask_role()
-        try:
-            save_role(role)
-        except OSError:
-            pass
+    # 2026-12-05：身份切换已重新开放；UCF_ROLE=dev 仍可强制开发者启动。
+    if ROLE_SWITCH_OPEN:
+        role = env_role() or role_from_cfg()
+        if not role:
+            role = ask_role()
+            try:
+                save_role(role)
+            except OSError:
+                pass
+    else:
+        role = env_role() or ROLE_USER
     App(role=role).mainloop()
     return 0
 

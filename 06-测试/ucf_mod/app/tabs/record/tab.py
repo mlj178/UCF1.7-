@@ -136,6 +136,7 @@ class RecordTab:
         box = self.wp_card(frame, "自动识别",
                            "插件 30 Hz 采玩家脚底坐标；节点只在采样帧里挑，坐标不插值不合并，"
                            "路点一定落在你走过的地方。跳链按插件结算的起落点写，不按长度裁剪；"
+                           "连续两跳的落点 / 下一跳起点会自动合成一个节点，避免人机卡在缝里；"
                            "Ctrl 蹲着走的那段记在路点上，人机路过会蹲下")
         row = ctk.CTkFrame(box, fg_color="transparent")
         row.pack(fill="x", padx=12, pady=(6, 0))
@@ -667,10 +668,11 @@ class RecordTab:
         bot_note = (" · 人机 %d 台 / %d 条" % (n_bots, n_bot_rows)) if n_bot_rows else ""
         if res.get("ok"):
             self.rec_sub.configure(text="采集对象：%s · %d 玩家样本 · %d 节点 / %d 边 · "
-                                        "跳 %d / 落 %d / 蹲 %d%s%s%s" % (
+                                        "跳 %d / 落 %d / 岔 %d / 蹲 %d%s%s%s" % (
                 ucf_trace.who_label(self.rec_who_active),
                 res["samples"], res["nodes"], res["edges"], len(res["jumps"]),
-                len(res["drops"]), res.get("crouch_nodes", 0),
+                len(res["drops"]), len(res.get("branches") or []),
+                res.get("crouch_nodes", 0),
                 (" · 断 %d" % len(res.get("gaps") or [])) if res.get("gaps") else "",
                 bot_note,
                 (" · 已暂停" if self.rec_paused else "")),
@@ -701,6 +703,8 @@ class RecordTab:
         for d in res.get("drops", [])[-2:]:
             ev.append("落下 · 下降 %.1f m%s" % (
                 d["drop"], " · 可能摔伤" if d.get("hurt") else " · 落差 ≥ 2 m"))
+        for b in res.get("branches", [])[:2]:
+            ev.append("岔路候选 · 2.5 m 内回访 · 绕 %.0f m" % b["gap"])
         # 2026-11-27：不再报「超长 = 人机做不了」（长度上限取消，进游戏看）。
         # 改报蹲：录到空中蹲的跳，把起蹲时间亮出来，方便对照人机复现。
         for j in res.get("jumps", []):
@@ -1011,6 +1015,9 @@ class RecordTab:
             for d in res.get("drops", []):
                 x, y = P(d["a"])
                 cv.create_oval(x - 4, y - 4, x + 4, y + 4, outline="#ff8c0d", width=2)
+            for b in res.get("branches", []):
+                x, y = P(b["p"])
+                cv.create_oval(x - 6, y - 6, x + 6, y + 6, outline="#ffd43b", width=2)
             if pts:
                 x, y = P(pts[0])
                 cv.create_oval(x - 4, y - 4, x + 4, y + 4, fill="#2f9e44", outline="")

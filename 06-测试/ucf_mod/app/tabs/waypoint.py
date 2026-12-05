@@ -293,7 +293,7 @@ class WaypointTab:
         self.lbl_clean_meta = clean_cell(
             0, 1, "清理草稿元数据", "#8a4b1e", "#a55d26", self.clean_meta, "btn_clean_meta",
             "—",
-            "manifest.json（建法 / 指纹 / 创建时间）+ nogen.txt（空白图别自动铺点）。"
+            "manifest.json（建法 / 指纹 / 创建时间）+ nogen.txt（空图标记）。"
             "只删这两件，路线文件还留着。")
         self.lbl_markers = clean_cell(
             1, 0, "清理本图标记", "#4a3a1f", "#5c4826", self.clear_markers, "btn_clean_markers",
@@ -322,7 +322,8 @@ class WaypointTab:
         ctk.CTkLabel(
             box,
             text="草稿目录：data\\maps\\<序号_场景名中文名>\\edit\\，一张图一个，不再有包名/版本号。\n"
-                 "两种底图：空白地图（grow，原生点全禁用、从 0 画）/ 原版基础 + 新增（keep，原版路线照常走，只加你的点）。\n"
+                 "两种底图：空白地图（grow，原生点全禁用、从 0 画）/ 原版基础 + 新增（keep，原版路线照常走；"
+                 "可删点、移点、加点）。\n"
                  "「单项清理」四个按钮各清一类，删前弹确认框。\n"
                  "「清理这张图…」是弹窗，五类一次勾选（多一个跟随采样 ground_samples.txt），也可以只清其中几类。\n"
                  "删掉的都进 archive\\<类>_trash\\，误清能挪回；点图 map.json 和成品 final\\ 不动。",
@@ -403,6 +404,105 @@ class WaypointTab:
         self.refresh_final_combo()
 
         self.build_compare_card(frames["草稿 ↔ 成品"])
+
+    # ---- 用户身份：「成品」页（只读）------------------------------------
+    def build_user_final_tab(self, tab):
+        r"""用户身份「成品」页：只看已发布路线，不给发布 / 撤销 / 对比入口。
+
+        用户拿到的是「地图 + 成品」，没有草稿；这一页只回答两件事：
+        成品里有哪些图、开始游戏会不会加载它们。
+        """
+        body = ctk.CTkScrollableFrame(tab, corner_radius=0, fg_color="transparent")
+        body.pack(fill="both", expand=True, padx=2, pady=2)
+        box = self.wp_card(body, "成品路线", "只读 · 开始游戏时自动加载")
+        self.lbl_user_final = ctk.CTkLabel(
+            box, text="", font=("Microsoft YaHei UI", 12, "bold"),
+            anchor="w", justify="left", wraplength=650)
+        self.lbl_user_final.pack(fill="x", padx=12, pady=(6, 2))
+        self.lbl_user_final_note = ctk.CTkLabel(
+            box, text="", font=FONT_S, text_color="#9aa0a6",
+            anchor="w", justify="left", wraplength=650)
+        self.lbl_user_final_note.pack(fill="x", padx=12, pady=(0, 6))
+        row = ctk.CTkFrame(box, fg_color="transparent")
+        row.pack(fill="x", padx=12, pady=(2, 4))
+        ctk.CTkButton(row, text="刷新", width=64, height=28, font=FONT_S,
+                      fg_color="#3a3f47", hover_color="#4a5058",
+                      command=self.refresh_user_final).pack(side="left")
+        ctk.CTkButton(row, text="打开成品目录", width=110, height=28, font=FONT_S,
+                      fg_color="#3a3f47", hover_color="#4a5058",
+                      command=self.open_final_dir).pack(side="left", padx=(6, 0))
+        self.user_final_list = ctk.CTkFrame(box, fg_color="transparent")
+        self.user_final_list.pack(fill="x", padx=12, pady=(4, 8))
+        ctk.CTkLabel(
+            box,
+            text="成品是只读的：游戏里改得动，但存不进去。\n"
+                 "这里只列出已经发布的路线；没有列出的图走原版路线。\n"
+                 "底部「开始游戏 · 成品」一次加载全部已发布图。",
+            font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
+            wraplength=650).pack(fill="x", padx=12, pady=(2, 8))
+        self.refresh_user_final()
+
+    def refresh_user_final(self):
+        r"""用户「成品」页：统计 + 每张图一行；没有成品时直接说清楚。"""
+        lst = getattr(self, "user_final_list", None)
+        if lst is None:
+            return
+        try:
+            st = final_stats()
+        except Exception as exc:                     # noqa: BLE001
+            self.lbl_user_final.configure(text="成品读不了：%s" % exc, text_color="#e03131")
+            return
+        for w in lst.winfo_children():
+            w.destroy()
+        meta = st.get("maps") or {}
+        if not meta:
+            self.lbl_user_final.configure(text="成品里还没有路线。", text_color="#f7cd74")
+            self.lbl_user_final_note.configure(
+                text="开始游戏会走原版；等发布者更新成品包后再打开这一页。",
+                text_color="#9aa0a6")
+            self.refresh_game_button()
+            return
+        total_n = sum(int(m.get("node") or 0) for m in meta.values())
+        total_e = sum(int(m.get("edge") or 0) for m in meta.values())
+        latest = str(st.get("latest") or "-")[:16]
+        self.lbl_user_final.configure(
+            text="已发布 %d 张图 · %d 点 / %d 边 · 最近 %s" % (
+                len(meta), total_n, total_e, latest),
+            text_color="#8ab4f8")
+        self.lbl_user_final_note.configure(
+            text="开始游戏时自动加载这些图；没有列出的图走原版路线。",
+            text_color="#9aa0a6")
+        head = ctk.CTkFrame(lst, fg_color="#2b3138", corner_radius=4)
+        head.pack(fill="x", pady=(0, 1))
+        for text, width in (("地图", 240), ("点数 / 边数", 120),
+                            ("发布时间", 140), ("sha", 90)):
+            ctk.CTkLabel(head, text=text, width=width, anchor="w",
+                         font=("Microsoft YaHei UI", 11, "bold"),
+                         text_color="#c9cdd2").pack(side="left", padx=8, pady=5)
+        for idx, (fp, m) in enumerate(sorted(meta.items(), key=lambda kv: (
+                str(kv[1].get("level") or ""), str(kv[1].get("label") or ""), kv[0]))):
+            bg = "#262626" if idx % 2 == 0 else "#1f1f1f"
+            row = ctk.CTkFrame(lst, fg_color=bg, corner_radius=0)
+            row.pack(fill="x", pady=(0, 1))
+            label = str(m.get("label") or m.get("level") or fp)
+            level = str(m.get("level") or "")
+            sub = ("%s · %s" % (label, level)) if level and level != label else label
+            ctk.CTkLabel(row, text=_cut(sub, 34), width=240, anchor="w",
+                         font=("Microsoft YaHei UI", 11, "bold"),
+                         text_color="#e6e6e6").pack(side="left", padx=8, pady=4)
+            ctk.CTkLabel(row, text="%d / %d" % (
+                int(m.get("node") or 0), int(m.get("edge") or 0)),
+                width=120, anchor="w", font=("Consolas", 10),
+                text_color="#c9cdd2").pack(side="left", padx=8, pady=4)
+            when = str(m.get("published") or m.get("mtime") or "-")[:16]
+            ctk.CTkLabel(row, text=when, width=140, anchor="w",
+                         font=("Consolas", 10),
+                         text_color="#868e96").pack(side="left", padx=8, pady=4)
+            sha = str(m.get("sha256") or "-")[:8]
+            ctk.CTkLabel(row, text=sha, width=90, anchor="w",
+                         font=("Consolas", 10),
+                         text_color="#868e96").pack(side="left", padx=8, pady=4)
+        self.refresh_game_button()
 
     def refresh_wp_tab(self):
         if not hasattr(self, "wp_meta"):

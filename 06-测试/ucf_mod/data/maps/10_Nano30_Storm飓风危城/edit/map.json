@@ -14,7 +14,7 @@
   "edge_count": 0,
   "fingerprint": "",
   "native_only": true,
-  "note": "UCF 原版这张图没有原生导航数据：场景里 0 个 WayPoint 物体、也没有 NavMeshGraph；游戏里能跑的点是插件 auto_waypoints 运行时铺的（不落盘，不算原生）。"
+  "note": "UCF 原版这张图没有原生导航数据：场景里 0 个 WayPoint 物体、也没有 NavMeshGraph；插件不再自动铺点，路线只读成品或编辑中的数据。"
  },
  "counts": {
   "nodes": 0,

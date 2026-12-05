@@ -228,6 +228,7 @@ static void freecam_input(P tr) {
 }
 
 void editor_freecam_toggle(void) {
+  if (ucf_user_mode()) return;
   freecam_env();
   if (!g_freeEnv) return;
   g_freeOn = !g_freeOn;

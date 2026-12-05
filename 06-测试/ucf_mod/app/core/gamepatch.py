@@ -26,12 +26,16 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent          # app\core
-PROJ = HERE
-while not (PROJ / ".ucfroot").is_file() and PROJ.parent != PROJ:
-    PROJ = PROJ.parent                           # 项目根：靠 .ucfroot 标记
+if getattr(sys, "frozen", False):
+    PROJ = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+else:
+    PROJ = HERE
+    while not (PROJ / ".ucfroot").is_file() and PROJ.parent != PROJ:
+        PROJ = PROJ.parent                           # 项目根：靠 .ucfroot 标记
 
 PATCH_ROOT = PROJ / "run" / "gamepatch"
 GAME_DATA = "UnityCrossFire_Data"

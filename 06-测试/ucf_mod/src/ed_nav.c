@@ -31,6 +31,14 @@ static int g_pgSynthetic;   /* 1 = 本图的 PointGraph 是插件现场补的（
 static int g_pgNmDropped;   /* 1 = 已经摘掉可走面（一张图只摘一次） */
 
 static int g_nedZeroTicks;  /* 0 节点图连续帧计数（grow 放行前要等 5 帧） */
+static unsigned g_baseSig;  /* 连接表签名：抓底图快照前要求连续若干帧不变 */
+static int g_baseSigN;
+/* grow 空白底图：把 PointGraph 的 nodes 数组整个换掉、nodeCount 归零，
+ * 原数组用 GC 句柄存住，还原时换回来。不再逐个禁用 786 个原生点（那会卡一下）。 */
+static P g_growArr;
+static int g_growArrN;
+static unsigned g_growArrRoot;
+static int g_growSwapped;
 
 static char g_nedFp[48];
 
@@ -214,6 +222,125 @@ int nav_find_any(P g, const V3* p, float maxd) {
   }
   return best;
 }
+/* 精确位置上的点（walk 指定可走状态）。0.05 m 容差：文件坐标是 3 位小数，
+ * 和图上整型位置最多差 1 mm；比 nav_find 的 0.35 m 紧，免得把旁边的点算进来。 */
+static int nav_has_at(P g, const V3* p, int walk) {
+  int i, n = nav_count(g);
+  float eps = NAV_MOVE_EPS * NAV_MOVE_EPS;
+  for (i = 0; i < n; i++) {
+    P nd = nav_node(g, i);
+    V3 q;
+    if (!nd || nav_walk(nd) != walk) continue;
+    nav_pos(nd, &q);
+    if (nav_d2(&q, p) <= eps) return 1;
+  }
+  return 0;
+}
+/* 连接表签名：节点数稳定不代表连接铺完了。PointGraph.ConnectNodes 是协程，
+ * 快照拍在半张连接表上，运行中 base_restore 会把原版路网写成单向 / 缺边，
+ * 人机 GetNearest 全 -1（2026-12-05 运输船实测：还原后 vis edges 1391 -> 2769，
+ * 15 只人机 near=-1）。抓快照前要求签名连续若干帧不变。 */
+static unsigned nav_conn_sig(P g) {
+  int i, n = nav_count(g);
+  unsigned h = 2166136261u;
+  for (i = 0; i < n; i++) {
+    P c = 0;
+    int cn = nav_conn_get(nav_node(g, i), &c), j;
+    h = (h ^ (unsigned)cn) * 16777619u;
+    for (j = 0; j < cn; j++) {
+      P o = *(P*)((char*)c + 0x10 + j * 12);
+      int idx = (o && mem_ok(o, 0x28)) ? *(int*)((char*)o + 0x08) : -1;
+      h = (h ^ (unsigned)idx) * 16777619u;
+    }
+  }
+  return h;
+}
+/* 数连接表：有向条目总数 / 双向对数 / 无向边数。
+ * 健康的原生图（运输船 1391 条边）大约 conns=2782 recip=2782 pairs=1391；
+ * 快照或还原如果只剩单向，recip 会接近 0、pairs 不变，vis 的边数看着翻倍。 */
+static void nav_conn_stats(P g, int n, int* total, int* recip, int* pairs) {
+  int i, j;
+  if (total) *total = 0;
+  if (recip) *recip = 0;
+  if (pairs) *pairs = 0;
+  if (!g || n <= 0) return;
+  for (i = 0; i < n; i++) {
+    P a = nav_node(g, i), c = 0;
+    int cn = nav_conn_get(a, &c);
+    for (j = 0; j < cn; j++) {
+      P b = *(P*)((char*)c + 0x10 + j * 12);
+      if (!b) continue;
+      if (total) (*total)++;
+      if (recip && nav_conn_has(b, a)) (*recip)++;
+    }
+  }
+  if (pairs) {
+    for (i = 0; i < n; i++) {
+      P a = nav_node(g, i);
+      for (j = i + 1; j < n; j++)
+        if (nav_conn_has(a, nav_node(g, j))) (*pairs)++;
+    }
+  }
+}
+/* AstarPath.isScanning（bool，0x6C）。游戏可能用协程 ScanAsync 分帧铺连接，
+ * 主线程每帧只推一段；节点数稳定、isScanning 还是 1 时不能拍快照。 */
+static int astar_scanning(void) {
+  P a = navfix_astar();
+  if (!a || !mem_ok(a, 0x70)) return 0;
+  return *(unsigned char*)((char*)a + 0x6C) ? 1 : 0;
+}
+/* grow 空白底图：不逐点禁用，直接把 nodes 数组换成空数组。
+ * 原数组/点数存进 g_growArr*，用 GC 句柄强根；原生连接表一个字节都不动，
+ * 所以还原也是 O(1)，不会再有“运行中还原写坏路网”的问题。
+ * 返回交换出去的原生点数；0 = 换不了（没有 array_new / gchandle），上层退回旧路。 */
+static int nav_grow_swap(P g) {
+  P arr, cls, empty;
+  if (!g || g_growSwapped || !x_array_new || !x_gchandle_new ||
+      !x_class_get_element_class) return 0;
+  arr = *(P*)((char*)g + 0xE8);
+  if (!arr) return 0;
+  cls = x_class_get_element_class(*(P*)arr);   /* 数组 → PointNode 元素类 */
+  if (!cls) return 0;
+  empty = x_array_new(cls, 0);
+  if (!empty) return 0;
+  g_growArr = arr;
+  g_growArrN = *(int*)((char*)g + 0xEC);
+  g_growArrRoot = x_gchandle_new(arr, 0);
+  if (!g_growArrRoot) { g_growArr = 0; g_growArrN = 0; return 0; }
+  if (x_gc_wbarrier_set_field) x_gc_wbarrier_set_field(g, (char*)g + 0xE8, empty);
+  else *(P*)((char*)g + 0xE8) = empty;
+  *(int*)((char*)g + 0xEC) = 0;
+  g_growSwapped = 1;
+  nav_refresh(g);                       /* 查找树清空 */
+  elog("naved: grow blank base: nodes array swapped out (%d -> 0)", g_growArrN);
+  return g_growArrN;
+}
+/* 把原数组换回来（切包 / 回原版）。新加的点在空数组里，换回后自然没人引用。 */
+static void nav_grow_unswap(P g) {
+  if (!g || !g_growSwapped) return;
+  if (x_gc_wbarrier_set_field) x_gc_wbarrier_set_field(g, (char*)g + 0xE8, g_growArr);
+  else *(P*)((char*)g + 0xE8) = g_growArr;
+  *(int*)((char*)g + 0xEC) = g_growArrN;
+  if (g_growArrRoot && x_gchandle_free) x_gchandle_free((P)g_growArrRoot);
+  g_growArrRoot = 0;
+  g_growArr = 0;
+  g_growArrN = 0;
+  g_growSwapped = 0;
+  nav_refresh(g);
+  elog("naved: grow blank base restored (nodes array swapped back)");
+}
+/* 换图时丢掉句柄，不再碰旧图。 */
+static void nav_grow_swap_free(void) {
+  if (g_growArrRoot && x_gchandle_free) x_gchandle_free((P)g_growArrRoot);
+  g_growArrRoot = 0;
+  g_growArr = 0;
+  g_growArrN = 0;
+  g_growSwapped = 0;
+}
+/* 空白画布：grow 草稿已套用。可视化只画用户自己加的点，其余图层全关。 */
+int nav_blank_canvas(void) {
+  return g_nedGrow && !g_nedKeep && g_packName[0] && g_nedApplied;
+}
 /* 找「被删掉的那个点」：死点会被挪到地下 NAV_DEAD_DY，重套一次可能多挪一次，
  * 而 nav_find_any 只补一次高度。撤销删点必须找对原来的槽位 —— 找错就等于把别的
  * 死点搬过来（原来的点还是回不来）。这里按整数倍高度逐个试。 */
@@ -285,9 +412,25 @@ static int nav_needs_apply(P g) {
   for (i = 0; i < NAV_EXP_MAX; i++) g_navExp[i].a = -1;
   if (g_nedGrow && g_packName[0]) {
     /* grow：原生点本来就永久标死，没有「原生点复活」这回事；节点数已由上面的
-     * g_nedExpect 兜住。这里只核对边，省掉 n×M 的坐标扫描（grow 图节点更多）。 */
+     * g_nedExpect 兜住。keep 不一样：原生点没被整批标死，node del / node move
+     * 也要核对 —— 图被重扫后删掉的点会复活、挪走的点会回到原位。 */
     int j;
     if (!g_nedN) return 0;
+    if (g_nedKeep) {
+      for (j = 0; j < g_nedN; j++) {
+        NAVED* e = &g_ned[j];
+        if (e->kind == NDEL) {
+          /* 只在「原地又出现可走点、地下那个死点不见了」时重套。
+           * 只看 nav_find 的话，往删掉的点旁边再放一个点会每 ~1 s 重套一次。 */
+          V3 dead = e->a;
+          dead.y -= NAV_DEAD_DY;
+          if (nav_has_at(g, &e->a, 1) && !nav_has_at(g, &dead, 0)) return 1;
+        } else if (e->kind == NMOVEP) {
+          if (nav_find(g, &e->a, NAV_MOVE_EPS) >= 0 &&
+              nav_find(g, &e->b, NAV_MOVE_EPS) < 0) return 1;
+        }
+      }
+    }
     for (j = 0; j < g_nedN; j++) {
       NAVED* e = &g_ned[j];
       if (e->kind != EADD && e->kind != EDEL) continue;
@@ -303,8 +446,13 @@ static int nav_needs_apply(P g) {
     NAVED* e = &g_ned[i];
     if (e->kind == JADD) continue;        /* 跳链建完就留着，不参与边的核对 */
     if (e->kind == NPOPADD) continue;     /* 会话级辅助条目：只影响撤销，不进图 */
-    if (e->kind == NMOVE) {               /* 贴地：点没摆在新位置上就重套 */
-      if (nav_find_any(g, &e->b, 0.35f) < 0) return 1;
+    if (e->kind == NMOVE || e->kind == NMOVEP) {
+      /* 贴地（会话级）/ node move（落盘）：点没摆在新位置上就重套。
+       * node move 用紧半径：0.1 m 一步的移动不能按 0.35 m 去找源位置。 */
+      if (e->kind == NMOVEP) {
+        if (nav_find_any(g, &e->a, NAV_MOVE_EPS) >= 0 &&
+            nav_find_any(g, &e->b, NAV_MOVE_EPS) < 0) return 1;
+      } else if (nav_find_any(g, &e->b, 0.35f) < 0) return 1;
       continue;
     }
     if (e->kind == NADD) {
@@ -551,6 +699,20 @@ static void nav_fp(char* out, int cap) {
   P g = navfix_point_graph();
   unsigned long long xr = 0;
   int i, n = nav_count(g);
+  /* grow 把原生数组换出去了：指纹仍然按原数组算，否则保存一次就变成 n68-…。 */
+  if (g_growSwapped && g_growArr) {
+    n = g_growArrN;
+    for (i = 0; i < n; i++) {
+      P nd = *(P*)((char*)g_growArr + 0x10 + i * 4);
+      V3 p;
+      if (!nd) continue;
+      nav_pos(nd, &p);
+      xr ^= pt_hash(&p, 0);
+    }
+    sprintf(out, "n%d-%016llx", n, xr);
+    (void)cap;
+    return;
+  }
   /* 原生点数由 nav_edit_tick 在「图稳定」那一刻记下来（g_fpBaseN），这里只截断：
    * grow 新建的点不参与指纹，否则文件名会从 n786-… 变成 n786+N-…。 */
   if (g && g_fpBaseN >= 0 && n > g_fpBaseN) n = g_fpBaseN;
@@ -571,6 +733,21 @@ static int nav_tok(const char* line, const char* tok) {
   size_t n = strlen(tok);
   return !strncmp(line, tok, n) &&
          (line[n] == 0 || line[n] == ' ' || line[n] == '\r' || line[n] == '\n');
+}
+/* 只看文件头：grow / blank 吗（keep 不算）。grow 走数组交换，不需要连接快照。 */
+static int nav_file_is_grow(const char* path) {
+  FILE* f;
+  char line[128];
+  int r = 0;
+  if (!path || !path[0]) return 0;
+  f = fopen(path, "r");
+  if (!f) return 0;
+  while (fgets(line, sizeof line, f)) {
+    if (nav_tok(line, "grow") || nav_tok(line, "blank")) { r = 1; break; }
+    if (nav_tok(line, "keep")) break;
+  }
+  fclose(f);
+  return r;
 }
 
 /* 0 节点图（飓风危城）：只有空白地图（grow）能套——它不需要原生槽位。
@@ -650,6 +827,9 @@ int nav_save(void) {
     }
     else if (e->kind == NDEL)
       fprintf(f, "node del %.3f %.3f %.3f\n", e->a.x, e->a.y, e->a.z);
+    else if (e->kind == NMOVEP)
+      fprintf(f, "node move %.3f %.3f %.3f %.3f %.3f %.3f\n",
+              e->a.x, e->a.y, e->a.z, e->b.x, e->b.y, e->b.z);
     else if (e->kind == JADD) {
       /* 2026-11-25：needSpeed / accuracy / direction 不是默认值时一起写回。
        * 否则文件里调好的「0 0.5 0」只要在游戏内保存一次就退回 0 / 1.0（站着不跳）。
@@ -725,14 +905,23 @@ static void nav_edit_load(const char* path) {
       g_nedBlank = 1;
       continue;
     }
-    /* keep：原版底图 + 新增——原生点一个都不动，只把文件里的 node add 加到图上。 */
+    /* keep：原版底图 + 增量——原生点默认保留；node add 新建，node del 删原生点，
+     * node move 挪原生点（2026-12-05 起删 / 改也落盘）。 */
     if (nav_tok(line, "keep")) {
       g_nedKeep = 1;
       g_nedGrow = 1;
       continue;
     }
     memset(&e, 0, sizeof(e));
-    if ((ncw = sscanf(line, "node %15s %f %f %f %f", k1, &x, &y, &z, &cw)) >= 4) {
+    /* node move：把一个路点从原坐标 a 挪到新坐标 b（2026-12-05）。
+     * keep 包靠它把「移动点位」的改动落盘；增量 / 成品也认。 */
+    if (nav_tok(line, "node move")) {
+      if (sscanf(line, "node move %f %f %f %f %f %f",
+                 &x, &y, &z, &x2, &y2, &z2) != 6) continue;
+      e.kind = NMOVEP;
+      e.a.x = x; e.a.y = y; e.a.z = z;
+      e.b.x = x2; e.b.y = y2; e.b.z = z2;
+    } else if ((ncw = sscanf(line, "node %15s %f %f %f %f", k1, &x, &y, &z, &cw)) >= 4) {
       e.kind = (k1[0] == 'a') ? NADD : NDEL;
       e.a.x = x; e.a.y = y; e.a.z = z;
       /* 2026-12-03：第 5 列 = 蹲走（1 = 这个点是蹲着走过来的）。老文件没有第 5 列 = 普通点。 */
@@ -900,13 +1089,30 @@ static void nav_base_take(P g) {
   g_navBaseN = n;
   g_navBaseG = g;
   strcpy(g_navBaseFp, fp);
-  elog("naved: base snapshot taken (%d nodes)", n);
+  {
+    int total = 0, recip = 0, pairs = 0;
+    nav_conn_stats(g, n, &total, &recip, &pairs);
+    /* 健康的原生图 conns≈2*pairs、recip≈conns。快照是半张时这里就能看见。 */
+    elog("naved: base snapshot taken (%d nodes, conns=%d recip=%d pairs=%d)",
+         n, total, recip, pairs);
+  }
 }
 
 /* 还原成快照（原生底图）。返回 1 = 已还原。 */
 int nav_base_restore(P g) {
-  int i, n;
+  int i, n, lockId = 0;
+  P pp;
   if (!g) return 0;
+  /* grow 用数组交换套的：换回原数组就完事。原生连接表从来没动过，
+   * 不需要逐点还原，也不会出现“写回半张连接表”的问题。 */
+  if (g_growSwapped) {
+    P pp = nav_pp();
+    int lockId = 0;
+    if (pp) lockId = ((int (*)(P, int, void*))RVA(R_PP_LOCK))(pp, 1, 0);
+    nav_grow_unswap(g);
+    if (pp) ((void (*)(P, int, void*))RVA(R_PP_UNLOCK))(pp, lockId, 0);
+    return 1;
+  }
   n = nav_count(g);
   /* grow 之后 n > 快照点数：快照仍是前 g_navBaseN 个节点的原生状态，
    * 超出部分（我们自己新建的）在下面统一标死。 */
@@ -915,6 +1121,11 @@ int nav_base_restore(P g) {
     elog("naved: restore skipped (connection class unavailable)");
     return 0;
   }
+  /* 2026-12-05：还原会重写 786 个连接表并重建查找树。以前这段没锁，寻路线程
+   * 可能正读着旧表 / 树建到一半，实测还原后 15 只人机 GetNearest 全 -1。
+   * 和 grow 加点一样，整段放进 PathProcessor.Lock。 */
+  pp = nav_pp();
+  if (pp) lockId = ((int (*)(P, int, void*))RVA(R_PP_LOCK))(pp, 1, 0);
   for (i = 0; i < g_navBaseN; i++) {
     P nd = nav_node(g, i);
     NAVBASENODE* s = &g_navBase[i];
@@ -952,17 +1163,31 @@ int nav_base_restore(P g) {
       nav_conn_bind(nd, nc);
     }
   }
-  /* grow 加出来的点不在快照里：标死 + 断边，别让它们留在正式版 / 别的包里 */
+  /* grow / keep 加出来的点不在快照里：标死 + 断边 + 挪到地下。
+   * 只标死不够：GetNearest 不看可走性，留在原地会一直抢人机起点；
+   * 画面上也会留一片红点（2026-12-05 运输船重套后 60 个死点浮在原地）。 */
   for (i = g_navBaseN; i < n; i++) {
     P ex = nav_node(g, i);
+    V3 p;
     if (!ex) continue;
     nav_set_walk(ex, 0);
     nav_conn_clear(ex);
+    nav_pos(ex, &p);
+    p.y -= NAV_DEAD_DY;
+    nav_put_pos(ex, &p);
   }
   g_navDeadN = 0;
   nav_refresh(g);
-  elog("naved: base restored (%d native nodes%s)", g_navBaseN,
-       (n > g_navBaseN) ? ", extra grow nodes disabled" : "");
+  if (pp) ((void (*)(P, int, void*))RVA(R_PP_UNLOCK))(pp, lockId, 0);
+  {
+    int total = 0, recip = 0, pairs = 0;
+    nav_conn_stats(g, g_navBaseN, &total, &recip, &pairs);
+    /* 和快照那行对着看：recip 远小于 conns = 写回去的连接是单向的，
+     * 人机 GetNearest / A* 都会出问题。 */
+    elog("naved: base restored (%d native nodes%s, conns=%d recip=%d pairs=%d)",
+         g_navBaseN, (n > g_navBaseN) ? ", extra grow nodes disabled" : "",
+         total, recip, pairs);
+  }
   return 1;
 }
 
@@ -1390,11 +1615,19 @@ int nav_link_cancel(void) {
  * F2「移动点位」：准星选一个点图节点，之后 8/2/4/6 水平、7/9 升降，每步 0.1 m。
  * 同一位置 0.35 m 内的节点一起动（普通路点 + 跳跃点端点常常是同一个位置）。
  * 同步改：A* 节点坐标、g_ned 里的 node/edge/jump 坐标、nodelink 行、跳链场景物体、NodeLink 场景物体。
- * 生根数据改了但点图空间索引不一定立刻刷新，最终以 Ctrl+S 落盘 + 重进图为准。 */
+ * 生根数据改了但点图空间索引不一定立刻刷新，最终以 Ctrl+S 落盘 + 重进图为准。
+ *
+ * 2026-12-05：移动落盘成 node move（a = 移之前，b = 移之后）。原生点没有自己的
+ * node add，靠这一行才能在重进图 / 重套后回到新位置；自己加的点直接改 node add 坐标，
+ * 不再多写一行。一次移动整段算一步撤销。 */
 #define MOVE_MAXN 16
 static P  g_moveNodes[MOVE_MAXN];
 static int g_moveNodeN;
 static V3 g_moveP;
+static V3 g_moveOrig;       /* 进入移动模式时的位置：node move 的原坐标 */
+static int g_moveOwn;       /* 移的是自己 node add 出来的点：只改那条坐标，不写 move */
+static int g_movePushed;    /* 这次移动已经建过一行 node move */
+static int g_moveEntry;     /* 那一行在 g_ned 里的下标（后续按键更新落点） */
 static int g_moveOn;
 
 int nav_move_active(void) { return g_moveOn; }
@@ -1402,6 +1635,9 @@ int nav_move_active(void) { return g_moveOn; }
 static void nav_move_edits(const V3* oldp, const V3* newp) {
   int i;
   for (i = 0; i < g_nedN; i++) {
+    /* 移动记录本身是历史（一条 = 一次移动），不改写：连续两次移动会各自留一行，
+     * 重进图按顺序套；改 a/b 会把撤销链弄乱。 */
+    if (g_ned[i].kind == NMOVE || g_ned[i].kind == NMOVEP) continue;
     if (nav_d2(&g_ned[i].a, oldp) < 0.1225f) g_ned[i].a = *newp;
     if (nav_d2(&g_ned[i].b, oldp) < 0.1225f) g_ned[i].b = *newp;
   }
@@ -1521,6 +1757,12 @@ int nav_move_pick(void) {
   }
   if (!g_moveNodeN) return 0;
   g_moveP = p;
+  g_moveOrig = p;
+  g_movePushed = 0;
+  g_moveEntry = -1;
+  g_moveOwn = 0;
+  for (i = 0; i < g_nedN; i++)
+    if (g_ned[i].kind == NADD && nav_d2(&g_ned[i].a, &p) < 0.1225f) { g_moveOwn = 1; break; }
   g_moveOn = 1;
   toast_ok("已选中 %d 个点 (%.1f %.1f %.1f)：8/2/4/6 平移，7/9 升降，5 结束",
            g_moveNodeN, p.x, p.y, p.z);
@@ -1542,6 +1784,18 @@ static void nav_move_apply(const V3* delta) {
   nav_move_jump_gos(&g_moveP, &np);
   nav_move_nodelink_gos(&g_moveP, &np);
   g_moveP = np;
+  /* 原生点没有 node add 可改，单独记一行 node move；自己加的点由 nav_move_edits
+   * 改写那条 node add，不再多写。第一次动才 push，之后只更新落点（一次移动一步撤销）。 */
+  if (!g_moveOwn) {
+    if (!g_movePushed) {
+      ed_step();
+      nav_push(NMOVEP, &g_moveOrig, &np);
+      g_movePushed = 1;
+      g_moveEntry = g_nedN - 1;
+    } else if (g_moveEntry >= 0 && g_moveEntry < g_nedN) {
+      g_ned[g_moveEntry].b = np;
+    }
+  }
   editor_dirty_nav();
   g_visDirty = 1;
   elog("move: now (%.2f %.2f %.2f)", np.x, np.y, np.z);
@@ -1553,6 +1807,15 @@ int nav_move_key(unsigned vk) {
   float step = 0.1f;
   if (!g_moveOn) return 0;
   if (vk == VK_NUMPAD5 || vk == VK_CLEAR || vk == VK_RETURN || vk == VK_ESCAPE) {
+    /* 挪出去又挪回原位：这行 move 不写盘（否则草稿里多一条 a==b 的空记录）。 */
+    if (g_movePushed && g_moveEntry == g_nedN - 1 &&
+        nav_d2(&g_moveOrig, &g_moveP) < 1e-4f) {
+      g_nedN--;
+      g_moveEntry = -1;
+      g_movePushed = 0;
+      editor_dirty_nav();
+      elog("move: back to the original place, node move line dropped");
+    }
     g_moveOn = 0;
     elog("move: done at (%.2f %.2f %.2f)", g_moveP.x, g_moveP.y, g_moveP.z);
     toast_ok("结束移动：(%.1f %.1f %.1f)；Ctrl+S 保存", g_moveP.x, g_moveP.y, g_moveP.z);
@@ -1572,6 +1835,30 @@ int nav_move_key(unsigned vk) {
   nav_move_apply(&d);
   return 1;
 }
+
+/* 把 from 位置上的点（0.35 m 内的全部）挪到 to，连带改清单里的坐标和跳链 /
+ * 接面网场景物体。撤销 / 重做 node move 用；不再压新的修改条目。 */
+int nav_move_point(const V3* from, const V3* to) {
+  P g = navfix_point_graph();
+  int i, n, hit = 0;
+  if (!g || !from || !to) return 0;
+  n = nav_count(g);
+  for (i = 0; i < n; i++) {
+    P nd = nav_node(g, i);
+    V3 q;
+    if (!nd) continue;
+    nav_pos(nd, &q);
+    if (nav_d2(&q, from) < 0.1225f) { nav_put_pos(nd, to); hit++; }
+  }
+  if (!hit) return 0;
+  nav_move_edits(from, to);
+  nav_move_jump_gos(from, to);
+  nav_move_nodelink_gos(from, to);
+  editor_dirty_nav();
+  g_visDirty = 1;
+  return 1;
+}
+
 /* ---- 删除可走面（区域）2026-12-04 -------------------------------------
  * F2「删除可走面」：准星对着要删的地面按 5，把水平半径 r 内、|dy|<=1.5 的面网节点
  * 标成不可走。删除区写 <g_navDir>\navcut.txt（cut x y z r），重进图时自动套用。 */
@@ -1894,9 +2181,64 @@ static int nav_lift_points_to_surface(P g) {
   return lifted;
 }
 
+/* keep 包里的 node del / node move：原生点不新建，只把图上的点标死或换位置。
+ * 2026-12-05：以前 keep 整段跳过删除，删掉的原生点重进图就复活；移点也没有落盘格式。
+ * 要在加点之后、套边之前做：移点得能匹配到同一份文件里新增的点，边按坐标找节点。
+ * 重复调用要安全（图被重扫后重套、同图再套一次）：删过的点不可走、移过的点源位置
+ * 已经空了，都会跳过。 */
+static int nav_apply_keep_point_edits(P g, int n) {
+  int i, kill = 0, moved = 0;
+  if (!g || n <= 0 || n > NAV_MAXN) return 0;
+  memset(g_navDead, 0, (size_t)n);
+  g_navDeadN = n;
+  /* 1) 按文件顺序回放 node del / node move。坐标是当时的，顺序有意义：
+   *    「先移点 A->B、再删 B」必须按这个顺序做，反过来删 B 时点上还什么都没有。 */
+  for (i = 0; i < g_nedN; i++) {
+    NAVED* e = &g_ned[i];
+    int k;
+    if (e->kind == NMOVEP) {
+      k = nav_find(g, &e->a, NAV_MOVE_EPS);
+      if (k < 0 || k >= n) continue;                        /* 已经移过 / 源位置没有点 */
+      if (nav_find(g, &e->b, NAV_MOVE_EPS) >= 0) continue;  /* 目标位置已经有点 */
+      nav_put_pos(nav_node(g, k), &e->b);
+      nav_move_jump_gos(&e->a, &e->b);
+      nav_move_nodelink_gos(&e->a, &e->b);
+      moved++;
+    } else if (e->kind == NDEL) {
+      k = nav_find_any(g, &e->a, 0.35f);
+      if (k < 0 || k >= n) continue;
+      if (!nav_walk(nav_node(g, k))) continue;              /* 已经删过 */
+      if (g_navDead[k]) continue;
+      g_navDead[k] = 1;
+      nav_set_walk(nav_node(g, k), 0);   /* 后面的 del / move 立刻看到它已死 */
+      kill++;
+    }
+  }
+  /* 2) 切完：活点摘掉指向死点的边，死点统一挪到地下（和 nav_apply_core 同一套）。 */
+  if (kill) {
+    for (i = 0; i < n; i++) {
+      if (g_navDead[i]) continue;
+      nav_conn_filter_dead(nav_node(g, i));
+    }
+    for (i = 0; i < n; i++) {
+      P nd;
+      V3 p;
+      if (!g_navDead[i]) continue;
+      nd = nav_node(g, i);
+      if (!nd) continue;
+      nav_pos(nd, &p);
+      p.y -= NAV_DEAD_DY;
+      nav_put_pos(nd, &p);
+    }
+  }
+  if (kill || moved)
+    elog("naved: keep: %d native node(s) deleted, %d moved", kill, moved);
+  return kill + moved;
+}
+
 static int nav_apply_grow(P g) {
   P pp, nd;
-  int i, n, killed = 0, made = 0, skipped = 0, ops = 0, lockId;
+  int i, n, killed = 0, made = 0, skipped = 0, ops = 0, lockId, already;
   int keep = g_nedKeep;           /* keep：原生点原样保留，只新增节点 */
   if (!g) return 0;
   /* 2026-11-27 纯面图：点图是插件现场补的、这份草稿又是空白/grow —— 把这张图的可走面摘掉。
@@ -1907,53 +2249,63 @@ static int nav_apply_grow(P g) {
   n = nav_count(g);
   /* n == 0 也允许：0 点图（飓风危城）正是 grow 唯一能用的场景 */
   if (n < 0 || n > NAV_MAXN) { elog("naved: grow skipped: bad node count %d", n); return 0; }
-  /* 同一张图只新建一次：重套 / 重新应用只补边和新建的跳链，不再加点 */
-  if (g == g_growGraph && nav_count(g) == g_growBase + g_growMade) {
+  /* 图被游戏就地重扫（对象没换、节点数回到原生）：旧的交换作废，按新图重新换。 */
+  if (!keep && g_growSwapped && n != g_growMade) nav_grow_swap_free();
+  /* 同一张图只新建一次：重套 / 重新应用只补点、边和新建的跳链，不再加点 */
+  already = (g == g_growGraph && nav_count(g) == g_growBase + g_growMade);
+  if (!already) {
+    pp = nav_pp();
+    if (!pp) {                      /* AstarPath.Awake 还没跑完：下一个 tick 再来 */
+      elog("naved: grow waiting: pathProcessor not ready yet");
+      return -1;
+    }
+    lockId = ((int (*)(P, int, void*))RVA(R_PP_LOCK))(pp, 1, 0);
+    /* 1) grow：把 nodes 数组整个换成空数组（O(1)），原数组用 GC 句柄存住。
+     *    不再逐个禁用 786 个原生点 + 清连接，进图不会卡一下；原生连接表也没动过。
+     *    换不了（没有 array_new / gchandle）才退回老的逐点禁用。
+     *    keep 整段跳过：原生点一个都不碰。 */
+    if (!keep) killed = nav_grow_swap(g);
+    if (!keep && !g_growSwapped) {
+      for (i = 0; i < n; i++) {
+        V3 p;
+        nd = nav_node(g, i);
+        if (!nd) continue;
+        if (nav_walk(nd)) killed++;
+        nav_set_walk(nd, 0);
+        nav_conn_clear(nd);
+        /* 关键：游戏取「脚下最近的节点」当寻路起点用的是
+         *     AstarPath.GetNearest(Vector3)   == NNConstraint.None（不看可走性）
+         * （Bot.UpdateNearestGraphNode 0xB33260 的单参重载，2026-11-20 IDA 核对）
+         * 死点留在原地会一直赢过新点：实测 seed 图里 b0 near=43/0 next=43/0，
+         * 人机认了个不可走的原生点，于是再也不动。这里把死点挪到地下 5000 m，
+         * 索引和连接表都不动，只是不再参与就近查询（边早就清空了）。 */
+        nav_pos(nd, &p);
+        p.y -= NAV_DEAD_DY;
+        nav_put_pos(nd, &p);
+      }
+    }
+    /* 2) 新建点：AddNode 自己扩 nodes 数组、分配 nodeIndex、注册到每条 PathHandler */
+    for (i = 0; i < g_nedN; i++) {
+      NAVED* e = &g_ned[i];
+      if (e->kind != NADD) continue;
+      if (!nav_grow_node(g, &e->a)) { skipped++; continue; }
+      made++;
+    }
+    if (!made && !keep) {
+      elog("naved: grow WARNING: no 'node add' lines - this map now has 0 walkable nodes; "
+           "bots will stand until the file has points");
+    }
+  }
+  /* 2.5) keep：删点 / 移点（2026-12-05）。放在加点之后、套边之前：
+   *      同文件新增的点也能被 node move 匹配到，边仍然按最终坐标连。 */
+  if (keep) nav_apply_keep_point_edits(g, nav_count(g));
+  if (already) {
     /* 同一张图重套：只补新加/改过的录制边；不重连，也不动 NodeLink。 */
     ops = nav_apply_edges_ex(g, 0);
     ops += nav_apply_jumps(g);   /* 后加的跳链也要补建，不能只补边 */
     elog("naved: %s already applied on this graph (%d base + %d new); edges+jumps (%d)",
          keep ? "keep" : "grow", g_growBase, g_growMade, ops);
     return ops;
-  }
-  pp = nav_pp();
-  if (!pp) {                      /* AstarPath.Awake 还没跑完：下一个 tick 再来 */
-    elog("naved: grow waiting: pathProcessor not ready yet");
-    return -1;
-  }
-  lockId = ((int (*)(P, int, void*))RVA(R_PP_LOCK))(pp, 1, 0);
-  /* 1) 原生点全部标死 + 清边：不留任何一条原生路线。
-   *    keep 模式整段跳过：原生点一个都不碰，这样才能把「新节点不被认」和
-   *    「我们改坏了原图」分开。 */
-  if (!keep) {
-    for (i = 0; i < n; i++) {
-      V3 p;
-      nd = nav_node(g, i);
-      if (!nd) continue;
-      if (nav_walk(nd)) killed++;
-      nav_set_walk(nd, 0);
-      nav_conn_clear(nd);
-      /* 关键：游戏取「脚下最近的节点」当寻路起点用的是
-       *     AstarPath.GetNearest(Vector3)   == NNConstraint.None（不看可走性）
-       * （Bot.UpdateNearestGraphNode 0xB33260 的单参重载，2026-11-20 IDA 核对）
-       * 死点留在原地会一直赢过新点：实测 seed 图里 b0 near=43/0 next=43/0，
-       * 人机认了个不可走的原生点，于是再也不动。这里把死点挪到地下 5000 m，
-       * 索引和连接表都不动，只是不再参与就近查询（边早就清空了）。 */
-      nav_pos(nd, &p);
-      p.y -= NAV_DEAD_DY;
-      nav_put_pos(nd, &p);
-    }
-  }
-  /* 2) 新建点：AddNode 自己扩 nodes 数组、分配 nodeIndex、注册到每条 PathHandler */
-  for (i = 0; i < g_nedN; i++) {
-    NAVED* e = &g_ned[i];
-    if (e->kind != NADD) continue;
-    if (!nav_grow_node(g, &e->a)) { skipped++; continue; }
-    made++;
-  }
-  if (!made && !keep) {
-    elog("naved: grow WARNING: no 'node add' lines - this map now has 0 walkable nodes; "
-         "bots will stand until the file has points");
   }
   /* 3) 查表树 + 边（边按坐标匹配，必须在点建完之后）。
    * nav_refresh 会按 maxDistance 自动连一圈；grow 只认录制边，
@@ -1964,14 +2316,15 @@ static int nav_apply_grow(P g) {
   ops = nav_apply_edges_ex(g, 0);
   ((void (*)(P, int, void*))RVA(R_PP_UNLOCK))(pp, lockId, 0);
   g_growGraph = g;
-  g_growBase = n;
+  g_growBase = (g_growSwapped && !keep) ? 0 : n;   /* grow 换数组后底图就是 0 点 */
   g_growMade = made;
   /* 跳链放在解锁之后：建 GameObject / AddComponent 会触发 Unity 的 Awake，
    * 在 Lock 窗口里做等于把寻路线程和主线程对锁。 */
   ops += nav_apply_jumps(g);
   elog("naved: %s: %d native %s, %d new nodes, %d adds skipped, %d edges "
        "(graph %d -> %d nodes)", keep ? "keep" : "grow",
-       keep ? n : killed, keep ? "kept" : "disabled", made, skipped, ops, n, nav_count(g));
+       keep ? n : killed, keep ? "kept" : "disabled", made, skipped, ops,
+       (g_growSwapped && !keep) ? 0 : n, nav_count(g));
   return made + ops;
 }
 
@@ -2051,14 +2404,20 @@ static int nav_apply_core(P g) {
     if (nav_revive_slot(g, &e->a) < 0) { skipped++; continue; }
     revived++; ok++;
   }
-  /* 5) 贴地（会话级）：按新坐标把点摆回去。重套（图被游戏重扫）后位置不能丢，
-   *    否则撤销栈里的贴地记录和图上对不上。 */
+  /* 5) 移点：NMOVE 是会话级贴地（先找新位置），NMOVEP 是落盘的 node move
+   *    （先找原位置）。重套（图被游戏重扫）后位置不能丢，否则撤销栈里的记录
+   *    和图上对不上。 */
   for (i = 0; i < g_nedN; i++) {
     NAVED* e = &g_ned[i];
     int k;
-    if (e->kind != NMOVE) continue;
-    k = nav_find_any(g, &e->b, 0.35f);
-    if (k < 0) k = nav_find_any(g, &e->a, 0.35f);
+    if (e->kind != NMOVE && e->kind != NMOVEP) continue;
+    if (e->kind == NMOVEP) {
+      k = nav_find_any(g, &e->a, NAV_MOVE_EPS);
+      if (k < 0) k = nav_find_any(g, &e->b, NAV_MOVE_EPS);
+    } else {
+      k = nav_find_any(g, &e->b, 0.35f);
+      if (k < 0) k = nav_find_any(g, &e->a, 0.35f);
+    }
     if (k < 0) continue;
     nav_put_pos(nav_node(g, k), &e->b);
     moved++;
@@ -2122,7 +2481,7 @@ static int nav_apply_crouch(P g) {
 
 /* 把清单套到活图上；返回实际生效条数 */
 static int nav_apply_all(P g) {
-  int ok;
+  int ok, i;
   if (g_nedGrow && g_packName[0]) {
     /* 空白地图 / 原版+新增都走 AddNode。借槽位那套已经删掉，所以 UCF_NAVGROW=0
      * 只剩「整包先不套用」这一种含义（按增量套会把原生点当成活的，结果更怪）。 */
@@ -2140,6 +2499,13 @@ static int nav_apply_all(P g) {
     ok += nav_apply_jumps(g);
   }
   ok += nav_apply_nodelinks(g);   /* 手动接面网：放在点/边/跳链之后 */
+  /* node move 的目标也包含跳链 / 接面网的场景物体：它们可能比点图晚就绪，
+   * 建完再补挪一次。已经挪到新位置的按旧坐标找不到，不会二次移动。 */
+  for (i = 0; i < g_nedN; i++)
+    if (g_ned[i].kind == NMOVEP) {
+      nav_move_jump_gos(&g_ned[i].a, &g_ned[i].b);
+      nav_move_nodelink_gos(&g_ned[i].a, &g_ned[i].b);
+    }
   nav_apply_crouch(g);            /* 蹲走：点都建好了再按坐标记节点指针（2026-12-03） */
   g_nedExpect = nav_count(g);
   return ok;
@@ -2478,7 +2844,7 @@ void nav_edit_tick(void) {
       elog("naved: 本图没有 PointGraph，已现场补一张（0 节点，走 grow）");
     }
   }
-  if (!g) { g_nedGraph = 0; g_nedApplied = 0; g_nedWaitN = -1; return; }
+  if (!g) { g_nedGraph = 0; g_nedApplied = 0; g_nedWaitN = -1; g_baseSig = 0; g_baseSigN = 0; nav_grow_swap_free(); return; }
   if (g != g_nedGraph) {
     /* 换图 / 图被重建：内存里的点图改动不再对得上，直接作废（和退房间同一原则） */
     if (g_dirtyNav && g_nedN)
@@ -2504,12 +2870,15 @@ void nav_edit_tick(void) {
   g_nativeJumpLogged = 0;
     g_packSkip = 0;      /* 换图：让下一张图重新判断一次，并在日志里各记一行 */
     nav_base_free();     /* 旧图的快照只对旧图有效 */
+    nav_grow_swap_free();/* grow 换出去的原数组句柄也只对旧图有效 */
     navfix_pg_reset();   /* 换图：纯面图补 PointGraph 的「试过一次」也清掉 */
     g_pgSynthetic = 0;   /* 换图：补图 / 摘可走面只对旧图有效（补完当场会再置 1） */
     g_pgNmDropped = 0;
     g_fpGraph = 0;       /* 指纹的原生点数只对这张图有效 */
     g_fpBaseN = -1;
     g_nedZeroTicks = 0;
+    g_baseSig = 0;
+    g_baseSigN = 0;
   }
   if (made) g_pgSynthetic = 1;   /* 这一 tick 刚补的图：标记要盖过上面的清零 */
   n = nav_count(g);
@@ -2522,7 +2891,7 @@ void nav_edit_tick(void) {
     } else {
       g_nedZeroTicks = 0;
     }
-    if (n != g_nedWaitN) { g_nedWaitN = n; return; }       /* 等两跳稳定 */
+    if (n != g_nedWaitN) { g_nedWaitN = n; return; }  /* 等两跳稳定 */
     if (g != g_fpGraph || g_fpBaseN < 0) {                 /* 图稳定了：记下原生点数 */
       g_fpGraph = g;
       g_fpBaseN = n;
@@ -2571,7 +2940,21 @@ void nav_edit_tick(void) {
     } else {
       sprintf(g_nedPath, "%s\\%s.txt", g_navDir, g_nedFp);
     }
-    nav_base_take(g);     /* 先拍原生底图，再套文件；切包时才能还原 */
+    /* grow 用数组交换套底图，不需要连接快照，也不用等连接铺完：文件头是 grow/blank
+     * 就直接往下走，进图后原版路网只闪最多两跳（4 Hz 约 0.5 s）。
+     * keep / 增量才要等连接表稳定并拍快照（运行中还原靠它）。 */
+    if (!nav_file_is_grow(g_nedPath)) {
+      {
+        unsigned sig = nav_conn_sig(g);
+        if (astar_scanning() || sig != g_baseSig) {
+          g_baseSig = sig;
+          g_baseSigN = 0;
+          return;
+        }
+        if (++g_baseSigN < 3) return;
+      }
+      nav_base_take(g);   /* 先拍原生底图，再套文件；切包时才能还原 */
+    }
     if (g_nedPath[0]) nav_edit_load(g_nedPath);
     /* 防御：套文件前如果内存里已经有未保存的点图编辑（进图第一秒就加点的极端情况），
      * 它们会被文件内容覆盖；清掉脏标记，别让后面 Ctrl+S 拿空清单去删文件。 */

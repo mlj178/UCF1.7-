@@ -73,6 +73,8 @@ void nav_ed_desc(const NAVED* e, char* out, int cap) {
     case NADD:    snprintf(out, (size_t)cap, "加点 (%.1f %.1f %.1f)", e->a.x, e->a.y, e->a.z); break;
     case NDEL:    snprintf(out, (size_t)cap, "删点 (%.1f %.1f %.1f)", e->a.x, e->a.y, e->a.z); break;
     case NMOVE:   snprintf(out, (size_t)cap, "贴地 y %.1f -> %.1f", e->a.y, e->b.y); break;
+    case NMOVEP:  snprintf(out, (size_t)cap, "移点 (%.1f %.1f %.1f) -> (%.1f %.1f %.1f)",
+                           e->a.x, e->a.y, e->a.z, e->b.x, e->b.y, e->b.z); break;
     case NPOPADD: snprintf(out, (size_t)cap, "删掉自己加的点 (%.1f %.1f %.1f)", e->a.x, e->a.y, e->a.z); break;
     case JADD:    snprintf(out, (size_t)cap, "跳点 (%.1f %.1f %.1f)->(%.1f %.1f %.1f)",
                            e->a.x, e->a.y, e->a.z, e->b.x, e->b.y, e->b.z); break;
@@ -114,6 +116,14 @@ static int nav_undo_one(P g, NAVED* e) {
       if (ia < 0) ia = nav_find_any(g, &e->a, 0.35f);
       if (ia < 0) { elog("naved: undo move: 找不到被贴地的点，跳过"); return 0; }
       nav_put_pos(nav_node(g, ia), &e->a);
+      return 1;
+    case NMOVEP:
+      /* 落盘的 node move：点、清单坐标、跳链 / 接面网物体一起挪回去。 */
+      if (!nav_move_point(&e->b, &e->a)) {
+        elog("naved: undo node move: 新位置 (%.2f %.2f %.2f) 上没有点，跳过",
+             e->b.x, e->b.y, e->b.z);
+        return 0;
+      }
       return 1;
     case NPOPADD:
       ia = nav_find_dead_at(g, &e->a);
@@ -162,6 +172,13 @@ static int nav_redo_one(P g, NAVED* e) {
       if (ia < 0) ia = nav_find_any(g, &e->b, 0.35f);
       if (ia < 0) { elog("naved: redo move: 找不到点，跳过"); return 0; }
       nav_put_pos(nav_node(g, ia), &e->b);
+      return 1;
+    case NMOVEP:
+      if (!nav_move_point(&e->a, &e->b)) {
+        elog("naved: redo node move: 原位置 (%.2f %.2f %.2f) 上没有点，跳过",
+             e->a.x, e->a.y, e->a.z);
+        return 0;
+      }
       return 1;
     case NPOPADD:
       ia = nav_find(g, &e->a, 0.35f);

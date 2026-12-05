@@ -50,8 +50,8 @@ static const COL COL_LINKED = { 0.80f, 0.35f, 1.00f, 1.0f };  /* 已接面网的
  *   Bot.Update -> BotAction.NanoGuard.Update -> Bot_NanoGuardArea.GetPos
  *     -> SpareAreaList.Remove(this) -> List.IndexOf
  *     -> ObjectEqualityComparer.IndexOf -> 对 0xacf898f8（没映射）做虚调用 → 崩
- * 即 SpareAreaList 的 _items 里混进了一个不是对象的野值。这局里只有游戏自己
- * Add/Remove 这个列表；我们唯一会写它的地方是 purge_guard_areas()（这局没触发）。
+ * 即 SpareAreaList 的 _items 里混进了一个不是对象的野值。现在插件不再自动造
+ * 守卫区，这个列表只由游戏自己和编辑器手动操作写入。
  * 所以每 2 tick 抄一遍槽位指纹：一变就记一行，出现野值立刻打 !!! + 最近日志，
  * 用来定位「什么时候、在哪一步被写坏的」。
  * ---------------------------------------------------------------------- */
@@ -341,6 +341,7 @@ static void tint(P go, int slot) {
 }
 
 P spawn_vis(V3 p, float s, int slot) {
+  if (ucf_user_mode()) return 0;
   P go, tr, col;
   V3 sc = { s, s, s }, up = { p.x, p.y + 0.45f, p.z };
   /* 2026-11-26：不再看 g_vis —— 球一律建出来，显隐统一交给 mk_vis_apply（Ctrl+V 且 Ctrl+0）。

@@ -32,19 +32,22 @@ def s(t, x, y, z, g=1, vy=0.0, sp=0, ct=0):
             "z": round(z, 3), "g": g, "vy": vy, "sp": sp, "ct": ct}
 
 
-def walk(out, t0, x0, x1, y, speed=5.0, step=0.033):
-    n = max(2, int(abs(x1 - x0) / (speed * step)))
-    for i in range(n):
-        out.append(s(t0 + i * step, x0 + (x1 - x0) * i / n, y, 0.0))
+def walk(out, t0, x0, x1, y, speed=5.0, step=0.033, z=0.0):
+    r"""沿 x 走一段：**含终点**（终点那一帧就是下一次起跳前最后一帧，跳事件的 a 就是它）。"""
+    n = max(1, int(abs(x1 - x0) / (speed * step)))
+    for i in range(n + 1):
+        out.append(s(t0 + i * step, x0 + (x1 - x0) * i / n, y, z))
     return t0 + n * step
 
 
-def arc(out, t0, x0, x1, y0, y1, z=0.0, n=12, v0=10.0, ct=None):
-    r"""空中那几帧：水平 x0->x1，高度 y0->y1 带一点抛物线。"""
+def arc(out, t0, x0, x1, y0, y1, z0=0.0, z1=None, n=12, v0=10.0, ct=None):
+    r"""空中那几帧：水平 (x0,z0)->(x1,z1)，高度 y0->y1 带一点抛物线。"""
+    if z1 is None:
+        z1 = z0
     for i in range(n):
         u = i / float(n - 1)
         y = y0 + (y1 - y0) * u + 0.8 * (1 - abs(2 * u - 1))
-        out.append(s(t0 + i * 0.033, x0 + (x1 - x0) * u, y, z,
+        out.append(s(t0 + i * 0.033, x0 + (x1 - x0) * u, y, z0 + (z1 - z0) * u,
                      g=0, vy=v0 if i == 0 else 4.0,
                      ct=0 if ct is None else ct(i)))
     return t0 + n * 0.033
@@ -107,8 +110,30 @@ def build():
 def build_two_close_jumps():
     r"""两跳只隔 0.5 m：第 2 跳的起点紧挨第 1 跳的落点，两个跳点都要原样保留。"""
     samples, events = [], []
-    t = walk(samples, 0.0, 0.0, 9.0, 0.0)
-    t = arc(samples, t, 10.0, 12.7, 0.0, 1.2, z=0.4, n=10, v0=10.0)
+    t = walk(samples, 0.0, 0.0, 10.0, 0.0)
+    t = arc(samples, t, 10.0, 12.7, 0.0, 1.2, z0=0.0, z1=0.4, n=10, v0=10.0)
+    events.append({"t": round(t, 3), "ev": "jump",
+                   "a": [10.0, 0.0, 0.0], "b": [12.7, 1.2, 0.4],
+                   "h": 2.73, "rise": 1.2, "air": 0.33, "v0": 10.0, "run": 9.0,
+                   "kind": "mount"})
+    for i in range(6):
+        u = i / 5.0
+        samples.append(s(t + i * 0.033, 12.7 + 0.5 * u, 1.2, 0.4 + 0.1 * u))  # 落地后走 0.5 m
+    t += 6 * 0.033
+    t = arc(samples, t, 13.2, 15.4, 1.2, 2.8, z0=0.5, z1=0.75, n=10, v0=10.0)
+    events.append({"t": round(t, 3), "ev": "jump",
+                   "a": [13.2, 1.2, 0.5], "b": [15.4, 2.8, 0.75],
+                   "h": 2.22, "rise": 1.6, "air": 0.33, "v0": 10.0, "run": 4.0,
+                   "kind": "mount"})
+    walk(samples, t, 15.4, 24.0, 2.8, z=0.75)
+    return samples, events
+
+
+def build_mergeable_seam():
+    r"""上一跳落点 -> 下一跳起点只隔 0.5 m，且合并后下一跳 <=3 m：必须合并。"""
+    samples, events = [], []
+    t = walk(samples, 0.0, 0.0, 10.0, 0.0)
+    t = arc(samples, t, 10.0, 12.7, 0.0, 1.2, z0=0.0, z1=0.4, n=10, v0=10.0)
     events.append({"t": round(t, 3), "ev": "jump",
                    "a": [10.0, 0.0, 0.0], "b": [12.7, 1.2, 0.4],
                    "h": 2.73, "rise": 1.2, "air": 0.33, "v0": 10.0, "run": 9.0,
@@ -117,12 +142,12 @@ def build_two_close_jumps():
         u = i / 5.0
         samples.append(s(t + i * 0.033, 12.7 + 0.5 * u, 1.2, 0.4 + 0.1 * u))
     t += 6 * 0.033
-    t = arc(samples, t, 13.2, 15.4, 1.2, 2.8, z=0.5, n=10, v0=10.0)
+    t = arc(samples, t, 13.2, 14.5, 1.2, 2.2, z0=0.5, z1=0.6, n=10, v0=10.0)
     events.append({"t": round(t, 3), "ev": "jump",
-                   "a": [13.2, 1.2, 0.5], "b": [15.4, 2.8, 0.75],
-                   "h": 2.22, "rise": 1.6, "air": 0.33, "v0": 10.0, "run": 4.0,
+                   "a": [13.2, 1.2, 0.5], "b": [14.5, 2.2, 0.6],
+                   "h": 1.31, "rise": 1.0, "air": 0.33, "v0": 10.0, "run": 4.0,
                    "kind": "mount"})
-    walk(samples, t, 15.4, 24.0, 2.8)
+    walk(samples, t, 14.5, 22.0, 2.2, z=0.6)
     return samples, events
 
 
@@ -130,12 +155,12 @@ def build_long_jump():
     r"""一跳 5.9 m：长度不裁剪，照样建跳链（只在复盘里提一句超过游戏上限）。"""
     samples, events = [], []
     t = walk(samples, 0.0, 0.0, 20.0, 0.0)
-    t = arc(samples, t, 20.0, 25.7, 0.0, 1.2, z=1.0, n=18, v0=10.0)
+    t = arc(samples, t, 20.0, 25.7, 0.0, 1.2, z0=0.0, z1=1.0, n=18, v0=10.0)
     events.append({"t": round(t, 3), "ev": "jump",
                    "a": [20.0, 0.0, 0.0], "b": [25.7, 1.2, 1.0],
                    "h": 5.79, "rise": 1.2, "air": 0.59, "v0": 10.0, "run": 9.0,
                    "kind": "gap"})
-    walk(samples, t, 25.7, 34.0, 1.2)
+    walk(samples, t, 25.7, 34.0, 1.2, z=1.0)
     return samples, events
 
 
@@ -189,6 +214,18 @@ def build_jump_down():
                    "kind": "gap"})
     walk(samples, t, 13.88, 22.0, 1.19)
     return samples, events
+
+
+def build_branch():
+    r"""走 20 m 出去，横移 1.5 m，再沿原路走回来：同一处被走过两遍 = 岔路候选。"""
+    samples = []
+    t = walk(samples, 0.0, 0.0, 20.0, 0.0)
+    for i in range(6):                       # 横向挪到 z = 1.5
+        u = i / 5.0
+        samples.append(s(t + i * 0.033, 20.0, 0.0, 1.5 * u))
+    t += 6 * 0.033
+    walk(samples, t, 20.0, 0.0, 0.0, z=1.5)  # 沿 z = 1.5 走回来
+    return samples, []
 
 
 def build_walk_crouch():
@@ -385,6 +422,23 @@ def main():
     starts = [tuple(round(v, 2) for v in j["a"]) for j in r6["jumps"]]
     assert (13.2, 1.2, 0.5) in starts, "第 2 跳起点被吸走了：%s" % (starts,)
 
+    # ---- 落点 -> 下一跳起点 0.5 m，且合并后 <=3 m：必须合并成同一个节点 ----
+    s8, e8 = build_mergeable_seam()
+    r8 = ucf_rec.analyse(s8, step=1.5, events=e8)
+    print("mergeable seam -> jumps %s issues %s" % (
+        [round(j["l3"], 2) for j in r8["jumps"]], r8["issues"]))
+    assert len(r8["jumps"]) == 2, r8["issues"]
+    first_end = tuple(round(v, 2) for v in r8["jumps"][0]["b"])
+    second_start = tuple(round(v, 2) for v in r8["jumps"][1]["a"])
+    assert first_end == second_start == (12.7, 1.2, 0.4), (first_end, second_start)
+    assert any("合并 1 处" in i for i in r8["issues"]), r8["issues"]
+    assert_connected(r8)
+    assert_on_samples(r8, s8)
+    lines8 = ucf_rec.save_lines(r8)
+    assert sum(1 for l in lines8 if l.startswith("node add")) == r8["nodes"], (
+        "合并后落盘节点数应和结果一致")
+    assert sum(1 for l in lines8 if l.startswith("jump add")) == 2, lines8
+
     # ---- 5.9 m 长跳：照样建链，只提示超过游戏上限 ----
     s3, e3 = build_long_jump()
     r7 = ucf_rec.analyse(s3, step=1.5, events=e3)
@@ -426,6 +480,21 @@ def main():
     assert line10.endswith(" 0.57 -1.00 0"), line10
     assert cj["oneway"], cj
     print("crouch jump -> %s" % line10)
+
+    # ---- 岔路：同一处走过两遍要能标出来，且不影响落盘 ----
+    s10, e10 = build_branch()
+    r16 = ucf_rec.analyse(s10, step=4.0, events=e10)
+    print("branch -> %d 处 · %s" % (len(r16["branches"]), ucf_rec.summary(r16)))
+    assert r16["ok"] and r16["branches"], r16["issues"]
+    assert any("岔路" in i for i in r16["issues"]), r16["issues"]
+    sw = dict(ucf_rec.SW_DEFAULT)
+    assert sw["branch"], "岔路识别默认要开"
+    sw["branch"] = False
+    r17 = ucf_rec.analyse(s10, step=4.0, sw=sw, events=e10)
+    assert not r17["branches"], r17["branches"]
+    # 岔路只是提示：开关两边落盘的节点 / 边数要一样
+    assert (r16["nodes"], r16["edges"]) == (r17["nodes"], r17["edges"]), (
+        r16["nodes"], r16["edges"], r17["nodes"], r17["edges"])
 
     # ---- 走路蹲：Ctrl 按着走的那段落到路点上 ----
     s7, e7 = build_walk_crouch()

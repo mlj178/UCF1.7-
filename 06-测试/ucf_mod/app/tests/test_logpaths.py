@@ -72,6 +72,7 @@ def main():
         check("ucf_log_file" in h and "ucf_log_dir" in h, "cfg.h 声明了日志路径助手")
         check("ucf_mkdir_p" in h, "cfg.h 声明了逐级建目录（工程端可能是多层路径）")
         check("UCF_LOG_DIR" in c, "cfg.c 读 UCF_LOG_DIR（控制台注入）")
+        check("UCF_NO_LOG" in c, "cfg.c 支持 UCF_NO_LOG=1（0.1 用户包不落日志）")
         check("ucf_log_rotate" in h, "cfg.h 声明了 16 MB 轮转")
         editor = read(os.path.join("src", "ed_core.c"))
         check("static void mkdir_p" not in editor, "ed_core.c 不再自己实现 mkdir_p（统一用 ucf_mkdir_p）")
@@ -127,6 +128,9 @@ def main():
         print("== 4) 启动通道都注入了 UCF_LOG_DIR ==")
         con_src = read(os.path.join("app", "控制台.pyw"))
         check('env["UCF_LOG_DIR"] = LOG_DIR' in con_src, "控制台启动游戏时注入 UCF_LOG_DIR")
+        check('env["UCF_NO_LOG"] = "1"' in con_src and 'env.pop("UCF_LOG_DIR", None)' in con_src,
+              "UCF_NO_LOG=1 时不注入可写日志目录")
+        check("UCF_NO_LOG_TEE" in con_src, "控制台入口关闭 navdata 日志抄写")
         pw = read(os.path.join("app", "tools", "autotest.ps1"))
         check("UCF_LOG_DIR" in pw, "命令行 autotest.ps1 也注入（否则车测日志会落回游戏端）")
         gi = read(".gitignore")

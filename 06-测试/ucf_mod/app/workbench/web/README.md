@@ -38,7 +38,7 @@ navdata\dev\
 
 | 入口 | 打开 | 权限 |
 | --- | --- | --- |
-| 控制台「路点工作台（查看）」 | `console/web/nav-studio.html`（服务地址 `/web/nav-studio.html`） | **看**：总览 / 路点库 / 路线 / 区域 / 自动铺设 / 地图数据 / 日志 |
+| 控制台「路点工作台（查看）」 | `console/web/nav-studio.html`（服务地址 `/web/nav-studio.html`） | **看**：总览 / 路点库 / 路线 / 区域 / 地图数据 / 日志 |
 | 左侧「3D / 可走面」或右上「3D 侧栏」 | 同页右侧的停靠栏 iframe（`console/web/navview.html?view=1&embed=1&notour=1&profile=<版本>&open=<图文件夹>/map.json`） | 3D 地形 + 可走面 + 路点/路线/区域图层；**不跳页、不盖住工作台**，换页不断开；拖左边框调宽、双击复位，`关闭 ✕` / `Esc` 收起；开关与宽度记在 localStorage |
 
 停靠栏（2026-11-18 晚改）：侧栏「3D / 可走面」带 **开/关** 徽标；默认 480px，停靠时最右详情列让位给 2D 地图，
@@ -118,9 +118,8 @@ iframe 用 postMessage 同步过去（不重载 3D）；在 3D 里取消勾选�
 | 路点库 | `<图文件夹>/map.json` | PointNode 可走/不可走、自动连边；出生/补给、蹲守、跳跃、守卫区/守卫点、标签区；没有的层显示 0 |
 | 路线 | `lines.jump` + `routes[]` | 这个游戏没有手画路线；路线 = 点图 + 自动连边 + Bot_JumpLink；`lines.jump` 为空时不猜配对 |
 | 区域 | `features` | 可用的 Bot_NanoGuardArea/Pos、旧 Bot_GuardArea/Pos、标签区；守卫点按最近守卫区中心分组，只用于看图 |
-| 自动铺设 | `ucf_mod.json` + `<图>/map.json` | 三个开关、当前图会不会触发、源码里的 4 m 采样 / 4.6 m 连边 / 9 m 蹲点 / 每 11 点造守卫区 |
 | 地图数据 | `00_公共/_index.json` + 数据档目录 + `final\` + `packs\` | 11 张图、点/边/特征、可走面、**成品条数 / 编辑中包数 / 导出份数**、数据档汇总（①/②成品/②编辑中）、成品版本、按包查看、命令行 |
-| 日志 | `log\ucf_mod.log`（旧部署的根目录那份也认） | 尾部只读、按 自动铺设/导航/编辑/导出/测试包/车测/配置/数据 过滤，默认隐藏 `[at] resolve` |
+| 日志 | `log\ucf_mod.log`（旧部署的根目录那份也认） | 尾部只读、按 导航/编辑/导出/测试包/车测/配置/数据 过滤，默认隐藏 `[at] resolve` |
 
 ## 四、文件
 

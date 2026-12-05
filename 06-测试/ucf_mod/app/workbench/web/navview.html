@@ -767,6 +767,9 @@ function parseOps(text) {
     if (!s || s.charAt(0) === "#") return;
     let m = /^node\s+(add|del)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)$/.exec(s);
     if (m) { out.push({ k: m[1] === "add" ? "na" : "nd", a: [+m[2], +m[3], +m[4]] }); return; }
+    /* 2026-12-05 新增：node move 把原版点从 a 挪到 b（插件 keep 包落盘用） */
+    m = /^node\s+move\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)$/.exec(s);
+    if (m) { out.push({ k: "mv", a: [+m[1], +m[2], +m[3]], b: [+m[4], +m[5], +m[6]] }); return; }
     m = /^edge\s+(add|addout|addin|del|delout|delin)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)$/.exec(s);
     if (m) out.push({ k: (m[1].indexOf("add") === 0 ? "ea" : "ed"),
                       a: [+m[2], +m[3], +m[4]], b: [+m[5], +m[6], +m[7]] });
@@ -822,6 +825,14 @@ function applyTxtEx(text) {
       recs.push({ k: "nd", uid: snap.uid, node: snap, edges: back });
       return;
     }
+    if (op.k === "mv") {
+      const i = findWalkable(op.a, TOL);
+      if (i < 0) return;                       /* 已经在新位置 / 源位置没有点 */
+      const node = S.nodes[i];
+      recs.push({ k: "mv", uid: node.uid, p: [node.p[0], node.p[1], node.p[2]] });
+      node.p = op.b.slice();
+      return;
+    }
     const ia = findWalkable(op.a, TOL), ib = findWalkable(op.b, TOL);
     if (ia < 0 || ib < 0) return;
     const ua = S.nodes[ia].uid, ub = S.nodes[ib].uid;
@@ -863,6 +874,9 @@ function computeBaseline(recs) {
         if (n) n.walk = 1;
       }
       (r.edges || []).forEach(function (k) { edges.add(k); });
+    } else if (r.k === "mv") {
+      const n = nodes.get(r.uid);
+      if (n) n.p = [r.p[0], r.p[1], r.p[2]];
     } else if (r.k === "ea") edges.delete(r.e);
     else if (r.k === "ed") edges.add(r.e);
   }
@@ -875,7 +889,7 @@ function computeBaseline(recs) {
 function txtBelongsToGraph(text, nodes) {
   const pts = [];
   String(text || "").split(/\r?\n/).forEach(function (raw) {
-    const m = /^(?:node\s+(?:add|del)|edge\s+(?:add|del))\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/.exec(raw.trim());
+    const m = /^(?:node\s+(?:add|del|move)|edge\s+(?:add|del))\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/.exec(raw.trim());
     if (m) pts.push([+m[1], +m[2], +m[3]]);
   });
   if (!pts.length) return { ok: false, pts: 0, hit: 0 };
@@ -1067,6 +1081,10 @@ function unapplyTxt(text) {
       const i = findWalkable(op.a, TOL);
       if (i >= 0) detachNode(S.nodes[i]);
     } else if (op.k === "nd") lost++;
+    else if (op.k === "mv") {
+      const i = findWalkable(op.b, TOL);
+      if (i >= 0) S.nodes[i].p = op.a.slice();
+    }
   });
   return lost;
 }

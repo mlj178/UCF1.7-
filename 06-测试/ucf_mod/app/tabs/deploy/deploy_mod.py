@@ -35,21 +35,26 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PROJ = HERE
-while not (PROJ / ".ucfroot").is_file() and PROJ.parent != PROJ:
-    PROJ = PROJ.parent                      # 项目根：靠 .ucfroot 标记
+if getattr(sys, "frozen", False):
+    PROJ = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+else:
+    PROJ = HERE
+    while not (PROJ / ".ucfroot").is_file() and PROJ.parent != PROJ:
+        PROJ = PROJ.parent                      # 项目根：靠 .ucfroot 标记
 
 _CORE = PROJ / "app" / "core"
 if str(_CORE) not in sys.path:
     sys.path.insert(0, str(_CORE))
 import gamepatch as GP  # noqa: E402
+import ucf_paths as P  # noqa: E402
 
 PAYLOAD = PROJ / "run" / "payload"
 LOADER_HISTORY = PAYLOAD / "loader_history.json"
 GAMEPATCH = PROJ / "run" / "gamepatch"
-RUNTIME = PROJ / "run" / "runtime"
+# 2026-12-05：安装版运行时状态写 HOME（%LOCALAPPDATA%），安装目录只读。
+RUNTIME = Path(P.RUNTIME)
 MANIFEST_DIR = RUNTIME / "deploy"
-BACKUP_ROOT = PROJ / "run" / "deploy_backup"
+BACKUP_ROOT = Path(P.DEPLOY_BACKUP)
 RUNTIME_CFG = RUNTIME / "ucf_mod.json"
 
 GAME_EXE_NAME = "unitycrossfire.exe"

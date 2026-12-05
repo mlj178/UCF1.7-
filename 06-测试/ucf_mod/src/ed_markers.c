@@ -63,6 +63,7 @@ const char* yaw_zh(float yaw) {
  * 为什么取交集：Ctrl+V 是"整个场景要干净"的总闸，Ctrl+0 只是"编辑时单独把球收掉"
  * 的细开关，各自都要管用。 */
 void mk_vis_apply(void) {
+  if (ucf_user_mode()) return;
   int i;
   for (i = 0; i < g_n; i++) {
     P v = g_mk[i].vis;
@@ -543,8 +544,8 @@ int area_at(const V3* p) {
 
 /* 从游戏自己的 List<T> 里摘掉一个元素。
  * 不调用 List.Remove：2026-11-17 的闪退就是 SpareAreaList.Remove →
- * ObjectEqualityComparer.IndexOf 碰到被写花的槽位。这里沿用 navfix.c
- * purge_guard_areas() 验证过的做法：显式 4 字节读槽位、只在需要时 4 字节搬，
+ * ObjectEqualityComparer.IndexOf 碰到被写花的槽位。这里沿用旧守卫区清理
+ * 验证过的做法：显式 4 字节读槽位、只在需要时 4 字节搬，
  * 最后改 _size / _version，不碰泛型比较器。 */
 static int list_drop_item(P list, P item) {
   P items;

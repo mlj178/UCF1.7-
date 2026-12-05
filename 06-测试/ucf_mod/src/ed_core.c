@@ -80,6 +80,28 @@ void editor_on_scene(void* astar) {
   if (astar == g_lastAstar) return;
   elog("scene: enter astar=%p inited=%d", astar, g_inited);
   g_lastAstar = (P)astar;
+  if (ucf_user_mode()) {
+    /* 用户身份：只加载路线 / 标记这些 AI 要用的数据，不建 UI、可视化、编辑层。 */
+    g_dirtyNav = 0;
+    g_dirtyMk = 0;
+    spawn_restore_orig();
+    reset_markers();
+    g_sceneAge = 0;
+    g_sceneReadyOnce = 0;
+    g_nedGraph = 0;
+    g_nedApplied = 0;
+    g_nedWaitN = -1;
+    g_nedHasA = 0;
+    g_nedN = 0;
+    g_nedBlank = 0;
+    g_nedGrow = 0;
+    g_nedKeep = 0;
+    g_nedPath[0] = 0;
+    ed_history_reset();
+    elog("scene user mode: markers/route only");
+    load_file();
+    return;
+  }
   /* 2026-11-25：换房间 = 没按 Ctrl+S 的编辑作废（用户要求：不保存，退出房间就没了）。
    * 这里先按旧图的状态打一行日志，再交给下面的 reset/load 清内存。 */
   if (editor_unsaved()) {
@@ -136,6 +158,7 @@ void editor_mark_dirty(void) {
  * 只写脏的那一边；两边都没改就不写 —— 控制台和录制会直接改盘上的同一个文件，
  * 没改过的文件重写一次就可能把它们刚追加的行盖掉。 */
 void editor_save_all(void) {
+  if (ucf_user_mode()) return;
   int ok = 1, wrote = 0;
   if (!ed_init()) return;
   if (!navfix_point_graph()) {
@@ -491,6 +514,10 @@ void nav_cmd_tick(P g) {
   g_navCmdSeq = seq;
   elog("navcmd: seq=%llu cmd=%s pack=%s fp=%s", seq,
        cmd[0] ? cmd : "(none)", pack[0] ? pack : "(none)", fp[0] ? fp : "(any)");
+  if (ucf_user_mode()) {
+    elog("navcmd: ignored in user role (%s)", cmd[0] ? cmd : "(none)");
+    return;
+  }
   if (!strcmp(cmd, "save")) {
     /* 控制台 / 自动化：和 Ctrl+S 走同一个入口（只写改过的那一边） */
     editor_save_all();
@@ -581,9 +608,23 @@ void editor_map_name(char* out, int cap) {
   map_name_from_minimap(out, cap);
 }
 
+static void editor_user_tick(void) {
+  if (g_sceneAge < 1000000) g_sceneAge++;
+  if (g_sceneAge >= VIS_SCENE_WAIT) g_sceneReadyOnce = 1;
+  nm_load_tick();             /* 离线可走面：只挂数据，不画 */
+  spawn_early_tick();
+  spawn_tick();
+  box_tick();
+  nav_edit_tick();            /* 成品 / 编辑中路线加载 */
+  crouch_jump_tick();
+  crouch_walk_tick();
+  nav_cut_tick();
+}
+
 void editor_tick(void) {
   static int ticks;
   if (!g_inited) return;
+  if (ucf_user_mode()) { editor_user_tick(); return; }
   {                           /* 守卫区静态列表体检：2 tick 一次 = 0.5 s 一次 */
     static int w, pf = -1;
     if (pf < 0) pf = cfg_bool("perf", 0) ? 1 : 0;
@@ -616,6 +657,7 @@ void editor_tick(void) {
   ss_tick();                  /* 采样会话（录制 / 采集同一套）：控制台开了才写文件，与可视化无关 */
   nav_edit_tick();            /* 等图稳定后自动套用本图的编辑（不看 vis 开关） */
   { static int bt; if ((++bt & 1) == 0) { botinfo_tick(); botall_tick(); } }   /* 人机路径/目标/行为：~2 Hz */
+  botroute_tick();            /* 人机路线查看（F9）：所有路径 + 选中轨迹 */
   { static int pr; if ((++pr % 20) == 0) bot_probe(); }   /* 人机状态探针：~5 s 一次 */
   crouch_jump_tick();         /* 蹲跳：录到 ct 的跳链，人机在空中时顶成蹲（~10 Hz） */
   crouch_walk_tick();         /* 蹲走：人机路过蹲点（node add 第 5 列）时顶成蹲（~10 Hz） */
@@ -690,11 +732,13 @@ int editor_nogen(void) {
 void editor_ensure_init(void) { ed_init(); }
 
 void editor_delete_nearest(void) {
+  if (ucf_user_mode()) return;
   if (!ed_init()) return;
   delete_nearest();
 }
 
 void editor_on_key_mod(unsigned vk, int shift) {
+  if (ucf_user_mode()) return;
   if (!ed_init()) return;
 
   /* 2026-11-26 用户要求：游戏内只留 F2 菜单 + Ctrl+S + Ctrl+V + Delete。
@@ -714,6 +758,7 @@ void editor_on_key(unsigned vk) { editor_on_key_mod(vk, 0); }
 
 /* headless entry used by the WM_APP+0x53 test hook (no keyboard focus needed) */
 void editor_on_key_any(unsigned vk, int shift) {
+  if (ucf_user_mode()) return;
   if (!ed_init()) return;
   elog("test-key vk=0x%02X shift=%d menu=%d", vk & 0xFF, shift, g_wpMenuOpen);
   /* 菜单开着时，数字/Enter/W/S/Esc 必须先给菜单，不能被编辑器开关抢走 */
@@ -728,6 +773,7 @@ void editor_on_key_any(unsigned vk, int shift) {
 }
 
 void editor_on_quit(void) {
+  if (ucf_user_mode()) { nav_conn_roots_release(); return; }
   if (editor_unsaved())
     elog("quit: 退出游戏，丢弃未保存的游戏内编辑（点图 %d 项 / 标记 %d 个）-- 只有 Ctrl+S 会落盘",
          g_nedN, g_n);
@@ -797,6 +843,6 @@ void editor_start(const char* modDir) {
   elog("packs=%s officialNavSave=%s",
        g_packRoot, g_navReadOnly ? "blocked(read-only)" : "allowed");
   veh_install();   /* 挂了 VEH：任何崩溃都会把调用链写进 ucf_mod.log */
-  { void autotest_start(const char*); autotest_start(g_dir); }   /* UCF_AUTOTEST=7,10 才动作 */
+  if (!ucf_user_mode()) { void autotest_start(const char*); autotest_start(g_dir); }   /* UCF_AUTOTEST=7,10 才动作 */
 }
 

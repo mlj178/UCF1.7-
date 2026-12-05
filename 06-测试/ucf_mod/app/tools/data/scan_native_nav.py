@@ -4,7 +4,7 @@ r"""scan_native_nav.py — 读游戏自己的场景文件，列出每张图【�
 回答的问题：这张图原版到底给了什么可走面？
   * PointGraph    —— A* 按 tag "WayPoint"(20022) 扫场景物体，节点数 = 激活的 WayPoint 物体数
   * NavMeshGraph  —— A* 烘焙的三角网格，顶点/三角形从 resources.assets 里 *_NavMesh 网格读
-（不含插件 auto_waypoints 铺的、也不含 nav\*.txt 编辑清单加的）
+（只算场景原生的，不含控制台编辑清单加的）
 
 用法：
     python scan_native_nav.py                 # 自动找游戏目录（读 tools\deploy.json 的上一级）

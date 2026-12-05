@@ -14,7 +14,7 @@ r"""工程端 / 部署端 / 地图数据 的路径解析 —— 全工具唯一�
                 <指纹>.txt              点图草稿（编辑中档读写这里）
                 markers.txt            蹲守点 / 守卫区 / 守卫点 / 标签 / 出生点
                 manifest.json          草稿状态（谁建的 / 什么时候 / grow|keep）
-                nogen.txt              空图标记（不自动铺点）
+                nogen.txt              空图标记（兼容旧数据）
                 导出\                   导出证据（tidy_vis 归位）
             final\<指纹>.txt           ③ 成品（成品档读这里，只读）
         04_NY_TM胜利广场\              原生没有点图，只有 navmesh.bin（native\ 里也是）
@@ -74,10 +74,24 @@ import sys
 import time
 
 # 项目根靠 .ucfroot 标记向上找 —— 本文件在 core/ 里，以后整体搬地方也不用改这里。
+# 2026-12-05：PyInstaller onedir 下 __file__ 在 bundle 内部，.ucfroot 上溯会走到盘符根；
+# 冻结时直接取 sys._MEIPASS（onedir 的 _internal），源码运行仍按 .ucfroot 找。
 HERE = os.path.dirname(os.path.abspath(__file__))
-PROJ = HERE
-while not os.path.isfile(os.path.join(PROJ, ".ucfroot")) and os.path.dirname(PROJ) != PROJ:
-    PROJ = os.path.dirname(PROJ)
+FROZEN = bool(getattr(sys, "frozen", False))
+if FROZEN:
+    PROJ = os.path.abspath(getattr(sys, "_MEIPASS", os.path.dirname(sys.executable)))
+else:
+    PROJ = HERE
+    while not os.path.isfile(os.path.join(PROJ, ".ucfroot")) and os.path.dirname(PROJ) != PROJ:
+        PROJ = os.path.dirname(PROJ)
+
+#: 可写运行根。源码运行 = 工程根；安装版 = %LOCALAPPDATA%\UCFConsole\0.1。
+#: 地图 / 成品 / payload 仍只读放在 PROJ 下，只有配置、命令、部署备份写 HOME。
+_LOCALAPPDATA = os.environ.get("LOCALAPPDATA") or os.path.expanduser(r"~\AppData\Local")
+HOME = os.path.abspath(
+    os.environ.get("UCF_CONSOLE_HOME", "").strip()
+    or (os.path.join(_LOCALAPPDATA, "UCFConsole", "0.1") if FROZEN else PROJ)
+)
 CORE = os.path.join(PROJ, "app", "core")
 TOOLS = os.path.join(PROJ, "app", "tools")
 TOOLS_GEO = os.path.join(TOOLS, "geo")
@@ -85,8 +99,9 @@ TOOLS_DATA = os.path.join(TOOLS, "data")
 CONSOLE = os.path.join(PROJ, "app")
 WEB = os.path.join(CONSOLE, "workbench", "web")
 #: 日志主位置：控制台用 UCF_LOG_DIR 指给插件，控制台/工具自己那份也写这里
-#: （ucf_mod.log / autotest.txt / navdata.log / publish.log）
-LOG_DIR = os.path.join(PROJ, "log")
+#: （ucf_mod.log / autotest.txt / navdata.log / publish.log）。
+#: 0.1 用户包设置 UCF_NO_LOG=1 后不创建、不写入。
+LOG_DIR = os.path.join(HOME, "log")
 DOCS = os.path.join(PROJ, "docs")
 DATA_ROOT = os.path.join(PROJ, "data")    # 2026-11-24：数据统一进 data（geo + navdata）
 # 2026-11-30：geo 独立成 workbench-data\geo\（工作台 3D 资产，不是导航数据）
@@ -174,10 +189,13 @@ DEPLOY, DEPLOY_SOURCE = _resolve_deploy()
 
 # 2026-11-25：运行时状态搬到工程端。插件启动时由控制台注入 UCF_MOD_DIR，
 # 所以 ucf_mod.json / ucf_navcmd.txt 不再写游戏目录。
+# 2026-12-05：安装版写 HOME（%LOCALAPPDATA%），安装目录保持只读。
 RUNTIME = os.path.abspath(os.environ.get("UCF_RUNTIME", "").strip()
-                          or os.path.join(PROJ, "run", "runtime"))
+                          or os.path.join(HOME, "run", "runtime"))
 CFG_PATH = os.path.join(RUNTIME, "ucf_mod.json")
 NAVCMD = os.path.join(RUNTIME, "ucf_navcmd.txt")
+#: 部署覆盖前的备份根；安装版写 HOME，源码运行仍是工程端 run\deploy_backup。
+DEPLOY_BACKUP = os.path.join(HOME, "run", "deploy_backup")
 
 
 def game_dir_of(deploy_root=None):

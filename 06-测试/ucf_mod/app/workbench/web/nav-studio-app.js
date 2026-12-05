@@ -42,7 +42,7 @@ var KIND_LABEL = {
 };
 var PAGE_TITLE = {
   overview: '总览', waypoints: '路点库', routes: '路线', zones: '区域',
-  auto: '自动铺设', maps: '地图数据', logs: '日志'
+  maps: '地图数据', logs: '日志'
 };
 var VIEW_ORDER = ['native', 'final', 'pack'];
 var VIEW_LABELS = { native: '① 备份版', final: '② 成品', pack: '② 编辑中' };
@@ -1329,9 +1329,6 @@ function updateHeader() {
     sub = s ? ('守卫区 ' + (k.nano_area || 0) + ' · 守卫点 ' + (k.nano_pos || 0) +
       ' · 旧守卫区 ' + (k.guard_area || 0) + ' · 标签区 ' + (k.tag_region || 0)) : sub;
   }
-  if (ST.page === 'auto') {
-    sub = m ? ('进图时按 PointGraph 节点数判断是否自动铺：当前 ' + m.nodes + ' 点') : sub;
-  }
   if (ST.page === 'maps') sub = ST.maps.length + ' 张图 · ' + viewLabel() +
     (ST.view === 'pack' && ST.pack ? ' · ' + shortPack(ST.pack) : '');
   if (ST.page === 'logs') sub = 'ucf_mod.log 尾部 · 只读';
@@ -1391,9 +1388,7 @@ function showPage(name) {
     if (name === 'overview') renderOverview();
     if (name === 'waypoints') { renderWaypoints(); drawAll(); }
     if (name === 'routes') { renderRoutes(); drawAll(); }
-    if (name === 'zones') { renderZones(); drawAll(); }
-    if (name === 'auto') renderAuto();
-    if (name === 'maps') renderMaps();
+    if (name === 'zones') { renderZones(); drawAll(); }    if (name === 'maps') renderMaps();
     if (name === 'logs') renderLogs();
   });
   if (name === 'logs') startLogTimer(); else stopLogTimer();
@@ -1499,15 +1494,15 @@ function buildTips() {
     return out;
   }
   if (s.nodes === 0) {
-    out.push({ c: '#a78bfa', text: '点图 0 节点：进图时插件会尝试自动铺设（需要 auto_waypoints 开，且可走面有地面命中）。' });
+    out.push({ c: '#a78bfa', text: '点图 0 节点：插件不会自动铺点，需要先在编辑器画点或导入点图。' });
   } else if (s.nodes < 50) {
-    out.push({ c: '#f5b942', text: '点图只有 ' + s.nodes + ' 个节点，通常是 NodeLink2 端点/不完整点图；自动铺设只在 0 节点时触发，不会补这张图。' });
+    out.push({ c: '#f5b942', text: '点图只有 ' + s.nodes + ' 个节点，通常是 NodeLink2 端点/不完整点图；插件不会补点。' });
   }
   if (s.isolated) out.push({ c: '#ff5c5c', text: s.isolated + ' 个孤立点（没有连边），人机走到这里会卡住；可在游戏内 Ctrl+Shift+J 补连。' });
   if (s.components > 1) out.push({ c: '#f5b942', text: s.components + ' 个连通块：块与块之间人机过不去，检查跳跃链接或补边。' });
-  if (!m.navmesh) out.push({ c: '#8fa5c0', text: '这张图没有可走面导出（NavMeshGraph），3D 视图只能画点；自动铺设不看这份导出，仍按 A* 图跑。' });
-  if (!(s.kinds.crouch)) out.push({ c: '#38d9f5', text: '蹲守点 0：进图时 auto_crouch 开就会自动补一批 Bot_CrouchPos。' });
-  if (!(s.kinds.nano_area)) out.push({ c: '#a78bfa', text: '守卫区 0：ghost_areas 开时插件会按采样点凭空造守卫区；旧 guard_area 不算。' });
+  if (!m.navmesh) out.push({ c: '#8fa5c0', text: '这张图没有可走面导出（NavMeshGraph），3D 视图只能画点；点图仍按 A* 图跑。' });
+  if (!(s.kinds.crouch)) out.push({ c: '#38d9f5', text: '蹲守点 0：插件不会自动补，需要手动加。' });
+  if (!(s.kinds.nano_area)) out.push({ c: '#a78bfa', text: '守卫区 0：插件不会自动造；旧 guard_area 不算。' });
   var c = wb && wb.consistency;
   if (c && c.nativeDev && c.nativeDev.maps &&
       ((c.nativeDev.maps.diff || []).length || (c.nativeDev.maps.onlyA || []).length || (c.nativeDev.maps.onlyB || []).length)) {
@@ -1704,7 +1699,7 @@ function renderQuickLists() {
   $('quickZones').innerHTML = zs.map(function (z) {
     return '<div class="rrow" data-zonequick="1"><div class="rtag" style="--c:' + z[3] + '">' + z[0] + '</div>' +
       '<div class="rname">' + z[1] + '</div><div class="rmeta">' + z[2] + '</div></div>';
-  }).join('') || '<div class="rtip">没有守卫区 / 标签区数据；可看「自动铺设」页的触发条件。</div>';
+  }).join('') || '<div class="rtip">没有守卫区 / 标签区数据。</div>';
   $('rzSum').textContent = jumps.length + ' / ' + zs.length;
 }
 
@@ -1949,7 +1944,7 @@ function renderZones() {
       '<div><div class="lname">' + esc(it.name) + '</div><div class="lmeta">' + esc(it.meta) + '</div></div>' +
       '<div class="lgo">›</div></div>';
   }).join('') || '<div class="empty">这张图没有守卫区（nano_area=0）、旧守卫区、标签区，也没有 zones[]。<br>' +
-    '<b>不是坏数据</b>：很多图本来就不挂守卫区；ghost_areas 开时插件进图会自己造。</div>';
+    '<b>不是坏数据</b>：很多图本来就不挂守卫区；插件不会自动造。</div>';
 
   renderZoneDetail();
 }
@@ -2026,113 +2021,6 @@ function bindZoneList() {
     renderZones();
     drawAll();
   });
-}
-
-/* =====================================================================
- * 9. 自动铺设
- * ===================================================================*/
-function actionState(key) {
-  var cfg = ST.wb && ST.wb.config;
-  if (!cfg || !cfg.exists) return { on: null, text: '未知', why: '没找到 ucf_mod.json' };
-  var v = cfg.features && cfg.features[key];
-  return { on: !!v, text: v ? 'ON' : 'OFF', why: v ? '开关已开' : '开关关闭' };
-}
-
-function renderAuto() {
-  var m = ST.cur, s = ST.stats, wb = ST.wb;
-  if (!m || !s) return;
-  var cfg = (wb && wb.config) || {};
-  var feat = cfg.features || {};
-  var k = s.kinds;
-  var way = actionState('auto_waypoints');
-  var cr = actionState('auto_crouch');
-  var ga = actionState('ghost_areas');
-  var dis = cfg.enabled === false;
-  var co = !!feat.collect_only;
-  var packNogen = false;
-  if (cfg.pack && cfg.pack.on && cfg.pack.name) {
-    (wb.packs || []).forEach(function (p) { if (p.name === cfg.pack.name) packNogen = !!p.nogen; });
-  }
-
-  function result(on, cond, yes, no) {
-    if (on === null) return { cls: 'skip', text: '未知', desc: '没找到部署端的 ucf_mod.json。' };
-    if (dis) return { cls: 'skip', text: '插件关', desc: '插件总开关关闭，什么都不会跑。' };
-    if (on === false) return { cls: 'off', text: 'OFF', desc: '开关关闭。' };
-    if (co) return { cls: 'skip', text: '跳过', desc: '只读采集开着，插件不创建对象。' };
-    if (packNogen) return { cls: 'skip', text: '跳过', desc: '当前测试包有 nogen.txt，自动铺点被关掉。' };
-    return cond ? { cls: 'on', text: yes.t, desc: yes.d } : { cls: 'off', text: no.t, desc: no.d };
-  }
-
-  var rw = result(way.on, m.auto.waypoints,
-    { t: '会铺', d: '这张图 PointGraph 是 0 节点，进图会沿可走面铺点并连边。' },
-    { t: '不会', d: '这张图已经有 ' + m.nodes + ' 个点，插件跳过自动铺点。' });
-  var rc = result(cr.on, m.auto.crouch,
-    { t: '会补', d: '这张图蹲守点是 0，进图会按 9 m 网格补 Bot_CrouchPos。' },
-    { t: '不会', d: '这张图已经有 ' + ((k.crouch) || 0) + ' 个蹲守点，插件跳过。' });
-  var rg = result(ga.on, m.auto.guard,
-    { t: '会造', d: '这张图 NanoGuardArea 是 0，进图会从采样点里造守卫区并挂守卫点。' },
-    { t: '不会', d: '这张图已经有 ' + ((k.nano_area) || 0) + ' 个守卫区，插件跳过。' });
-
-  $('autoCfgChip').textContent = cfg.exists ? (cfg.enabled ? '插件开' : '插件关') : '无配置';
-  $('autoActions').innerHTML =
-    autoActHtml('W', '自动铺路点 + 连线', 'auto_waypoints', way, rw, 'PointGraph 节点数 = 0 才触发；已有路点的图不动。') +
-    autoActHtml('C', '自动补蹲守点', 'auto_crouch', cr, rc, 'SpareList_BL 里没有蹲守点才触发。') +
-    autoActHtml('G', '自动造守卫区', 'ghost_areas', ga, rg, 'NanoGuardArea.SpareAreaList 为空才触发；旧 guard_area 不算。');
-
-  $('autoCfgNote').innerHTML = cfg.exists
-    ? ('配置：<b>' + esc(cfg.path) + '</b><br>插件总开关 <b>' + (cfg.enabled ? '开' : '关') + '</b> · 场景 <b>' + esc(cfg.scene || '—') +
-       '</b> · 草稿 <b>' + (cfg.pack && cfg.pack.on ? esc(cfg.pack.name) : '不启用') + '</b> · 只读采集 <b>' + (co ? '开' : '关') +
-       '</b><br>开关改完写进 ucf_mod.json，<b>下次进图生效</b>；网页端不能触发。')
-    : '没有找到部署端的 ucf_mod.json；自动铺设开关状态未知。';
-
-  $('autoMapSub').textContent = (m.label || m.level) + ' · ' + m.level;
-  $('autoMapChip').textContent = dis ? '插件关' : '只读';
-  $('autoMapBody').innerHTML = '' +
-    '<div class="kline"><span class="k">点图节点</span><span class="v">' + m.nodes + '</span></div>' +
-    '<div class="kline"><span class="k">自动铺点</span><span class="v" style="color:' + (m.auto.waypoints ? '#7fe0b3' : '#8fa5c0') + '">' + (m.auto.waypoints ? '触发（0 点）' : '跳过（已有 ' + m.nodes + ' 点）') + '</span></div>' +
-    '<div class="kline"><span class="k">蹲守点</span><span class="v">' + ((k.crouch) || 0) + ' · ' + (m.auto.crouch ? '会自动补' : '已存在，跳过') + '</span></div>' +
-    '<div class="kline"><span class="k">守卫区</span><span class="v">' + ((k.nano_area) || 0) + ' · ' + (m.auto.guard ? '会自动造' : '已存在，跳过') + '</span></div>' +
-    '<div class="kline"><span class="k">旧守卫区</span><span class="v">' + ((k.guard_area) || 0) + ' · 不参与判断</span></div>' +
-    '<div class="kline"><span class="k">可走面</span><span class="v">' + (m.navmesh ? '有导出' : '没有导出') + '</span></div>' +
-    '<div class="kline"><span class="k">结论</span><span class="v">' + (dis ? '插件关闭' : (co ? '只读采集，全部跳过' : (packNogen ? 'nogen.txt，铺点跳过' : '按上面三个开关跑'))) + '</span></div>' +
-    '<div class="note" style="margin-top:8px">当前查看的是' + viewLabel() +
-      (ST.view === 'pack' && ST.pack ? (' · ' + shortPack(ST.pack)) : '') +
-      '；游戏实际读「② 成品」已发布的图，或「② 编辑中」当前草稿；下面的触发判断按当前这份的点数估算。</div>' +
-    '<div class="note" style="margin-top:6px">自动铺设发生在<b>场景加载后</b>，由插件在主线程做；网页只读，不能点按钮触发。要立刻试：控制台改开关 → 开始游戏进图。</div>';
-
-  $('autoPipe').innerHTML = [
-    ['1', '粗扫地面', '20 m 网格，y=300 向下射线，确定 bbox'],
-    ['2', '细扫 4 m', '每列最多追 5 层，y ∈ [-30, 15]'],
-    ['3', '铺点', '每个命中点建一个 UCF_WayPoints 子物体'],
-    ['4', '连边', 'maxDistance 4.6 m + raycast 挡视线'],
-    ['5', '补蹲守', '9 m 网格，法线 ≥ 0.8'],
-    ['6', '造守卫区', '每 11 个采样点取 1 个，≤64 个']
-  ].map(function (x) {
-    return '<div class="step on"><span class="n">' + x[0] + '</span><div><div class="t">' + x[1] + '</div><div class="d">' + x[2] + '</div></div></div>';
-  }).join('');
-
-  $('autoRules').innerHTML = '' +
-    '<div class="kline"><span class="k">铺点条件</span><span class="v">PointGraph 节点数 == 0</span></div>' +
-    '<div class="kline"><span class="k">蹲点条件</span><span class="v">SpareList_BL == 0</span></div>' +
-    '<div class="kline"><span class="k">守卫区条件</span><span class="v">SpareAreaList == 0</span></div>' +
-    '<div class="kline"><span class="k">连边半径</span><span class="v">4.6 m + raycast</span></div>' +
-    '<div class="kline"><span class="k">跳点</span><span class="v">不自动生成</span></div>' +
-    '<div class="sect">所有地图的触发判断</div>' +
-    '<table class="mtable"><thead><tr><th>地图</th><th>点</th><th>蹲守</th><th>守卫区</th><th>铺点</th></tr></thead><tbody>' +
-    (ST.maps || []).map(function (x) {
-      var c = x.status === 'missing' ? '—' : (x.auto.waypoints ? '会' : '跳过');
-      return '<tr><td>' + esc(x.label || x.level) + '</td><td class="mono">' + x.nodes + '</td><td class="mono">' +
-        ((x.kinds && x.kinds.crouch) || 0) + '</td><td class="mono">' + ((x.kinds && x.kinds.nano_area) || 0) +
-        '</td><td class="' + (x.auto.waypoints ? 'ok' : 'no') + '">' + c + '</td></tr>';
-    }).join('') + '</tbody></table>' +
-    '<div class="note" style="margin-top:8px">来源：src/navfix.c（survey / act_waypoints / act_crouch / act_guard）与 src/cfg.c。网页端只读，不执行。</div>';
-}
-
-function autoActHtml(code, title, key, st, r, desc) {
-  return '<div class="autoact">' +
-    '<div class="st ' + r.cls + '">' + esc(r.text) + '</div>' +
-    '<div style="flex:1"><b>' + esc(title) + '</b><p>' + esc(desc) + '</p>' +
-    '<p><code>' + key + '</code> · 配置 ' + esc(st.text) + ' · ' + esc(r.desc) + '</p></div></div>';
 }
 
 /* =====================================================================
@@ -2263,7 +2151,7 @@ function bindMapTable() {
 /* =====================================================================
  * 11. 日志
  * ===================================================================*/
-var LOG_CATS = ['全部', '自动铺设', '导航', '编辑', '导出', '测试包', '车测', '配置', '数据'];
+var LOG_CATS = ['全部', '导航', '编辑', '导出', '测试包', '车测', '配置', '数据'];
 function parseLogs() {
   var wb = ST.wb;
   var out = [];
@@ -2278,9 +2166,7 @@ function parseLogs() {
     var cat = '其它', color = '#8fa5c0';
     if (tag === 'at') { cat = '车测'; color = '#38d9f5'; }
     else if (tag === 'cfg') { cat = '配置'; color = '#8fa5c0'; }
-    else if (tag === 'nav') {
-      if (/setup:|waypoints:|crouch:|guard areas:|survey:/.test(msg)) { cat = '自动铺设'; color = '#a78bfa'; }
-      else { cat = '导航'; color = '#4f8cff'; }
+    else if (tag === 'nav') {      cat = '导航'; color = '#4f8cff';
     } else if (tag === 'edit') {
       if (/export/i.test(msg)) { cat = '导出'; color = '#3ecf8e'; }
       else if (/pack/i.test(msg)) { cat = '测试包'; color = '#f5b942'; }
@@ -2502,9 +2388,7 @@ function renderAll() {
   renderQuickLists();
   if (ST.page === 'overview') renderOverview();
   if (ST.page === 'routes') renderRoutes();
-  if (ST.page === 'zones') renderZones();
-  if (ST.page === 'auto') renderAuto();
-  if (ST.page === 'maps') renderMaps();
+  if (ST.page === 'zones') renderZones();  if (ST.page === 'maps') renderMaps();
   if (ST.page === 'logs') renderLogs();
 }
 
@@ -2609,9 +2493,7 @@ function refreshData(quiet) {
     updatePackSel();
     renderMaps();
     if (ST.page === 'logs') renderLogs();
-    if (ST.page === 'overview') renderOverview();
-    if (ST.page === 'auto') renderAuto();
-    if (!quiet) toast('已刷新', 'ok');
+    if (ST.page === 'overview') renderOverview();    if (!quiet) toast('已刷新', 'ok');
   }).catch(function (e) {
     ST.busy = false;
     setConn(false, 'navserver 未连接');
