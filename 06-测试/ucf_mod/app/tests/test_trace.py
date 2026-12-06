@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""静态自检 + 单元自检：原始轨迹采集（tools/ucf_trace.py + editor.c + 控制台）
+r"""静态自检 + 单元自检：原始轨迹采集 / 人机寻路路线（ed_sample.c + ucf_trace.py + 控制台）
 
 为什么要有它：轨迹字段是「C 侧写、Python 侧读」的隐式契约 —— 两边任何一边
 加/删一个字段，另一边的解析不会报错，只会悄悄少一列。这个测试把字段表
-（editor.c header 的 fields 数组）和 ucf_trace.FIELDS 钉死在一起，再用一份
+（ed_sample.c header 的 fields 数组）和 ucf_trace.FIELDS 钉死在一起，再用一份
 合成日志跑一遍增量读取 / 摘要。不需要游戏、窗口、网络。
 
 跑法：python tests/test_trace.py
@@ -28,7 +28,11 @@ for _p in (os.path.join(UCF_ROOT, "app", "core"), os.path.join(UCF_ROOT, "app"),
 
 import ucf_trace  # noqa: E402
 
-EDITOR = os.path.join(PROJ, "src", "editor.c")
+# 2026-12-02 editor.c 拆成 ed_*.c；2026-12-06 采样 / navcmd 分在两个文件里。
+SAMPLE = os.path.join(PROJ, "src", "ed_sample.c")
+CORE = os.path.join(PROJ, "src", "ed_core.c")
+STATE = os.path.join(PROJ, "src", "ed_state.c")
+UCF_H = os.path.join(PROJ, "src", "ucf.h")
 NAVFIX = os.path.join(PROJ, "src", "navfix.c")
 CONSOLE = os.path.join(PROJ, "app", "控制台.pyw")
 # 2026-11-24 目录重构：轨迹卡片在 tabs/dev/tab.py，ucf_trace 的导入在 ui/env.py
@@ -46,52 +50,66 @@ def read(path):
         return f.read()
 
 
-def check_c(editor):
+def check_c(sample, core, state, header):
     r"""采样会话只有一个（2026-11-27）：录制和采集都走 ss_begin / ss_stop / ss_tick。
 
-    以前这里钉的是 trace_start / trace_sample / trace_tick 那套，录制那边另有一套
-    rec_*；两套同时开会把同一帧采两遍、写两个文件。现在钉的是「只有一个」：
-    旧的 rec_tick / trace_tick / rec_start / trace_start 都不许再出现。
+    2026-12-02 editor.c 拆成 ed_*.c：采样实现在 ed_sample.c，navcmd 在 ed_core.c，
+    唯一一份会话状态在 ed_state.c，结构体在 ucf.h。以前钉 editor.c 的那套断言
+    按文件拆开，内容不变；另外钉住 2026-12-06 的人机寻路路线日志。
     """
-    assert "typedef struct {\n  FILE*  fp;\n  char   path[MAX_PATH];" in editor, \
-        "没有采样会话结构（SampleSess）"
-    assert "static SampleSess g_ss;" in editor, "采样会话不是唯一一份状态"
-    assert "static int ss_begin(" in editor, "editor.c 没有 ss_begin()"
-    assert "static void ss_stop(" in editor, "editor.c 没有 ss_stop()"
-    assert "static void ss_sample_player(" in editor, "editor.c 没有 ss_sample_player()"
-    assert "static void ss_tick(" in editor, "editor.c 没有 ss_tick()"
-    assert "static void ss_sample_bots(" in editor, "editor.c 没有人机采样"
-    assert "void editor_rec_tick(void) {" in editor and "ss_tick();" in editor, \
+    assert "typedef struct {\n  FILE*  fp;\n  char   path[MAX_PATH];" in header, \
+        "ucf.h 没有采样会话结构（SampleSess）"
+    assert "SampleSess g_ss;" in state, "采样会话不是唯一一份状态"
+    assert "int ss_begin(int kind, const char* path, int hz, int who," in sample, \
+        "ed_sample.c 没有 ss_begin()"
+    assert "void ss_stop(const char* why) {" in sample, "ed_sample.c 没有 ss_stop()"
+    assert "static void ss_sample_player(void) {" in sample, "ed_sample.c 没有 ss_sample_player()"
+    assert "void ss_tick(void) {" in sample, "ed_sample.c 没有 ss_tick()"
+    assert "static void ss_sample_bots(void) {" in sample, "ed_sample.c 没有人机采样"
+    assert "void editor_rec_tick(void) {" in sample and "ss_tick();" in sample, \
         "采样定时器入口没调 ss_tick()"
-    assert "  ss_tick();                  /* 采样会话" in editor, \
-        "editor_tick() 没调 ss_tick()"
+    assert "  ss_tick();" in core, "editor_tick() 没调 ss_tick()"
     for gone in ("static void rec_tick(void)", "static void trace_sample(void)",
                  "static void trace_tick(void)", "static void rec_bot_tick(void)",
                  "static int rec_start(", "static int trace_start("):
-        assert gone not in editor, "旧的独立采样器还在：%s" % gone
-    assert 'if (!strcmp(cmd, "rec") || !strcmp(cmd, "trace"))' in editor, \
+        assert gone not in sample, "旧的独立采样器还在：%s" % gone
+    assert 'if (!strcmp(cmd, "rec") || !strcmp(cmd, "trace"))' in core, \
         "navcmd 没接 cmd=rec / cmd=trace 到同一个会话"
-    assert "ss_begin(kind, out, hz, whoMask" in editor, "navcmd 没把 who 传给会话"
-    assert 'if (!strcmp(cmd, "stopall"))' in editor, "navcmd 没接 cmd=stopall"
-    assert "ss_stop(\"restart\")" in editor, "ss_begin 没先收掉上一个会话（一个写入者）"
-    assert "ss_stop(\"quit\")" in editor, "退出游戏没收尾采样文件"
-    assert "QueryPerformanceCounter" in editor, "采样没用 QPC（60 Hz 时间太粗）"
-    assert '\\"who\\":\\"%s\\"' in editor, "header 没写 who（采集对象）"
+    assert "ss_begin(kind, out, hz, whoMask" in core, "navcmd 没把 who 传给会话"
+    assert "botout" in core, "navcmd 没接 botout（人机路线日志路径）"
+    assert 'if (!strcmp(cmd, "stopall"))' in core, "navcmd 没接 cmd=stopall"
+    assert "ss_stop(\"restart\")" in sample, "ss_begin 没先收掉上一个会话（一个写入者）"
+    assert "ss_stop(\"quit\")" in core, "退出游戏没收尾采样文件"
+    assert "QueryPerformanceCounter" in sample, "采样没用 QPC（60 Hz 时间太粗）"
+    assert '\\"who\\":\\"%s\\"' in sample, "header 没写 who（采集对象）"
     # 2026-11-27 用户问「日志有没有区分人机和玩家」：人机行必须自带 k=b，
     # end 行必须带 bots 条数；玩家行不带 k（录制 / 采集共用同一行，靠 k 区分）。
-    assert '\\"k\\":\\"b\\"' in editor, "人机样本没有 k=b 标记（和玩家分不开）"
-    assert '\\"bots\\":%u' in editor, "end 行没人机样本条数"
-    assert "SS_SCHEMA" in editor and "ucf-trace/3" in editor, "schema 没升到 ucf-trace/3"
+    assert '\\"k\\":\\"b\\"' in sample, "人机样本没有 k=b 标记（和玩家分不开）"
+    assert '\\"bots\\":%u' in sample, "end 行没人机样本条数"
+    assert "SS_SCHEMA" in header and "ucf-trace/3" in header, "schema 没升到 ucf-trace/3"
+
+    # 2026-12-06：人机寻路路线日志（独立文件，对象固定全部人机）
+    for key in ("SS_BOTPATH_HZ", "SS_BOTPATH_SCHEMA", "SS_BOTPATH_MAX"):
+        assert key in header, "ucf.h 少了 %s" % key
+    assert "#define SS_BOTPATH_HZ      2" in header and ucf_trace.BOTROUTE_HZ == 2, \
+        "路线采样频率 C / Python 不一致"
+    assert "static int bp_read_path(" in sample, "没有路线读取器 bp_read_path()"
+    assert "static void bp_header(void) {" in sample, "没有路线日志 header"
+    assert "static void ss_sample_botpaths(void) {" in sample, "没有路线采样器"
+    assert "if (g_ss.bon) ss_sample_botpaths();" in sample, \
+        "ss_tick 没接路线采样（和 who 无关）"
+    assert 'fopen(g_ss.bpath, "wb")' in sample, "没按 botout 建路线日志"
+    assert '\\"lines\\":%u,\\"bots\\":%d' in sample, "路线 end 行没写行数 / 只数"
 
     # header 的 fields 数组 = ucf_trace.FIELDS
-    m = re.search(r"fields.*?\[(.*?)\]", editor, re.S)
-    assert m, "editor.c header 里找不到 fields 数组"
+    m = re.search(r"fields.*?\[(.*?)\]", sample, re.S)
+    assert m, "采样 header 里找不到 fields 数组"
     fields = tuple(re.findall(r'\\"([a-z]+)\\"', m.group(1)))
     assert fields == tuple(ucf_trace.FIELDS), \
         "字段表不一致：C=%s Python=%s" % (fields, ucf_trace.FIELDS)
 
     # 样本 fprintf 里必须有全部字段（录制和采集共用这一个写法）
-    seg = editor.split("static void ss_sample_player(void)")[1].split("static void ss_tick")[0]
+    seg = sample.split("static void ss_sample_player(void) {")[1].split("static int bp_read_path")[0]
     for key in ucf_trace.FIELDS:
         assert ('\\"%s\\":' % key) in seg, "采样 fprintf 少了字段 %s" % key
     assert '\\"k\\":\\"p\\"' not in seg, \
@@ -101,15 +119,15 @@ def check_c(editor):
     assert '\\"ev\\":\\"cam\\"' in seg, "采样没有 ev=cam（分段行）"
     assert '\\"ev\\":\\"scene\\"' in seg, "采样没有 ev=scene"
     # 2026-11-24 采样改造：坐标取玩家脚底 + grounded/vy + 落地结算的跳事件
-    assert "PL_CHAR_CONT" in editor and "PL_GROUNDED" in editor and "PL_VELDATA" in editor, \
+    assert "PL_CHAR_CONT" in sample and "PL_GROUNDED" in sample and "PL_VELDATA" in sample, \
         "没按 Player 字段偏移取脚底 / isGrounded / velData"
     assert 'tr_read_state(' in seg, "采样没用玩家状态读数（玩家对象 / 相机兜底）"
-    assert '\\"ev\\":\\"jump\\"' in editor, "没有跳事件行（落地结算）"
+    assert '\\"ev\\":\\"jump\\"' in sample, "没有跳事件行（落地结算）"
     for k in ('\\"h\\":', '\\"rise\\":', '\\"air\\":', '\\"v0\\":', '\\"run\\":', '\\"kind\\":'):
-        assert k in editor, "跳事件少字段 %s" % k
+        assert k in sample, "跳事件少字段 %s" % k
 
 
-def check_hires_timer(editor, navfix):
+def check_hires_timer(editor, navfix, guard):
     r"""rec/trace 的采样率必须由采样定时器（WM_TIMER 0xF3C1）驱动，不能只靠
     250 ms 心跳（4 Hz）。
 
@@ -144,9 +162,9 @@ def check_hires_timer(editor, navfix):
         "采样会话归还定时器的地方不止一处（应该只有 ss_stop）"
     assert editor.count("navfix_hires_ticks()") >= 2, \
         "没记「这次采样里定时器派发了几次」"
-    assert "static void hz_warn(" in editor and editor.count("hz_warn(") >= 2, \
+    assert "void hz_warn(const char*" in guard and editor.count("hz_warn(") >= 1, \
         "实测频率没跑满档位时没有告警（2026-11-24 那次就是一声不吭）"
-    tick_block = editor.split("static void ss_tick(void)")[1][:1200]
+    tick_block = editor.split("void ss_tick(void) {")[1][:1200]
     assert "iv * 0.25" in tick_block, \
         "ss_tick 没给 25% 提前量：60 Hz 档在 60 fps 主循环下会隔帧丢样本（实测 ~50 Hz）"
     assert "g_ss.who & 2" in editor, "人机采样没接到同一个会话的 who"
@@ -190,8 +208,9 @@ def check_who():
 
 
 def check_console(console):
-    for fn in ("build_trace_card", "on_trace_hz", "on_trace_who", "trace_who_now",
-               "refresh_trace_who_memo", "trace_start", "trace_poll",
+    for fn in ("build_trace_card", "on_trace_hz", "on_trace_who", "on_trace_botpath",
+               "trace_who_now", "refresh_trace_who_memo", "refresh_trace_bp_memo",
+               "trace_show_bp_file", "trace_start", "trace_poll",
                "trace_live", "trace_stop", "trace_finish", "trace_open_dir"):
         assert ("def %s(self" % fn) in console, "控制台少了 %s()" % fn
     # 2026-11-27 用户要求：卡片上只留 开始采集 / 停止 / 打开日志文件夹
@@ -200,7 +219,11 @@ def check_console(console):
                  "复制路径", "text=\"打开日志\""):
         assert gone not in console, "没删干净：%s" % gone
     assert "import ucf_trace" in console, "控制台没导入 ucf_trace"
-    assert "原始轨迹采集（给 AI 分析用）" in console, "「开发者选项」页没有轨迹卡片标题"
+    assert "原始轨迹采集 + 人机寻路路线（给 AI 分析用）" in console, \
+        "「开发者选项」页没有轨迹 + 路线卡片标题"
+    assert "同时采集人机寻路路线" in console, "卡片上没有「同时采集人机寻路路线」开关"
+    assert "路线日志" in console and "trace.botpath" in console, \
+        "卡片没显示路线日志 / 开关记忆"
     # 2026-11-21 用户要求：卡片从「录制」搬到「开发者选项」，状态在卡片前单独备好
     assert "def init_trace_state(self" in console, "控制台少了 init_trace_state()"
     assert "def on_trace_who(self" in console, "采集页没有「采集对象」"
@@ -212,7 +235,11 @@ def check_console(console):
     assert "上次的采集对象：" in console, "卡片上没显示「上次的采集对象」（看不出记忆生效）"
     assert "trace_who_now()" in console and '"who": who' in console, \
         "开始采集时没以界面当前选择为准 / 没把 who 发给插件"
+    assert "extra[\"botout\"] = self.tr_bp_file" in console, \
+        "开始采集时没把路线日志路径发给插件（botout）"
+    assert "ucf_trace.make_botroute_path" in console, "控制台没生成路线日志路径"
     assert "scan_counts(self.tr_file" in console, "采集中没分玩家 / 人机两种样本数"
+    assert "scan_botroute(self.tr_bp_file" in console, "采集中没读路线日志"
     assert "人机 %d 条" in console, "界面没显示人机样本条数（和玩家混在一起）"
     # 2026-11-27 用户要求：控制台里「生成跳跃报告」「选文件出报告」两颗按钮重复，整块删掉，
     # 只保留命令行工具 jump_stats.py（采集页 = 只采不分析）
@@ -353,6 +380,50 @@ def check_unit():
     btxt = ucf_trace.summary_text(sm)
     assert "没有玩家样本" in btxt and "人机样本 3 条" in btxt, btxt
 
+    # 2026-12-06：人机寻路路线日志（独立文件）的增量读取 / 摘要 / 文件名
+    bp_path = os.path.join(tmp, "level1_20261121-150000_botroute.jsonl")
+    bhead = {"kind": "botroute", "schema": "ucf-botroute/1", "who": "bots", "hz": 2,
+             "map": "level1", "label": "运输船",
+             "fields": ["t", "id", "x", "y", "z", "n", "path"]}
+    blines = [json.dumps(bhead, ensure_ascii=False)]
+    blines.append(json.dumps({"t": 0.5, "id": "00000001", "x": 1.0, "y": 2.0, "z": 3.0,
+                              "n": 2, "path": [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]}))
+    blines.append(json.dumps({"t": 1.0, "id": "00000002", "x": 2.0, "y": 2.0, "z": 3.0,
+                              "n": 0, "path": []}))
+    blines.append(json.dumps({"end": 1, "t": 1.0, "lines": 2, "bots": 2}))
+    with open(bp_path, "w", encoding="utf-8", newline=chr(10)) as f:
+        f.write("\n".join(blines) + "\n")
+    boff, bn, bids, blast, bend = ucf_trace.scan_botroute(bp_path, 0)
+    assert (bn, len(bids), round(blast, 2)) == (2, 2, 1.0), (bn, bids, blast)
+    assert bend and bend["lines"] == 2 and bend["bots"] == 2, bend
+    assert ucf_trace.scan_botroute(bp_path, boff)[1] == 0, "路线增量读取重复计数"
+    bsm = ucf_trace.summary_botroute(bp_path)
+    assert bsm["lines"] == 2 and bsm["bots"] == 2 and bsm["map"] == "level1", bsm
+    assert "路线 2 条" in ucf_trace.summary_text_botroute(bsm)
+    # 轨迹读取器不能把路线样本当成玩家行；jump_stats 遇到路线文件直接跳过
+    assert ucf_trace.scan_counts(bp_path, 0)[1:3] == (0, 0), "路线样本被当成玩家样本"
+    bhdr, brows, _bend = ucf_trace.read(bp_path)
+    assert bhdr.get("kind") == "botroute" and brows == [], (bhdr, brows)
+    sys.path.insert(0, os.path.join(PROJ, "app", "tools", "data"))
+    import jump_stats
+    jf, je = jump_stats.collect([bp_path])
+    assert jf == [] and je == [], "jump_stats 把路线日志当轨迹了"
+    # 路线日志名 / 最新日志：latest() 不能把 _botroute 当成轨迹
+    derived = ucf_trace.make_botroute_path(bpath)
+    assert derived.endswith("level9_20261127-120000_botroute.jsonl"), derived
+    assert ucf_trace.is_botroute_name(os.path.basename(bp_path))
+    real_dir2 = ucf_trace.DIR
+    try:
+        ucf_trace.DIR = tmp
+        assert ucf_trace.latest() != bp_path, "latest() 把路线日志当成轨迹了"
+    finally:
+        ucf_trace.DIR = real_dir2
+
+    # 路线开关的配置值：手改 ucf_mod.json 写成 0/1、true/false、开/关都认
+    for raw, want in ((True, True), ("1", True), ("true", True), ("开", True),
+                      (False, False), ("0", False), ("false", False), (None, False)):
+        assert ucf_trace.flag_value(raw) is want, (raw, ucf_trace.flag_value(raw))
+
     # CSV 导出（列顺序 = FIELDS）
     csv_path = os.path.join(tmp, "out.csv")
     ucf_trace.write_csv(csv_path, rows)
@@ -453,7 +524,7 @@ def check_c_format(editor):
     这条能抓住「少一个逗号 / 引号没转义 / %s 和参数对不上」——编译不会报，
     但 Python 侧会整份读不出来。
     """
-    hdr_block = editor.split("static void ss_header(void)")[1].split("static void ss_stop")[0]
+    hdr_block = editor.split("static void ss_header(void) {")[1].split("static void ss_stop")[0]
     # 格式串里 schema 用的是 #define SS_SCHEMA；这里换成字面量再拼，否则会被跳过
     hdr_block = hdr_block.replace("SS_SCHEMA", '"ucf-trace/3"')
     hfmt, _, _ = _fprintf(hdr_block)
@@ -469,7 +540,7 @@ def check_c_format(editor):
     assert hobj["src"] == "player", "header 没记坐标来源（player / camera）"
     assert "kind_note" in hobj, "header 没解释 kind 的四种取值"
 
-    smp_block = editor.split("static void ss_sample_player(void)")[1].split("static void ss_tick")[0]
+    smp_block = editor.split("static void ss_sample_player(void) {")[1].split("static int bp_read_path")[0]
     pos = 0
     while True:
         sfmt, _, pos = _fprintf(smp_block, pos)
@@ -486,17 +557,50 @@ def check_c_format(editor):
     assert "gy" not in obj and "fx" not in obj, obj
 
 
+def check_botpath_format(sample):
+    r"""路线日志 header / 样本行也必须是合法 JSON。
+
+    路线日志是新格式（ucf-botroute/1），C 侧一次 fprintf 只写半行、分三次拼；
+    这里按同样的顺序拼回来，钉住逗号 / 引号 / %s 参数。
+    """
+    hb = sample.split("static void bp_header(void) {")[1].split("static void ss_sample_botpaths")[0]
+    hb = hb.replace("SS_BOTPATH_SCHEMA", '"ucf-botroute/1"').replace("SS_BOTPATH_HZ", "2")
+    hfmt, _, _ = _fprintf(hb, 0, fp="g_ss.bfp")
+    hargs = (2, 2026, 12, 6, 10, 0, 0, "mp_x", "level1", "运输船", "pack", "fp")
+    hobj = json.loads(hfmt % hargs)
+    assert hobj["kind"] == "botroute" and hobj["schema"] == "ucf-botroute/1", hobj
+    assert hobj["who"] == "bots" and hobj["hz"] == 2, hobj
+    assert tuple(hobj["fields"]) == ("t", "id", "x", "y", "z", "n", "path"), hobj["fields"]
+
+    sb = sample.split("static void ss_sample_botpaths(void) {")[1].split("static void ss_sample_bots(void)")[0]
+    pos = 0
+    head, _, pos = _fprintf(sb, pos, fp="g_ss.bfp")
+    item, _, pos = _fprintf(sb, pos, fp="g_ss.bfp")
+    tail, _, _ = _fprintf(sb, pos, fp="g_ss.bfp")
+    line = (head % (12.5, 0x0a1b2c3d, 1.0, -2.0, 3.0, 2)
+            + "".join(item % (("" if k == 0 else ","), k * 1.0, 2.0, 3.0)
+                      for k in (0, 1))
+            + tail)
+    obj = json.loads(line.strip())
+    assert obj["n"] == 2 and len(obj["path"]) == 2 and obj["path"][1][2] == 3.0, obj
+    assert obj["id"] == "0a1b2c3d", obj
+
+
 def main():
-    editor = read(EDITOR)
-    check_c(editor)
-    check_hires_timer(editor, read(NAVFIX))
-    check_c_format(editor)
+    sample = read(SAMPLE)
+    core = read(CORE)
+    state = read(STATE)
+    header = read(UCF_H)
+    check_c(sample, core, state, header)
+    check_hires_timer(sample, read(NAVFIX), read(os.path.join(PROJ, "src", "ucf_guard.c")))
+    check_c_format(sample)
+    check_botpath_format(sample)
     check_who()
     check_console(chr(10).join([read(CONSOLE), read(DEV_TAB), read(UI_ENV)]))
     check_shared(read(REC_ALG), read(TRACE_READER))
     check_unit()
     check_v2()
-    print("OK: trace 字段表 / navcmd / 控制台入口 / 增量读取 / 摘要 / v2 跳事件+报告 全部通过")
+    print("OK: trace 字段表 / navcmd / 控制台入口 / 路线日志 / 增量读取 / 摘要 / v2 跳事件+报告 全部通过")
     return 0
 
 

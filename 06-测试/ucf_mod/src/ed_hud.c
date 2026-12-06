@@ -877,6 +877,7 @@ void overlay_reset(void) {
   g_cat = 0; g_catGo = 0; g_menu = 0; g_menuGo = 0;
   g_toast = 0; g_toastGo = 0; g_toastSh = 0; g_toastShGo = 0; g_toastUntil = 0;
   g_dirLabel = 0; g_dirLabelGo = 0; g_dirText[0] = 0;
+  wpinfo_reset();           /* 路点悬停浮字也挂这张 Canvas，指针一起作废 */
   g_dirGo = 0; g_dirMf = 0; g_dirMr = 0; g_dirMesh = 0; g_dirSig = 0; g_dirShown = 0;
   g_gfHud = 0; g_gfHudGo = 0; g_gfHudText[0] = 0;
   compass_reset();          /* 罗盘挂在同一张 Canvas 上，一起丢 */

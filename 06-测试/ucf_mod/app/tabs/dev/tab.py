@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""「开发者选项」页：原始轨迹采集 + 跟随式可通行性采样。
+r"""「开发者选项」页：原始轨迹采集（可加人机寻路路线）+ 跟随式可通行性采样。
 
 2026-11-24 目录重构：从 app/控制台.pyw 拆出，方法体原样搬，只换文件位置。
 2026-11-28：「地面扫描」（从天上往下扫整图）整套删掉，地面真值改由「跟随式采样」
@@ -14,6 +14,7 @@ import struct
 import subprocess
 import threading
 import time
+import tkinter as tk
 
 import customtkinter as ctk
 
@@ -34,13 +35,13 @@ class DevTab:
     #   2) 跟随式可通行性采样：面图用的地面真值（玩家脚下碰撞面，走一圈就采到）
     # 2026-12-03：人机蹲跳 / 蹲走搬到「录制」页（见 record/tab.py「人机执行」卡片）。
     def build_dev_tab(self, tab):
-        r"""控制台「开发者选项」页：原始轨迹采集 + 跟随采样（人机蹲跳 / 蹲走在「录制」页）。"""
+        r"""控制台「开发者选项」页：轨迹 + 人机路线采集 + 跟随采样（人机蹲跳 / 蹲走在「录制」页）。"""
         body = ctk.CTkScrollableFrame(tab, corner_radius=0, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=2, pady=2)
         ctk.CTkLabel(
             body,
-            text="给开发 / 离线分析用的入口，正常玩图用不到。这一页只有两个采集入口："
-                 "逐帧轨迹、跟随地面；都不改游戏本身，也不影响人机跑图。",
+            text="给开发 / 离线分析用的入口，正常玩图用不到。这一页两个采集入口："
+                 "逐帧轨迹（可同时采人机寻路路线）、跟随地面；都不改游戏本身，也不影响人机跑图。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
             wraplength=620).pack(fill="x", padx=12, pady=(8, 2))
         for key, label, desc, default in DEV_ITEMS:      # 开关已搬走，循环留空
@@ -292,6 +293,8 @@ class DevTab:
         # 选择本身记在 ucf_mod.json 的 trace.who —— 下次打开控制台按上一次的选择恢复。
         # who_value() 顺手认中文 / 1/2/3，旧配置或手改过的文件不会把选择丢掉。
         trace["who"] = ucf_trace.who_value(trace.get("who"))
+        # 2026-12-06：人机寻路路线单独一个开关（默认关），对象固定全部活人机，和 who 无关。
+        trace["botpath"] = ucf_trace.flag_value(trace.get("botpath"))
         self.trace = trace
         self.tr_state = "idle"
         self.tr_file = ""
@@ -301,11 +304,16 @@ class DevTab:
         self.tr_last_t = 0.0
         self.tr_t0 = 0.0
         self.tr_hz = 0                 # 正在采的这份日志的档位（改档位不影响它）
+        self.tr_bp_file = ""           # 人机寻路路线：独立日志
+        self.tr_bp_off = 0
+        self.tr_bp_lines = 0
+        self.tr_bp_ids = set()
+        self.tr_bp_last_t = 0.0
 
     def build_trace_card(self, parent):
-        r"""「开发者选项」页的「原始轨迹采集」卡：档位 / 开始停止 / 文件名 / 目录。"""
-        box = self.wp_card(parent, "原始轨迹采集（给 AI 分析用）",
-                           "不重采样、不生成路点；每个样本一行 JSON")
+        r"""「开发者选项」页的「原始轨迹采集 + 人机寻路路线」卡：档位 / 对象 / 路线开关 / 两份文件名。"""
+        box = self.wp_card(parent, "原始轨迹采集 + 人机寻路路线（给 AI 分析用）",
+                           "不重采样、不生成路点；轨迹和路线各一份 JSONL 日志")
 
         row = ctk.CTkFrame(box, fg_color="transparent")
         row.pack(fill="x", padx=12, pady=(6, 0))
@@ -353,6 +361,21 @@ class DevTab:
         self.tr_who_memo.pack(fill="x", padx=12, pady=(2, 0))
         self.refresh_trace_who_memo()
 
+        # 2026-12-06 用户要求：人机寻路路线也纳入采集；对象固定全部活人机，
+        # 和上面的「采集对象」分开，日志也单独一份。
+        row = ctk.CTkFrame(box, fg_color="transparent")
+        row.pack(fill="x", padx=12, pady=(8, 0))
+        self.tr_bp_var = tk.BooleanVar(value=bool(self.trace.get("botpath")))
+        ctk.CTkCheckBox(
+            row, text="同时采集人机寻路路线（对象：全部活人机，独立日志）",
+            variable=self.tr_bp_var, command=self.on_trace_botpath,
+            font=FONT_S, checkbox_width=18, checkbox_height=18).pack(side="left")
+        self.tr_bp_memo = ctk.CTkLabel(
+            box, text="", font=("Microsoft YaHei UI", 11), text_color="#6f7680",
+            anchor="w", justify="left", wraplength=600)
+        self.tr_bp_memo.pack(fill="x", padx=12, pady=(2, 0))
+        self.refresh_trace_bp_memo()
+
         row = ctk.CTkFrame(box, fg_color="transparent")
         row.pack(fill="x", padx=12, pady=(8, 0))
         self.tr_btn_start = ctk.CTkButton(
@@ -385,6 +408,18 @@ class DevTab:
 
         row = ctk.CTkFrame(box, fg_color="transparent")
         row.pack(fill="x", padx=12, pady=(4, 0))
+        ctk.CTkLabel(row, text="路线日志", font=FONT_S, text_color="#9aa0a6",
+                     width=64, anchor="w").pack(side="left", padx=(0, 6))
+        self.tr_bp_file_lbl = ctk.CTkLabel(
+            row, text="（未开路线采集）", font=("Consolas", 11), text_color="#8a8f96",
+            anchor="w", justify="left", wraplength=520)
+        self.tr_bp_file_lbl.pack(side="left", fill="x", expand=True)
+        if self.trace.get("botpath"):
+            self.tr_bp_file_lbl.configure(text="（已开，点「开始采集」后生成）",
+                                          text_color="#8a8f96")
+
+        row = ctk.CTkFrame(box, fg_color="transparent")
+        row.pack(fill="x", padx=12, pady=(4, 0))
         ctk.CTkLabel(row, text="日志目录", font=FONT_S, text_color="#9aa0a6",
                      width=64, anchor="w").pack(side="left", padx=(0, 6))
         self.tr_dir_lbl = ctk.CTkLabel(
@@ -397,14 +432,23 @@ class DevTab:
             text="每行：t 相对秒 / dt 距上一样本 / x,y,z 玩家脚底坐标 / g 是否在地面 / "
                  "vy 竖直速度 / sp 空格 ct Ctrl。\n"
                  "落地那一帧插件会多写一行 ev=jump（起跳点、落点、跳距、跳高、滞空、起跳速度、类型）。\n"
-                 "这里只负责采、不负责分析：要汇总就命令行跑 "
-                 "python app\\tools\\data\\jump_stats.py <日志或目录>（录制日志同一套格式，也能直接喂）。",
+                 "路线日志单独一份：<轨迹名>_botroute.jsonl，每 0.5 秒每只一行"
+                 "（id、当前位置、n 点、完整 vectorPath 折线）；对象固定全部活人机，"
+                 "和上面的采集对象无关；两份日志的 t 共用一个时间原点。"
+                 "路线日志大小随人机数和路径长度走，长局可能几十到上百 MB/小时。\n"
+                 "这里只负责采、不负责分析：轨迹要汇总就命令行跑 "
+                 "python app\\tools\\data\\jump_stats.py <日志或目录>（录制日志同一套格式，也能直接喂）；"
+                 "路线日志是 ucf-botroute/1，直接按 JSONL 读。",
             font=("Microsoft YaHei UI", 11), text_color="#8a8f96", anchor="w",
             justify="left", wraplength=600).pack(fill="x", padx=12, pady=(6, 10))
 
         last = ucf_trace.latest()
         if last:
             self.trace_show_file(last)
+            if str(last).lower().endswith(".jsonl"):
+                bp = last[:-6] + ucf_trace.BOTROUTE_SUFFIX + ".jsonl"
+                if os.path.exists(bp):
+                    self.trace_show_bp_file(bp)
             self.tr_stat.configure(text="上次日志还在目录里：%s"
                                    % os.path.basename(last))
 
@@ -464,6 +508,31 @@ class DevTab:
                            "下次打开控制台仍恢复成它）"
                       % ucf_trace.who_label(self.trace.get("who", "player")))
 
+    def on_trace_botpath(self):
+        r"""人机寻路路线开关：存 trace.botpath；对象固定全部活人机，和 who 无关。"""
+        on = bool(self.tr_bp_var.get())
+        self.trace["botpath"] = on
+        saved = True
+        try:
+            save_cfg(self.cfg)
+        except OSError:
+            saved = False
+        self.refresh_trace_bp_memo()
+        self.set_status("人机寻路路线采集：%s（%s；下一份日志生效）"
+                        % ("开" if on else "关",
+                           "已记住" if saved else "记住了但写盘失败"))
+        if self.tr_state in ("starting", "running", "stopping"):
+            self.tr_stat.configure(text="路线采集开关从下一份日志生效（当前这份按开始时的设置）")
+
+    def refresh_trace_bp_memo(self):
+        r"""卡片上的「路线采集开没开」一行：和采集对象分开写，避免以为跟着 who 走。"""
+        lbl = getattr(self, "tr_bp_memo", None)
+        if lbl is None:
+            return
+        lbl.configure(text="路线采集：%s（记在 ucf_mod.json 的 trace.botpath；"
+                           "对象固定全部活人机，每 0.5 秒一只一行；和上面的采集对象无关）"
+                      % ("开" if self.trace.get("botpath") else "关"))
+
     def trace_start(self):
         if self.tr_state in ("starting", "running", "stopping"):
             return
@@ -496,18 +565,26 @@ class DevTab:
             except OSError:
                 pass
         self.tr_file = ucf_trace.make_path(lv or "map")
+        bp_on = bool(self.tr_bp_var.get())      # 以界面当前勾选为准
+        self.tr_bp_file = ucf_trace.make_botroute_path(self.tr_file) if bp_on else ""
         self.tr_hz = self.trace["hz"]
         self.tr_off = 0
         self.tr_lines = 0
         self.tr_bots = 0
         self.tr_last_t = 0.0
         self.tr_t0 = time.time()
+        self.tr_bp_off = 0
+        self.tr_bp_lines = 0
+        self.tr_bp_ids = set()
+        self.tr_bp_last_t = 0.0
+        extra = {"act": "start", "out": self.tr_file,
+                 "hz": self.trace["hz"],
+                 "who": who,
+                 "map": lv or "", "label": lab or ""}
+        if bp_on:
+            extra["botout"] = self.tr_bp_file
         try:
-            seq = write_nav_cmd("trace", pid, fp or self.selected_fp(),
-                                {"act": "start", "out": self.tr_file,
-                                 "hz": self.trace["hz"],
-                                 "who": who,
-                                 "map": lv or "", "label": lab or ""})
+            seq = write_nav_cmd("trace", pid, fp or self.selected_fp(), extra)
         except OSError as exc:
             self.set_status("写不进 ucf_navcmd.txt：%s" % exc)
             return
@@ -515,12 +592,16 @@ class DevTab:
         self.tr_btn_start.configure(state="disabled")
         self.tr_btn_stop.configure(state="normal")
         self.trace_show_file(self.tr_file)
+        self.trace_show_bp_file(self.tr_bp_file if bp_on else "")
         self.tr_stat.configure(
-            text="已发命令 #%d（%d Hz，采集对象：%s），等插件建文件…"
-                 % (seq, self.trace["hz"], ucf_trace.who_label(who)),
+            text="已发命令 #%d（%d Hz，采集对象：%s%s），等插件建文件…"
+                 % (seq, self.trace["hz"], ucf_trace.who_label(who),
+                    "，人机路线开" if bp_on else ""),
             text_color="#9aa0a6")
-        self.set_status("轨迹采集（采集对象：%s）：等插件开始写 %s"
-                        % (ucf_trace.who_label(who), os.path.basename(self.tr_file)))
+        self.set_status("轨迹采集（采集对象：%s%s）：等插件开始写 %s"
+                        % (ucf_trace.who_label(who),
+                           " + 路线" if bp_on else "",
+                           os.path.basename(self.tr_file)))
         self.after(400, self.trace_poll)
 
     def trace_poll(self):
@@ -552,6 +633,13 @@ class DevTab:
         self.tr_bots += nb
         if last is not None:
             self.tr_last_t = float(last.get("t") or 0.0)
+        if self.tr_bp_file:
+            boff, bn, bidos, blast, _bend = ucf_trace.scan_botroute(self.tr_bp_file, self.tr_bp_off)
+            self.tr_bp_off = boff
+            self.tr_bp_lines += bn
+            self.tr_bp_ids |= bidos
+            if blast is not None:
+                self.tr_bp_last_t = float(blast)
         if size == 0:
             if not game_running(fresh=True):
                 self.trace_finish(auto=True)
@@ -571,12 +659,20 @@ class DevTab:
     def trace_live(self, size):
         dur = max(0.0, self.tr_last_t)
         hz = (self.tr_lines - 1) / dur if dur > 0.5 and self.tr_lines > 1 else 0.0
+        bp = ""
+        if self.tr_bp_file:
+            if self.tr_bp_lines:
+                bp = " · 路线 %d 条 / %d 只" % (self.tr_bp_lines, len(self.tr_bp_ids))
+            elif os.path.exists(self.tr_bp_file):
+                bp = " · 路线 0 条"
+            else:
+                bp = " · 路线日志未出现"
         self.tr_stat.configure(
-            text="● 采集中 %02d:%02d · 采集对象：%s · 玩家 %d 样本 · 人机 %d 条 · "
+            text="● 采集中 %02d:%02d · 采集对象：%s · 玩家 %d 样本 · 人机 %d 条%s · "
                  "%.1f KB · 实测 %.1f Hz（档位 %d Hz）"
                  % (int(dur) // 60, int(dur) % 60,
                     ucf_trace.who_label(self.trace.get("who", "player")),
-                    self.tr_lines, self.tr_bots, size / 1024.0,
+                    self.tr_lines, self.tr_bots, bp, size / 1024.0,
                     hz, self.tr_hz or self.trace["hz"]),
             text_color="#ff9d9d")
 
@@ -605,9 +701,25 @@ class DevTab:
                     self.tr_last_t = float(last.get("t") or 0.0)
             except OSError:
                 pass
+        if self.tr_bp_file:
+            boff, bn, bidos, blast, _bend = ucf_trace.scan_botroute(self.tr_bp_file, self.tr_bp_off)
+            self.tr_bp_off = boff
+            self.tr_bp_lines += bn
+            self.tr_bp_ids |= bidos
+            if blast is not None:
+                self.tr_bp_last_t = float(blast)
         self.tr_state = "stopped"
         self.tr_btn_start.configure(state="normal")
         self.tr_btn_stop.configure(state="disabled")
+        who = ucf_trace.who_label(self.trace.get("who", "player"))
+        bp_txt = ""
+        if self.tr_bp_file:
+            if self.tr_bp_lines:
+                bp_txt = ("路线 %d 条 · %d 只人机 · %.1f s（%d Hz）"
+                          % (self.tr_bp_lines, len(self.tr_bp_ids),
+                             self.tr_bp_last_t, ucf_trace.BOTROUTE_HZ))
+            else:
+                bp_txt = "没有路线样本"
         if self.tr_lines <= 0:
             bots = getattr(self, "tr_bots", 0)
             if not bots:
@@ -615,12 +727,13 @@ class DevTab:
                     bots = int(ucf_trace.summary(self.tr_file).get("bots") or 0)
                 except OSError:
                     pass
-            if bots:
-                who = ucf_trace.who_label(self.trace.get("who", "player"))
-                self.tr_stat.configure(
-                    text="已停止：人机 %d 条样本、玩家 0 条（采集对象：%s）" % (bots, who),
-                    text_color="#f7cd74")
-                self.set_status("轨迹采集停止：人机 %d 条（玩家 0 条）" % bots)
+            if bots or self.tr_bp_lines:
+                bits = [("人机 %d 条样本、玩家 0 条" % bots) if bots else "玩家 0 条"]
+                if bp_txt:
+                    bits.append(bp_txt)
+                msg = "已停止：%s（采集对象：%s）" % (" · ".join(bits), who)
+                self.tr_stat.configure(text=msg, text_color="#f7cd74")
+                self.set_status("轨迹采集停止：" + " · ".join(bits))
                 return
             self.tr_stat.configure(
                 text="已停止：没有样本（人没进图，或插件不是带 trace 的版本）",
@@ -632,9 +745,14 @@ class DevTab:
             txt = ucf_trace.summary_text(sm)
         except OSError:
             txt = "玩家 %d 样本 · 人机 %d 条" % (self.tr_lines, getattr(self, "tr_bots", 0))
+        if bp_txt:
+            txt += " · " + bp_txt
         head = "已收尾 · " if auto else "已停止 · "
         self.tr_stat.configure(text=head + txt, text_color="#9aa0a6")
-        self.set_status(head + txt + " → " + os.path.basename(self.tr_file))
+        files = os.path.basename(self.tr_file)
+        if self.tr_bp_file:
+            files += " + " + os.path.basename(self.tr_bp_file)
+        self.set_status(head + txt + " → " + files)
 
     def trace_fail(self, msg):
         self.tr_state = "idle"
@@ -646,6 +764,17 @@ class DevTab:
     def trace_show_file(self, path):
         self.tr_file = path or ""
         self.tr_file_lbl.configure(text=os.path.basename(path) if path else "（还没有）")
+
+    def trace_show_bp_file(self, path):
+        r"""路线日志那一行：没开路线采集时写「未开」，开着才显示文件名。"""
+        self.tr_bp_file = path or ""
+        lbl = getattr(self, "tr_bp_file_lbl", None)
+        if lbl is None:
+            return
+        if path:
+            lbl.configure(text=os.path.basename(path), text_color="#dce4ee")
+        else:
+            lbl.configure(text="（未开路线采集）", text_color="#8a8f96")
 
     def trace_open_dir(self):
         try:

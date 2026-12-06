@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""原始轨迹采集：落盘位置 / 增量读取 / 摘要 —— 控制台「开发者选项」页和命令行共用。
+r"""原始轨迹采集 / 人机寻路路线：落盘位置 / 增量读取 / 摘要 —— 控制台「开发者选项」页和命令行共用。
 
 **2026-11-27 起是 ucf-trace/3（录制 / 采集同一套采样器）**，数据来源 src/editor.c 的 sess_tick()：
 
@@ -23,6 +23,15 @@ r"""原始轨迹采集：落盘位置 / 增量读取 / 摘要 —— 控制台�
 而且"脚下地面"是相机射线，会穿楼层一帧跳 9.5 m；跳高/落点只能靠离线猜。
 新版坐标取 Player.characterContainer，落地由插件按 isGrounded + velData.y 结算，
 所以跳距/跳高/滞空是**直接读出来的**，不是推出来的。
+
+2026-12-06 起可同时写第二份日志（采集页「同时采集人机寻路路线」开关）：
+
+    ucf-botroute/1，和轨迹文件同目录、同时间戳，文件名多 _botroute：
+    header  {"kind":"botroute","schema":"ucf-botroute/1","who":"bots","hz":2,...}
+    样本    {"t":12.500,"id":"0a1b2c3d","x":..,"y":..,"z":..,"n":18,
+             "path":[[x,y,z],...]}   n / path = Bot.path.vectorPath 点数与折线
+    结束    {"end":1,"t":42.0,"lines":840,"bots":12}
+    对象固定为全部活人机，和轨迹采集的 采集对象（who）无关；两份日志的 t 共用一个原点。
 
 旧文件（ucf-trace/1）继续能读：字段少就按缺省值补，分析端会在报告里标出来。
 **读文件的部分已经搬到 app/core/ucf_sample.py**（录制和采集共用一份解析，见那里的说明）；
@@ -47,8 +56,14 @@ for _p in (os.path.join(UCF_ROOT, "app", "core"), HERE):
 
 import ucf_paths as P  # noqa: E402
 
-#: 轨迹目录：② 开发版 vis\trace（和录制的 vis\rec 并列，都是插件写的原始档）
+#: 轨迹 / 路线日志目录：data\maps\_inbox\trace（和录制的 _inbox\rec 并列，都是插件写的原始档）
 DIR = os.path.join(P.INBOX, "trace")
+
+#: 人机寻路路线日志的文件名后缀（和轨迹文件同目录、同时间戳）
+BOTROUTE_SUFFIX = "_botroute"
+BOTROUTE_SCHEMA = "ucf-botroute/1"
+#: 路线日志采样频率（和 C 侧 SS_BOTPATH_HZ 对齐；只用于界面文案）
+BOTROUTE_HZ = 2
 
 #: 采样档位（Hz）。插件采样定时器 10 ms（USER_TIMER_MINIMUM），60 Hz 是最高档；
 #: 实际上限≈游戏帧率（WM_TIMER 只在主循环泵消息时派发），跑不满时 summary 会标出来。
@@ -83,6 +98,15 @@ def who_label(value):
     r"""插件值 -> 界面显示名；认不出按「玩家」显示。"""
     return WHO_LABELS.get(who_value(value), "玩家")
 
+
+def flag_value(raw, default=False):
+    r"""配置里的开关 -> bool。手改 ucf_mod.json 写成 0/1、true/false、开/关都认。"""
+    if raw is None or raw == "":
+        return bool(default)
+    if isinstance(raw, bool):
+        return raw
+    return str(raw).strip().lower() in ("1", "true", "yes", "on", "开", "是")
+
 #: 站立时眼睛离地高度的兜底值（识别不出来时用）
 EYE_DEFAULT = 1.60
 
@@ -100,10 +124,16 @@ def make_path(level, when=None):
     return path
 
 
+def is_botroute_name(name):
+    r"""是不是人机寻路路线日志（<轨迹名>_botroute.jsonl；重名时 _botroute_2.jsonl）。"""
+    return bool(re.search(r"_botroute(?:_\d+)?\.jsonl$", str(name)))
+
+
 def latest():
-    r"""目录里最新的 .jsonl；没有就返回空串。"""
+    r"""目录里最新的轨迹 .jsonl；路线日志（_botroute）不算。没有就返回空串。"""
     try:
-        names = [n for n in os.listdir(DIR) if n.endswith(".jsonl")]
+        names = [n for n in os.listdir(DIR)
+                 if n.endswith(".jsonl") and not is_botroute_name(n)]
     except OSError:
         return ""
     best, best_t = "", -1.0
@@ -116,6 +146,95 @@ def latest():
         if mt > best_t:
             best, best_t = path, mt
     return best
+
+
+def make_botroute_path(trace_path):
+    r"""和人机轨迹同一时间戳的路线日志路径：<轨迹名>_botroute.jsonl。
+
+    路线日志永远跟着一次轨迹会话走（同一个 t 原点），所以不单独生成时间戳；
+    重名时按 _2、_3 顺延，不覆盖上一份。
+    """
+    if not trace_path:
+        return ""
+    stem = trace_path[:-6] if str(trace_path).lower().endswith(".jsonl") else str(trace_path)
+    base = stem + BOTROUTE_SUFFIX
+    path = base + ".jsonl"
+    n = 2
+    while os.path.exists(path):
+        path = "%s_%d.jsonl" % (base, n)
+        n += 1
+    return path
+
+
+def scan_botroute(path, offset=0):
+    r"""增量读路线日志 -> (新 offset, 行数, 本段出现的 id 集合, 最后 t, end 行)。
+
+    只处理以换行结尾的行（插件正在写的那一行留到下次）；header 没有 id，跳过。
+    """
+    try:
+        with open(path, "rb") as f:
+            f.seek(offset)
+            blob = f.read()
+    except OSError:
+        return offset, 0, set(), None, None
+    cut = blob.rfind(b"\n")
+    if cut < 0:
+        return offset, 0, set(), None, None
+    chunk = blob[:cut + 1]
+    new_off = offset + len(chunk)
+    lines, ids, last, end = 0, set(), None, None
+    for raw in chunk.split(b"\n"):
+        s = raw.strip()
+        if not s or not s.startswith(b"{"):
+            continue
+        try:
+            d = json.loads(s.decode("utf-8", "replace"))
+        except ValueError:
+            continue
+        if not isinstance(d, dict):
+            continue
+        if d.get("end"):
+            end = d
+            continue
+        if "id" not in d or "path" not in d:
+            continue
+        lines += 1
+        ids.add(str(d.get("id") or "?"))
+        try:
+            last = float(d.get("t") or 0.0)
+        except (TypeError, ValueError):
+            pass
+    return new_off, lines, ids, last, end
+
+
+def summary_botroute(path):
+    r"""路线日志 -> 摘要：行数 / 人机只数 / 时长 / header 里的图名。"""
+    _off, lines, ids, last, end = scan_botroute(path, 0)
+    hdr = {}
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            d = json.loads(f.readline() or "{}")
+        if isinstance(d, dict):
+            hdr = d
+    except (OSError, ValueError):
+        pass
+    return {
+        "lines": lines,
+        "bots": len(ids),
+        "duration": float(last or 0.0),
+        "map": hdr.get("map") or "",
+        "label": hdr.get("label") or "",
+        "hz": hdr.get("hz") or 0,
+        "end": end,
+    }
+
+
+def summary_text_botroute(sm):
+    r"""路线日志的一行中文摘要（采集停止后显示）。"""
+    if not sm or not sm.get("lines"):
+        return "没有路线样本"
+    return ("路线 %d 条 · %d 只人机 · %.1f s（%s Hz）"
+            % (sm["lines"], sm["bots"], sm["duration"], sm.get("hz") or "?"))
 
 
 def _row(d):

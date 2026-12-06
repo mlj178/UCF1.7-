@@ -87,6 +87,8 @@ static int gf_step(void);
 static float sane_f(float v, float bad);
 static void sane_v3(V3* v);
 static void ss_sample_bots(void);            /* 定义在 bot 工具函数之后（依赖那一段） */
+static void ss_sample_botpaths(void);        /* 人机寻路路线：只写独立日志，不混主轨迹 */
+static void bp_header(void);                 /* 路线日志 header（第一份路线样本时写） */
 void cj_remember(P startNode, const float* at, float ct0, float ct1) {
   int i;
   if (!startNode || g_cjN >= CJ_MAX) return;
@@ -374,33 +376,54 @@ static void ss_header(void) {
 }
 
 void ss_stop(const char* why) {
-  double dur;
-  long ticks;
-  if (!g_ss.fp) { g_ss.on = g_ss.paused = 0; return; }
-  dur = ss_now();
-  ticks = navfix_hires_ticks() - g_ss.tick0;
-  if (g_ss.hdr)
-    fprintf(g_ss.fp, "{\"end\":1,\"t\":%.3f,\"n\":%u,\"bots\":%u,\"dist\":%.2f,"
-                     "\"missed\":%d,\"ticks\":%ld,\"jumps\":%d}\n",
-            dur, g_ss.n, g_ss.bn, g_ss.dist, g_ss.missed, ticks, g_ss.jump.n);
-  fflush(g_ss.fp);
-  fclose(g_ss.fp);
-  g_ss.fp = 0;
+  double dur = 0.0;
+  long ticks = 0;
+  unsigned bpn;
+  int had;
+  if (!g_ss.fp && !g_ss.bfp) { g_ss.on = g_ss.paused = 0; return; }
+  had = g_ss.fp ? 1 : 0;
+  bpn = g_ss.bpn;
+  if (g_ss.fp) {
+    dur = ss_now();
+    ticks = navfix_hires_ticks() - g_ss.tick0;
+    if (g_ss.hdr)
+      fprintf(g_ss.fp, "{\"end\":1,\"t\":%.3f,\"n\":%u,\"bots\":%u,\"dist\":%.2f,"
+                       "\"missed\":%d,\"ticks\":%ld,\"jumps\":%d}\n",
+              dur, g_ss.n, g_ss.bn, g_ss.dist, g_ss.missed, ticks, g_ss.jump.n);
+    fflush(g_ss.fp);
+    fclose(g_ss.fp);
+    g_ss.fp = 0;
+  }
+  if (g_ss.bfp) {                      /* 人机寻路路线日志：独立收尾，独立 end 行 */
+    if (g_ss.bhdr)
+      fprintf(g_ss.bfp, "{\"end\":1,\"t\":%.3f,\"lines\":%u,\"bots\":%d}\n",
+              ss_now(), g_ss.bpn, g_ss.bpbots);
+    fflush(g_ss.bfp);
+    fclose(g_ss.bfp);
+    g_ss.bfp = 0;
+  }
   g_ss.on = g_ss.paused = 0;
+  g_ss.bon = g_ss.bhdr = 0;
   g_ss.jump.air = 0;                  /* 半空停止：这一跳不结算（样本还在，离线可算） */
   g_ss.jump.fp = 0;
   navfix_hires_release();
-  elog("sample: stop kind=%s (%s) samples=%u bots=%u dur=%.1fs avg=%.1fHz missed=%d ticks=%ld "
-       "jumps=%d (gap=%d mount=%d down=%d hop=%d) who=%s src=%s -> %s",
-       ss_kind_name(), why, g_ss.n, g_ss.bn, dur, dur > 0.2 ? (double)g_ss.n / dur : 0.0,
-       g_ss.missed, ticks, g_ss.jump.n, g_ss.jump.gap, g_ss.jump.mount,
-       g_ss.jump.down, g_ss.jump.hop, ss_who_name(),
-       g_ss.srcMode == 1 ? "player" : "camera", g_ss.path);
-  if (g_ss.n > 1) hz_warn(ss_kind_name(), g_ss.n, dur, g_ss.hz, ticks);
+  if (had) {
+    elog("sample: stop kind=%s (%s) samples=%u bots=%u dur=%.1fs avg=%.1fHz missed=%d ticks=%ld "
+         "jumps=%d (gap=%d mount=%d down=%d hop=%d) who=%s src=%s -> %s",
+         ss_kind_name(), why, g_ss.n, g_ss.bn, dur, dur > 0.2 ? (double)g_ss.n / dur : 0.0,
+         g_ss.missed, ticks, g_ss.jump.n, g_ss.jump.gap, g_ss.jump.mount,
+         g_ss.jump.down, g_ss.jump.hop, ss_who_name(),
+         g_ss.srcMode == 1 ? "player" : "camera", g_ss.path);
+    if (g_ss.n > 1) hz_warn(ss_kind_name(), g_ss.n, dur, g_ss.hz, ticks);
+  }
+  if (bpn)
+    elog("botroute: stop (%s) lines=%u bots=%d %.1fs -> %s",
+         why, bpn, g_ss.bpbots, ss_now(), g_ss.bpath);
 }
 
 int ss_begin(int kind, const char* path, int hz, int who,
-                    const char* map, const char* label, const char* pack, const char* fp) {
+                    const char* map, const char* label, const char* pack, const char* fp,
+                    const char* botpath) {
   PlSt st;
   if (!path || !path[0]) {
     elog("%s: start without out= path", kind == SS_REC ? "rec" : "trace");
@@ -416,6 +439,24 @@ int ss_begin(int kind, const char* path, int hz, int who,
   if (!g_ss.fp) {
     elog("%s: cannot create %s", kind == SS_REC ? "rec" : "trace", g_ss.path);
     return 0;
+  }
+  /* 人机寻路路线：单独一份文件，打不开也不影响主轨迹（只关掉路线采集）。 */
+  g_ss.bfp = 0; g_ss.bon = 0; g_ss.bhdr = 0;
+  g_ss.bpath[0] = 0;
+  g_ss.bpn = 0; g_ss.bpbots = 0; g_ss.bpNext = 0;
+  if (botpath && botpath[0]) {
+    if (strlen(botpath) >= sizeof g_ss.bpath) {
+      elog("botroute: path too long (route log off)");
+    } else {
+      strcpy(g_ss.bpath, botpath);
+      g_ss.bfp = fopen(g_ss.bpath, "wb");
+      if (g_ss.bfp) {
+        g_ss.bon = 1;
+        elog("botroute: armed %d Hz -> %s", SS_BOTPATH_HZ, g_ss.bpath);
+      } else {
+        elog("botroute: cannot create %s (route log off)", g_ss.bpath);
+      }
+    }
   }
   navfix_hires_acquire();
   g_ss.tick0 = navfix_hires_ticks();
@@ -438,6 +479,7 @@ int ss_begin(int kind, const char* path, int hz, int who,
   jr_reset(&g_ss.jump, g_ss.fp);
   QueryPerformanceFrequency(&g_ss.freq);
   QueryPerformanceCounter(&g_ss.t0q);
+  g_ss.t0set = 0;                     /* 时间原点由第一个落盘的采样器定（轨迹 / 路线共用） */
   {  /* 先试玩家对象：拿到就能写脚底坐标 + 真实 grounded / vy */
     g_trPlayer = 0;
     if (tr_player() && tr_read_player(g_trPlayer, &st)) {
@@ -507,10 +549,13 @@ static void ss_sample_player(void) {
     /* 第一个样本才写 header：这时才知道图名、也才知道坐标来源。
      * 同时把时间原点挪到这里 —— 在大厅等的那几分钟不该算进轨迹。 */
     g_ss.srcMode = (src == 1) ? 1 : 2;
-    QueryPerformanceCounter(&g_ss.t0q);
+    if (!g_ss.t0set) {                       /* 路线日志可能先落盘：原点只定一次，两份 t 能对 */
+      QueryPerformanceCounter(&g_ss.t0q);
+      g_ss.t0set = 1;
+      t = 0.0;
+    }
     g_ss.nextT = 1.0 / (double)g_ss.hz;      /* 下一条按正常间隔来 */
     g_ss.sceneT = 0.0;
-    t = 0.0;
     ss_header();
   }
   if (src == 2 && g_ss.hasPrev && t > g_ss.prevT + 0.0005)   /* 相机模式：速度靠差分 */
@@ -573,6 +618,7 @@ static void ss_sample_player(void) {
 void ss_tick(void) {
   double now, iv;
   if (!g_ss.on || !g_ss.fp || g_ss.paused) return;
+  if (g_ss.bon) ss_sample_botpaths();        /* 路线：对象固定全部人机，和 who 无关 */
   if (g_ss.who & 2) ss_sample_bots();        /* 人机：自己还有 SS_BOT_HZ 闸门 */
   if (!(g_ss.who & 1)) return;
   now = ss_now();
@@ -1235,6 +1281,102 @@ static void sane_v3(V3* v) {
   v->z = sane_f(v->z, 0.0f);
 }
 
+/* ---- 人机寻路路线日志（独立文件，2026-12-06）---------------------------
+ * 对象固定为全部活人机，和 who 无关；每 SS_BOTPATH_HZ 写一次每只人机的
+ * Bot.path.vectorPath 全量折线。没有路径的也写一行（n=0, path=[]），
+ * 分析时能看出 A* 什么时候没给路。写不进 / 没有 Bot 就跳过，不影响主轨迹。 */
+static int bp_read_path(P b, V3* out, int cap) {
+  P path, lst, items;
+  int n, i;
+  if (!b || !out || cap <= 0) return 0;
+  path = *(P*)((char*)b + 0x80);
+  if (!pr_readable(path, 0x40)) return 0;
+  lst = *(P*)((char*)path + 0x2C);
+  if (!pr_readable(lst, 0x20)) return 0;
+  n = *(int*)((char*)lst + 0xC);
+  if (n < 0) n = 0;
+  if (n > cap) n = cap;
+  items = *(P*)((char*)lst + 0x8);
+  for (i = 0; i < n; i++) if (arr_v3(items, i, &out[i]) != 1) break;
+  return i;
+}
+
+static void bp_header(void) {
+  SYSTEMTIME st;
+  char sc[72], map[384], lab[384], pk[384], fp[128];
+  GetLocalTime(&st);
+  map_name_from_minimap(sc, sizeof sc);
+  if (sc[0]) strcpy(g_ss.scene, sc);
+  tr_json(g_ss.meta[0], map, sizeof map);
+  tr_json(g_ss.meta[1], lab, sizeof lab);
+  tr_json(g_ss.meta[2], pk, sizeof pk);
+  tr_json(g_ss.meta[3], fp, sizeof fp);
+  fprintf(g_ss.bfp,
+          "{\"kind\":\"botroute\",\"schema\":\"" SS_BOTPATH_SCHEMA "\",\"who\":\"bots\",\"hz\":%d,"
+          "\"t0\":\"%04d-%02d-%02d %02d:%02d:%02d\",\"scene\":\"%s\","
+          "\"map\":\"%s\",\"label\":\"%s\",\"pack\":\"%s\",\"fp\":\"%s\","
+          "\"fields\":[\"t\",\"id\",\"x\",\"y\",\"z\",\"n\",\"path\"],"
+          "\"notes\":\"t s (same origin as the trace log); xyz = bot position; "
+          "n = A* vectorPath point count; path = [[x,y,z],...] in world; "
+          "one line per live bot per sample; path=[] when the bot has no path\"}\n",
+          SS_BOTPATH_HZ, st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond,
+          g_ss.scene, map, lab, pk, fp);
+  g_ss.bhdr = 1;
+  elog("botroute: start %d Hz -> %s", SS_BOTPATH_HZ, g_ss.bpath);
+}
+
+static void ss_sample_botpaths(void) {
+  static V3 path[SS_BOTPATH_MAX];
+  unsigned long long now = GetTickCount64();
+  double t;
+  P arr, bt;
+  int n, i, cnt = 0;
+  if (!g_ss.bfp || !g_ss.bon) return;
+  if (now < g_ss.bpNext) return;
+  g_ss.bpNext = now + (1000 / SS_BOTPATH_HZ);
+  bt = bot_type_get();
+  if (!bt) return;
+  arr = ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0);
+  if (!arr || !pr_readable(arr, 0x10)) return;
+  n = *(int*)((char*)arr + 0xC);
+  if (n < 0) n = 0;
+  if (n > 64) n = 64;
+  t = ss_now();
+  for (i = 0; i < n; i++) {
+    P b = *(P*)((char*)arr + 0x10 + i * 4), tr;
+    V3 p;
+    int pn, k;
+    if (!b || !uobj_live(b)) continue;
+    tr = ((get_tr_t)RVA(R_COMP_TR))(b, 0);
+    if (!tr) continue;
+    /* header 和会话时间原点都等「第一只活人机」再定：大厅里人机还没刷，
+     * 不能因为空采样把原点定在大厅。 */
+    if (!g_ss.bhdr) {
+      if (!g_ss.t0set) { QueryPerformanceCounter(&g_ss.t0q); g_ss.t0set = 1; }
+      bp_header();
+      t = ss_now();
+    }
+    ((get_pos_t)RVA(R_GET_POS_INJ))(tr, &p, 0);
+    sane_v3(&p);
+    pn = bp_read_path(b, path, SS_BOTPATH_MAX);
+    fprintf(g_ss.bfp, "{\"t\":%.3f,\"id\":\"%08x\",\"x\":%.3f,\"y\":%.3f,\"z\":%.3f,\"n\":%d,\"path\":[",
+            t, (unsigned)(size_t)b, p.x, p.y, p.z, pn);
+    for (k = 0; k < pn; k++) {
+      const char* sep = k ? "," : "";
+      sane_v3(&path[k]);
+      fprintf(g_ss.bfp, "%s[%.2f,%.2f,%.2f]", sep,
+              path[k].x, path[k].y, path[k].z);
+    }
+    fprintf(g_ss.bfp, "]}\n");
+    cnt++;
+  }
+  if (cnt) {
+    g_ss.bpn += (unsigned)cnt;
+    g_ss.bpbots = cnt;
+    fflush(g_ss.bfp);
+  }
+}
+
 static void ss_sample_bots(void) {
   static struct { P bot; V3 p; unsigned t; } bp[32];
   unsigned long long now = GetTickCount64();
@@ -1245,8 +1387,9 @@ static void ss_sample_bots(void) {
   if (now < g_ss.botNext) return;
   g_ss.botNext = now + (1000 / SS_BOT_HZ);
   if (!g_ss.hdr) {
-    /* 只采人机（who=bots）时没有玩家样本，header 在这里写：时间原点从这台人机算起 */
-    QueryPerformanceCounter(&g_ss.t0q);
+    /* 只采人机（who=bots）时没有玩家样本，header 在这里写；
+     * 路线日志可能已经先定了时间原点，这里就不再重置。 */
+    if (!g_ss.t0set) { QueryPerformanceCounter(&g_ss.t0q); g_ss.t0set = 1; }
     g_ss.srcMode = 1;
     g_ss.nextT = 1.0 / (double)g_ss.hz;
     memset(bp, 0, sizeof bp);          /* 新会话：速度基线别拿上一场的样本算 */

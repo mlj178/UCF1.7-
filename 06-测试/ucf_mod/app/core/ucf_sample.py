@@ -32,6 +32,12 @@ r"""采样文件（ucf-trace/1·2·3）的唯一读取器 —— 「录制」和
     {"t":12.3,"ev":"cam"} / {"t":12.3,"ev":"scene","n":"..."}
     {"end":1,"t":42.0,"n":1260,"dist":128.4,"missed":0,"ticks":1250,"jumps":4}
 
+## 和路线日志的关系（2026-12-06）
+
+人机寻路路线日志（`ucf-botroute/1`）和轨迹文件放在同一目录，但 schema 不同。
+本模块只解析 ucf-trace/1·2·3；`is_botroute_sample()` 把路线样本排除在玩家行之外，
+所以路线文件被误喂给录制 / 摘要 / jump_stats 时，不会被当成玩家坐标（jump_stats 直接跳过整份文件）。
+
 ## 版本兼容
 
 * ucf-trace/1（2026-11-21~23）：相机坐标 + gy + 相机朝向 + wasd；没有 g/vy/跳事件。
@@ -73,6 +79,13 @@ def is_header(d):
 
 def is_bot(d):
     return isinstance(d, dict) and d.get("k") == "b"
+
+
+#: 2026-12-06：人机寻路路线日志是独立 schema（ucf-botroute/1），
+#: 和轨迹文件放在同一目录；读轨迹时不能把它的样本行当成玩家样本。
+def is_botroute_sample(d):
+    r"""路线日志的样本行：有 id + path + 位置，但没有 k=b / ev。"""
+    return isinstance(d, dict) and "path" in d and "id" in d and "x" in d and "t" in d
 
 
 def row(d):
@@ -163,7 +176,7 @@ def player_rows(lines):
     r"""玩家样本：按 t 排序，去掉 0.002 s 内的重复行（人机行不算）。"""
     out = []
     for d in iter_objs(lines):
-        if "x" not in d or "ev" in d or is_bot(d) or is_header(d):
+        if "x" not in d or "ev" in d or is_bot(d) or is_header(d) or is_botroute_sample(d):
             continue
         try:
             out.append(row(d))
@@ -229,7 +242,7 @@ def split_file(path):
                 bots.append(dict(bot_row(d), id=str(d.get("id") or "?")))
             except (TypeError, ValueError, KeyError):
                 pass
-        elif "x" in d and "ev" not in d:
+        elif "x" in d and "ev" not in d and not is_botroute_sample(d):
             try:
                 rows.append(row(d))
             except (TypeError, ValueError):
@@ -293,7 +306,7 @@ def scan_counts(path, offset=0):
         if is_bot(d):
             bots += 1
             continue
-        if "x" not in d or "ev" in d or is_header(d):
+        if "x" not in d or "ev" in d or is_header(d) or is_botroute_sample(d):
             continue
         try:
             r = row(d)

@@ -125,6 +125,8 @@ def collect(paths, allow_v1=True):
         except OSError as exc:
             files.append({"path": p, "err": str(exc), "jumps": []})
             continue
+        if hdr.get("kind") == "botroute" or hdr.get("schema") == ucf_trace.BOTROUTE_SCHEMA:
+            continue                    # 人机寻路路线是独立 schema：不是轨迹，跳过
         schema = hdr.get("schema") or "?"
         src = hdr.get("src") or ("camera" if schema == "ucf-trace/1" else "")
         dur = (end or {}).get("t") or (rows[-1]["t"] if rows else 0.0)
@@ -263,7 +265,8 @@ def report_md(files, jumps):
 def dir_paths(d):
     r"""目录 -> 里面全部 .jsonl（按文件名排序）。不存在就返回 []。"""
     try:
-        names = sorted(n for n in os.listdir(d) if n.endswith(".jsonl"))
+        names = sorted(n for n in os.listdir(d)
+                       if n.endswith(".jsonl") and not ucf_trace.is_botroute_name(n))
     except OSError:
         return []
     return [os.path.join(d, n) for n in names]

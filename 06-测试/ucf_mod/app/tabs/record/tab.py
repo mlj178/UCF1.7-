@@ -135,8 +135,10 @@ class RecordTab:
         # ② 采样与自动识别
         box = self.wp_card(frame, "自动识别",
                            "插件 30 Hz 采玩家脚底坐标；节点只在采样帧里挑，坐标不插值不合并，"
-                           "路点一定落在你走过的地方。跳链按插件结算的起落点写，不按长度裁剪；"
-                           "连续两跳的落点 / 下一跳起点会自动合成一个节点，避免人机卡在缝里；"
+                           "路点一定落在你走过的地方。跳链按插件结算的起落点写，长度不裁剪、不设上限；"
+                           "连续两跳的落点 / 下一跳起点一律合成一个节点，起跳点紧挨着的近点也并过去，"
+                           "跳点前面不再多一个小路点；起跳速度明显低于人机跑图（约 8 m/s）时，"
+                           "复盘会提示人机会飞过头；"
                            "Ctrl 蹲着走的那段记在路点上，人机路过会蹲下")
         row = ctk.CTkFrame(box, fg_color="transparent")
         row.pack(fill="x", padx=12, pady=(6, 0))
@@ -699,7 +701,13 @@ class RecordTab:
     def rec_event_lines(self, res):
         ev = []
         for j in res.get("jumps", [])[-2:]:
-            ev.append("跳箱 · 水平 %.1f m · 按空格" % j["h"])
+            # 2026-12-06：把起跳速度一起报出来。人机跑图约 8 m/s，玩家慢慢跳的
+            # 这一项会明显偏低，复盘的问题栏会提示「人机会飞过头」。
+            run = float(j.get("run") or 0.0)
+            if run > 0.1:
+                ev.append("跳箱 · 水平 %.1f m · 起跳 %.1f m/s · 按空格" % (j["h"], run))
+            else:
+                ev.append("跳箱 · 水平 %.1f m · 按空格" % j["h"])
         for d in res.get("drops", [])[-2:]:
             ev.append("落下 · 下降 %.1f m%s" % (
                 d["drop"], " · 可能摔伤" if d.get("hurt") else " · 落差 ≥ 2 m"))

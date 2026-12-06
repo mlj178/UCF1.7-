@@ -91,6 +91,11 @@ static int g_manualN;
 /* F2「接面网」两步状态：第一步选路点，第二步选面网 */
 static V3 g_nlPickP;
 static int g_nlPickOn;
+/* 2026-12-06：这个点的旧 nodelink 行没连上（图里还是蓝线），这次接成功后要替掉它。
+ * g_nlReplaceP = 旧行的坐标（第一步选点时记下；第二歩可能把点 y 吸到面，
+ * 用吸附后的坐标去删旧行会差出几十厘米，删不掉）。 */
+static int g_nlReplace;
+static V3  g_nlReplaceP;
 
 /* 跨图连接用游戏自带的 NodeLink 组件：OnPostScan 里自动注册，
  * 不会像 AddConnection 那样图一重建就丢。 */
@@ -143,6 +148,9 @@ static int nav_floodfill(const char* tag);
 static int nav_manual_seen(const V3* p);
 static void nav_manual_seen_add(const V3* p);
 static int nav_manual_line_has(const V3* p);
+static int nav_manual_line_drop(const V3* p);
+static int nav_point_has_foreign_link(P pn);
+static void nav_move_edits(const V3* oldp, const V3* newp);
 static int nav_apply_nodelinks(P g);
 static int nav_apply_edges_ex(P g, int refresh);
 static int nav_apply_grow(P g);
@@ -174,9 +182,17 @@ void nav_pos(P nd, V3* p) {
   p->z = (float)*(int*)((char*)nd + 0x1C) * 0.001f;
 }
 void nav_put_pos(P nd, const V3* p) {
-  *(int*)((char*)nd + 0x14) = (int)(p->x * 1000.0f);
-  *(int*)((char*)nd + 0x18) = (int)(p->y * 1000.0f);
-  *(int*)((char*)nd + 0x1C) = (int)(p->z * 1000.0f);
+  /* 2026-12-06：float -> Int3（毫米）必须四舍五入，不能 (int) 截断。
+   * 实测：x87 下 3.382f * 1000 是 3381.99997，截断成 3381，比面网节点低 1 mm，
+   * 0 误差的 nodelink 重进图后就永远连不上（日志「点 y=3381 / 面 y=3382」）。 */
+  *(int*)((char*)nd + 0x14) = (int)lroundf(p->x * 1000.0f);
+  *(int*)((char*)nd + 0x18) = (int)lroundf(p->y * 1000.0f);
+  *(int*)((char*)nd + 0x1C) = (int)lroundf(p->z * 1000.0f);
+}
+/* 节点 y 的 Int3 毫米值。nodelink 的“0 误差”按这个比较，不用 float。 */
+static int nav_y_mm(P nd) {
+  if (!nd || !pr_readable((char*)nd + 0x18, 4)) return 0;
+  return *(int*)((char*)nd + 0x18);
 }
 float nav_d2(const V3* a, const V3* b) {
   float dx = a->x - b->x, dy = a->y - b->y, dz = a->z - b->z;
@@ -1324,8 +1340,10 @@ static int nav_pg_test(void) {
   return cached;
 }
 static P nav_grow_node(P g, const V3* p) {
+  /* 和 nav_put_pos 一样四舍五入：AddNode 的 y 和后面 nav_y_mm 读到的必须一致。 */
   return ((P (*)(P, int, int, int, void*))RVA(R_PG_ADD_NODE))(
-      g, (int)(p->x * 1000.0f), (int)(p->y * 1000.0f), (int)(p->z * 1000.0f), 0);
+      g, (int)lroundf(p->x * 1000.0f), (int)lroundf(p->y * 1000.0f),
+      (int)lroundf(p->z * 1000.0f), 0);
 }
 /* 菜单里手建跳链：不做速度/方向要求（needSpeed 0 / accuracy 0 / 方向沿 A->B） */
 int make_jump_link(V3 a, V3 b) { return make_jump_link_ex(a, b, -1.0f, -1.0f, 0); }
@@ -1403,7 +1421,9 @@ int nav_apply_jumps(P g) {
 
 /* 套用手动接面网（nodelink add x y z）：点图/面网都就绪后，每个点连最近面网。
  * 2026-12-04 用户要求：点图与面网之间不再自动连，只剩这里（草稿里的行）和
- * F2「建立路径 → 接面网」（现场点）。 */
+ * F2「建立路径 → 接面网」（现场点）。
+ * 2026-12-06 用户要求：点/面 y 必须完全相等，按 GraphNode.position 的 Int3
+ * 毫米值比较；差 1 mm 也不连。 */
 static int nav_apply_nodelinks(P g) {
   int i, made = 0, bad = 0, seen = 0;
   if (!g || !navfix_our_navmesh_ready()) return 0;
@@ -1436,11 +1456,17 @@ static int nav_apply_nodelinks(P g) {
       continue;
     }
     nav_pos(nm, &q);
-    if (fabsf(p.y - q.y) > 1.5f) {
-      elog("nmlink-manual: 跳过了，点 y=%.2f 和面 y=%.2f 高差 %.2f > 1.5",
-           p.y, q.y, fabsf(p.y - q.y));
-      bad++;
-      continue;
+    /* 2026-12-06：nodelink 要求点/面高度 0 误差，按 GraphNode.position 的
+     * Int3 毫米值比较（float 只做显示，避免 3.420000 这种舍入误判）。 */
+    {
+      int pymm = nav_y_mm(pn), qymm = nav_y_mm(nm), dymm = pymm - qymm;
+      if (dymm < 0) dymm = -dymm;
+      if (dymm != 0) {
+        elog("nmlink-manual: 跳过了，点 y=%d mm / 面 y=%d mm，高差 %d mm（要求 0）",
+             pymm, qymm, dymm);
+        bad++;
+        continue;
+      }
     }
     /* 2026-12-04：点↔面这条线**不做视线检查**了。理由是实测里它是误杀：
      * 记录点比人机实际站位低 1.3 m 左右，0.9 m 高的射线正好从楼板里穿过去，
@@ -1469,7 +1495,7 @@ static int nav_apply_nodelinks(P g) {
   } else if (seen) {
     elog("nmlink-manual: 已有 %d 条接面网，无新增", seen);
   } else if (bad) {
-    elog("nmlink-manual: %d 条没连上（点不在图上 / 4m 内无面网 / 高差 >1.5m / 被挡）", bad);
+    elog("nmlink-manual: %d 条没连上（点不在图上 / 4m 内无面网 / 点面 y 不是 0 误差 / 被挡）", bad);
   }
   return made;
 }
@@ -1490,15 +1516,19 @@ void nav_link_manual(void) {
     return;
   }
   if (g_nlPickOn) {
+    int snapped = 0;
     /* 第二步：准星打到的面 → 离它最近的面网节点 */
     if (!cam_point(&t)) { toast_bad("准星没打到面：对着要接的地面/平台再按 5"); return; }
+    {
+      int ia0 = nav_find(g, &g_nlPickP, 0.60f);
+      pn = (ia0 >= 0) ? nav_node(g, ia0) : 0;
+    }
+    if (!pn) { toast_bad("选中的路点不在图上：重选路点"); return; }
     nm = navfix_nearest_navmesh_node(&t, 5.0f, &d);
     if (nm) nav_pos(nm, &q);
-    /* 2026-12-04：准星经常打在平台边缘 / 侧壁 / 别的层，最近的面网节点会落到几米外的
-     * 另一层（实测：「路点和这块面高差 7.03 m」= 路点在二楼 13.87，打到的面最近的节点
-     * 在一楼 6.84）。准星只该决定「水平位置」，层要按路点来：这时用准星的 x/z + 路点的 y
-     * 在本层 2.5 m 内重找一次，找得到就直接用它。 */
-    if (!nm || fabsf(g_nlPickP.y - q.y) > 1.5f) {
+    /* 2026-12-06：nodelink 要求点/面高度 0 误差（Int3 毫米完全相等）。
+     * 准星打到别的层时，按准星 x/z + 路点 y 在 2.5 m 内重找；只有 y 完全相等才用。 */
+    if (!nm || nav_y_mm(nm) != nav_y_mm(pn)) {
       V3 t2;
       P nm2;
       float d2 = 0.0f;
@@ -1506,27 +1536,52 @@ void nav_link_manual(void) {
       t2.y = g_nlPickP.y;
       t2.z = t.z;
       nm2 = navfix_nearest_navmesh_node(&t2, 2.5f, &d2);
-      if (nm2) {
-        V3 q2;
-        nav_pos(nm2, &q2);
-        if (fabsf(g_nlPickP.y - q2.y) <= 1.5f) {
-          nm = nm2;
-          q = q2;
-          d = d2;
-          elog("nmlink-manual: 准星打到的面在别的层，按路点那一层重找（dy=%.2f）",
-               q.y - g_nlPickP.y);
-        }
+      if (nm2 && nav_y_mm(nm2) == nav_y_mm(pn)) {
+        nav_pos(nm2, &q);
+        nm = nm2;
+        d = d2;
+        elog("nmlink-manual: 准星打到的面在别的层，按路点那一层重找（y=%d mm）",
+             nav_y_mm(pn));
       }
     }
     if (!nm) { toast_bad("准星 5 m 内没有面网节点，换个位置再按 5"); return; }
-    if (fabsf(g_nlPickP.y - q.y) > 1.5f) {
-      toast_bad("路点 (%.1f,%.1f,%.1f) 和准星那块面 (%.1f,%.1f,%.1f) 高差 %.2f > 1.5："
-                "准星对着「这一层」的地面再按 5",
-                g_nlPickP.x, g_nlPickP.y, g_nlPickP.z, q.x, q.y, q.z,
-                fabsf(g_nlPickP.y - q.y));
-      elog("nmlink-manual: 高差 %.2f 没连（路点 y=%.2f，找到的面网节点 y=%.2f）",
-           fabsf(g_nlPickP.y - q.y), g_nlPickP.y, q.y);
-      return;
+    if (nav_y_mm(nm) != nav_y_mm(pn)) {
+      int pymm = nav_y_mm(pn), qymm = nav_y_mm(nm), dymm = pymm - qymm;
+      if (dymm < 0) dymm = -dymm;
+      /* 2026-12-06：鼠标只选面，0.5 m 内的表面差由插件把路点 y 吸到这块面，
+       * 再按 0 误差建线。超过 0.5 m 视为选错层，不自动搬点（4.8 平台 vs
+       * 3.4 下层会自动把点搬到楼下，反而把路线弄坏）。 */
+      if (dymm <= 500) {
+        V3 oldp, np;
+        int own = 0, i;
+        nav_pos(pn, &oldp);
+        np = oldp;
+        np.y = q.y;
+        for (i = 0; i < g_nedN; i++)
+          if (g_ned[i].kind == NADD && nav_d2(&g_ned[i].a, &oldp) < 0.1225f) { own = 1; break; }
+        nav_move_edits(&oldp, &np);
+        nav_put_pos(pn, &np);
+        if (!own && g_nedN < NAV_ED_MAX) {
+          NAVED e;
+          memset(&e, 0, sizeof(e));
+          e.kind = NMOVEP;
+          e.a = oldp;
+          e.b = np;
+          g_ned[g_nedN++] = e;
+        }
+        g_nlPickP = np;
+        snapped = 1;
+        editor_dirty_nav();
+        g_visDirty = 1;
+        elog("nmlink-manual: 点 y 自动吸到面（%d mm -> %d mm，差 %d mm），按 0 误差连接",
+             pymm, nav_y_mm(pn), dymm);
+      } else {
+        toast_bad("路点 y=%.3f / 面 y=%.3f，高差 %d mm > 500 mm：疑似跨层，"
+                  "换同一层的面；不会自动把点搬上/搬下", g_nlPickP.y, q.y, dymm);
+        elog("nmlink-manual: 高差 %d mm 没连（路点 y=%d mm，面 y=%d mm，>500 mm 不自动吸）",
+             dymm, pymm, qymm);
+        return;
+      }
     }
     /* 2026-12-04：菜单这条也**不再做视线检查**。
      * 记录点比人机实际站位低约 1.3 m，射线从点上 0.9 m 出发正好穿在楼板里，
@@ -1542,11 +1597,8 @@ void nav_link_manual(void) {
     {
       /* 2026-12-04：先记下点节点原有的连接数，建完再数一遍。
        * 只多 0 条 = 图里根本没连上，必须提示失败，不能显示「已接面网」。
-       * 第二步里 pn 还是空的（第一步只存了坐标），按坐标重新找一次。 */
-      int ia2 = nav_find(g, &g_nlPickP, 0.60f);
-      int c0;
-      pn = (ia2 >= 0) ? nav_node(g, ia2) : 0;
-      c0 = nav_conn_get(pn, 0);
+       * 2026-12-06：pn 在上面按坐标找过，这里直接用。 */
+      int c0 = nav_conn_get(pn, 0);
       int c1;
       if (!make_nodelink(g_nlPickP, q)) {
         toast_bad("建 NodeLink 失败（看日志）");
@@ -1563,6 +1615,12 @@ void nav_link_manual(void) {
       }
     }
     nav_manual_seen_add(&g_nlPickP);
+    /* 2026-12-06：上次没连上的旧行现在替掉（用户取消时不会走到这里，旧行保住）。 */
+    if (g_nlReplace) {
+      int dropped = nav_manual_line_drop(&g_nlReplaceP);
+      g_nlReplace = 0;
+      if (dropped) elog("nmlink-manual: 替掉 %d 条没连上的旧 nodelink 行", dropped);
+    }
     /* 2026-12-04：接完立刻重算连通块，并把「点在哪块 / 面在哪块」写进提示。
      * 用户连了十几次都「不在一块图上」，是因为这张图有两层重叠的可走面
      * （6.88 的地面 + 8.31 的台子），准星打到哪层就接到哪层，人机却在另一层。
@@ -1578,22 +1636,35 @@ void nav_link_manual(void) {
     }
     editor_dirty_nav();          /* Ctrl+S 才落盘 */
     g_visDirty = 1;
-    toast_ok("已接面网：点 area=%d ↔ 面 area=%d（同一块才算通）；Ctrl+S 保存",
+    toast_ok("已接面网：点 y=%.3f / 面 y=%.3f / 高差 0 mm%s；area %d↔%d；Ctrl+S 保存",
+             g_nlPickP.y, q.y, snapped ? "（点已自动吸到面）" : "",
              nav_node_area(pn), nav_node_area(nm));
-    elog("nmlink-manual: point (%.2f %.2f %.2f) -> picked navmesh (%.2f %.2f %.2f) d=%.2f",
-         g_nlPickP.x, g_nlPickP.y, g_nlPickP.z, q.x, q.y, q.z, d);
+    elog("nmlink-manual: point (%.2f %.2f %.2f) y=%d mm -> picked navmesh (%.2f %.2f %.2f) y=%d mm, dy=0 (require 0) d=%.2f",
+         g_nlPickP.x, g_nlPickP.y, g_nlPickP.z, nav_y_mm(pn),
+         q.x, q.y, q.z, nav_y_mm(nm), d);
     g_nlPickOn = 0;
     return;
   }
   /* 第一步：选路点 */
+  g_nlReplace = 0;
   ia = nav_pick_menu("nodelink", "准星没压住路点");
   if (ia < 0) return;
   pn = nav_node(g, ia);
   nav_pos(pn, &p);
-  if (nav_manual_line_has(&p)) {
-    toast_bad("这个点已经有一条接面网（删 nodelink 行后重进图才能重加）");
-    elog("nmlink-manual: point (%.2f %.2f %.2f) already has a nodelink line", p.x, p.y, p.z);
+  /* 2026-12-06：行在 ≠ 图里连上了。旧行可能因为点/面 y 差 1 mm、面网重烘、
+   * 目标节点没了而没建成（可视化还是蓝线）。这种旧行不再要求「删行重进图」：
+   * 这次接成功后直接替掉；只有真的连着（紫线）才拦。 */
+  if (nav_point_has_foreign_link(pn)) {
+    toast_bad("这个点已经接上面网了（紫线）；要换目标先删草稿里的 nodelink 行");
+    elog("nmlink-manual: point (%.2f %.2f %.2f) already linked to navmesh", p.x, p.y, p.z);
     return;
+  }
+  if (nav_manual_line_has(&p)) {
+    g_nlReplace = 1;
+    g_nlReplaceP = p;
+    toast_ok("这个点上次的接面网没连上（蓝线）：对准面网按 5 会替掉旧行");
+    elog("nmlink-manual: point (%.2f %.2f %.2f) has a stale nodelink line; relink will replace it",
+         p.x, p.y, p.z);
   }
   g_nlPickP = p;
   g_nlPickOn = 1;
@@ -1607,6 +1678,7 @@ void nav_link_manual(void) {
 int nav_link_cancel(void) {
   if (!g_nlPickOn) return 0;
   g_nlPickOn = 0;
+  g_nlReplace = 0;
   elog("nmlink-manual: cancelled (no target picked)");
   return 1;
 }
@@ -2144,6 +2216,40 @@ static int nav_manual_line_has(const V3* p) {
   int i;
   for (i = 0; i < g_manualN; i++)
     if (nav_d2(&g_manual[i], p) < 0.1225f) return 1;
+  return 0;
+}
+/* 删掉这个点的 nodelink 行（就地压实 g_manual / g_manualT / g_manualTOn）。
+ * 2026-12-06：旧行没连上时「重接」要替掉它；只在成功接上之后才调用，
+ * 用户取消（Esc）时内存里的旧行保持不动。 */
+static int nav_manual_line_drop(const V3* p) {
+  int i, j = 0, n = 0;
+  for (i = 0; i < g_manualN; i++) {
+    if (nav_d2(&g_manual[i], p) < 0.1225f) { n++; continue; }
+    if (j != i) {
+      g_manual[j] = g_manual[i];
+      g_manualT[j] = g_manualT[i];
+      g_manualTOn[j] = g_manualTOn[i];
+    }
+    j++;
+  }
+  g_manualN = j;
+  return n;
+}
+/* 这个点当前有没有连到别的图（面网）：连接表里出现「类不同」的节点。
+ * 可视化（ed_vis.c read_nav）判「紫线」用的是「目标不在点图里 + 读得到」，
+ * 这里按类指针判断，不依赖可视化重建过没有，菜单里能立刻用。 */
+static int nav_point_has_foreign_link(P pn) {
+  P cons = 0, pc;
+  int n, i;
+  if (!pn || !mem_ok(pn, 0x10)) return 0;
+  pc = *(P*)pn;
+  n = nav_conn_get(pn, &cons);
+  if (n <= 0 || !cons) return 0;
+  for (i = 0; i < n; i++) {
+    P o = *(P*)((char*)cons + 0x10 + i * 12);
+    if (!o || !mem_ok(o, 0x10)) continue;
+    if (*(P*)o != pc) return 1;
+  }
   return 0;
 }
 

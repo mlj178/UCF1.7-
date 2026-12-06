@@ -897,6 +897,7 @@ static LRESULT CALLBACK NavProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
       botall_label_tick();        /* 人机头顶标签跟着位置走（函数内部节流到 ~30 Hz） */
       { void botroute_hires_tick(void); botroute_hires_tick(); }  /* 人机路线轨迹 10 Hz 采样 */
       { void area_label_tick(void); area_label_tick(); }  /* 守卫区头顶编号（同样节流 ~30 Hz） */
+      { void wpinfo_tick(void); wpinfo_tick(); }          /* 路点/跳跃点悬停信息：10 Hz 拾取、30 Hz 贴位置 */
     }
     return 0;
   }

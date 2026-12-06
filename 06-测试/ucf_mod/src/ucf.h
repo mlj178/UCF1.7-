@@ -377,6 +377,16 @@ P find_cls(const char* ns, const char* name);   /* 定义在后面 */
  *   跳事件 {"t":12.9,"ev":"jump","a":[..],"b":[..],"h":..,"rise":..,"air":..,"v0":..,"run":..,"kind":"mount"}
  *   分段/场景 {"t":12.3,"ev":"cam"} / {"t":12.3,"ev":"scene","n":".."}；末行 end
  *
+ * 2026-12-06：人机寻路路线单独一份日志（和上面的轨迹文件同目录、同时间戳，文件名多 _botroute）。
+ * 采集页勾「同时采集人机寻路路线」才写，对象固定为全部活人机，不受 who 影响：
+ *   header {"kind":"botroute","schema":"ucf-botroute/1","who":"bots","hz":2,
+ *           "t0":"...","scene":"..","map":"..","label":"..","pack":"..","fp":"..",
+ *           "fields":["t","id","x","y","z","n","path"],"notes":".."}
+ *   样本   {"t":12.500,"id":"0a1b2c3d","x":..,"y":..,"z":..,"n":18,
+ *           "path":[[x,y,z],...]}       n = Bot.path.vectorPath 点数，path = 折线
+ *   末行   {"end":1,"t":42.0,"lines":840,"bots":12}
+ * 轨迹和路线共用同一个会话时间原点（先落盘的那个采样器定），两份日志的 t 能直接对。
+ *
  * 时间用 QueryPerformanceCounter（60 Hz 下 GetTickCount64 的 1 ms 粒度太粗）。
  * 坐标是玩家脚底（Player.characterContainer）；拿不到玩家对象就退回相机 + 眼高估算，
  * header 写 src=camera，分析端一眼能看出这份数据能不能当准。
@@ -385,6 +395,9 @@ P find_cls(const char* ns, const char* name);   /* 定义在后面 */
 #define SS_TRACE     2
 #define SS_SCHEMA    "ucf-trace/3"
 #define SS_BOT_HZ    10
+#define SS_BOTPATH_HZ      2
+#define SS_BOTPATH_SCHEMA  "ucf-botroute/1"
+#define SS_BOTPATH_MAX     128
 
 typedef struct { V3 pos; int grounded; double vy; int ct; } PlSt;
 
@@ -435,6 +448,14 @@ typedef struct {
   long   tick0;               /* 开始采样时的定时器计数（算这次采到多少机会） */
   JumpRec jump;
   unsigned long long botNext; /* 人机采样闸门（SS_BOT_HZ） */
+  /* 2026-12-06：人机寻路路线日志（独立文件，采集页单独一个开关） */
+  FILE*  bfp;                 /* 0 = 本次会话不采路线 */
+  char   bpath[MAX_PATH];
+  int    bon, bhdr;           /* 要写 / header 已写 */
+  int    t0set;               /* 会话时间原点已定：轨迹和路线共用一个，谁先采样谁定 */
+  unsigned bpn;               /* 路线日志写了多少行 */
+  int    bpbots;              /* 最近一次采到多少只人机 */
+  unsigned long long bpNext;  /* 路线采样闸门（SS_BOTPATH_HZ） */
 } SampleSess;
 
 
@@ -515,7 +536,7 @@ int  pathtest_click(int btn);
 void pathtest_cancel(void);
 extern char g_pathLine[320];
 
-/* 人机路线查看（F9）：所有路径 + 选中轨迹（ed_vis.c） */
+/* 人机路线查看（F9）：只画选中那只的路径 + 轨迹（ed_vis.c） */
 void botroute_tick(void);
 void botroute_hires_tick(void);
 void botroute_scene_reset(void);
@@ -893,7 +914,8 @@ double ss_now(void);
 const char* ss_kind_name(void);
 void ss_stop(const char* why);
 int ss_begin(int kind, const char* path, int hz, int who,
-                    const char* map, const char* label, const char* pack, const char* fp);
+                    const char* map, const char* label, const char* pack, const char* fp,
+                    const char* botpath);
 void ss_tick(void);
 void editor_rec_tick(void);
 void str_ascii(P s, char* out, int cap);
@@ -924,6 +946,14 @@ void read_nav(void);
 void read_spawns(void);
 void pend_area_tick(void);
 void dir_tick(void);
+/* ---- 路点 / 跳跃点悬停信息（Ctrl+V 开着，准星指到点就显示） ----
+ * 2026-12-06 用户要求：不打开 F2 菜单也能看到指标，鼠标（准星）移到点位就显示，
+ * 指标全中文。普通路点 = 有没有设下蹲；跳跃点 = 起点/落点、方向、速度限制、
+ * 精度、跳距、高差、跳法、跳蹲。实现在 ed_vis.c。 */
+#define WPI_TXT_W  470.0f   /* 浮字框宽（像素） */
+#define WPI_TXT_H  230.0f   /* 浮字框高：11 行 x ~19 px */
+void wpinfo_tick(void);     /* 每 tick：拾取 + 更新浮字（10 ms 定时器 / 4 Hz 心跳都调） */
+void wpinfo_reset(void);    /* 换图 / 重建 HUD：指针作废，下一 tick 重建 */
 void vis_show(int on);
 void edge_dir_sync(void);
 void vis_rebuild(void);

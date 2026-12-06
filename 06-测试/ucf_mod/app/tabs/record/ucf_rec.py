@@ -28,8 +28,8 @@ r"""录制轨迹 -> 路点：抽点、连边、跳链、落盘。
    跳事件的起跳帧 / 落地帧、蹲段的两个边界、两帧之间竖直跳了 CLIMB_STEP 以上的两端，
    都强制成节点。
 2. 连边。链上相邻两点之间一定有一条边，按中间有没有离地帧 / 竖直跳变分类：
-   插件结算的跳事件（起跳速度 v0 >= 6 m/s）一律写跳链，长度不裁剪，只在超过游戏
-   3.0 m 上限时提一句；v0 < 6 的离地算掉落，落点更低就只写 A->B 单向边；
+   插件结算的跳事件（起跳速度 v0 >= 6 m/s）一律写跳链，长度不裁剪，不设上限；
+   v0 < 6 的离地算掉落，落点更低就只写 A->B 单向边；
    没结算到事件的上下层按高差补跳链或单向边；其余是普通双向边。
    落地帧被吸附到下层时，0.27 s 内那个更高的落地帧才是真落点（_event_span）。
 3. 落盘。node add（第 5 列蹲标记）、edge add（走路双向）、jump add（跳链）、单向边（掉落）。
@@ -80,17 +80,20 @@ FALL_DY = 0.50
 # 插件记跳事件的起跳速度门槛（游戏 JumpPower=10.5，实测 vy 9.5~10.5）。
 # 低于它就是走下来的，不写跳链。
 JUMP_V0 = 6.0
-# 游戏 Bot_JumpLink 的硬上限（原生最长 2.91 m，超过会「触发但跳不过去」）。
-# 这里只用来提示，不裁剪数据。
-JUMP_LEN_MAX = 3.0
+# 人机跑图时的起跳水平速度（2026-12-06 风暴轨迹实测 7.4~8.8 m/s）。
+# 玩家可以慢慢跳（4~7 m/s）跳过去，人机按 8 左右的速度会多飞
+# (BOT_RUN - run) * 滞空 米，落点越过录下来的点。复盘里要提示这个差。
+BOT_RUN = 8.0
 # 连续跳链的接缝：上一跳落点到下一跳起点的水平 / 高差。
 # 2026-12-05：普通节点去重仍按 NODE_GAP=0.35（1.05 会把新点吸到老点上）；
-# 只有「跳链落点 -> 下一跳起点」这一种关系允许按 1.5 / 0.5 合并。
-SEAM_H = 1.5
+# 只有「跳链落点 -> 下一跳起点」这一种关系按这个距离合并。
+# 2026-12-06 用户要求：能跳到哪一步是录制的人自己定的，不按跳距做限制。
+# 接缝一律合并，合并后下一跳变长也照写（以前按 3.0 m 拒绝，跳链前会剩下一个小点）。
+SEAM_H = 2.5
 SEAM_V = 0.5
-# 合并后下一跳的 3D 长度必须还在这个范围；否则宁可不合并
-# （避免把两段 2.5 m 平跳接成 4 m，直接跳不过去）。
-JUMP_LEN_MIN = 1.5
+# 跳跃起点前的小点：链上紧挨着起跳帧、比这个距离还近的普通点，直接并到起跳点上。
+# 它不是路线的一部分，只是抽点规则在起跳前落下的一个「小的小路点」。
+JUMP_STUB = 0.8
 # 单帧水平位移超过这个 = 传送（换图 / 坐标跳变），那一条边不建。
 WARP_STEP = 15.0
 # 边长超过这个值在复盘里标一句：人机可能绕不过去。
@@ -512,6 +515,42 @@ def _collapse(samples, chain, forced):
     return out
 
 
+def _prune_jump_stubs(samples, chain, ct, jumps, stub=JUMP_STUB):
+    r"""去掉跳跃起点前那个「小的路点」 -> (新链, 去掉的个数)。
+
+    2026-12-06 用户要求：录制的跳点前面不要再冒出一个小点。链上紧挨着起跳帧、
+    距离比 JUMP_STUB 还近的普通点，并到起跳点上（删前一个点，保留起跳点本身，
+    起跳坐标一点不动）。三种点不删：
+      * 第一个点（路线起点）；
+      * 跳链端点（上一跳落点 → 下一跳起点的缝，交给 _merge_jump_seams 处理，
+        那里会把下一跳起点挪到落点上）；
+      * 蹲点（蹲的起止边界有意义，删了人机会晚蹲）。
+    """
+    if not jumps:
+        return chain, 0
+    ends = set()
+    for j in jumps:
+        ends.add(j["i0"])
+        ends.add(j["i1"])
+    drop = set()
+    for j in jumps:
+        try:
+            p = chain.index(j["i0"])
+        except ValueError:
+            continue
+        if p <= 1:
+            continue
+        q = chain[p - 1]
+        if q in ends or ct[q]:
+            continue
+        if dist3(_pos(samples[q]), _pos(samples[j["i0"]])) > stub:
+            continue
+        drop.add(q)
+    if not drop:
+        return chain, 0
+    return [i for i in chain if i not in drop], len(drop)
+
+
 def _static_spans(samples, sw):
     r"""连续 2 s 水平没位移的段落（只提示，不加节点）。"""
     out = []
@@ -562,9 +601,9 @@ def _branches(pos, sw):
 def _merge_jump_seams(out):
     r"""把「上一跳落点」和「下一跳起点」中间的缝合并成一个节点。
 
-    只在两种条件同时满足时合并：
-      1) 水平 <= SEAM_H、竖直 <= SEAM_V；
-      2) 合并后下一跳的 3D 长度仍在 JUMP_LEN_MIN ~ JUMP_LEN_MAX。
+    只要水平 <= SEAM_H、竖直 <= SEAM_V 就合并；合并后下一跳变长也照写。
+    2026-12-06 用户要求：能不能跳到那一步是录制的人自己定的，不按 3.0 m
+    跳链上限拒绝。以前一拒绝，跳链前面就多出一个「小的路点」。
 
     为什么不在全局去重里放宽：普通节点放宽到 1.05 m 会把新录的点吸到
     路点外的老点上（2026-12-04 的回归）。这里只认连续跳链这一种关系。
@@ -608,9 +647,6 @@ def _merge_jump_seams(out):
         if not a or not b or same(a, b):
             continue
         if dist2(a, b) > SEAM_H or abs(a[1] - b[1]) > SEAM_V:
-            continue
-        new_l3 = dist3(a, cur.get("b"))
-        if new_l3 < JUMP_LEN_MIN or new_l3 > JUMP_LEN_MAX:
             continue
         replace(b, a)
         merged += 1
@@ -660,8 +696,7 @@ def _merge_jump_seams(out):
     out["crouch_nodes"] = sum(1 for pc in out.get("pieces") or []
                               for c in pc.get("crouch") or [] if c)
     out["issues"].append(
-        "合并 %d 处连续跳链接缝（上一跳落点 = 下一跳起点，合并后跳距仍在 %.1f~%.1f m）"
-        % (merged, JUMP_LEN_MIN, JUMP_LEN_MAX))
+        "合并 %d 处连续跳链接缝（上一跳落点 = 下一跳起点，跳距不设上限）" % merged)
     return merged
 
 
@@ -748,6 +783,8 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
             forced.add(i)
             forced.add(i + 1)
     chain = _collapse(samples, _chain(samples, walk, ct, forced, step), forced)
+    # 跳跃起点前的小点并到起跳点上：用户要的是「跳点前面不要多一个路点」
+    chain, stubs = _prune_jump_stubs(samples, chain, ct, jumps)
     if len(chain) < 2:
         out["why"] = "重采样后不到 2 个节点：走得太短，或采样没进来"
         return out
@@ -881,6 +918,9 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
     iss = out["issues"]
     if spikes:
         iss.append("丢掉 %d 帧吸附错层的落地帧（夹在两层中间、活不过 0.4 s）" % spikes)
+    if stubs:
+        iss.append("跳跃起点前 %d 个近点（< %.1f m）并到起跳点上，跳点前面不再多一个路点"
+                   % (stubs, JUMP_STUB))
     if gaps:
         iss.append("路线有 %d 处瞬移断开（单帧水平 %.0f m 以上）：这里不连线，"
                    "重录这一段或手动补一条边" % (len(gaps), WARP_STEP))
@@ -889,11 +929,6 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
     if worst > DEV_MAX + 0.01:
         iss.append("折线离真实轨迹最远 %.2f m（设定 %.2f m）：两帧之间跨了大台阶"
                    % (worst, DEV_MAX))
-    for j in out["jumps"]:
-        if j["l3"] > JUMP_LEN_MAX:
-            iss.append("第 %.1f s 这一跳 3D %.2f m，超过游戏跳链上限 %.1f m："
-                       "人能跳过去，人机大概率跳不过去（数据按你的实际起落点写）"
-                       % (j["t"], j["l3"], JUMP_LEN_MAX))
     if out["inferred"]:
         iss.append("%d 处上下层没有跳事件（跳没结算到，或走上去 / 掉下去）："
                    "已按高差补成跳链 / 单向边" % out["inferred"])
@@ -907,6 +942,25 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
         iss.append("静止 %d 段：采样照常，没有多出来的节点" % len(out["statics"]))
     if out["crouch_nodes"]:
         iss.append("%d 个路点是蹲着走的（node add 第 5 列 1）" % out["crouch_nodes"])
+    # 2026-12-06：起跳速度比人机跑图慢太多的跳，人机会飞过头。
+    # 风暴 20:50 那组实测：玩家 4.3~6.7 m/s，人机 7.4~8.8，第一跳多飞 2 m 多，
+    # 落点越过跳链节点；连续跳链的落点又是下一跳起点，误差一直累积。
+    slow = []
+    for j in out["jumps"]:
+        if j.get("est") or j.get("run", 0.0) <= 0.1:
+            continue
+        extra = (BOT_RUN - j["run"]) * max(0.2, j.get("air", 0.0))
+        if extra >= 0.8:
+            slow.append((j["run"], extra))
+    if slow:
+        rlo, rhi = min(s[0] for s in slow), max(s[0] for s in slow)
+        elo, ehi = min(s[1] for s in slow), max(s[1] for s in slow)
+        rtxt = ("%.1f" % rlo) if abs(rhi - rlo) < 0.05 else ("%.1f~%.1f" % (rlo, rhi))
+        etxt = ("%.1f" % elo) if abs(ehi - elo) < 0.05 else ("%.1f~%.1f" % (elo, ehi))
+        iss.append("%d 跳的起跳速度只有 %s m/s（人机跑图约 %.0f m/s）："
+                   "按人机速度这几跳会多飞 %s m，落点会越过你录的点；"
+                   "想让落点对得上，录这几跳时助跑到 7.5~8.5 m/s"
+                   % (len(slow), rtxt, BOT_RUN, etxt))
     return out
 
 

@@ -456,6 +456,7 @@ void nav_cmd_tick(P g) {
   char mapname[64] = "";
   char label[64] = "";
   char out[MAX_PATH] = "";
+  char botout[MAX_PATH] = "";      /* 人机寻路路线日志（可选，独立文件） */
   int hz = 0;
   unsigned long long seq = 0;
   int have = 0;
@@ -498,6 +499,16 @@ void nav_cmd_tick(P g) {
     if (sscanf(line, "entry=%d", &v_entry) == 1) continue;
     if (sscanf(line, "escape=%d", &v_escape) == 1) continue;
     if (sscanf(line, "eline=%d", &v_eline) == 1) continue;
+    if (!strncmp(line, "botout=", 7)) {           /* 路线日志路径：和 out 一样整行取 */
+      char* q = line + 7;
+      size_t n2;
+      while (*q == ' ' || *q == '\t') q++;
+      n2 = strlen(q);
+      while (n2 && (q[n2 - 1] == '\n' || q[n2 - 1] == '\r' || q[n2 - 1] == ' ')) q[--n2] = 0;
+      strncpy(botout, q, sizeof botout - 1);
+      botout[sizeof botout - 1] = 0;
+      continue;
+    }
     if (!strncmp(line, "out=", 4)) {              /* 路径里可能有空格：取整行 */
       char* q = line + 4;
       size_t n2;
@@ -539,7 +550,7 @@ void nav_cmd_tick(P g) {
     if (!strcmp(who, "bots")) whoMask = 2;
     else if (!strcmp(who, "all")) whoMask = 3;
     if (!strcmp(act, "start")) {
-      ss_begin(kind, out, hz, whoMask, mapname, label, pack, fp);
+      ss_begin(kind, out, hz, whoMask, mapname, label, pack, fp, botout);
     } else if (!strcmp(act, "stop")) {
       ss_stop("console");
     } else if (!strcmp(act, "pause")) {
@@ -657,7 +668,7 @@ void editor_tick(void) {
   ss_tick();                  /* 采样会话（录制 / 采集同一套）：控制台开了才写文件，与可视化无关 */
   nav_edit_tick();            /* 等图稳定后自动套用本图的编辑（不看 vis 开关） */
   { static int bt; if ((++bt & 1) == 0) { botinfo_tick(); botall_tick(); } }   /* 人机路径/目标/行为：~2 Hz */
-  botroute_tick();            /* 人机路线查看（F9）：所有路径 + 选中轨迹 */
+  botroute_tick();            /* 人机路线查看（F9）：只画选中那只的路径 + 轨迹 */
   { static int pr; if ((++pr % 20) == 0) bot_probe(); }   /* 人机状态探针：~5 s 一次 */
   crouch_jump_tick();         /* 蹲跳：录到 ct 的跳链，人机在空中时顶成蹲（~10 Hz） */
   crouch_walk_tick();         /* 蹲走：人机路过蹲点（node add 第 5 列）时顶成蹲（~10 Hz） */
@@ -670,6 +681,7 @@ void editor_tick(void) {
   compass_tick();             /* 方向罗盘独立于可视化：Ctrl+Shift+7 开关 */
   ghost_tick();               /* 放置前的虚影预览：独立于可视化，菜单一开就在 */
   dir_tick();                 /* 蹲守点 / 守卫点的朝向：只画准星正对着的那一个 */
+  wpinfo_tick();              /* 路点悬停信息：10 ms 定时器没开时当 4 Hz 兜底 */
   area_label_tick();          /* 守卫区头顶编号 A/B/C + 区内守卫点数（vis 关掉时自己隐藏） */
   gf_tick();                  /* 跟随式可通行性采样：采 + 画 + 状态（独立于 Ctrl+V） */
   edge_dir_sync();            /* 单向边箭头：只有菜单开着才显示 */

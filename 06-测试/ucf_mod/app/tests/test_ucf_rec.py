@@ -6,7 +6,7 @@ r"""ucf_rec.py 的离线自检：造几条合成轨迹，钉住「简化版」�
 
 1. 节点只从采样帧里挑 —— 每个节点的坐标必须能在原始样本里逐字找到（不插值 / 不合并 / 不平滑）。
 2. 链上相邻两点一定有一条边 —— 没有「断口」，人机不会走到一半停住。
-3. 插件结算的跳事件（v0 >= 6 m/s）一律写成跳链，长度不裁剪；v0 < 6 的离地算掉落，只写单向边。
+3. 插件结算的跳事件（v0 >= 6 m/s）一律写成跳链，长度不裁剪、不按上限拒绝；v0 < 6 的离地算掉落，只写单向边。
 4. 落地帧被吸附到下层（跳箱子时射线从箱子里打空）要按真落点算，不能把跳算成跳下。
 
 另外覆盖：蹲走 / 蹲跳的列、静止提示、开关关掉后的行为、去重半径、插桩检查（C 侧蹲走链路）。
@@ -108,7 +108,7 @@ def build():
 
 
 def build_two_close_jumps():
-    r"""两跳只隔 0.5 m：第 2 跳的起点紧挨第 1 跳的落点，两个跳点都要原样保留。"""
+    r"""两跳只隔 0.5 m：第 2 跳的起点并到第 1 跳的落点上（跳点前不留小点）。"""
     samples, events = [], []
     t = walk(samples, 0.0, 0.0, 10.0, 0.0)
     t = arc(samples, t, 10.0, 12.7, 0.0, 1.2, z0=0.0, z1=0.4, n=10, v0=10.0)
@@ -151,8 +151,37 @@ def build_mergeable_seam():
     return samples, events
 
 
+def build_long_jump_chain():
+    r"""连续三跳 3.6 / 3.9 / 4.4 m，跳之间只走 1.1 / 1.6 m：接缝全合并（跳距不设上限）。
+
+    复刻风暴 2026-12-06 的现场：两跳之间落点 -> 下一跳起点 1.1 / 1.6 m，
+    合并后下一跳超过 3 m，以前会被「跳链上限」拒绝，跳点前面就多出一个小路点。
+    """
+    samples, events = [], []
+    t = walk(samples, 0.0, 0.0, 2.0, 0.0)
+    t = arc(samples, t, 2.0, 5.6, 0.0, 1.2, n=12, v0=10.0)
+    events.append({"t": round(t, 3), "ev": "jump",
+                   "a": [2.0, 0.0, 0.0], "b": [5.6, 1.2, 0.0],
+                   "h": 3.6, "rise": 1.2, "air": 0.4, "v0": 10.0, "run": 8.0,
+                   "kind": "gap"})
+    t = walk(samples, t, 5.6, 6.7, 1.2)          # 落点 -> 下一跳起点 1.1 m
+    t = arc(samples, t, 6.7, 10.6, 1.2, 2.6, n=12, v0=10.0)
+    events.append({"t": round(t, 3), "ev": "jump",
+                   "a": [6.7, 1.2, 0.0], "b": [10.6, 2.6, 0.0],
+                   "h": 3.9, "rise": 1.4, "air": 0.4, "v0": 10.0, "run": 8.0,
+                   "kind": "gap"})
+    t = walk(samples, t, 10.6, 12.2, 2.6)        # 1.6 m
+    t = arc(samples, t, 12.2, 16.6, 2.6, 4.2, n=12, v0=10.0)
+    events.append({"t": round(t, 3), "ev": "jump",
+                   "a": [12.2, 2.6, 0.0], "b": [16.6, 4.2, 0.0],
+                   "h": 4.4, "rise": 1.6, "air": 0.4, "v0": 10.0, "run": 8.0,
+                   "kind": "gap"})
+    walk(samples, t, 16.6, 26.0, 4.2)
+    return samples, events
+
+
 def build_long_jump():
-    r"""一跳 5.9 m：长度不裁剪，照样建跳链（只在复盘里提一句超过游戏上限）。"""
+    r"""一跳 5.9 m：长度不裁剪、不提示，照样建跳链。"""
     samples, events = [], []
     t = walk(samples, 0.0, 0.0, 20.0, 0.0)
     t = arc(samples, t, 20.0, 25.7, 0.0, 1.2, z0=0.0, z1=1.0, n=18, v0=10.0)
@@ -350,6 +379,8 @@ def main():
         print("  issue:", i)
     assert res["ok"], res.get("why")
     assert not res["gaps"], res["gaps"]
+    # 2026-12-06：这一跳 run=3.0 m/s（人机跑图约 8），复盘要提示「人机会飞过头」。
+    assert any("起跳速度" in i for i in res["issues"]), res["issues"]
     assert_connected(res)
     assert_on_samples(res, samples)
     # 两条真跳（mount + 6 m 跨跳），一条掉落（v0=0 的 4 m）
@@ -412,15 +443,19 @@ def main():
     assert r5["ok"], r5.get("why")
     print("legacy v1 rows -> nodes=%d" % r5["nodes"])
 
-    # ---- 两跳只隔 0.5 m：两个跳点都原样保留 ----
+    # ---- 两跳只隔 0.5 m：接缝合并，跳点前不留小点（合并后变长也照写） ----
     s2, e2 = build_two_close_jumps()
     r6 = ucf_rec.analyse(s2, step=1.5, events=e2)
     l3 = sorted(round(j["l3"], 2) for j in r6["jumps"])
     print("two close jumps -> links %d %s" % (len(r6["jumps"]), l3))
     assert len(r6["jumps"]) == 2, r6["issues"]
-    assert abs(l3[0] - 2.73) < 0.2 and abs(l3[1] - 2.97) < 0.2, l3
-    starts = [tuple(round(v, 2) for v in j["a"]) for j in r6["jumps"]]
-    assert (13.2, 1.2, 0.5) in starts, "第 2 跳起点被吸走了：%s" % (starts,)
+    assert abs(l3[0] - 2.98) < 0.2 and abs(l3[1] - 3.16) < 0.2, l3
+    first_end = tuple(round(v, 2) for v in r6["jumps"][0]["b"])
+    second_start = tuple(round(v, 2) for v in r6["jumps"][1]["a"])
+    assert first_end == second_start == (12.7, 1.2, 0.4), (first_end, second_start)
+    assert r6["jumps"][1]["l3"] > 3.0, "合并后超过 3 m 也该照写：%s" % (l3,)
+    assert any("合并 1 处" in i for i in r6["issues"]), r6["issues"]
+    assert_connected(r6)
 
     # ---- 落点 -> 下一跳起点 0.5 m，且合并后 <=3 m：必须合并成同一个节点 ----
     s8, e8 = build_mergeable_seam()
@@ -439,12 +474,53 @@ def main():
         "合并后落盘节点数应和结果一致")
     assert sum(1 for l in lines8 if l.startswith("jump add")) == 2, lines8
 
-    # ---- 5.9 m 长跳：照样建链，只提示超过游戏上限 ----
+    # ---- 5.9 m 长跳：照样建链，不按跳链上限提示 ----
     s3, e3 = build_long_jump()
     r7 = ucf_rec.analyse(s3, step=1.5, events=e3)
     print("long jump -> links %d gaps %d" % (len(r7["jumps"]), len(r7["gaps"])))
     assert len(r7["jumps"]) == 1 and not r7["gaps"], (r7["jumps"], r7["gaps"])
-    assert any("跳链上限" in i for i in r7["issues"]), r7["issues"]
+    assert not any("跳链上限" in i for i in r7["issues"]), r7["issues"]
+    # run=9.0：和人机跑图速度相当，不该报「飞过头」
+    assert not any("起跳速度" in i for i in r7["issues"]), r7["issues"]
+
+    # ---- 连续长跳 + 1~1.6 m 接缝：全部合并，跳点前面不留小点 ----
+    s7, e7 = build_long_jump_chain()
+    r7b = ucf_rec.analyse(s7, step=4.0, events=e7)
+    print("long jump chain -> jumps %s issues %s" % (
+        [round(j["l3"], 2) for j in r7b["jumps"]], r7b["issues"]))
+    assert len(r7b["jumps"]) == 3, r7b["issues"]
+    assert any("合并 2 处" in i for i in r7b["issues"]), r7b["issues"]
+    assert (round(r7b["jumps"][1]["a"][0], 2)
+            == round(r7b["jumps"][0]["b"][0], 2)), r7b["jumps"]
+    assert (round(r7b["jumps"][2]["a"][0], 2)
+            == round(r7b["jumps"][1]["b"][0], 2)), r7b["jumps"]
+    assert all(j["l3"] > 3.0 for j in r7b["jumps"]), (
+        "合并后超过 3 m 也要照写", [round(j["l3"], 2) for j in r7b["jumps"]])
+    assert not any("跳链上限" in i for i in r7b["issues"]), r7b["issues"]
+    assert_connected(r7b)
+    assert_on_samples(r7b, s7)
+    assert sum(1 for l in ucf_rec.save_lines(r7b) if l.startswith("jump add")) == 3
+
+    # ---- 跳跃起点前 0.6 m 的小点：并到起跳点上（跳点坐标不动） ----
+    S = [s(i * 0.033, i * 0.1, 0.0, 0.0) for i in range(80)]
+    ct0 = [0] * len(S)
+    J = [{"i0": 40, "i1": 60}]
+    ch = [0, 34, 40, 60]              # 34 -> 40 是 0.6 m 的小点
+    ch2, n2 = ucf_rec._prune_jump_stubs(S, ch, ct0, J)
+    print("jump stub -> removed %d chain %s" % (n2, ch2))
+    assert n2 == 1 and ch2 == [0, 40, 60], (n2, ch2)
+    # 起跳帧前面的点是上一跳落点（跳链端点）：不动，交给接缝合并
+    ch3, n3 = ucf_rec._prune_jump_stubs(
+        S, ch, ct0, [{"i0": 34, "i1": 40}, {"i0": 40, "i1": 60}])
+    assert n3 == 0 and ch3 == ch, (n3, ch3)
+    # 蹲点：不动（蹲的起止边界有意义）
+    ct1 = list(ct0)
+    ct1[34] = 1
+    ch4, n4 = ucf_rec._prune_jump_stubs(S, ch, ct1, J)
+    assert n4 == 0 and ch4 == ch, (n4, ch4)
+    # 第一个点：不动（路线起点）
+    ch5, n5 = ucf_rec._prune_jump_stubs(S, [0, 40, 60], ct0, [{"i0": 0, "i1": 40}])
+    assert n5 == 0 and ch5 == [0, 40, 60], (n5, ch5)
 
     # ---- 小落差（v0=0）只写单向边 ----
     s4, e4 = build_small_drop()

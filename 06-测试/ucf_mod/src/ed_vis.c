@@ -38,11 +38,12 @@ static int g_botPathN;
 static V3 g_botGoal;
 static int g_botHasGoal;
 
-/* 2026-12-05：人机路线查看（F9）。选中一只后画：
+/* 2026-12-05：人机路线查看（F9）。只画选中的那一只：
  *   青色粗线 = 它当前的 A* vectorPath
  *   白 -> 蓝 -> 灰 = 最近约 12 秒实际走过的轨迹（10 Hz 采样）
  *   黄块 = 它真正想去的位置
- * F9 打开时所有活人机的当前路径也画成细线（按序号配色），左键选、滚轮切、右键取消。 */
+ * 2026-12-06 用户要求：只显示选中的那一只，不再给所有活人机画细线；
+ * 没选中时只留左侧提示。左键选、滚轮切、右键取消。 */
 #define BR_TRAIL_MAX 128
 #define BR_TRAIL_HZ_MS 100
 static int g_botRouteView;
@@ -105,6 +106,13 @@ static int g_baDbg3;        /* 首次看到人机后打一份原始字段快照�
 static int g_baSnap;        /* 快照计时：第 5 次采样（约 2.5 s）才拍 */
 
 static int g_jN;
+
+/* 现场跳链的参数（read_jump 里按 Link 结构读出来，和 g_jA/g_jB 同一个下标）：
+ * needSpeed / accuracy / direction。悬停浮字用它显示原生跳链的指标 ——
+ * 包里的 jump add 有更全的蹲信息，优先用 g_ned 那条。 */
+static float g_jSpeed[512];
+static float g_jAcc[512];
+static V3    g_jDirV[512];
 
 static V3 g_tp[512];
 
@@ -173,6 +181,7 @@ static int pm_get(P k);
 static void read_nano(void);
 static void read_crouch(void);
 static void read_jump(void);
+static float wpi_d3(const V3* a, const V3* b);   /* 悬停信息的距离：定义在 vis_draw 后面 */
 static void read_tags(void);
 static void edge_arrow(V3 a, V3 b);
 static void vis_draw(void);
@@ -789,6 +798,14 @@ static void read_jump(void) {
       V3 ep;
       if (!uobj_live(endTr)) continue;
       ((get_pos_t)RVA(R_GET_POS_INJ))(endTr, &ep, 0);
+      /* 2026-12-06：端点带着参数一起存，悬停浮字要显示方向 / 速度限制 / 精度。
+       * 字段和上面 jumpbase 日志一致：needSpeed +0x18 / accuracy +0x1C /
+       * direction +0x20..+0x28（Link 结构 28 B，每条单独取）。 */
+      g_jSpeed[g_jN] = *(float*)((char*)links + 0x18 + j * 28);
+      g_jAcc[g_jN] = *(float*)((char*)links + 0x1C + j * 28);
+      g_jDirV[g_jN].x = *(float*)((char*)links + 0x20 + j * 28);
+      g_jDirV[g_jN].y = *(float*)((char*)links + 0x24 + j * 28);
+      g_jDirV[g_jN].z = *(float*)((char*)links + 0x28 + j * 28);
       g_jA[g_jN] = p;
       g_jB[g_jN] = ep;
       g_jN++;
@@ -910,7 +927,7 @@ static int botinfo_index(P arr, int n, P b) {
 static void botinfo_read(void) {
   P b = g_botSel, path, sa, ei, ng, acts;
   V3 p, tgt, guard, crouch, esc, epos, pend, goal;
-  int i, pts = 0, hasg = 0, hasc = 0, hase = 0, hasp = 0, en = 0, saOn = 0;
+  int i, hasg = 0, hasc = 0, hase = 0, hasp = 0, en = 0, saOn = 0;
   int an = 0;
   const char* tgtname = "无";
   char beh[96];
@@ -924,20 +941,9 @@ static void botinfo_read(void) {
   if (!b || !uobj_live(b)) return;
   if (!comp_pos(b, &p)) return;
 
-  /* 路径点 */
-  path = *(P*)((char*)b + 0x80);
-  if (pr_readable(path, 0x40)) {
-    P lst = *(P*)((char*)path + 0x2C);
-    if (pr_readable(lst, 0x20)) {
-      pts = *(int*)((char*)lst + 0x0C);
-      if (pts > BOT_PATH_MAX) pts = BOT_PATH_MAX;
-      for (i = 0; i < pts; i++) {
-        V3 q;
-        if (arr_v3(*(P*)((char*)lst + 0x08), i, &q) != 1) break;
-        g_botPath[g_botPathN++] = q;
-      }
-    }
-  }
+  /* 路径点（Ctrl+B 和 F9 共用同一个读取器） */
+  g_botPathN = bot_path_read(b, g_botPath, BOT_PATH_MAX);
+  path = *(P*)((char*)b + 0x80);   /* 路径终点下面还要用 */
 
   /* 闲逛目标 */
   sa = pr_readable((char*)b + 0x64, 0x30) ? *(P*)((char*)b + 0x64) : 0;
@@ -1107,9 +1113,10 @@ void botinfo_draw(void) {
 }
 
 
-/* ---- 人机路线查看（F9）：所有路径 + 选中轨迹 ---------------------------- */
+/* ---- 人机路线查看（F9）：只画选中那只的路径 + 轨迹 ---------------------- */
 
-/* 读一只人机当前的 A* vectorPath。返回点数，0 = 没有路径 / 读不到。 */
+/* 读一只人机当前的 A* vectorPath。返回点数，0 = 没有路径 / 读不到。
+ * Ctrl+B 的路径和目标、F9 的选中路径都走这里。 */
 static int bot_path_read(P b, V3* out, int cap) {
   P path, lst, items;
   int n, i;
@@ -1154,7 +1161,7 @@ static void botroute_status(void) {
     return;
   }
   if (!g_botSel) {
-    snprintf(s, sizeof s, "人机路线：F9 退出 | 左键点一只人机 | 滚轮切换 | 右键取消");
+    snprintf(s, sizeof s, "人机路线：F9 退出 | 左键点一只人机（只画选中的） | 滚轮切换 | 右键取消");
   } else {
     idx = botroute_sel_index();
     for (i = 0; i + 1 < g_botPathN; i++) {
@@ -1224,7 +1231,7 @@ int botroute_key(void) {
     g_brTrailN = 0;
     g_brLastSel = g_botSel;
     g_brLastSample = 0;
-    toast_ok("人机路线：左键选人机，滚轮切换，右键取消，F9 退出");
+    toast_ok("人机路线：左键选人机（只画选中的），滚轮切换，右键取消，F9 退出");
     elog("botroute: ON");
   } else {
     botroute_cancel();
@@ -1338,64 +1345,38 @@ void botroute_tick(void) {
   botroute_status();
   {
     static int bt;
-    if ((++bt & 1) == 0) g_visDirty = 1;   /* 所有路径 2 Hz 刷新 */
+    if ((++bt & 1) == 0) g_visDirty = 1;   /* 选中路径 2 Hz 刷新 */
   }
-}
-
-static int botroute_slot(int i) {
-  static const int slots[8] = { 7, 8, 9, 11, 12, 14, 16, 5 };
-  return slots[i & 7];
 }
 
 static void botroute_draw(void) {
-  P bt, arr;
-  int n, i, j, c;
+  V3 p;
+  int j, c;
   DWORD now = GetTickCount();
-  V3 path[BOT_PATH_MAX];
   if (!g_botRouteView || !g_visBot || !g_visOn) return;
-  bt = bot_type_get();
-  if (!bt) return;
-  arr = ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0);
-  if (!arr || !pr_readable(arr, 0x10)) return;
-  n = *(int*)((char*)arr + 0xC);
-  if (n < 0) n = 0;
-  if (n > 64) n = 64;
+  /* 2026-12-06：没选中就什么都不画；选了才画那一只，不再遍历全场人机。 */
+  if (!g_botSel || !uobj_live(g_botSel)) return;
 
   g_visQuiet = 1;
-  for (i = 0; i < n; i++) {
-    P b = *(P*)((char*)arr + 0x10 + i * 4);
-    V3 p;
-    int pn, slot;
-    if (!b || !uobj_live(b)) continue;
-    slot = botroute_slot(i);
-    if (b != g_botSel) {
-      pn = bot_path_read(b, path, BOT_PATH_MAX);
-      if (pn >= 2) {
-        bs_reset();
-        for (j = 0; j + 1 < pn; j++) bs_line(path[j], path[j + 1], 0.05f);
-        vis_flush_mesh("botroute", slot, pn - 1);
-      }
-    }
-    if (comp_pos(b, &p)) {
-      V3 top = p;
-      top.y += 1.2f;
-      bs_reset();
-      bs_line(p, top, b == g_botSel ? 0.09f : 0.05f);
-      vis_flush_mesh("botroute_h", b == g_botSel ? 5 : slot, 1);
-    }
-  }
-
-  if (g_botSel && g_botPathN >= 2) {
+  if (g_botPathN >= 2) {
     bs_reset();
     for (j = 0; j + 1 < g_botPathN; j++) bs_line(g_botPath[j], g_botPath[j + 1], 0.10f);
     vis_flush_mesh("botroute_sel", 6, g_botPathN - 1);
   }
-  if (g_botSel && g_botHasGoal) {
+  if (g_botHasGoal) {
     V3 h;
     h.x = 0.28f; h.y = 0.28f; h.z = 0.28f;
     bs_reset();
     bs_solid(g_botGoal, h);
     vis_flush_mesh("botroute_goal", 4, 1);
+  }
+  /* 头顶竖线只给选中那只（白色），用来在画面里认出人。 */
+  if (comp_pos(g_botSel, &p)) {
+    V3 top = p;
+    top.y += 1.2f;
+    bs_reset();
+    bs_line(p, top, 0.09f);
+    vis_flush_mesh("botroute_h", 5, 1);
   }
 
   if (g_brTrailN >= 2) {
@@ -2229,19 +2210,53 @@ static void vis_draw(void) {
       vis_flush_mesh("vis_nmlink", 8, nc);
     }
   }
-  if (g_visJump && g_jN) {
-    bs_reset();
-    for (i = 0; i < g_jN; i++) bs_line(g_jA[i], g_jB[i], 0.10f);
-    vis_flush_mesh("vis_jump", 4, g_jN);
-    /* 端点也画成小方块：跳链是「起点路点 + 落点路点」一对，只画线容易被当成普通连线 */
-    bs_reset();
-    for (i = 0; i < g_jN; i++) {
-      V3 h;
-      h.x = 0.20f; h.y = 0.20f; h.z = 0.20f;
-      bs_solid(g_jA[i], h);
-      bs_solid(g_jB[i], h);
+  if (g_visJump) {
+    if (g_jN) {
+      bs_reset();
+      for (i = 0; i < g_jN; i++) {
+        bs_line(g_jA[i], g_jB[i], 0.10f);
+        edge_arrow(g_jA[i], g_jB[i]);   /* 线中间一个「>」= 这条跳链的起跳方向 */
+      }
+      vis_flush_mesh("vis_jump", 4, g_jN);
+      /* 2026-12-06 用户要求：跳跃点的起点、终点都要有显示，而且要分得清。
+       *   起点 = 实心大块 + 一根竖杆（像旗杆，站着就能认出来）；
+       *   落点 = 空心线框（从四周都看得见，和实心块一眼区分）。
+       * 以前两端都是同尺寸实心块，落点常被当成普通路点。 */
+      bs_reset();
+      for (i = 0; i < g_jN; i++) {
+        V3 h, post, top;
+        h.x = 0.24f; h.y = 0.24f; h.z = 0.24f;
+        bs_solid(g_jA[i], h);
+        post.x = 0.05f; post.y = 0.28f; post.z = 0.05f;
+        top = g_jA[i];
+        top.y += 0.72f;
+        bs_solid(top, post);
+        h.x = 0.34f; h.y = 0.34f; h.z = 0.34f;
+        bs_wbox(g_jB[i], h, 0.05f);
+      }
+      vis_flush_mesh("vis_jump_pt", 4, g_jN * 3);
     }
-    vis_flush_mesh("vis_jump_pt", 4, g_jN * 2);
+    /* 包里写了 jump add、但现场还没建成组件（端点在路点外 / 太短被体检挡下）：
+     * 两头画灰色空心框，让人看见「数据里有、游戏里还没这条跳链」，悬停也能看原因。
+     * 这一段不受 g_jN 限制：一条都没建成时更要画出来。 */
+    {
+      int c = 0;
+      bs_reset();
+      for (i = 0; i < g_nedN; i++) {
+        NAVED* e = &g_ned[i];
+        V3 h;
+        int k, live = 0;
+        if (e->kind != JADD) continue;
+        for (k = 0; k < g_jN; k++)
+          if (wpi_d3(&e->a, &g_jA[k]) <= 0.30f && wpi_d3(&e->b, &g_jB[k]) <= 0.30f) { live = 1; break; }
+        if (live) continue;
+        h.x = 0.30f; h.y = 0.30f; h.z = 0.30f;
+        bs_wbox(e->a, h, 0.04f);
+        bs_wbox(e->b, h, 0.04f);
+        c += 2;
+      }
+      if (c) vis_flush_mesh("vis_jump_pending", 13, c);
+    }
   }
   if (g_visBot) {
     if (g_botRouteView) botroute_draw();
@@ -2310,6 +2325,392 @@ static void vis_draw(void) {
       if (c) vis_flush_mesh("vis_spawn", slot, c);
     }
   }
+}
+
+/* ==================== 路点 / 跳跃点悬停信息（Ctrl+V） ====================
+ * 2026-12-06 用户要求：
+ *   1) 跳跃点的起点、落点都要在画面里显示（vis_draw 里已经分开画）；
+ *   2) Ctrl+V 开着时，准星（鼠标）移到点位上就直接显示指标，不用先打开 F2 菜单；
+ *   3) 指标全中文：方向 / 速度限制 / 精度 / 跳距 / 高差 / 跳法 / 跳蹲；
+ *      普通路点显示这个点有没有设下蹲，跳跃点显示有没有设跳蹲。
+ * 数据来源：包里的 jump add（needSpeed / accuracy / direction / 蹲三列）优先，
+ * 现场 Bot_JumpLink 兜底（原生跳链没有蹲列，显示「未知」）。
+ * 拾取按准星射线到点的垂直距离，和 F2 菜单选点用同一套容差（0.5 m + 2%，上限 3 m）；
+ * 跳跃端点分数乘 0.9：同一处既有节点又有跳链时，显示跳链的信息（更全）。
+ * 频率：拾取 + 换字 10 Hz，贴位置 30 Hz（10 ms 定时器，函数自己节流）。
+ * ======================================================================= */
+#define WPI_MAXTXT 960
+
+static P    g_wpTxt, g_wpGo, g_wpTr;
+static char g_wpLast[WPI_MAXTXT];
+static int  g_wpShown;           /* 浮字现在是不是显示着 */
+static int  g_wpHi;              /* 是否占着 10 ms 高精度定时器 */
+static DWORD g_wpPickAt;
+static int  g_wpHit;             /* 0 = 准星没压在点上 */
+static V3   g_wpPos;             /* 命中的世界坐标 */
+static int  g_wpIdx;             /* 点图下标（-1 = 不是点图节点） */
+static int  g_wpEdit;            /* jump add 下标（-1 = 不是包里的跳链） */
+static int  g_wpLive;            /* 现场跳链下标（-1 = 不是现场组件） */
+static int  g_wpEnd;             /* 1 = 命中的是跳链落点 */
+static const COL COL_WPI_NODE = { 0.86f, 0.93f, 1.00f, 1.0f };  /* 普通点：淡蓝 */
+static const COL COL_WPI_JUMP = { 1.00f, 0.90f, 0.36f, 1.0f };  /* 跳跃点：亮黄 */
+
+static float wpi_d3(const V3* a, const V3* b) {
+  float dx = a->x - b->x, dy = a->y - b->y, dz = a->z - b->z;
+  return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+
+/* 准星射线到点的「分数」：0 = 正中，1 = 刚好在容差边上，<0 = 不在容差里。
+ * 用比例而不是绝对距离，远处的小方块才和近处一样好瞄。 */
+static float wpi_ray_score(const V3* o, const V3* d, const V3* p) {
+  float vx = p->x - o->x, vy = p->y - o->y, vz = p->z - o->z;
+  float t = vx * d->x + vy * d->y + vz * d->z;
+  float px, py, pz, perp, tol;
+  if (t < 0.30f || t > 90.0f) return -1.0f;
+  px = vx - d->x * t; py = vy - d->y * t; pz = vz - d->z * t;
+  perp = sqrtf(px * px + py * py + pz * pz);
+  tol = 0.50f + 0.02f * t;
+  if (tol > 3.0f) tol = 3.0f;
+  if (perp > tol) return -1.0f;
+  return perp / tol;
+}
+
+/* 现场有没有这条跳链组件（按两端坐标 0.30 m 匹配，OnLatePostScan 吸附前也是原坐标） */
+static int wpi_jump_built(const V3* a, const V3* b) {
+  int i;
+  for (i = 0; i < g_jN; i++)
+    if (wpi_d3(a, &g_jA[i]) <= 0.30f && wpi_d3(b, &g_jB[i]) <= 0.30f) return 1;
+  return 0;
+}
+
+/* 这个坐标上的路点有没有设下蹲（node add 第 5 列 = 1） */
+static int wpi_crouch_at(const V3* p) {
+  int i;
+  for (i = 0; i < g_nedN; i++) {
+    NAVED* e = &g_ned[i];
+    if (e->kind != NADD || !e->crouch) continue;
+    if (wpi_d3(p, &e->a) <= 0.40f) return 1;
+  }
+  return 0;
+}
+
+/* 现场跳链的 direction 向量 -> 0 沿 A->B / 1 正上 / 2 前上。
+ * 包里的 jump add 直接有 jdir 列，这里只给原生跳链用。 */
+static int wpi_dir_kind(const V3* a, const V3* b, const V3* dv) {
+  float ax = b->x - a->x, ay = b->y - a->y, az = b->z - a->z;
+  float al = sqrtf(ax * ax + ay * ay + az * az);
+  float dl = sqrtf(dv->x * dv->x + dv->y * dv->y + dv->z * dv->z);
+  float h, dot = 0.0f;
+  if (al < 1e-4f || dl < 1e-4f) return 0;
+  dot = (ax * dv->x + ay * dv->y + az * dv->z) / (al * dl);
+  if (dot > 0.999f) return 0;
+  h = sqrtf(dv->x * dv->x + dv->z * dv->z);
+  if (h < 0.05f) return 1;
+  return 2;
+}
+
+/* 一条跳链 + 命中端的完整展示数据 */
+typedef struct {
+  int   isJump, isEnd, built, fromEdit;
+  V3    a, b;
+  float ns, acc;
+  int   dir;
+  int   haveCt;
+  float ct0, ct1;
+  int   ctb;
+  int   idx;
+  int   crouch;
+  int   conns;
+  int   linked;
+} WPI;
+
+static void wpi_fill(WPI* w) {
+  P g = navfix_point_graph();
+  int idx = g_wpIdx;
+  memset(w, 0, sizeof *w);
+  w->idx = -1;
+  w->a = g_wpPos;
+  w->b = g_wpPos;
+  w->isEnd = g_wpEnd;
+  if (g_wpEdit >= 0) {
+    NAVED* e = &g_ned[g_wpEdit];
+    w->isJump = 1;
+    w->fromEdit = 1;
+    w->a = e->a;
+    w->b = e->b;
+    w->ns = (e->jspeed >= 0.0f) ? e->jspeed : 0.0f;
+    w->acc = (e->jacc >= 0.0f) ? e->jacc : 0.5f;
+    w->dir = e->jdir;
+    w->haveCt = (e->jctb >= 0);
+    w->ct0 = e->jct0;
+    w->ct1 = e->jct1;
+    w->ctb = e->jctb;
+    w->built = wpi_jump_built(&e->a, &e->b);
+  } else if (g_wpLive >= 0) {
+    w->isJump = 1;
+    w->a = g_jA[g_wpLive];
+    w->b = g_jB[g_wpLive];
+    w->ns = g_jSpeed[g_wpLive];
+    w->acc = g_jAcc[g_wpLive];
+    w->dir = wpi_dir_kind(&w->a, &w->b, &g_jDirV[g_wpLive]);
+    w->built = 1;
+  }
+  /* 跳跃端点也按坐标找一遍点图节点：下蹲标记 / 连边数 / 接面网都挂在节点上 */
+  if (idx < 0 && g && w->isJump) idx = nav_find(g, &g_wpPos, 0.55f);
+  w->idx = idx;
+  if (idx >= 0 && g) {
+    P nd = nav_node(g, idx);
+    P cons = 0;
+    int cn = nd ? nav_conn_get(nd, &cons) : 0;
+    w->conns = (cn > 0) ? cn : 0;
+    w->linked = (idx < g_vnN) ? (int)g_vnLink[idx] : 0;
+  }
+  w->crouch = wpi_crouch_at(&g_wpPos);
+}
+
+/* 组成浮字（全中文）。字数刻意压到 11 行以内：WPI_TXT_H / 19 ≈ 12 行。 */
+static void wpi_text(char* s, int cap, const WPI* w) {
+  if (!w->isJump) {
+    snprintf(s, cap,
+             "普通路点  #%d\n"
+             "坐标  %.2f  %.2f  %.2f\n"
+             "下蹲  %s\n"
+             "连边  %d 条\n"
+             "接面网  %s",
+             w->idx, w->a.x, w->a.y, w->a.z,
+             w->crouch ? "是（录制时蹲着走）" : "否",
+             w->conns, w->linked ? "是" : "否");
+    return;
+  }
+  {
+    float hx = w->b.x - w->a.x, hz = w->b.z - w->a.z;
+    float h = sqrtf(hx * hx + hz * hz);
+    float l3 = wpi_d3(&w->a, &w->b);
+    float dy = w->b.y - w->a.y;
+    float yaw = YAW_NONE;
+    char dir[96];
+    char accTxt[48];
+    char ctTxt[96];
+    const char* kind;
+    const char* nsTxt;
+    if (w->dir == 1) {
+      snprintf(dir, sizeof dir, "正上方");
+    } else if (w->dir == 2) {
+      snprintf(dir, sizeof dir, "前上方");
+    } else {
+      V3 d;
+      d.x = hx; d.y = 0.0f; d.z = hz;
+      yaw = yaw_of_dir(&d);
+      if (yaw <= YAW_NONE + 1.0f) snprintf(dir, sizeof dir, "竖直（水平没位移）");
+      else snprintf(dir, sizeof dir, "%s %.0f°（沿起终点连线）", yaw_zh(yaw), yaw);
+    }
+    nsTxt = (w->ns <= 0.005f) ? "不用助跑" : "要助跑";
+    if (w->acc <= 0.001f) snprintf(accTxt, sizeof accTxt, "0.00（不限方向）");
+    else if (w->acc >= 0.999f) snprintf(accTxt, sizeof accTxt, "1.00（必须正对落点）");
+    else snprintf(accTxt, sizeof accTxt, "%.2f（不能背对落点）", w->acc);
+    if (!w->haveCt) snprintf(ctTxt, sizeof ctTxt, "未知（这条跳链没有蹲信息）");
+    else if (w->ctb) snprintf(ctTxt, sizeof ctTxt, "是（起跳时已经蹲着）");
+    else if (w->ct0 >= 0.0f) {
+      if (w->ct1 >= 0.0f) snprintf(ctTxt, sizeof ctTxt, "是（空中 %.2f~%.2f s 蹲）", w->ct0, w->ct1);
+      else snprintf(ctTxt, sizeof ctTxt, "是（空中 %.2f s 起蹲，蹲到落地）", w->ct0);
+    } else snprintf(ctTxt, sizeof ctTxt, "否");
+    if (h < 0.5f) kind = "原地小跳";
+    else if (dy > 0.5f) kind = "跳上高台";
+    else if (dy < -0.5f) kind = "跳下";
+    else kind = "跨缺口";
+    if (!w->isEnd) {
+      snprintf(s, cap,
+               "跳跃点 · 起点%s\n"
+               "坐标  %.2f  %.2f  %.2f\n"
+               "方向  %s\n"
+               "速度限制  %.2f m/s（%s）\n"
+               "精度  %s\n"
+               "跳距  %.2f m（水平 %.2f m）\n"
+               "高差  %+.2f m\n"
+               "跳法  %s\n"
+               "跳蹲  %s\n"
+               "下蹲  %s",
+               w->built ? "" : "（未建成）",
+               w->a.x, w->a.y, w->a.z, dir, w->ns, nsTxt, accTxt,
+               l3, h, dy, kind, ctTxt, w->crouch ? "是" : "否");
+    } else {
+      snprintf(s, cap,
+               "跳跃点 · 落点%s\n"
+               "坐标  %.2f  %.2f  %.2f\n"
+               "起点  %.2f  %.2f  %.2f\n"
+               "方向  %s\n"
+               "速度限制  %.2f m/s（%s）\n"
+               "精度  %s\n"
+               "跳距  %.2f m（水平 %.2f m）\n"
+               "高差  %+.2f m\n"
+               "跳法  %s\n"
+               "跳蹲  %s\n"
+               "下蹲  %s",
+               w->built ? "" : "（未建成）",
+               w->b.x, w->b.y, w->b.z, w->a.x, w->a.y, w->a.z,
+               dir, w->ns, nsTxt, accTxt, l3, h, dy, kind, ctTxt,
+               w->crouch ? "是" : "否");
+    }
+  }
+}
+
+/* 准星拾取：先包里的 jump add，再现场跳链，最后点图节点。
+ * 命中不了就 g_wpHit = 0（浮字藏起来）。 */
+static void wpi_pick(void) {
+  V3 o, d;
+  float bestJ = -1.0f, bestN = -1.0f;
+  int i, jEdit = -1, jLive = -1, jEnd = 0, nIdx = -1;
+  V3 posJ, posN;
+  P g;
+  g_wpHit = 0;
+  g_wpIdx = -1; g_wpEdit = -1; g_wpLive = -1; g_wpEnd = 0;
+  if (!cam_xray(&o, &d)) return;
+  memset(&posJ, 0, sizeof posJ);
+  memset(&posN, 0, sizeof posN);
+  /* 1) 包里的 jump add：参数和蹲信息最全（只认画出来的层，没画的层不抢拾取） */
+  if (g_visJump) for (i = 0; i < g_nedN; i++) {
+    NAVED* e = &g_ned[i];
+    float sa, sb;
+    if (e->kind != JADD) continue;
+    sa = wpi_ray_score(&o, &d, &e->a);
+    sb = wpi_ray_score(&o, &d, &e->b);
+    if (sa >= 0.0f && (bestJ < 0.0f || sa * 0.9f < bestJ)) {
+      bestJ = sa * 0.9f; jEdit = i; jLive = -1; jEnd = 0; posJ = e->a;
+    }
+    if (sb >= 0.0f && (bestJ < 0.0f || sb * 0.9f < bestJ)) {
+      bestJ = sb * 0.9f; jEdit = i; jLive = -1; jEnd = 1; posJ = e->b;
+    }
+  }
+  /* 2) 现场跳链（原生跳链 / 还没写进包里的） */
+  if (g_visJump) for (i = 0; i < g_jN; i++) {
+    float sa = wpi_ray_score(&o, &d, &g_jA[i]);
+    float sb = wpi_ray_score(&o, &d, &g_jB[i]);
+    if (sa >= 0.0f && (bestJ < 0.0f || sa * 0.9f < bestJ)) {
+      bestJ = sa * 0.9f; jEdit = -1; jLive = i; jEnd = 0; posJ = g_jA[i];
+    }
+    if (sb >= 0.0f && (bestJ < 0.0f || sb * 0.9f < bestJ)) {
+      bestJ = sb * 0.9f; jEdit = -1; jLive = i; jEnd = 1; posJ = g_jB[i];
+    }
+  }
+  /* 3) 点图节点（只认可走点：和 F2 菜单选点同一口径） */
+  g = navfix_point_graph();
+  if (g && g_visNodes) {
+    int n = nav_count(g);
+    if (n > 6000) n = 6000;
+    for (i = 0; i < n; i++) {
+      P nd = nav_node(g, i);
+      V3 q;
+      float sc;
+      if (!nd || !nav_walk(nd)) continue;
+      nav_pos(nd, &q);
+      sc = wpi_ray_score(&o, &d, &q);
+      if (sc < 0.0f) continue;
+      if (nIdx < 0 || sc < bestN) { bestN = sc; nIdx = i; posN = q; }
+    }
+  }
+  if (bestJ >= 0.0f && (bestN < 0.0f || bestJ <= bestN)) {
+    g_wpHit = 1; g_wpEdit = jEdit; g_wpLive = jLive; g_wpEnd = jEnd;
+    g_wpPos = posJ; g_wpIdx = -1;
+  } else if (bestN >= 0.0f) {
+    g_wpHit = 1; g_wpIdx = nIdx; g_wpPos = posN;
+    g_wpEnd = 0;
+  }
+}
+
+static int wpi_ensure(void) {
+  if (g_wpTxt && uobj_live(g_wpTxt) && g_wpTr) return 1;
+  g_wpTxt = g_wpGo = g_wpTr = 0;
+  if (!g_hudCanvasTr || !uobj_live(g_hudCanvasTr)) {
+    overlay_refresh();
+    if (!g_hudCanvasTr || !uobj_live(g_hudCanvasTr)) return 0;
+  }
+  if (!g_textType || !g_guiFont || !uobj_live(g_guiFont)) return 0;
+  g_wpTxt = mk_text_ui(g_hudCanvasTr, "UCF_WpTip", 0.0f, 0.0f, 0.0f, 0.0f,
+                       0.0f, 0.0f, WPI_TXT_W, WPI_TXT_H, 15);
+  if (!g_wpTxt) return 0;
+  root_put(g_wpTxt);
+  ((set_int1_t)RVA(R_TEXT_ALIGN))(g_wpTxt, 0, 0);        /* UpperLeft */
+  ((set_col_t)RVA(R_GRAPHIC_COL))(g_wpTxt, COL_WPI_NODE, 0);
+  g_wpTr = comp_tr(g_wpTxt);
+  g_wpGo = ((get_go_t)RVA(R_GETGO))(g_wpTxt, 0);
+  if (!g_wpTr || !g_wpGo) { g_wpTxt = g_wpGo = g_wpTr = 0; return 0; }
+  ((set_active_t)RVA(R_SETACTIVE))(g_wpGo, 0, 0);
+  g_wpLast[0] = 0;
+  return 1;
+}
+
+static void wpi_hide(void) {
+  if (!g_wpShown) return;
+  if (g_wpGo && uobj_live(g_wpGo)) ((set_active_t)RVA(R_SETACTIVE))(g_wpGo, 0, 0);
+  g_wpShown = 0;
+}
+
+/* 浮字跟着世界点走：投影到屏幕，默认出现在点的右上；越界翻到左边 / 往下。 */
+static void wpi_place(void) {
+  P cam = ((cam_main_t)RVA(R_CAM_MAIN))(0);
+  V3 sp;
+  V2 ap;
+  float x, y;
+  int sw, sh;
+  if (!cam || !uobj_live(cam)) { wpi_hide(); return; }
+  sp.x = sp.y = sp.z = 0.0f;
+  ((w2s_inj_t)RVA(R_W2S_INJ))(cam, &g_wpPos, 2, &sp, 0);   /* eye = Mono */
+  if (sp.z < 0.0f) { wpi_hide(); return; }                 /* 点在相机背后 */
+  sw = ((screen_dim_t)RVA(R_SCREEN_W))(0);
+  sh = ((screen_dim_t)RVA(R_SCREEN_H))(0);
+  if (sw <= 0 || sh <= 0) { wpi_hide(); return; }
+  x = sp.x + 28.0f;
+  y = sp.y + 16.0f;
+  if (x + WPI_TXT_W > (float)sw) x = sp.x - WPI_TXT_W - 28.0f;
+  if (x < 8.0f) x = 8.0f;
+  if (y + WPI_TXT_H > (float)sh) y = (float)sh - WPI_TXT_H - 8.0f;
+  if (y < 8.0f) y = 8.0f;
+  ap.x = x; ap.y = y;
+  ((set_v2_t)RVA(R_RT_APOS))(g_wpTr, ap, 0);
+  if (!g_wpShown) {
+    ((set_active_t)RVA(R_SETACTIVE))(g_wpGo, 1, 0);
+    g_wpShown = 1;
+  }
+}
+
+void wpinfo_reset(void) {
+  g_wpTxt = g_wpGo = g_wpTr = 0;
+  g_wpLast[0] = 0;
+  g_wpShown = 0;
+  g_wpHit = 0;
+}
+
+void wpinfo_tick(void) {
+  WPI w;
+  char body[WPI_MAXTXT];
+  DWORD now = GetTickCount();
+  if (!g_visOn || !g_inited || ucf_user_mode()) {
+    wpi_hide();
+    if (g_wpHi) { navfix_hires_release(); g_wpHi = 0; }
+    return;
+  }
+  /* 换图 / 加载中：组件表还是上一张图的，等场景稳定（和可视化同一道闸） */
+  if (g_sceneAge < VIS_SCENE_WAIT) { wpi_hide(); return; }
+  if (!g_wpHi) { navfix_hires_acquire(); g_wpHi = 1; }
+  if (now - g_wpPickAt >= 100) {        /* 10 Hz：拾取 + 换字 */
+    g_wpPickAt = now;
+    wpi_pick();
+    if (g_wpHit) {
+      wpi_fill(&w);
+      wpi_text(body, sizeof body, &w);
+      if (wpi_ensure()) {
+        if (strcmp(g_wpLast, body) != 0) {
+          strncpy(g_wpLast, body, sizeof g_wpLast - 1);
+          g_wpLast[sizeof g_wpLast - 1] = 0;
+          ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_wpTxt, x_string_new(g_wpLast), 0);
+        }
+        ((set_col_t)RVA(R_GRAPHIC_COL))(g_wpTxt, w.isJump ? COL_WPI_JUMP : COL_WPI_NODE, 0);
+      }
+    }
+  }
+  if (!g_wpHit) { wpi_hide(); return; }
+  if (!wpi_ensure()) { wpi_hide(); return; }
+  wpi_place();                          /* 30 Hz：跟着点走 */
 }
 
 static void pend_draw_set(int k, const V3* pos, int n, int slot, unsigned sig) {
@@ -2465,6 +2866,7 @@ void vis_rebuild(void) {
 void vis_scene_reset(void) {
   area_label_reset();
   botroute_scene_reset();
+  wpinfo_reset();          /* 悬停浮字的 Text 随旧场景销毁，指针清零后下一 tick 重建 */
   g_visObjN = 0;
   g_edgeArrowGo = 0;
   g_edgeArrowOn = -1;
