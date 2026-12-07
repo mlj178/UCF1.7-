@@ -8,6 +8,7 @@ r"""「开发者选项」页：原始轨迹采集（可加人机寻路路线）+
 """
 
 
+import json
 import os
 import shutil
 import struct
@@ -24,6 +25,7 @@ from ui.packs import write_nav_cmd
 from ui.util import _python, find_log, game_running, save_cfg
 
 GEO_SWEEP = os.path.join(APP, "tools", "geo", "sweep2navmesh.py")
+FULLSCAN_GRID_TOOL = os.path.join(APP, "tools", "geo", "fullscan_grid_preview.py")
 #: NavMeshGraph 单 tile 顶点上限 4096（12 位索引），留点余量
 NM_MAX_VERTS = 4000
 
@@ -49,6 +51,7 @@ class DevTab:
         self.init_trace_state()          # 轨迹采集的运行态先备好，卡片里直接用
         self.build_trace_card(body)
         self.build_follow_card(body)
+        self.build_fullscan_card(body)
 
     # ---- 跟随式可通行性采样（2026-11-28 建，2026-12-03 改为只采水平面）----
     # 2026-12-03 用户要求：storm 放弃凹凸不平的可走面，只保留水平面。
@@ -110,6 +113,118 @@ class DevTab:
         self.fl_stat.pack(fill="x", padx=12, pady=(0, 8))
         self.fl_state = "idle"
         self.fl_t0 = 0.0
+
+    # ---- 全自动扫描预览（2026-12-07）：只读对比，不参与生产 ----
+    def build_fullscan_card(self, parent):
+        r"""「视频方案长什么样」的离线预览：整图碰撞面 -> 平整格网预览。
+
+        目标：先让用户看到“全自动扫全图”能覆盖成什么样，再决定值不值得做插件实时扫描。
+        做法：只取水平面 + ≤35° 受控坡道，统一 2.5 m 格网，每格一个高度；
+              小碎块清理，质量门槛（坡度 / 主块占比 / 连通块 / 三角中位面积）。
+        边界：只写 edit\bake\fullscan_preview.navmesh / .json / 对比 png；
+              绝不替换 edit\navmesh.bin，不发布，不参与生产。
+        """
+        box = ctk.CTkFrame(parent, corner_radius=8)
+        box.pack(fill="x", padx=10, pady=(0, 10))
+        ctk.CTkLabel(box, text="全自动扫描预览（平整格网版，只读对比）",
+                     font=("Microsoft YaHei UI", 12, "bold"), anchor="w").pack(fill="x", padx=12, pady=(8, 2))
+        ctk.CTkLabel(
+            box,
+            text="拿 storm 现有的整图碰撞面，按“能给人机用”的标准重做一版预览：\n"
+                 "只取水平面和 ≤35° 的楼梯/坡道，统一 2.5 m 格网；每格一个高度，"
+                 "水平格四角同高，坡道格保留真实坡度；小碎块自动清理。\n"
+                 "生成后会检查：坡度 >10° 占比、主连通块占比、连通块数、三角中位面积，"
+                 "不合格直接报错，不生成半成品。\n"
+                 "只写 edit\\bake\\fullscan_preview.navmesh / .json / 对比 png；"
+                 "不替换 edit\\navmesh.bin，不发布，不参与生产。\n"
+                 "工作台里：绿色 = 当前编辑中的面网，橙色 = 平整格网预览；3D 侧栏的「预览」"
+                 "开关可以单独看任一层或叠加对比。\n"
+                 "旧的原始碰撞烘焙预览保留在 fullscan_preview_raw_20261207.*，只作反例。",
+            font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
+            wraplength=600).pack(fill="x", padx=12, pady=(0, 6))
+        brow = ctk.CTkFrame(box, fg_color="transparent")
+        brow.pack(fill="x", padx=12, pady=(0, 6))
+        self.fs_btn_run = ctk.CTkButton(brow, text="生成 / 更新预览", width=140,
+                                        fg_color="#8a5a22", command=self.fullscan_generate)
+        self.fs_btn_run.pack(side="left", padx=(0, 6))
+        self.fs_btn_png = ctk.CTkButton(brow, text="打开对比图", width=110, state="disabled",
+                                        fg_color="#3a3a3a", command=self.fullscan_open_png)
+        self.fs_btn_png.pack(side="left", padx=(0, 6))
+        ctk.CTkButton(brow, text="打开 3D 对比", width=120, fg_color="#2f5f8a",
+                      command=lambda: self.open_workbench(
+                          "/navview.html?level=level9&preview=1")).pack(side="left")
+        self.fs_stat = ctk.CTkLabel(
+            box, text="还没生成。点「生成 / 更新预览」只写预览文件，不动正式面网。",
+            font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left", wraplength=600)
+        self.fs_stat.pack(fill="x", padx=12, pady=(0, 8))
+        self.fs_png = ""
+
+    def fullscan_generate(self):
+        r"""storm 专用：源用整图碰撞烘焙面，输出只进 edit\bake\。"""
+        map_dir = os.path.join(PACKS, "10_Nano30_Storm飓风危城")
+        bake = os.path.join(map_dir, "edit", "bake")
+        src = os.path.join(bake, "unity_level9_low.navmesh")
+        if not os.path.isfile(src):
+            src = os.path.join(bake, "unity_level9.navmesh")
+        cur = os.path.join(map_dir, "edit", "navmesh.bin")
+        out = os.path.join(bake, "fullscan_preview.navmesh")
+        png = os.path.join(bake, "fullscan_preview_compare.png")
+        if not os.path.isfile(src):
+            self.fs_stat.configure(text="找不到整图碰撞烘焙面：%s" % src, text_color="#c96b6b")
+            return
+        if not os.path.isfile(FULLSCAN_GRID_TOOL):
+            self.fs_stat.configure(text="找不到 fullscan_grid_preview.py", text_color="#c96b6b")
+            return
+        self.fs_btn_run.configure(state="disabled", text="生成中…")
+        self.fs_stat.configure(text="正在生成平整格网预览和对比图…", text_color="#9aa0a6")
+        threading.Thread(target=self._fullscan_worker, args=(src, cur, out, png),
+                         daemon=True).start()
+
+    def _fullscan_worker(self, src, cur, out, png):
+        cmd = [_python(), FULLSCAN_GRID_TOOL, "--src", src, "--current", cur,
+               "--out", out, "--png", png, "--map", "10_Nano30_Storm飓风危城",
+               "--cell", "2.5", "--y-max", "8", "--min-tris", "8",
+               "--clip-pad", "2"]
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", timeout=180)
+        except Exception as exc:
+            msg = "生成失败：%s" % exc
+            self.after(0, lambda m=msg: self._fullscan_done(False, m))
+            return
+        if r.returncode != 0:
+            err = (r.stderr or r.stdout or "").strip().splitlines()
+            self.after(0, lambda: self._fullscan_done(
+                False, "生成失败：%s" % ((err[-1] if err else "未知错误")[:300])))
+            return
+        side = os.path.splitext(out)[0] + ".json"
+        try:
+            st = json.load(open(side, encoding="utf-8"))
+        except Exception:
+            st = {}
+        msg = ("预览已生成：%s 三角 / %s 顶点 · 覆盖 %s m² · %s 块（主块 %s%%）· "
+               "坡度 >10° %s%% · 中位 %s m² · 高度 %s~%s m。只写了 edit\\bake\\，正式面网没动。" % (
+                   st.get("tris", "?"), st.get("verts", "?"), st.get("area_m2", "?"),
+                   st.get("components", "?"), st.get("main_pct", "?"),
+                   st.get("slope_over10_pct", "?"), st.get("median_tri_m2", "?"),
+                   (st.get("y_range") or ["?", "?"])[0], (st.get("y_range") or ["?", "?"])[1]))
+        self.after(0, lambda: self._fullscan_done(True, msg, png))
+
+    def _fullscan_done(self, ok, msg, png=""):
+        self.fs_btn_run.configure(state="normal", text="重新生成预览")
+        if ok:
+            self.fs_png = png
+            self.fs_btn_png.configure(state="normal" if png and os.path.isfile(png) else "disabled")
+            self.fs_stat.configure(text=msg, text_color="#7fc79b")
+        else:
+            self.fs_stat.configure(text=msg, text_color="#c96b6b")
+
+    def fullscan_open_png(self):
+        if self.fs_png and os.path.isfile(self.fs_png):
+            try:
+                os.startfile(self.fs_png)
+            except OSError as exc:
+                self.fs_stat.configure(text="打不开对比图：%s" % exc, text_color="#c96b6b")
 
     def follow_start(self):
         try:

@@ -63,6 +63,15 @@ DEFAULT_PROJECT = os.path.join(REPO, "00-游戏逆向分析-相关信息", "地�
 MAGIC = b"UCFG"
 VERSION = 2
 
+# 雾 / 天空 / 背景板：Unity 里常用大面积、低面数的半透明网格做远景。
+# 以前的导出只看 _AlphaClip / _Mode，会把这些网格当不透明，结果整张图的地面和高层被盖住。
+FOG_RE = re.compile(r"(fog|cloud|sky|backdrop|volume|mist|haze|atmos)", re.I)
+
+
+def _fog_like(mat):
+    s = (mat.get("name") or "") + " " + os.path.basename(mat.get("tex") or "")
+    return bool(FOG_RE.search(s))
+
 
 def _read(path):
     with open(path, "r", encoding="utf-8", errors="replace") as f:
@@ -380,9 +389,19 @@ def convert(project, scene, level, keep_shadow=False):
             shutil.copyfile(tfile, dst)
             from PIL import Image
             im = Image.open(dst)
+            alpha_low = 0.0
+            alpha_mean = 255.0
+            try:
+                a = np.asarray(im.convert("RGBA"))[:, :, 3]
+                alpha_low = float((a < 250).mean())
+                alpha_mean = float(a.mean())
+            except Exception:
+                pass
             tex_index[fname] = len(tex_files)
             tex_source[fname] = tfile
-            tex_files.append({"file": fname, "w": im.width, "h": im.height})
+            tex_files.append({"file": fname, "w": im.width, "h": im.height,
+                              "alphaLow": round(alpha_low, 3),
+                              "alphaMean": round(alpha_mean, 1)})
         return tex_index[fname]
 
     def append_chunk(name, mat, pos, uv, tris):
@@ -402,6 +421,24 @@ def convert(project, scene, level, keep_shadow=False):
         vpos = pos[used].astype(np.float32)
         vuv = uv[used].astype(np.float32)
         local_tris = remap[tris]
+        tex = tex_of(mat)
+        vmin = vpos.min(0)
+        vmax = vpos.max(0)
+        span = float((vmax[0] - vmin[0]) * (vmax[2] - vmin[2]))
+        alpha_mean = 255.0
+        alpha_low = 0.0
+        if tex >= 0:
+            alpha_mean = float(tex_files[tex].get("alphaMean", 255.0))
+            alpha_low = float(tex_files[tex].get("alphaLow", 0.0))
+        # 大面积、低面数、贴图大部分透明：雾 / 云 / 远山背景板。
+        # 这些不是正常地面，按不透明画会把整张图盖住。
+        if tex >= 0 and alpha_mean < 140 and span > 30000 and len(local_tris) < 800:
+            skipped.append((name, 0, "large alpha backdrop: " + tex_files[tex]["file"]))
+            return
+        # 几乎全透明的灯光片（例如死亡擂台的光幕）
+        if tex >= 0 and alpha_mean < 40 and span > 5000 and len(local_tris) < 500:
+            skipped.append((name, 0, "light shaft: " + tex_files[tex]["file"]))
+            return
         vn = _vertex_normals(vpos, local_tris)
         base = cursor
         pool_pos.append(vpos)
@@ -417,8 +454,8 @@ def convert(project, scene, level, keep_shadow=False):
             "color": [round(float(max(0.0, min(1.0, col[0]))), 3),
                       round(float(max(0.0, min(1.0, col[1]))), 3),
                       round(float(max(0.0, min(1.0, col[2]))), 3)],
-            "tex": tex_of(mat),
-            "alpha": 1 if mat.get("transparent") else 0,
+            "tex": tex,
+            "alpha": 1 if (mat.get("transparent") or (tex >= 0 and alpha_low > 0.02)) else 0,
         })
 
     # 1) 合批可见物体：直接取合并网格的 world-space 子网格
@@ -437,6 +474,9 @@ def convert(project, scene, level, keep_shadow=False):
             if "shadow" in (mat.get("name") or "").lower() or "shadow" in (mat.get("shader") or "").lower():
                 skipped.append((r["name"], si, "shadow material"))
                 continue
+            if _fog_like(mat):
+                skipped.append((r["name"], si, "fog / backdrop material: " + (mat.get("name") or "")))
+                continue
             fb, ic, bv = subs[si]
             append_chunk(r["name"], mat, pos, uv, _triangles(idx, fb, ic, bv))
 
@@ -448,7 +488,7 @@ def convert(project, scene, level, keep_shadow=False):
         if not mat:
             continue
         mn = (mat.get("name") or "").lower()
-        if "shadow" in mn or mn.startswith("alpha") or mn == "" or "water" in mn:
+        if "shadow" in mn or mn.startswith("alpha") or mn == "" or "water" in mn or _fog_like(mat):
             skipped.append((r["name"], 0, "non-visible material: " + (mat.get("name") or "")))
             continue
         mp = r["mesh"]

@@ -9,9 +9,10 @@
 <body>
 <div class="window">
   <div class="titlebar">
+    <button class="wbtn" id="btnSide" type="button" title="收起 / 展开工作区菜单" aria-label="收起或展开工作区菜单" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#07131f" stroke-width="2.4"><path d="M4 17l5-6 4 3 7-8"/><circle cx="4" cy="17" r="1.6" fill="#07131f"/><circle cx="20" cy="6" r="1.6" fill="#07131f"/></svg></div>
     <div class="tname">UCF 路点工作台</div>
-    <div class="tchip" id="topVer">② 编辑中 · 只读</div>
+    <div class="tchip" id="topVer">② 编辑中 · 只读（标记可写）</div>
     <div class="tspace"></div>
     <div class="gstatus" id="conn"><i></i><span>连接 navserver…</span></div>
     <div class="wbtns"><button class="wbtn" id="btnReload" title="刷新数据">⟳</button></div>
@@ -20,14 +21,14 @@
   <div class="app">
     <aside class="side">
       <div class="slabel">工作区</div>
-      <div class="nav" data-page="overview"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>总览</div>
-      <div class="nav on" data-page="waypoints"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6.6 10.6l3.8-3.8M13.6 6.8l3.8 3.8M17.4 13.4l-3.8 3.8M10.4 17.2l-3.8-3.8"/></svg>路点库<span class="badge on" id="badgeNodes">—</span></div>
-      <div class="nav" data-page="routes"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19l4-1 9-9-3-3-9 9-1 4z"/><path d="M4 21h16"/></svg>路线<span class="badge" id="badgeRoutes">0</span></div>
-      <div class="nav" data-page="zones"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7l5-2 6 2 5-2v12l-5 2-6-2-5 2V7z" stroke-dasharray="3 2"/></svg>区域<span class="badge" id="badgeZones">0</span></div>
-      <div class="nav" data-page="maps"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>地图数据</div>
-      <div class="nav" data-page="logs"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 6h14M5 12h14M5 18h9"/></svg>日志</div>
+      <div class="nav" data-page="overview" title="总览"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="nl">总览</span></div>
+      <div class="nav on" data-page="waypoints" title="路点库"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6.6 10.6l3.8-3.8M13.6 6.8l3.8 3.8M17.4 13.4l-3.8 3.8M10.4 17.2l-3.8-3.8"/></svg><span class="nl">路点库</span><span class="badge on" id="badgeNodes">—</span></div>
+      <div class="nav" data-page="routes" title="路线"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19l4-1 9-9-3-3-9 9-1 4z"/><path d="M4 21h16"/></svg><span class="nl">路线</span><span class="badge" id="badgeRoutes">0</span></div>
+      <div class="nav" data-page="zones" title="区域"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7l5-2 6 2 5-2v12l-5 2-6-2-5 2V7z" stroke-dasharray="3 2"/></svg><span class="nl">区域</span><span class="badge" id="badgeZones">0</span></div>
+      <div class="nav" data-page="maps" title="地图数据"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="nl">地图数据</span></div>
+      <div class="nav" data-page="logs" title="日志"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 6h14M5 12h14M5 18h9"/></svg><span class="nl">日志</span></div>
       <div class="slabel">查看器</div>
-      <button class="nav" type="button" id="nav3d" title="在右侧停靠 3D，不离开当前页"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.4"/></svg>3D / 可走面<span class="badge" id="dockBadge">关</span></button>
+      <button class="nav" type="button" id="nav3d" title="在右侧停靠 3D，不离开当前页"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.4"/></svg><span class="nl">3D / 可走面</span><span class="badge" id="dockBadge">关</span></button>
       <div class="grow"></div>
       <div class="mapcard">
         <div class="r"><span>当前地图</span><span id="sideKind">—</span></div>
@@ -40,7 +41,7 @@
     <main class="main">
       <div class="top">
         <div class="maptitle">
-          <h1 id="mapTitle">未加载 <span id="mapMeta">—</span><em class="pagebadge" id="pageName">路点库</em><em class="pagebadge ro">只读</em></h1>
+          <h1 id="mapTitle">未加载 <span id="mapMeta">—</span><em class="pagebadge" id="pageName">路点库</em><em class="pagebadge ro" title="路线 / 地图数据只读；3D 坐标标记写到 log/waypoint-marks">路线只读</em></h1>
           <p id="pageSub">正在连接本地服务…</p>
         </div>
         <div class="topacts">
@@ -108,9 +109,10 @@
 
             <div class="col">
               <div class="card mapcard">
-                <div class="ch"><b id="mapCardTitle">俯视图</b><span class="sub" id="mapCardSub">—</span><div class="right"><span class="chip" id="editChip">只读</span></div></div>
+                <div class="ch"><b id="mapCardTitle">俯视图</b><span class="sub" id="mapCardSub">—</span><div class="right"><span class="chip" id="markChip" title="log/waypoint-marks 里的坐标标记">标记 0</span><span class="chip" id="editChip">只读</span></div></div>
                 <div class="mapbody" id="mapBody">
                   <canvas id="cvMain"></canvas>
+                  <canvas id="cvCam" class="camovl" aria-hidden="true"></canvas>
                   <div class="mapctl">
                     <button class="mbtn on" data-toggle="grid">网格</button>
                     <button class="mbtn on" data-toggle="edges">连线</button>
@@ -118,6 +120,7 @@
                     <button class="mbtn on" data-toggle="labels">标签</button>
                     <button class="mbtn" data-toggle="height">高度</button>
                     <button class="mbtn on" data-toggle="compass" title="显示东南西北：北 = 世界 -Z（平面图上方），东 = +X，南 = +Z，西 = -X">方向</button>
+                    <button class="mbtn on" data-toggle="cam3" title="把 3D 侧栏的相机位置和朝向画到这张俯视图上（青色箭头）">3D 位置</button>
                   </div>
                   <div class="zoom"><button id="zoomOut">−</button><span id="zoomVal">100%</span><button id="zoomIn">+</button><button id="zoomFit" style="width:34px;font-size:8.5px">适配</button></div>
                   <div class="maphint"><span class="bar"></span><span id="scaleTxt">10 m</span></div>
@@ -250,7 +253,7 @@
         <svg class="i" viewBox="0 0 24 24" fill="none" stroke="#8fb8ff" stroke-width="1.7"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.4"/></svg>
         <b>3D / 可走面</b>
         <span class="dmap" id="dockMap">—</span>
-        <span class="chip">只读</span>
+        <span class="chip" title="路线 / 地图数据只读；3D 坐标标记写到 log/waypoint-marks">路线只读</span>
         <div class="dright">
           <button class="btn sm" id="dockReload" type="button">重载</button>
           <button class="btn sm" id="dockClose" type="button">关闭 ✕</button>
@@ -258,7 +261,7 @@
       </div>
       <div class="dbody">
         <div class="dsplash" id="dockSplash"><div class="spin"></div><h2>正在打开 3D 查看器…</h2></div>
-        <iframe id="dockFrame" title="3D / 可走面查看器"></iframe>
+        <iframe id="dockFrame" title="3D / 可走面查看器" allow="pointer-lock"></iframe>
       </div>
     </aside>
   </div>

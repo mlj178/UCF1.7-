@@ -168,6 +168,52 @@ body.embed .flyhint{
   max-width:calc(100% - 16px);
 }
 body.embed .flyhint b{color:#dce8f7; font-weight:600}
+/* 3D 里的操作说明：点工具栏「操作」打开，内容跟着页面走，不另开文档 */
+.help3{
+  position:absolute; right:8px; top:50%; transform:translateY(-50%); z-index:9;
+  width:min(330px, calc(100% - 16px)); max-height:calc(100% - 20px);
+  display:flex; flex-direction:column;
+  background:rgba(14,20,29,.96); border:1px solid #2b3a4d; border-radius:9px;
+  box-shadow:0 12px 34px #000a; backdrop-filter:blur(8px);
+}
+.help3[hidden]{display:none}
+.help3-h{display:flex; align-items:center; gap:8px; padding:7px 9px; border-bottom:1px solid #22303f}
+.help3-h b{color:#dce8f7; font-size:12px}
+.help3-h .btn{margin-left:auto}
+.help3-b{padding:5px 9px 9px; overflow:auto; font-size:11px; line-height:1.5}
+.help3-t{margin:8px 0 4px; color:#8fd0ff; font-weight:700}
+.help3 table{width:100%; border-collapse:collapse}
+.help3 td{padding:3px 4px; border-bottom:1px solid #1c2633; vertical-align:top}
+.help3 td:first-child{width:88px; color:#ffd24a; white-space:nowrap; font-family:Consolas,monospace}
+.help3-note{margin:8px 0 0; color:#8a97a8}
+
+/* ---------- 3D 坐标标记面板（写到 log/waypoint-marks） ---------- */
+.markp{
+  position:absolute; right:8px; top:44px; z-index:8; width:min(320px,calc(100% - 16px));
+  max-height:calc(100% - 54px); display:flex; flex-direction:column;
+  background:rgba(14,20,29,.96); border:1px solid #2b3a4d; border-radius:9px;
+  box-shadow:0 12px 34px #000a; backdrop-filter:blur(8px);
+}
+.markp[hidden]{display:none}
+.markp-h{display:flex;align-items:center;gap:7px;padding:6px 8px;border-bottom:1px solid #22303f}
+.markp-h b{color:#dce8f7;font-size:12px;white-space:nowrap}
+.markp-h #markMap{flex:1;min-width:0;color:#8fb8ff;font:10.5px Consolas,monospace;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.markp-a{display:flex;align-items:center;gap:7px;padding:6px 8px;border-bottom:1px solid #1c2633}
+.markp-f{flex:1;min-width:0;color:#72859c;font:9px/1.3 Consolas,monospace;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+.markp-l{flex:1;min-height:38px;overflow:auto;padding:4px}
+.mk-row{display:flex;align-items:center;gap:6px;padding:5px 5px;border-radius:6px}
+.mk-row:hover{background:#18222e}
+.mk-n{width:30px;flex:0 0 30px;color:#ffd88a;font:10px/1 Consolas,monospace}
+.mk-b{flex:1;min-width:0}
+.mk-t{color:#8fa6c0;font:9px/1.4 Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-p{color:#6f8299;font:9px/1.4 Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-row .btn{padding:2px 5px;font-size:10px;flex:0 0 auto}
+.markp-n{padding:4px 8px 6px;border-top:1px solid #1c2633;color:#6b7c90;font-size:9.5px;line-height:1.45}
+.markp .empty{padding:10px 6px;color:#71849a;font-size:10.5px;text-align:center}
+body.embed .markp{top:40px;width:min(300px,calc(100% - 12px));max-height:calc(100% - 82px)}
+body.locked .markp{display:none!important}
 #statusbar{
   flex:0 0 auto; display:flex; align-items:center; gap:12px; padding:4px 10px; font-size:11px;
   background:#101720; border-top:1px solid var(--line); color:var(--tx3); min-height:26px;
@@ -233,6 +279,8 @@ body.embed #featBar{
 }
 #featBar .fb-h{font-size:10.5px;color:var(--tx3);margin-bottom:2px}
 #featBar .feat-toggles{margin:0}
+/* 指针锁定时把底部提示和点位勾选面板收起来，画面留给准星和 HUD；Esc 释放后恢复 */
+body.locked .hint, body.locked .flyhint, body.locked #featBar{display:none}
 </style>
 </head>
 <body>
@@ -258,7 +306,7 @@ body.embed #featBar{
   <span class="chip" id="c-srv">离线</span>
 </div>
 
-<div id="viewbar"><span class="tag">只读</span><b>查看模式</b><span>这里只展示路点图 / 可走面 / 特征点 / 路线 / 区域，不会写入任何数据。</span><span class="grow"></span><span>不要编辑</span></div>
+<div id="viewbar"><span class="tag">只读</span><b>查看模式</b><span>路点图 / 可走面 / 特征点 / 路线 / 区域只读；3D 坐标标记写到 log/waypoint-marks/。</span><span class="grow"></span><span>标记可写</span></div>
 <div id="banner"></div>
 
 <div id="main">
@@ -316,6 +364,7 @@ body.embed #featBar{
           <label class="chk"><input type="checkbox" id="c-geo" checked><span class="dot" style="background:#6b7f96"></span>地形</label>
           <label class="chk"><input type="checkbox" id="c-tex" checked><span class="dot" style="background:#d9a066"></span>贴图<b id="tex-cnt" style="margin-left:6px;font-weight:400;color:var(--tx3)">-</b></label>
           <label class="chk"><input type="checkbox" id="c-navmesh" checked><span class="dot" style="background:#26e08e"></span>可走面（A* NavMesh）<b id="navm-cnt" style="margin-left:6px;font-weight:400;color:var(--tx3)">-</b></label>
+          <label class="chk" title="离线生成的全自动扫描效果预览，只读对比，不参与生产"><input type="checkbox" id="c-preview"><span class="dot" style="background:#ff9a2e"></span>全自动预览（仅对比）<b id="prevm-cnt" style="margin-left:6px;font-weight:400;color:var(--tx3)">-</b></label>
           <label class="chk"><input type="checkbox" id="c-edges" checked><span class="dot" style="background:var(--edge)"></span>连接边</label>
           <label class="chk"><input type="checkbox" id="c-blocked" checked><span class="dot" style="background:var(--blocked)"></span>不可走路点</label>
           <label class="chk"><input type="checkbox" id="c-tagged" checked><span class="dot" style="background:var(--tagged)"></span>带 tag 路点</label>
@@ -330,7 +379,7 @@ body.embed #featBar{
           </div>
           <div class="kv" style="margin-top:-2px"><span>Y 范围</span><b id="band-txt">-</b></div>
           <div class="btn-row" style="margin-top:5px">
-            <button class="btn mini" id="b-band-sel" title="把楼层带设成选中点 ±3 m，并打开 3D 切层">按选中点切层</button>
+            <button class="btn mini" id="b-band-sel" title="把 2D 楼层带设成选中点 ±3 m">按选中点过滤</button>
             <button class="btn mini" id="b-band-all" title="关掉楼层带，显示全部高度">看全部</button>
           </div>
         </div>
@@ -402,20 +451,55 @@ body.embed #featBar{
           <button class="btn" id="b3-top" title="正上方">俯视</button>
           <button class="btn" id="b3-side" title="平视">平视</button>
           <button class="btn" id="b3-focus" title="F：跑到选中点">看选中</button>
+          <button class="btn" id="b3-help" title="3D 操作说明">操作</button>
+          <span class="sep"></span>
+          <button class="btn" id="b3-mark" title="M：把当前相机位置记成一个坐标标记（写到 log/waypoint-marks）">＋标记</button>
+          <button class="btn" id="b3-marks" title="坐标标记列表：可定位、可删除">标记 <span id="b3-markn">0</span></button>
           <span class="sep"></span>
           <label class="chk" style="padding:0 4px" title="按游戏原贴图渲染；取消就是原来的灰模"><input type="checkbox" id="c3-tex" checked>贴图</label>
-          <label class="chk" style="padding:0 4px" title="按楼层带剖切，看室内"><input type="checkbox" id="c3-cut">切层</label>
+          <label class="chk" style="padding:0 4px" title="全自动扫描预览（只读对比）：橙色，不参与生产"><input type="checkbox" id="c3-preview">预览</label>
           <label class="chk" style="padding:0 4px" title="只在选中点附近 ±25 m 画地形"><input type="checkbox" id="c3-near">近处</label>
           <label class="chk" style="padding:0 4px" title="路点穿透墙壁也能看见（半透明叠加）"><input type="checkbox" id="c3-xray" checked>穿透</label>
           <label class="chk" style="padding:0 4px" title="汉字罗盘：北 = 世界 -Z（俯视的上方），和工作台平面图同一套方向"><input type="checkbox" id="c3-comp" checked>方向</label>
+          <label class="chk" style="padding:0 4px" title="显示雾 / 天空 / 背景板。默认隐藏：这些大网格在导出时被当成不透明，会把地面和高层挡住。"><input type="checkbox" id="c3-fog">雾层</label>
         </div>
-        <div class="hint">右键拖动转视角 · 鼠标停在这里就能 WASD 飞（Q/E 升降，Shift 加速）<br>中键平移 · 滚轮推拉 · 左键点选 / 拖动框选 · 双击对准</div>
+        <div class="hint">单击 3D 空白处锁定鼠标 · 鼠标直接转视角 · WASD 飞 · 滚轮调速 · Esc 释放<br>F 全图 · 看选中/双击对准 · 右键拖动（锁定失败时的兜底）</div>
         <div class="hud" id="hud3"></div>
         <div id="featBar">
           <div class="fb-h">点位 / 区域（勾选显示）</div>
           <div class="feat-toggles" data-featbox></div>
         </div>
-        <div class="flyhint" id="flyhint"><b>WASD</b> 移动 · <b>Q/E</b> 升降 · <b>Shift</b> 加速<br>右键拖动转视角 · 滚轮推拉 · F 全图</div>
+        <div class="flyhint" id="flyhint"><b>单击空白</b> 锁定鼠标 · <b>WASD</b> 飞 · <b>滚轮</b> 调速 · <b>M</b> 标记当前位置 · <b>Esc</b> 释放<br>F 全图 · 右键拖动兜底 · 点「操作」看全部按键</div>
+        <div class="markp" id="markPanel" hidden>
+          <div class="markp-h"><b>坐标标记</b><span id="markMap">—</span><button class="btn mini" id="markClose" title="收起">✕</button></div>
+          <div class="markp-a">
+            <button class="btn primary mini" id="markAdd" title="M">＋ 标记当前位置</button>
+            <span id="markFile" class="markp-f">log/waypoint-marks/…</span>
+          </div>
+          <div class="markp-l" id="markList"></div>
+          <div class="markp-n">编号只增不减；删除后空号不复用。删除会整份重写这个日志。</div>
+        </div>
+        <div class="help3" id="help3" hidden>
+          <div class="help3-h"><b>3D 操作（自由相机）</b><button class="btn mini" id="help3-x">关闭</button></div>
+          <div class="help3-b">
+            <p class="help3-t">自由相机</p>
+            <table>
+              <tr><td>单击空白处</td><td>锁定鼠标；Esc 释放，相机停在原地</td></tr>
+              <tr><td>鼠标</td><td>锁定后直接转视角，不用按键</td></tr>
+              <tr><td>W / S</td><td>沿视线前进 / 后退；抬头上升，低头下降</td></tr>
+              <tr><td>A / D</td><td>水平左右平移</td></tr>
+              <tr><td>Q / E</td><td>原地下降 / 上升</td></tr>
+              <tr><td>Shift</td><td>按住时 3 倍速</td></tr>
+              <tr><td>滚轮</td><td>调速度：6 / 9 / 12 / 18 / 24 / 36 m/s</td></tr>
+              <tr><td>左键</td><td>锁定后准星选点；未锁定时直接点选路点</td></tr>
+              <tr><td>M</td><td>把当前相机位置记成坐标标记，写到 log/waypoint-marks/&lt;地图&gt;.log</td></tr>
+              <tr><td>F / 空格</td><td>回到全图；等距/俯视/平视直接摆相机</td></tr>
+              <tr><td>看选中 / 双击</td><td>相机到点附近并看向它</td></tr>
+              <tr><td>右键拖动</td><td>指针锁定失败时的兜底转视角</td></tr>
+            </table>
+            <p class="help3-note">3D 不再切层，地形始终完整；左侧楼层带只影响 2D 俯视图，不影响 3D。</p>
+          </div>
+        </div>
       </div>
     </div>
     <div id="statusbar">
@@ -435,7 +519,8 @@ body.embed #featBar{
  * 0. 常量与工具
  * ===================================================================*/
 "use strict";
-/* 网页端永久只读（2026-11-18 融合进路点工作台，编辑能力已删除） */
+/* 网页端路线编辑永久只读（2026-11-18 融合进路点工作台）；
+ * 3D 坐标标记是唯一例外，走 /api/marks 写 log/waypoint-marks，不碰路线数据。 */
 const VIEWONLY = true;
 /* ?embed=1：被路点工作台的 3D 侧栏内嵌时，只留 3D 画面（隐藏顶栏 / 侧栏 / 俯视分屏） */
 const EMBED = /[?&]embed=1(&|$)/.test(location.search);
@@ -572,17 +657,21 @@ const S = {
   splitting: false, vertical: false, splitPct: 50,
   /* 视图 */
   v2: { cx: 0, cz: 0, s: 3, drag: null },        /* s = 像素/米 */
-  v3: { yaw: -0.72, pitch: 0.62, dist: 120, tx: 0, ty: 0, tz: 0, fly: false },
+  v3: { yaw: -0.72, pitch: 0.62, eye: [0, 50, 100], vel: [0, 0, 0], spdIdx: 2 },
   keys: new Set(), over3: false,
   /* 地形 */
   geo: null, geoLevel: "", geoBusy: false,
   navm: null, navmLevel: "", navmBusy: false, showNavm: true,
+  /* 全自动扫描预览：只读对比，不参与生产（<图>/edit/bake/fullscan_preview.navmesh） */
+  prevm: null, prevmLevel: "", prevmBusy: false, showPrevm: false,
   band: { on: false, lo: -50, hi: 50 },
   plan: null, planKey: "",
   showGeo: true, showTex: true, showEdges: true, showBlocked: true, showTagged: true,
-  showFeats: true, showIso: true, cut3: false, near3: false, xray3: true,
+  showFeats: true, showIso: true, near3: false, xray3: true,
   featVis: loadFeatVis(),     /* 点位/区域分类勾选：{kind:false}=不显示，缺省=显示 */
   showCompass: true,          /* 方向罗盘（东南西北）：与路点工作台的「方向」开关同一个状态 */
+  showFog: false,             /* 雾/天空/背景板：默认隐藏，它们常是半透明大网格，会把地面和高层挡住 */
+  marks: [], markKey: "", markFile: "", markBusy: false, markOpen: false,
   follow: true
 };
 
@@ -625,6 +714,168 @@ async function refreshLists() {
   } catch (e) {
     setMsg("列表读取失败：" + e.message, "bad");
   }
+}
+
+
+/* =====================================================================
+ * 2.5 坐标标记（log/waypoint-marks/<地图>.log）
+ * ===================================================================*/
+function markKey() {
+  const qm = /[?&]map=([^&]+)/.exec(location.search);
+  if (qm) { try { return decodeURIComponent(qm[1]); } catch (e) { return qm[1]; } }
+  const f = String(S.srcFile || "").split("/")[0];
+  return (S.srcFile && S.srcFile.indexOf("/") >= 0 ? f : "") || S.level || S.label || S.fp || "";
+}
+function markMapLabel() { return S.label || S.level || S.markKey || "—"; }
+
+function postMarks() {
+  if (!EMBED || window.parent === window) return;
+  try {
+    window.parent.postMessage({ ucf: "marks", map: S.markKey || "", marks: S.marks || [] }, "*");
+  } catch (x) {}
+}
+
+async function markApi(obj) {
+  const r = await fetch("/api/marks", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(obj)
+  });
+  let j = null;
+  try { j = await r.json(); } catch (e) { j = null; }
+  if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+  return j;
+}
+
+async function loadMarks() {
+  const key = markKey();
+  S.markKey = key;
+  if (!key || !S.canServer) {
+    S.marks = []; S.markFile = "";
+    renderMarkPanel(); postMarks(); schedule();
+    return;
+  }
+  try {
+    const j = await apiGet("/api/marks?map=" + encodeURIComponent(key));
+    if (S.markKey !== key) return;
+    S.marks = Array.isArray(j.marks) ? j.marks : [];
+    S.markFile = j.file || "";
+    renderMarkPanel();
+    postMarks();
+    schedule();
+  } catch (e) {
+    if (S.markKey !== key) return;
+    S.marks = []; S.markFile = "";
+    renderMarkPanel();
+    setMsg("标记读取失败：" + e.message, "warn");
+  }
+}
+
+function renderMarkPanel() {
+  const n = (S.marks || []).length;
+  const cnt = $("b3-markn"); if (cnt) cnt.textContent = String(n);
+  const b = $("b3-marks"); if (b) b.classList.toggle("on", !!S.markOpen);
+  const bm = $("b3-mark"); if (bm) bm.disabled = !S.markKey;
+  const mm = $("markMap"); if (mm) mm.textContent = markMapLabel();
+  const mf = $("markFile");
+  if (mf) {
+    mf.textContent = S.markFile || (S.markKey ? ("log/waypoint-marks/" + S.markKey + ".log") : "log/waypoint-marks/…");
+    mf.title = mf.textContent;
+  }
+  const list = $("markList");
+  if (!list) return;
+  if (!n) {
+    list.innerHTML = '<div class="empty">还没有标记。按 M 或点上面的「＋ 标记当前位置」。</div>';
+    return;
+  }
+  list.innerHTML = S.marks.map(function (m) {
+    const t = String(m.time || "").replace(/^\d{4}-/, "");
+    return '<div class="mk-row" data-mid="' + m.id + '">' +
+      '<span class="mk-n">#' + m.id + '</span>' +
+      '<div class="mk-b"><div class="mk-t">' + esc(t || "—") + '</div>' +
+      '<div class="mk-p">' + f3(m.x) + ' , ' + f3(m.y) + ' , ' + f3(m.z) + '</div></div>' +
+      '<button class="btn mini" data-mgo="' + m.id + '" title="相机飞到标记附近">去</button>' +
+      '<button class="btn mini danger" data-mdel="' + m.id + '" title="删除标记并重写日志">删</button>' +
+      '</div>';
+  }).join("");
+}
+
+/* 面板钉在 3D 工具条下面：工具条在窄侧栏里会折成两行，固定 top 会盖住第二行。 */
+function placeMarkPanel() {
+  const p = $("markPanel"), bar = document.querySelector("#pane3 .panebar"), pane = $("pane3");
+  if (!p || p.hidden || !bar || !pane) return;
+  const rb = bar.getBoundingClientRect(), rp = pane.getBoundingClientRect();
+  p.style.top = Math.max(38, Math.round(rb.bottom - rp.top + 6)) + "px";
+  p.style.maxHeight = Math.max(120, Math.round(rp.bottom - rb.bottom - 14)) + "px";
+}
+
+function toggleMarkPanel(on) {
+  S.markOpen = (on == null ? !S.markOpen : !!on);
+  const p = $("markPanel");
+  if (p) p.hidden = !S.markOpen;
+  renderMarkPanel();
+  if (S.markOpen) {
+    requestAnimationFrame(placeMarkPanel);
+    loadMarks();
+  }
+}
+
+async function addMark() {
+  if (S.markBusy) return;
+  const key = markKey();
+  if (!key) { setMsg("先打开一张地图再标记", "warn"); return; }
+  const v = S.v3;
+  if (!v.eye || !isFinite(v.eye[0]) || !isFinite(v.eye[1]) || !isFinite(v.eye[2])) {
+    setMsg("相机位置无效，标记失败", "bad");
+    return;
+  }
+  S.markBusy = true;
+  const bm = $("b3-mark"); if (bm) bm.disabled = true;
+  try {
+    const j = await markApi({
+      action: "add", map: key,
+      x: v.eye[0], y: v.eye[1], z: v.eye[2],
+      yaw: v.yaw, pitch: v.pitch,
+      label: S.label, level: S.level, fp: S.fp
+    });
+    S.markKey = key;
+    S.marks = Array.isArray(j.marks) ? j.marks : [];
+    S.markFile = j.file || "";
+    if (!S.markOpen) { S.markOpen = true; const p = $("markPanel"); if (p) p.hidden = false; requestAnimationFrame(placeMarkPanel); }
+    renderMarkPanel();
+    postMarks();
+    schedule();
+    setMsg("已标记 #" + (j.mark ? j.mark.id : "?") + " · " + f3(v.eye[0]) + " " + f3(v.eye[1]) + " " + f3(v.eye[2]) +
+           " → " + (j.file || ""), "ok");
+  } catch (e) {
+    setMsg("标记失败：" + e.message, "bad");
+  } finally {
+    S.markBusy = false;
+    if (bm) bm.disabled = false;
+  }
+}
+
+async function deleteMark(mid) {
+  if (!S.markKey) return;
+  if (!confirm("删除标记 #" + mid + "？\n\n会整份重写 log/waypoint-marks/" + S.markKey + ".log，剩下的编号不变。")) return;
+  try {
+    const j = await markApi({ action: "delete", map: S.markKey, id: mid });
+    S.marks = Array.isArray(j.marks) ? j.marks : [];
+    S.markFile = j.file || "";
+    renderMarkPanel();
+    postMarks();
+    schedule();
+    setMsg("已删除标记 #" + mid, "ok");
+  } catch (e) {
+    setMsg("删除失败：" + e.message, "bad");
+  }
+}
+
+function goMark(mid) {
+  const m = (S.marks || []).filter(function (x) { return x.id === mid; })[0];
+  if (!m) return;
+  focus3([m.x, m.y, m.z]);
+  setMsg("3D 已飞到标记 #" + mid, "ok");
 }
 
 /* =====================================================================
@@ -1168,11 +1419,11 @@ function afterLoad(file) {
   if (S.level) { renderLevelSelect(); $("lvsel").value = S.level; }
   loadGeo(S.level);
   loadNavm(S.level);
-  /* 3D 默认按路点高度带剖切：船这类封闭场景不切就只看见外壳 */
-  if (S.geo !== null || S.level) { S.cut3 = true; if ($("c3-cut")) $("c3-cut").checked = true; }
-  fit2();
+  if (S.showPrevm) loadPrevm(S.level);
+  fitBoth();
   setMsg("已载入 " + file + (S.txtLoaded ? (" · 套用游戏清单 " + S.txtOps + " 条") : ""), "ok");
   refreshAll();
+  loadMarks();
 }
 
 /* =====================================================================
@@ -1265,6 +1516,37 @@ async function loadNavm(level) {
   }
 }
 
+/* ---- 全自动扫描预览（只读对比）：/api/navmesh?preview=1 -----------------
+ * 数据由 tools/geo/fullscan_preview.py 离线生成，只写 <图>/edit/bake/，
+ * 和编辑中的 navmesh.bin 完全分开，不会参与生产。 */
+async function loadPrevm(level) {
+  if (!S.canServer || !level) { S.prevm = null; S.prevmLevel = ""; setPrevmCount(); schedule(); return; }
+  if (S.prevmLevel === level && S.prevm) { setPrevmCount(); return; }
+  if (S.prevmBusy) return;
+  S.prevmBusy = true;
+  try {
+    const r = await fetch("/api/navmesh?level=" + encodeURIComponent(level) + "&preview=1",
+                          { cache: "no-store" });
+    if (!r.ok) {
+      const j = await r.json().catch(function () { return {}; });
+      throw new Error(j.error || ("HTTP " + r.status));
+    }
+    const buf = await r.arrayBuffer();
+    S.prevm = parseNavm(buf);
+    S.prevmLevel = level;
+    setMsg("全自动预览已载入（只读，不参与生产）：" + level + " · " +
+           S.prevm.tri + " 三角 / " + S.prevm.nv + " 顶点", "ok");
+  } catch (e) {
+    S.prevm = null; S.prevmLevel = "";
+    setMsg("没有全自动预览数据：" + e.message, "warn");
+  } finally {
+    S.prevmBusy = false;
+    setPrevmCount();
+    if (gl3.ready) uploadPrevm();
+    schedule();
+  }
+}
+
 /* ---- 可走面（A* NavMeshGraph）：两种格式都认 ----------------------
  * 旧：UCFNM3\0 | int32 nv | int32 索引数 | int32 ntile | uint8 标志[4]
  *     | float 矩阵[16] | float 平移[3]
@@ -1335,6 +1617,17 @@ function setNavmCount() {
   el.textContent = S.navm ? (S.navm.tri + " 三角 / " + S.navm.nv + " 顶点") : "无数据";
 }
 
+function setPrevmCount() {
+  const el = $("prevm-cnt");
+  if (el) el.textContent = S.prevm ? (S.prevm.tri + " 三角 / " + S.prevm.nv + " 顶点") : "无数据";
+  const cb = $("c3-preview");
+  if (cb) {
+    cb.title = S.prevm
+      ? ("全自动扫描预览（只读对比）· " + S.prevm.tri + " 三角，不参与生产")
+      : "全自动扫描预览（只读对比）：先生成 edit/bake/fullscan_preview.navmesh";
+  }
+}
+
 /* 贴图开关旁边的小字：这张图有几张贴图、已经载入几张 */
 function updateTexCount() {
   const el = $("tex-cnt");
@@ -1350,8 +1643,7 @@ function updateBandFromNodes() {
   const gl = S.geo ? S.geo.hdr.bbox : null;
   let yLo = gl ? gl[0][1] : lo, yHi = gl ? gl[1][1] : hi;
   /* 一个点都没有时（练习场/新图）：lo/hi 还是 ±1e9，band 会算成 (1e9, -1e9)，
-     而 3D 的切层按 band 丢弃片元 —— 结果就是整个场景被裁掉、看起来"3D 什么都没有"。
-     空图时改用地形的高度范围，没有地形就用 0。 */
+     2D 平面图会整片空白。空图时改用地形的高度范围，没有地形就用 0。 */
   if (!(lo <= hi)) { lo = gl ? yLo : 0; hi = gl ? yHi : 0; }
   if (!(yLo <= yHi)) { yLo = lo; yHi = hi; }
   S.bandMin = Math.min(yLo, lo) - 1;
@@ -1866,6 +2158,23 @@ function render2() {
     c.stroke();
   }
 
+  /* 全自动扫描预览（俯视图）：橙色边，和当前面网叠加看覆盖差异 */
+  if (S.showPrevm && S.prevm && s > 0.8) {
+    const P = S.prevm, PV = P.verts, PI = P.idx;
+    c.strokeStyle = "rgba(255,154,46,.42)";
+    c.lineWidth = 1;
+    c.beginPath();
+    for (let t = 0; t < P.tri; t++) {
+      const a = PI[t * 3], b = PI[t * 3 + 1], d = PI[t * 3 + 2];
+      if (a >= P.nv || b >= P.nv || d >= P.nv) continue;
+      c.moveTo(sx(PV[a * 3]), sy(PV[a * 3 + 2]));
+      c.lineTo(sx(PV[b * 3]), sy(PV[b * 3 + 2]));
+      c.lineTo(sx(PV[d * 3]), sy(PV[d * 3 + 2]));
+      c.closePath();
+    }
+    c.stroke();
+  }
+
   /* 连线 */
   if (S.showEdges && s > 0.35) {
     c.lineWidth = s > 5 ? 1.2 : 1;
@@ -2064,9 +2373,12 @@ let W3 = 800, H3 = 500;
 const gl3 = {
   ready: false, gl: null, lost: false,
   progMesh: null, progPoint: null, progDraw: null,
-  geoBuf: null, geoIdxType: 0, geoN: 0, geoChunks: [],
-  tex: {}, texLevel: "", texCount: 0,
+  geoBuf: null, geoIdxType: 0, geoN: 0, geoChunks: [], geoChunkMeta: [],
+  tex: {}, texLevel: "", texCount: 0, texAlpha: {},
+  hideCount: 0, clipCount: 0,
   navPos: null, navCol: null, navCount: 0, navDirty: true,
+  /* 全自动预览面（橙色）：和当前面网分开一组缓冲，便于叠加对比 */
+  pmPos: null, pmCol: null, pmCount: 0,
   featPos: null, featCol: null, featSel: null, featCount: 0,
   featLinePos: null, featLineCol: null, featLineCount: 0, featDirty: true,
   rzPos: null, rzCol: null, rzCount: 0, rzDirty: true
@@ -2074,16 +2386,15 @@ const gl3 = {
 
 const VS_MESH = [
   "attribute vec3 aPos;", "attribute vec3 aNrm;", "attribute vec2 aUV;",
-  "uniform mat4 uVP;", "varying vec3 vN; varying vec3 vW; varying vec2 vUV; varying float vY;",
-  "void main(){ vN=aNrm; vW=aPos; vUV=aUV; vY=aPos.y; gl_Position = uVP*vec4(aPos,1.0); }"
+  "uniform mat4 uVP;", "varying vec3 vN; varying vec3 vW; varying vec2 vUV;",
+  "void main(){ vN=aNrm; vW=aPos; vUV=aUV; gl_Position = uVP*vec4(aPos,1.0); }"
 ].join("\n");
 const FS_MESH = [
   "precision mediump float;",
-  "uniform vec3 uColor; uniform vec4 uCut; uniform vec4 uNear;", "uniform float uBright;",
+  "uniform vec3 uColor; uniform vec4 uNear;", "uniform float uBright;",
   "uniform sampler2D uTex; uniform float uUseTex; uniform float uAlphaTest;",
-  "varying vec3 vN; varying vec3 vW; varying vec2 vUV; varying float vY;",
+  "varying vec3 vN; varying vec3 vW; varying vec2 vUV;",
   "void main(){",
-  "  if (uCut.x > 0.5 && (vY < uCut.y || vY > uCut.z)) discard;",
   "  if (uNear.x > 0.5 && distance(vW, uNear.yzw) > 26.0) discard;",
   "  vec3 n = normalize(vN);",
   "  if (!gl_FrontFacing) n = -n;",
@@ -2179,9 +2490,9 @@ function m4view(eye, r, u, f) {
 function cam3() {
   const v = S.v3;
   const cp = Math.cos(v.pitch), sp = Math.sin(v.pitch);
-  /* 球坐标：dir = 从目标指向相机 */
+  /* 自由相机：eye 就是相机本身，dir 只用来算朝向基向量 */
   const dir = [cp * Math.sin(v.yaw), sp, cp * Math.cos(v.yaw)];
-  const eye = [v.tx + v.dist * dir[0], v.ty + v.dist * dir[1], v.tz + v.dist * dir[2]];
+  const eye = v.eye || [0, 0, 0];
   /* 基向量直接用 yaw/pitch 算：俯仰接近 ±90° 时也不会出现翻滚跳变 */
   const f = [-dir[0], -dir[1], -dir[2]];
   const r = [Math.cos(v.yaw), 0, -Math.sin(v.yaw)];
@@ -2270,12 +2581,84 @@ function uploadGeo() {
   gl3.geoIdxType = type;
   gl3.geoIdxBytes = type === gl.UNSIGNED_SHORT ? 2 : 4;
   gl3.geoChunks = (G.hdr.chunks || []).slice();
+  buildGeoChunkMeta();
   gl3.geoN = G.nt;
   loadGeoTextures();
 }
 
 /* 贴图：geo2web v2 在 bin 里带了 UV 和贴图清单；PNG 由 /api/tex 逐张给。
  * 一张都没取到也不影响 —— 每块 tex<0 就按老样子用纯色渲染。 */
+function isPow2(n) { return n > 0 && (n & (n - 1)) === 0; }
+
+/* 贴图 alpha 概况：雾/云/窗/栏杆这些材质只靠 _AlphaClip 判断不够，
+ * 导出时 alpha 标志可能是 0，贴图本身却大面积透明。这里按 48x48 缩略图采样。 */
+function textureAlphaStats(img) {
+  const n = 48;
+  const cv = document.createElement("canvas");
+  cv.width = n; cv.height = n;
+  const c = cv.getContext("2d", { willReadFrequently: true });
+  c.drawImage(img, 0, 0, n, n);
+  const d = c.getImageData(0, 0, n, n).data;
+  let sum = 0, low = 0, min = 255;
+  for (let i = 3; i < d.length; i += 4) {
+    const a = d[i];
+    sum += a;
+    if (a < min) min = a;
+    if (a < 250) low++;
+  }
+  return { mean: sum / (n * n), min: min, lowFrac: low / (n * n) };
+}
+
+/* 每块地形在 XZ 平面的包围面积：用来认出「面积巨大、三角形很少」的雾/背景板。 */
+function buildGeoChunkMeta() {
+  const G = S.geo;
+  if (!G || !G.pos || !G.tris) { gl3.geoChunkMeta = []; return; }
+  const P = G.pos, T = G.tris, chunks = (G.hdr && G.hdr.chunks) || [];
+  gl3.geoChunkMeta = chunks.map(function (ch) {
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    const s = ch.start | 0, n = ch.count | 0;
+    for (let t = s; t < s + n; t++) {
+      for (let k = 0; k < 3; k++) {
+        const ti = t * 3 + k;
+        const vi = (T[ti] | 0) * 3;
+        if (vi < 0 || vi + 2 >= P.length) continue;
+        const x = P[vi], z = P[vi + 2];
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (z < z0) z0 = z;
+        if (z > z1) z1 = z;
+      }
+    }
+    if (x1 < x0 || z1 < z0) return { area: 0 };
+    return { area: (x1 - x0) * (z1 - z0) };
+  });
+}
+
+const FOG_CHUNK_RE = /(fog|cloud|sky|backdrop|volume|mist|haze|atmos)/i;
+
+/* 返回 opaque / clip / hide：
+ *   hide  = 雾、天空、巨大半透明背景板，默认不画；
+ *   clip  = 材质本身带 alpha，或贴图大面积透明（栏杆、窗、树叶、贴花）；
+ *   opaque= 正常不透明网格。
+ * 「雾层」勾选后不再 hide，改成 clip，用户想核对雾层时看得到轮廓。 */
+function geoChunkMode(ch, i) {
+  const texList = (S.geo && S.geo.hdr && S.geo.hdr.tex) || [];
+  const tf = (ch.tex >= 0 && texList[ch.tex]) ? (texList[ch.tex].file || "") : "";
+  const label = (ch.name || "") + " " + tf;
+  if (FOG_CHUNK_RE.test(label)) return S.showFog ? "clip" : "hide";
+  if (ch.alpha) return "clip";
+  const st = gl3.texAlpha[tf];
+  if (!st || st.lowFrac < 0.02) return "opaque";
+  const area = (gl3.geoChunkMeta[i] && gl3.geoChunkMeta[i].area) || 0;
+  if (!S.showFog) {
+    /* 大面积 + 大部分透明 + 三角形很少：雾/云/远山背景板（如飓风危城的 quake_301） */
+    if (area > 30000 && st.mean < 140 && ch.count < 800) return "hide";
+    /* 几乎全透明的灯光片：面积不小也隐藏（如死亡擂台的光幕） */
+    if (area > 5000 && st.mean < 40 && ch.count < 500) return "hide";
+  }
+  return "clip";
+}
+
 function loadGeoTextures() {
   const G = S.geo;
   const list = (G && G.hdr && G.hdr.tex) || [];
@@ -2287,6 +2670,7 @@ function loadGeoTextures() {
   });
   gl3.texLevel = S.geoLevel;
   gl3.tex = {};
+  gl3.texAlpha = {};
   gl3.texCount = 0;
   const lvl = S.geoLevel;
   list.forEach(function (t) {
@@ -2295,20 +2679,31 @@ function loadGeoTextures() {
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.blob(); })
       .then(function (b) { return createImageBitmap(b); })
       .then(function (img) {
+        gl3.texAlpha[t.file] = textureAlphaStats(img);
         const gl = gl3.gl;
         const tx = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, tx);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);   /* Unity 的 UV 原点在左下 */
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        /* WebGL1 的 NPOT 贴图不能 generateMipmap / REPEAT，否则整张贴图不完整（黑块）。
+         * 如 level9 的 chengge.png 是 615x260，改成 LINEAR + CLAMP_TO_EDGE。 */
+        const pot = isPow2(img.width) && isPow2(img.height);
+        if (pot) {
+          gl.generateMipmap(gl.TEXTURE_2D);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        } else {
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        }
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
         gl3.tex[t.file] = tx;
         gl3.texCount++;
         updateTexCount();
         schedule();
+        if (img.close) { try { img.close(); } catch (e) {} }
       })
       .catch(function () { gl3.tex[t.file] = null; });
   });
@@ -2343,20 +2738,48 @@ function uploadNavm() {
   gl3.nmCount = w;
 }
 
+/* 全自动预览面：橙色线框，比当前面网略高 6 cm，叠加时不打架 */
+function uploadPrevm() {
+  const gl = gl3.gl;
+  if (!gl3.ready) return;
+  const N = S.prevm;
+  if (!N) { gl3.pmCount = 0; return; }
+  const n = N.tri * 6;
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const V = N.verts, Ix = N.idx;
+  let w = 0;
+  const CR = 1.00, CG = 0.56, CB = 0.18;
+  for (let t = 0; t < N.tri; t++) {
+    const a = Ix[t * 3], b = Ix[t * 3 + 1], c = Ix[t * 3 + 2];
+    if (a >= N.nv || b >= N.nv || c >= N.nv) continue;
+    const ia = a * 3, ib = b * 3, ic = c * 3;
+    const pairs = [ia, ib, ib, ic, ic, ia];
+    for (let k = 0; k < 6; k++, w++) {
+      const o = pairs[k];
+      pos[w * 3] = V[o]; pos[w * 3 + 1] = V[o + 1] + 0.06; pos[w * 3 + 2] = V[o + 2];
+      col[w * 3] = CR; col[w * 3 + 1] = CG; col[w * 3 + 2] = CB;
+    }
+  }
+  if (!gl3.pmPos) { gl3.pmPos = gl.createBuffer(); gl3.pmCol = gl.createBuffer(); }
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl3.pmPos);
+  gl.bufferData(gl.ARRAY_BUFFER, pos.subarray(0, w * 3), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl3.pmCol);
+  gl.bufferData(gl.ARRAY_BUFFER, col.subarray(0, w * 3), gl.STATIC_DRAW);
+  gl3.pmCount = w;
+}
+
 function navBuffers() {
   const gl = gl3.gl;
   if (!gl3.ready) return;
   const nodes = S.nodes, edges = S.edges;
   const nl = nodes.length;
   const pos = new Float32Array(nl * 3), col = new Float32Array(nl * 3), sel = new Float32Array(nl);
-  const bandOn = S.cut3;
   for (let i = 0; i < nl; i++) {
     const n = nodes[i];
     pos[i * 3] = n.p[0]; pos[i * 3 + 1] = n.p[1]; pos[i * 3 + 2] = n.p[2];
     let r = 0.78, g = 0.83, b = 1.0;
     if (!n.walk) { r = 1.0; g = 0.30; b = 0.36; }
     else if (n.tag) { r = 1.0; g = 0.62; b = 0.22; }
-    if (bandOn && (n.p[1] < S.band.lo || n.p[1] > S.band.hi)) { r *= 0.42; g *= 0.42; b *= 0.45; }
     col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b;
     sel[i] = S.sel.has(n.uid) ? 2 : (n.uid === S.hover ? 1 : 0);
   }
@@ -2463,7 +2886,7 @@ function drawFeat3() {
   gl.useProgram(p);
   gl.uniformMatrix4fv(gl.getUniformLocation(p, "uVP"), false, CAM.VP);
   gl.uniform3f(gl.getUniformLocation(p, "uEye"), CAM.eye[0], CAM.eye[1], CAM.eye[2]);
-  gl.uniform1f(gl.getUniformLocation(p, "uSize"), clamp(S.v3.dist / 38, 1.0, 6.5));
+  gl.uniform1f(gl.getUniformLocation(p, "uSize"), 1.45);
   gl.uniform1f(gl.getUniformLocation(p, "uAlpha"), 1.0);
   const aPos = gl.getAttribLocation(p, "aPos"), aCol = gl.getAttribLocation(p, "aCol"),
         aSel = gl.getAttribLocation(p, "aSel");
@@ -2519,15 +2942,15 @@ function render3() {
   const gl = gl3.gl;
   gl.viewport(0, 0, cv3.width, cv3.height);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl3.hideCount = 0;
+  gl3.clipCount = 0;
   CAM = cam3();
-  const cut = S.cut3 ? [1, S.band.lo, S.band.hi, 0] : [0, 0, 0, 0];
 
   /* 地形 */
   if (S.showGeo && S.geo && gl3.geoBuf) {
     const p = gl3.progMesh;
     gl.useProgram(p);
     gl.uniformMatrix4fv(gl.getUniformLocation(p, "uVP"), false, CAM.VP);
-    gl.uniform4f(gl.getUniformLocation(p, "uCut"), cut[0], cut[1], cut[2], cut[3]);
     const nearU = gl.getUniformLocation(p, "uNear");
     if (S.near3 && S.sel.size) {
       const n0 = S.byUid.get(S.sel.values().next().value);
@@ -2559,8 +2982,12 @@ function render3() {
     const texList = (S.geo.hdr && S.geo.hdr.tex) || [];
     const wantTex = !!(S.showTex && hasUV && texList.length && gl3.texCount);
     const chunks = gl3.geoChunks;
+    let hidden = 0, clipped = 0;
     for (let i = 0; i < chunks.length; i++) {
       const ch = chunks[i];
+      const mode = geoChunkMode(ch, i);
+      if (mode === "hide") { hidden++; continue; }
+      if (mode === "clip") clipped++;
       const cc = ch.color || [1, 1, 1];
       let tx = null;
       if (wantTex && ch.tex >= 0 && texList[ch.tex]) tx = gl3.tex[texList[ch.tex].file] || null;
@@ -2568,7 +2995,7 @@ function render3() {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, tx);
         gl.uniform1f(useTexU, 1);
-        gl.uniform1f(alphaU, ch.alpha ? 1 : 0);
+        gl.uniform1f(alphaU, (mode === "clip" || ch.alpha) ? 1 : 0);
         gl.uniform3f(colU, cc[0], cc[1], cc[2]);
       } else {
         const k = 0.62 + 0.30 * (i % 3) / 2;
@@ -2578,6 +3005,8 @@ function render3() {
       }
       gl.drawElements(gl.TRIANGLES, ch.count * 3, gl3.geoIdxType, ch.start * 3 * gl3.geoIdxBytes);
     }
+    gl3.hideCount = hidden;
+    gl3.clipCount = clipped;
   }
 
   if (gl3.navDirty) navBuffers();
@@ -2593,6 +3022,19 @@ function render3() {
     gl.bindBuffer(gl.ARRAY_BUFFER, gl3.nmCol);
     gl.enableVertexAttribArray(nCol); gl.vertexAttribPointer(nCol, 3, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.LINES, 0, gl3.nmCount);
+  }
+
+  /* 全自动扫描预览（只读对比）：橙色线框，和上面的绿色当前面网分开画 */
+  if (S.showPrevm && gl3.pmCount) {
+    const pp = gl3.progDraw;
+    gl.useProgram(pp);
+    gl.uniformMatrix4fv(gl.getUniformLocation(pp, "uVP"), false, CAM.VP);
+    const pPos = gl.getAttribLocation(pp, "aPos"), pCol = gl.getAttribLocation(pp, "aCol");
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl3.pmPos);
+    gl.enableVertexAttribArray(pPos); gl.vertexAttribPointer(pPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl3.pmCol);
+    gl.enableVertexAttribArray(pCol); gl.vertexAttribPointer(pCol, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.LINES, 0, gl3.pmCount);
   }
 
   /* 连线 */
@@ -2632,24 +3074,87 @@ function render3() {
   drawFeat3();
 
   const ninfo = S.navm ? (" · 可走面 <b>" + S.navm.tri + "</b> 三角") : "";
+  const pinfo = (S.showPrevm && S.prevm) ? (" · 预览 <b>" + S.prevm.tri + "</b> 三角") : "";
   const tinfo = S.geo ? (S.geo.nt + " 三角形" + (gl3.texCount ? " · 贴图 " + gl3.texCount : "")) : "无地形";
-  $("hud3").innerHTML = "距离 <b>" + S.v3.dist.toFixed(0) + "</b> m · 偏航 <b>" +
-    (S.v3.yaw * 180 / Math.PI).toFixed(0) + "°</b> · 俯仰 <b>" + (S.v3.pitch * 180 / Math.PI).toFixed(0) +
-    "°</b> · " + tinfo + ninfo +
-    (((S.routes && S.routes.length) || (S.zones && S.zones.length))
-      ? (" · 路线 <b>" + ((S.routes || []).length) + "</b> / 区域 <b>" + ((S.zones || []).length) + "</b>")
-      : "") +
-    (S.cut3 ? " · 切层" : "") +
-    ((S.v3.fly || S.keys.size) ? " · 飞行 " + Math.round(S.flySpd || 0) + " m/s" : "");
+  const rinfo = (((S.routes && S.routes.length) || (S.zones && S.zones.length))
+    ? (" · 路线 <b>" + ((S.routes || []).length) + "</b> / 区域 <b>" + ((S.zones || []).length) + "</b>")
+    : "");
+  const foginfo = gl3.hideCount ? (" · 隐藏雾层 <b>" + gl3.hideCount + "</b>") : "";
+  const nearinfo = (S.near3 && S.sel.size) ? " · 近处只画选中点 26m 内" : "";
+  const speedNow = roamSpeed() * (S.keys.has("shift") ? 3 : 1);
+  if (isLocked()) {
+    $("hud3").innerHTML = "漫游 <b>" + Math.round(speedNow) + "</b> m/s · Esc 释放鼠标 · 偏航 <b>" +
+      (S.v3.yaw * 180 / Math.PI).toFixed(0) + "°</b> · 俯仰 <b>" +
+      (S.v3.pitch * 180 / Math.PI).toFixed(0) + "°</b> · " + tinfo + ninfo + pinfo + rinfo + foginfo + nearinfo;
+  } else {
+    $("hud3").innerHTML = "单击 3D 锁定鼠标 · 速度 <b>" + Math.round(speedNow) + "</b> m/s · F 全图" + foginfo + nearinfo;
+  }
 
   /* 方向：3D 里画面会转，罗盘跟着视角转（右上角，俯视时和平面图完全一致） */
   ctx3ui.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx3ui.clearRect(0, 0, W3U, H3U);
+  drawMarks3();
   if (S.showCompass) {
     const rc = compassR(W3U, H3U);
     const m = compassOuter(rc) + 8;
     drawCompassRose(ctx3ui, W3U - m, H3U / 2, rc, S.v3.yaw);   /* 右侧居中：顶上是工具条、左下是读数 */
   }
+  if (isLocked()) {
+    const cx = W3U / 2, cy = H3U / 2;
+    ctx3ui.save();
+    ctx3ui.lineWidth = 3;
+    ctx3ui.strokeStyle = "rgba(0,0,0,.55)";
+    ctx3ui.beginPath(); ctx3ui.arc(cx, cy, 7, 0, Math.PI * 2); ctx3ui.stroke();
+    ctx3ui.lineWidth = 1.2;
+    ctx3ui.strokeStyle = "rgba(255,255,255,.92)";
+    ctx3ui.beginPath(); ctx3ui.arc(cx, cy, 7, 0, Math.PI * 2); ctx3ui.stroke();
+    ctx3ui.fillStyle = "rgba(255,255,255,.95)";
+    ctx3ui.beginPath(); ctx3ui.arc(cx, cy, 1.5, 0, Math.PI * 2); ctx3ui.fill();
+    ctx3ui.restore();
+  }
+}
+
+/* 坐标标记：3D 画面上画金色菱形 + #序号。用 2D 覆盖层画，
+ * 不做深度遮挡，墙后也能看见（标记本来就是坐标参考，不是场景物体）。 */
+function drawMarks3() {
+  if (!CAM || !S.marks || !S.marks.length) return;
+  const VP = CAM.VP;
+  S.marks.forEach(function (m) {
+    const x = m.x, y = m.y, z = m.z;
+    const cx = VP[0] * x + VP[4] * y + VP[8] * z + VP[12];
+    const cy = VP[1] * x + VP[5] * y + VP[9] * z + VP[13];
+    const cw = VP[3] * x + VP[7] * y + VP[11] * z + VP[15];
+    if (cw <= 0.05) return;
+    const px = (cx / cw * 0.5 + 0.5) * W3U;
+    const py = (1 - (cy / cw * 0.5 + 0.5)) * H3U;
+    if (px < -30 || py < -30 || px > W3U + 30 || py > H3U + 30) return;
+    ctx3ui.save();
+    ctx3ui.translate(px, py);
+    ctx3ui.beginPath();
+    ctx3ui.arc(0, 0, 7.5, 0, Math.PI * 2);
+    ctx3ui.fillStyle = 'rgba(8,12,17,.55)';
+    ctx3ui.fill();
+    ctx3ui.strokeStyle = 'rgba(245,185,66,.9)';
+    ctx3ui.lineWidth = 1.3;
+    ctx3ui.stroke();
+    ctx3ui.beginPath();
+    ctx3ui.moveTo(0, -11); ctx3ui.lineTo(4.6, -6.5); ctx3ui.lineTo(0, -2); ctx3ui.lineTo(-4.6, -6.5);
+    ctx3ui.closePath();
+    ctx3ui.fillStyle = '#f5b942';
+    ctx3ui.fill();
+    ctx3ui.strokeStyle = 'rgba(7,19,31,.9)';
+    ctx3ui.lineWidth = 1;
+    ctx3ui.stroke();
+    ctx3ui.restore();
+    ctx3ui.font = '10px Consolas,monospace';
+    ctx3ui.textAlign = 'left';
+    ctx3ui.textBaseline = 'middle';
+    ctx3ui.lineWidth = 3;
+    ctx3ui.strokeStyle = 'rgba(8,12,17,.9)';
+    ctx3ui.strokeText('#' + m.id, px + 9, py - 7);
+    ctx3ui.fillStyle = '#ffe0a0';
+    ctx3ui.fillText('#' + m.id, px + 9, py - 7);
+  });
 }
 
 function drawPoints(alpha, depthOn) {
@@ -2657,7 +3162,7 @@ function drawPoints(alpha, depthOn) {
   gl.useProgram(p);
   gl.uniformMatrix4fv(gl.getUniformLocation(p, "uVP"), false, CAM.VP);
   gl.uniform3f(gl.getUniformLocation(p, "uEye"), CAM.eye[0], CAM.eye[1], CAM.eye[2]);
-  gl.uniform1f(gl.getUniformLocation(p, "uSize"), clamp(S.v3.dist / 55, 0.7, 3.6));
+  gl.uniform1f(gl.getUniformLocation(p, "uSize"), 1.0);
   gl.uniform1f(gl.getUniformLocation(p, "uAlpha"), alpha);
   const aPos = gl.getAttribLocation(p, "aPos"), aCol = gl.getAttribLocation(p, "aCol"),
         aSel = gl.getAttribLocation(p, "aSel");
@@ -2700,7 +3205,7 @@ function pickChunk(mx, my) {
   const v = S.v3;
   const cp = Math.cos(v.pitch), sp = Math.sin(v.pitch);
   const dir = [cp * Math.sin(v.yaw), sp, cp * Math.cos(v.yaw)];
-  const eye = [v.tx + v.dist * dir[0], v.ty + v.dist * dir[1], v.tz + v.dist * dir[2]];
+  const eye = v.eye || [0, 0, 0];
   const f = [-dir[0], -dir[1], -dir[2]];
   const r = [Math.cos(v.yaw), 0, -Math.sin(v.yaw)];
   const u = [-sp * Math.sin(v.yaw), cp, -sp * Math.cos(v.yaw)];
@@ -2741,49 +3246,114 @@ function pickChunk(mx, my) {
   return { chunk: ci, name: ch.name, tex: tex, dist: best };
 }
 
+function lookAt(t) {
+  const v = S.v3, e = v.eye || [0, 0, 0];
+  const dx = t[0] - e[0], dy = t[1] - e[1], dz = t[2] - e[2];
+  const len = Math.hypot(dx, dy, dz) || 1;
+  v.yaw = Math.atan2(-dx, -dz);
+  v.pitch = clamp(Math.asin(-dy / len), -1.5533, 1.5533);
+}
 function focus3(p) {
-  S.v3.tx = p[0]; S.v3.ty = p[1]; S.v3.tz = p[2];
-  if (S.v3.dist > 60) S.v3.dist = 42;
+  const v = S.v3;
+  v.eye = [p[0] + 8, p[1] + 6, p[2] + 8];
+  v.vel = [0, 0, 0];
+  lookAt(p);
+  schedule();
 }/* =====================================================================
  * 10. 渲染调度 / 布局
  * ===================================================================*/
 S.need = true;
 function schedule() { S.need = true; }
 
-/* WASD 飞行：鼠标停在 3D 画面上（或按住右键）时由 bindKeys 把键记进 S.keys，
- * 这里按秒把相机推过去。速度跟距离挂钩，所以拉远看全图时飞得也快。单位：米 / 秒。 */
+/* 自由相机速度档位 / 鼠标灵敏度。速度固定，不再跟观察距离挂钩。 */
+const ROAM_SPEEDS = [6, 9, 12, 18, 24, 36];
+const ROAM_SENS = 0.0022;
+function roamSpeed() { return ROAM_SPEEDS[clamp(S.v3.spdIdx | 0, 0, ROAM_SPEEDS.length - 1)]; }
+function isLocked() { return document.pointerLockElement === cv3; }
+let escGuardUntil = 0;      /* 刚退出指针锁定时，浏览器可能再补一个 Esc keydown，别让它顺手收侧栏 */
+
+/* 自由漫游：鼠标直接转视角（pointer lock），WASD 沿视线恒速飞，
+ * A/D 水平平移，Q/E 升降，Shift 三倍速，滚轮换速度档。 */
 function flyTick(dt) {
-  const k = S.keys;
-  if (!k || !k.size || !(dt > 0)) return false;
   const v = S.v3;
+  if (!(dt > 0)) return false;
+  const k = S.keys;
   let fw = 0, sd = 0, up = 0;
   if (k.has("w")) fw += 1;
   if (k.has("s")) fw -= 1;
   if (k.has("d")) sd += 1;
   if (k.has("a")) sd -= 1;
-  if (k.has("e") || k.has(" ")) up += 1;
+  if (k.has("e")) up += 1;
   if (k.has("q")) up -= 1;
-  if (!fw && !sd && !up) return false;
   const cp = Math.cos(v.pitch), sp = Math.sin(v.pitch);
   const f = [-cp * Math.sin(v.yaw), -sp, -cp * Math.cos(v.yaw)];   /* 视线方向 */
-  const r = [Math.cos(v.yaw), 0, -Math.sin(v.yaw)];                /* 右手方向 */
-  let spd = clamp(v.dist * 0.30, 6, 45);
-  if (k.has("shift")) spd *= 3;
-  const d = spd * dt;
-  v.tx += (f[0] * fw + r[0] * sd) * d;
-  v.ty += (f[1] * fw + up) * d;
-  v.tz += (f[2] * fw + r[2] * sd) * d;
-  S.flySpd = spd;
+  const r = [Math.cos(v.yaw), 0, -Math.sin(v.yaw)];                /* 水平右手方向 */
+  let dx = f[0] * fw + r[0] * sd;
+  let dy = f[1] * fw + up;
+  let dz = f[2] * fw + r[2] * sd;
+  const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  const spd = roamSpeed() * (k.has("shift") ? 3 : 1);
+  if (len > 0.00001) { dx = dx / len * spd; dy = dy / len * spd; dz = dz / len * spd; }
+  else { dx = dy = dz = 0; }
+  /* 起步/刹车给很短的一段缓动，避免一按一顿；松手很快停住。 */
+  const tau = len > 0.00001 ? 0.07 : 0.04;
+  const kk = 1 - Math.exp(-dt / tau);
+  const vel = v.vel || (v.vel = [0, 0, 0]);
+  vel[0] += (dx - vel[0]) * kk;
+  vel[1] += (dy - vel[1]) * kk;
+  vel[2] += (dz - vel[2]) * kk;
+  if (len < 0.00001 && Math.abs(vel[0]) + Math.abs(vel[1]) + Math.abs(vel[2]) < 0.01) {
+    vel[0] = vel[1] = vel[2] = 0;
+    return false;
+  }
+  v.eye[0] += vel[0] * dt;
+  v.eye[1] += vel[1] * dt;
+  v.eye[2] += vel[2] * dt;
   schedule();
   return true;
 }
 
+/* 3D 只有自由相机：指针锁定只影响鼠标转视角，不再切换模式。 */
+function syncLockUI() {
+  const locked = isLocked();
+  document.body.classList.toggle("locked", locked);
+  cv3.style.cursor = locked ? "none" : "";
+  if (locked) hideHelp3();
+  notifyParentLock(locked);
+  schedule();
+}
+function requestLock() {
+  try {
+    const p = cv3.requestPointerLock();
+    if (p && typeof p.catch === "function") p.catch(function () { lockFailed(); });
+  } catch (e) { lockFailed(); }
+}
+function lockFailed() {
+  S.keys.clear();
+  S.v3.vel = [0, 0, 0];
+  syncLockUI();
+  setMsg("浏览器没有允许鼠标锁定：按住右键拖动转视角，WASD 仍然可飞", "warn");
+}
+function notifyParentLock(on) {
+  if (!EMBED || window.parent === window) return;
+  try { window.parent.postMessage({ ucf: "lock", on: !!on }, "*"); } catch (e) {}
+}
+function toggleHelp3() {
+  const el = $("help3");
+  if (!el) return;
+  el.hidden = !el.hidden;
+}
+function hideHelp3() {
+  const el = $("help3");
+  if (el) el.hidden = true;
+}
+
 /* 内嵌在工作台 3D 侧栏里时，iframe 通常拿不到键盘焦点（鼠标悬停不会给焦点）。
  * 所以：进出 3D 由这里把 hover 告诉外层，外层再把 WASD 转发回来（fly-key）。 */
-const FLY_KEYS = { w: 1, a: 1, s: 1, d: 1, q: 1, e: 1, " ": 1, shift: 1 };
+const FLY_KEYS = { w: 1, a: 1, s: 1, d: 1, q: 1, e: 1, shift: 1 };
 function applyFlyKey(k, down) {
   if (!FLY_KEYS[k]) return;
-  if (down) { S.keys.add(k); S.v3.fly = true; } else { S.keys.delete(k); }
+  if (down) S.keys.add(k); else S.keys.delete(k);
   schedule();
 }
 function notifyParentFlyHover(on) {
@@ -2792,10 +3362,24 @@ function notifyParentFlyHover(on) {
 }
 
 let lastTs = 0;
+let lastCamPost = 0;
+/* 内嵌时把相机位置发给工作台：俯视图用它画「3D 位置」。
+ * 8 Hz 就够（人眼看到的是连续移动的箭头），不跟着每帧发。 */
+function postCamToParent(ts) {
+  if (!EMBED || window.parent === window) return;
+  if (ts - lastCamPost < 120) return;
+  lastCamPost = ts;
+  const v = S.v3, e = v.eye || [0, 0, 0];
+  try {
+    window.parent.postMessage({ ucf: "cam", x: e[0], y: e[1], z: e[2],
+                                yaw: v.yaw, pitch: v.pitch }, "*");
+  } catch (x) {}
+}
 function frame(ts) {
   const dt = lastTs ? Math.min(0.1, (ts - lastTs) / 1000) : 0;
   lastTs = ts || 0;
   flyTick(dt);
+  postCamToParent(ts);
   if (S.need && !S.splitting) {
     S.need = false;
     syncSizes();
@@ -3399,7 +3983,7 @@ function nextIsolated() {
   if (n) { select(nxt); focusSel(); setMsg("孤立点 " + (cur + 1) + " / " + list.length, "warn"); }
 }
 
-function fit3() {
+function viewFrame() {
   const bb = bboxOf(S.nodes.length ? S.nodes : [{ p: [0, 0, 0] }]);
   const c = [(bb[0][0] + bb[1][0]) / 2, (bb[0][1] + bb[1][1]) / 2, (bb[0][2] + bb[1][2]) / 2];
   let size = Math.max(bb[1][0] - bb[0][0], bb[1][1] - bb[0][1], bb[1][2] - bb[0][2], 10);
@@ -3408,10 +3992,21 @@ function fit3() {
     const gb = S.geo.hdr.bbox;
     size = Math.max(size, (gb[1][0] - gb[0][0]) * 0.55, (gb[1][2] - gb[0][2]) * 0.55);
   }
-  S.v3.tx = c[0]; S.v3.ty = c[1]; S.v3.tz = c[2];
-  S.v3.dist = clamp(size * 1.6, 20, 1500);
-  if (S.v3.pitch < 0.7) S.v3.pitch = 0.72;
+  return { c: c, dist: clamp(size * 1.6, 20, 1500) };
+}
+function placeView(center, dist, yaw, pitch) {
+  const v = S.v3;
+  v.yaw = yaw;
+  v.pitch = clamp(pitch, -1.5533, 1.5533);
+  const cp = Math.cos(v.pitch), sp = Math.sin(v.pitch);
+  const dir = [cp * Math.sin(v.yaw), sp, cp * Math.cos(v.yaw)];
+  v.eye = [center[0] + dir[0] * dist, center[1] + dir[1] * dist, center[2] + dir[2] * dist];
+  v.vel = [0, 0, 0];
   schedule();
+}
+function fit3() {
+  const f = viewFrame();
+  placeView(f.c, f.dist, -0.72, 0.62);
 }
 function fitBoth() { fit2(); fit3(); }
 
@@ -3492,7 +4087,7 @@ function showHelp() {
     "<code class='k'>edge add/del</code>（连边 / 断边）。所以这里能做的编辑就是：加点、删点、移动点（=删旧+加新）、" +
     "可走/不可走、连边、断边。特征点（出生点、蹲守点、守卫区）只显示不可改 —— 插件没有对应指令。</p>" +
     "<p><b>楼层带</b>：一张图常常有好几层，俯视会互相重叠。勾上「楼层带」并拖动两个滑块，" +
-    "只显示这段 Y 之间的地形与路点（3D 里可以勾「切层」把上面的楼板切掉看室内）。</p>" +
+    "只显示这段 Y 之间的地形与路点。楼层带只影响 2D 俯视图，3D 里地形始终完整，不再切层。</p>" +
     "<p><b>操作 · 俯视（2D）</b></p><table class='tbl'>" +
     "<tr><th>鼠标 / 键</th><th>作用</th></tr>" +
     "<tr><td>滚轮</td><td>缩放</td></tr>" +
@@ -3501,21 +4096,21 @@ function showHelp() {
     "<tr><td>Shift + 左键 / 拖动</td><td>多选 / 框选</td></tr>" +
     "<tr><td>双击路点</td><td>3D 相机对准它</td></tr>" +
     "</table>" +
-    "<p><b>操作 · 3D</b>（照 Unity 场景视图的习惯，右键才是转视角）</p><table class='tbl'>" +
+    "<p><b>操作 · 3D（自由相机）</b></p><table class='tbl'>" +
     "<tr><th>鼠标 / 键</th><th>作用</th></tr>" +
-    "<tr><td>右键拖动</td><td>转视角（鼠标往右拖 = 视角往右转）</td></tr>" +
-    "<tr><td><b>W A S D</b></td><td><b>鼠标停在 3D 画面上就能飞</b>：W/S 前后、A/D 左右（沿视线方向）</td></tr>" +
+    "<tr><td>单击 3D 空白处</td><td>锁定鼠标；Esc 释放，相机停在原地</td></tr>" +
+    "<tr><td>鼠标移动</td><td>锁定后直接转视角，不用按右键</td></tr>" +
+    "<tr><td><b>W A S D</b></td><td>沿视线前后 / 水平左右；抬头按 W 上升，低头下降</td></tr>" +
     "<tr><td>Q / E</td><td>原地下降 / 上升</td></tr>" +
-    "<tr><td>Shift（按住）</td><td>飞得快 3 倍</td></tr>" +
-    "<tr><td colspan='2' style='color:#8fa2b8'>鼠标挪到左边俯视图或侧栏时，W / A / E 立刻恢复成" +
-    "「可走 / 加点 / 连线」编辑快捷键（这些按钮在侧栏和俯视图上也有，一样用）。</td></tr>" +
-    "<tr><td>中键拖动（或 Shift+右键）</td><td>平移</td></tr>" +
-    "<tr><td>Alt + 左键拖动</td><td>转视角（右键不好按时的备选）</td></tr>" +
-    "<tr><td>滚轮</td><td>推拉：离目标更近 / 更远</td></tr>" +
-    "<tr><td>左键单击</td><td>选中点；空白处单击=取消选择</td></tr>" +
-    "<tr><td>左键拖动</td><td>框选（Shift = 加选，拖出来的蓝框内全选）</td></tr>" +
-    "<tr><td>双击路点</td><td>相机对准该点</td></tr>" +
+    "<tr><td>Shift（按住）</td><td>3 倍速</td></tr>" +
+    "<tr><td>滚轮</td><td>调速度：6 / 9 / 12 / 18 / 24 / 36 m/s</td></tr>" +
+    "<tr><td>左键</td><td>锁定后准星选点；未锁定时直接点选路点</td></tr>" +
+    "<tr><td>F / 空格</td><td>回到全图；等距/俯视/平视直接摆相机</td></tr>" +
+    "<tr><td>双击路点 / 看选中</td><td>相机到点附近并看向它</td></tr>" +
+    "<tr><td>右键拖动</td><td>指针锁定失败时的兜底转视角</td></tr>" +
     "</table>" +
+    "<p style='color:#8fa2b8'>3D 不再切层，地形始终完整；左侧楼层带只影响 2D 俯视图。" +
+    "3D 工具栏的「操作」按钮随时能打开这份说明。</p>" +
     "<p><b>通用快捷键</b></p><table class='tbl'>" +
     "<tr><th>键</th><th>作用</th></tr>" +
     "<tr><td>A / E / V</td><td>加点 / 连线 / 选择模式</td></tr>" +
@@ -3658,10 +4253,15 @@ function bindTopbar() {
     S.level = this.value;
     S.geo = null; S.geoLevel = ""; S.plan = null; S.planKey = "";
     S.navm = null; S.navmLevel = ""; gl3.nmCount = 0; setNavmCount();
+    S.prevm = null; S.prevmLevel = ""; gl3.pmCount = 0; setPrevmCount();
     gl3.geoBuf = null; gl3.geoChunks = []; S.triIndex = null;
     S.bandTouched = false;
     updateBandFromNodes();
-    if (S.level) { loadGeo(S.level); loadNavm(S.level); }
+    if (S.level) {
+      loadGeo(S.level);
+      loadNavm(S.level);
+      if (S.showPrevm) loadPrevm(S.level);
+    }
     doNameSave();
     schedule();
   });
@@ -3737,6 +4337,16 @@ function bindSide() {
     if (S.showNavm && !S.navm && S.level) loadNavm(S.level);
     schedule();
   });
+  /* 全自动预览：侧栏和 3D 工具条两个开关同步；只读，不参与生产 */
+  function syncPrevm(on) {
+    S.showPrevm = !!on;
+    if ($("c-preview")) $("c-preview").checked = S.showPrevm;
+    if ($("c3-preview")) $("c3-preview").checked = S.showPrevm;
+    if (S.showPrevm && !S.prevm && S.level) loadPrevm(S.level);
+    schedule();
+  }
+  if ($("c-preview")) $("c-preview").addEventListener("change", function () { syncPrevm(this.checked); });
+  if ($("c3-preview")) $("c3-preview").addEventListener("change", function () { syncPrevm(this.checked); });
   ["c-geo", "c-edges", "c-blocked", "c-tagged", "c-feats", "c-iso"].forEach(function (id) {
     $(id).addEventListener("change", function () {
       S.showGeo = $("c-geo").checked;
@@ -3769,14 +4379,13 @@ function bindSide() {
     $("r-bandlo").value = clamp(Math.round((n.p[1] - 3 - lo) / span * 1000), 0, 1000);
     $("r-bandhi").value = clamp(Math.round((n.p[1] + 3 - lo) / span * 1000), 0, 1000);
     setBandFromSliders();
-    S.cut3 = true; $("c3-cut").checked = true;
     S.plan = null; S.planKey = "";
     schedule();
-    setMsg("楼层带 → " + S.band.lo.toFixed(1) + " ~ " + S.band.hi.toFixed(1) + " m（3D 切层已开）", "ok");
+    setMsg("楼层带 → " + S.band.lo.toFixed(1) + " ~ " + S.band.hi.toFixed(1) + " m（2D 过滤已开）", "ok");
   };
   $("b-band-all").onclick = function () {
     $("c-band").checked = false;
-    S.band.on = false; S.cut3 = false; $("c3-cut").checked = false;
+    S.band.on = false;
     S.plan = null; S.planKey = "";
     gl3.navDirty = true;
     syncBandUI(); refreshCounters(); schedule();
@@ -3811,13 +4420,26 @@ function bindPanes() {
   $("b2-link").onclick = function () { setMode(S.mode === "link" ? "select" : "link"); };
   $("b2-del").onclick = deleteSelected;
   $("b2-plan").onclick = function () { S.plan = null; S.planKey = ""; S.triIndex = null; schedule(); };
-  $("b3-iso").onclick = function () { S.v3.yaw = -0.72; S.v3.pitch = 0.62; schedule(); };
-  $("b3-top").onclick = function () { S.v3.yaw = 0; S.v3.pitch = 1.5533; schedule(); };
-  $("b3-side").onclick = function () { S.v3.yaw = -Math.PI / 2; S.v3.pitch = 0.10; schedule(); };
+  $("b3-iso").onclick = function () { this.blur(); fit3(); };
+  $("b3-top").onclick = function () { this.blur(); const f = viewFrame(); placeView(f.c, f.dist, 0, 1.5533); };
+  $("b3-side").onclick = function () { this.blur(); const f = viewFrame(); placeView(f.c, f.dist, -Math.PI / 2, 0.10); };
   $("b3-focus").onclick = focusSel;
-  $("c3-cut").addEventListener("change", function () { S.cut3 = this.checked; schedule(); });
+  $("b3-help").onclick = function () { this.blur(); toggleHelp3(); };
+  $("help3-x").onclick = function () { hideHelp3(); };
+  $("b3-mark").onclick = function () { this.blur(); addMark(); };
+  $("b3-marks").onclick = function () { this.blur(); toggleMarkPanel(); };
+  $("markAdd").onclick = function () { addMark(); };
+  $("markClose").onclick = function () { toggleMarkPanel(false); };
+  $("markList").addEventListener("click", function (e) {
+    const go = e.target.closest("[data-mgo]");
+    if (go) { goMark(parseInt(go.getAttribute("data-mgo"), 10)); return; }
+    const del = e.target.closest("[data-mdel]");
+    if (del) { deleteMark(parseInt(del.getAttribute("data-mdel"), 10)); return; }
+  });
+  renderMarkPanel();
   $("c3-near").addEventListener("change", function () { S.near3 = this.checked; schedule(); });
   $("c3-xray").addEventListener("change", function () { S.xray3 = this.checked; schedule(); });
+  $("c3-fog").addEventListener("change", function () { S.showFog = this.checked; schedule(); });
   /* 方向：嵌在工作台里时两边是同一个状态（工作台发消息过来，这里改了也发回去） */
   $("c3-comp").addEventListener("change", function () {
     S.showCompass = this.checked;
@@ -3837,7 +4459,17 @@ function bindPanes() {
     if (d.ucf === "fly-hover") { S.over3 = !!d.on; return; }
     /* 外层页转发进来的 WASD：鼠标在 3D 上但焦点还在外层页（iframe 拿不到键盘）时用 */
     if (d.ucf === "fly-key") { applyFlyKey(String(d.k || "").toLowerCase(), !!d.down); return; }
-    if (d.ucf === "fly-stop") { S.keys.clear(); S.v3.fly = false; schedule(); return; }
+    if (d.ucf === "fly-stop") {
+      /* 指针锁定期间鼠标不会真的离开 3D；这里只收按键。 */
+      if (!isLocked()) S.keys.clear();
+      schedule();
+      return;
+    }
+    /* 外层页收到 Esc（焦点在外层时）替 3D 释放指针锁定 */
+    if (d.ucf === "unlock") {
+      if (isLocked()) { try { document.exitPointerLock(); } catch (x) {} }
+      return;
+    }
   });
 
   /* ---- 分屏拖动 ---- */
@@ -4023,160 +4655,126 @@ function bindCanvas2() {
 }
 
 /* ---------------- 3D 交互 ----------------
- * 按键约定照 Unity 场景视图 / 大多数 3D 软件：
- *   左键 单击 = 选中，拖动 = 框选
- *   右键 拖动 = 转视角（按住期间 WASD/QE 飞行）
- *   中键 拖动 = 平移；Shift+右键 也是平移；Alt+左键 也可转视角
- *   滚轮 = 推拉；双击 = 相机对准该点
+ * 3D 只有自由相机：
+ *   单击空白处 = 锁定鼠标；锁定后鼠标直接转视角
+ *   WASD 沿视线飞；Q/E 升降；Shift 三倍速；滚轮调速；左键准星选点
+ *   Esc = 释放鼠标，相机停在原地
+ *   指针锁定失败时：右键拖动转视角，WASD 仍然可飞
  */
 function bindCanvas3() {
   const P = function (e) {
     const r = cv3.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
   };
-  let drag = null;
-  let flyTip = false;
-
-  /* 框选选框：盖在 WebGL 画布上的普通 div，不影响 WebGL 绘制 */
-  const marq = document.createElement("div");
-  marq.style.cssText = "position:absolute; z-index:4; display:none; pointer-events:none;" +
-    "border:1px solid #4aa3ff; background:rgba(74,163,255,.15); border-radius:2px";
-  (cv3.parentNode || document.body).appendChild(marq);
-  function marqShow(x0, y0, x1, y1) {
-    marq.style.display = "block";
-    marq.style.left = Math.min(x0, x1) + "px";
-    marq.style.top = Math.min(y0, y1) + "px";
-    marq.style.width = Math.abs(x1 - x0) + "px";
-    marq.style.height = Math.abs(y1 - y0) + "px";
-  }
-  function marqHide() { marq.style.display = "none"; }
-
-  /* 屏幕矩形里有哪些点（用当前相机矩阵投影，和 pick3 同一套算法） */
-  function boxPick3(x0, y0, x1, y1) {
-    const VP = cam3().VP;                     /* 现算，免得用到上一帧的旧矩阵 */
-    const ax = Math.min(x0, x1), bx = Math.max(x0, x1);
-    const ay = Math.min(y0, y1), by = Math.max(y0, y1);
-    const out = [];
-    for (let i = 0; i < S.nodes.length; i++) {
-      const n = S.nodes[i];
-      const cx = VP[0] * n.p[0] + VP[4] * n.p[1] + VP[8] * n.p[2] + VP[12];
-      const cy = VP[1] * n.p[0] + VP[5] * n.p[1] + VP[9] * n.p[2] + VP[13];
-      const cw = VP[3] * n.p[0] + VP[7] * n.p[1] + VP[11] * n.p[2] + VP[15];
-      if (cw <= 0.05) continue;
-      const px = (cx / cw * 0.5 + 0.5) * W3, py = (1 - (cy / cw * 0.5 + 0.5)) * H3;
-      if (px >= ax && px <= bx && py >= ay && py <= by) out.push(n.uid);
-    }
-    return out;
-  }
+  let drag = null;                 /* 只剩指针锁定失败时的右键拖动 */
+  let lockOnUp = false;            /* 空点左键：等 mouseup 再请求锁定，iframe 焦点更稳 */
+  let fallbackTip = false;
 
   cv3.addEventListener("mouseenter", function () { S.over3 = true; notifyParentFlyHover(true); });
   cv3.addEventListener("mouseleave", function () { S.over3 = false; notifyParentFlyHover(false); });
   cv3.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   cv3.addEventListener("wheel", function (e) {
     e.preventDefault();
-    S.v3.dist = clamp(S.v3.dist * Math.pow(1.0016, e.deltaY), 1.5, 1500);
+    const step = e.deltaY < 0 ? 1 : -1;
+    S.v3.spdIdx = clamp((S.v3.spdIdx | 0) + step, 0, ROAM_SPEEDS.length - 1);
+    setMsg("速度 " + roamSpeed() + " m/s", "ok");
     schedule();
   }, { passive: false });
 
   cv3.addEventListener("mousedown", function (e) {
     const p = P(e);
-    /* 右键 = 转视角；顺带把 fly 打开（按住右键时 WASD 一定归相机） */
-    if ((e.button === 2 && !e.shiftKey) || (e.button === 0 && e.altKey)) {
+    lockOnUp = false;
+    /* 已锁定：鼠标在画面中心，左键用准星选点 */
+    if (isLocked()) {
+      if (e.button === 0) {
+        const uid = pick3(W3 / 2, H3 / 2);
+        if (uid >= 0) { select(uid, e.shiftKey); setMsg("选中 " + uid, "ok"); }
+        else {
+          select(null);
+          const ch = pickChunk(W3 / 2, H3 / 2);
+          setMsg(ch ? ("准星：地形 " + ch.name + (ch.tex ? "（贴图 " + ch.tex + "）" : "（无贴图）"))
+                    : "准星：空", ch ? "ok" : "warn");
+        }
+      }
+      e.preventDefault();
+      return;
+    }
+    /* 未锁定：右键拖动转视角，作为指针锁定失败时的兜底 */
+    if (e.button === 2 || (e.button === 0 && e.altKey)) {
       drag = { mode: "look", x: p[0], y: p[1] };
-      S.v3.fly = true;
       cv3.style.cursor = "move";
-      if (!flyTip) {
-        flyTip = true;
-        setMsg("右键拖动转视角 · 鼠标停在 3D 上就能用 WASD 飞（Q/E 上下，Shift 加速）");
+      if (!fallbackTip) {
+        fallbackTip = true;
+        setMsg("右键拖动转视角 · 单击 3D 空白处锁定鼠标，鼠标直接转视角");
       }
       schedule();
       e.preventDefault();
       return;
     }
-    if (e.button === 1 || (e.button === 2 && e.shiftKey)) {
-      drag = { mode: "pan3", x: p[0], y: p[1], tx: S.v3.tx, ty: S.v3.ty, tz: S.v3.tz };
-      cv3.style.cursor = "grabbing";
-      e.preventDefault();
-      return;
-    }
-    if (e.button !== 0 || S.v3.fly) return;
-    /* 左键：点中就选中；按住拖动就是框选 */
+    if (e.button !== 0) return;
+    /* 左键：点中路点就选中；点空白就锁定鼠标 */
     const uid = pick3(p[0], p[1]);
     if (uid >= 0) { select(uid, e.shiftKey); setMsg("选中 " + uid, "ok"); }
     else {
-      /* 没点到路点就看点到的是哪块地形 —— 用来回答「这块黑的是什么」 */
+      select(null);
       const ch = pickChunk(p[0], p[1]);
       if (ch) setMsg("点中地形：" + ch.name + (ch.tex ? "（贴图 " + ch.tex + "）" : "（无贴图）"), "ok");
-      else setMsg("这里是空的：没有地形", "warn");
+      if (!e.shiftKey && !e.ctrlKey) lockOnUp = true;
     }
-    drag = { mode: "box", x: p[0], y: p[1], moved: false, hit: uid >= 0 };
     e.preventDefault();
   });
 
   cv3.addEventListener("mousemove", function (e) {
+    /* 锁定后鼠标直接转视角 */
+    if (isLocked()) {
+      const mx = clamp(e.movementX || 0, -200, 200);
+      const my = clamp(e.movementY || 0, -200, 200);
+      if (!mx && !my) return;
+      S.v3.yaw -= mx * ROAM_SENS;                                /* 往右移 = 视角右转 */
+      S.v3.pitch = clamp(S.v3.pitch + my * ROAM_SENS, -1.5533, 1.5533);
+      schedule();
+      return;
+    }
+    if (!drag || drag.mode !== "look") return;
+    if (e.buttons === 0) { drag = null; cv3.style.cursor = ""; return; }
     const p = P(e);
-    /* 万一鼠标在窗口外面松开（收不到 mouseup），一回到画布就把拖拽收掉 */
-    if (drag && e.buttons === 0) {
-      const wasLook = drag.mode === "look";
-      drag = null; marqHide(); cv3.style.cursor = "";
-      if (wasLook) { S.v3.fly = false; S.keys.clear(); }
-      return;
-    }
-    if (!drag) return;
-    if (drag.mode === "look") {
-      const dx = p[0] - drag.x, dy = p[1] - drag.y;
-      drag.x = p[0]; drag.y = p[1];
-      S.v3.yaw -= dx * 0.0055;                                   /* 往右拖 = 视角右转 */
-      S.v3.pitch = clamp(S.v3.pitch + dy * 0.0055, -1.5533, 1.5533);
-      schedule();
-      return;
-    }
-    if (drag.mode === "pan3") {
-      const k = S.v3.dist * 0.0016;
-      const rx = Math.cos(S.v3.yaw), rz = -Math.sin(S.v3.yaw);
-      S.v3.tx = drag.tx - rx * (p[0] - drag.x) * k;
-      S.v3.tz = drag.tz - rz * (p[0] - drag.x) * k;
-      S.v3.ty = drag.ty + (p[1] - drag.y) * k;
-      schedule();
-      return;
-    }
-    /* box：超过 4 px 才算拖动，免得点一下就被当成框选 */
-    if (!drag.moved && Math.abs(p[0] - drag.x) + Math.abs(p[1] - drag.y) > 4) drag.moved = true;
-    if (drag.moved) marqShow(drag.x, drag.y, p[0], p[1]);
+    const dx = p[0] - drag.x, dy = p[1] - drag.y;
+    drag.x = p[0]; drag.y = p[1];
+    S.v3.yaw -= dx * 0.0055;                                     /* 往右拖 = 视角右转 */
+    S.v3.pitch = clamp(S.v3.pitch + dy * 0.0055, -1.5533, 1.5533);
+    schedule();
   });
 
-  window.addEventListener("mouseup", function (e) {
-    /* 右键已经抬起来的，飞行状态一定收掉（拖拽被别的模式顶掉时也不会卡住） */
-    if (S.v3.fly && typeof e.buttons === "number" && !(e.buttons & 2)) {
-      S.v3.fly = false; S.keys.clear();
-    }
+  window.addEventListener("mouseup", function () {
     if (!drag) return;
-    const d = drag; drag = null;
+    drag = null;
     cv3.style.cursor = "";
-    if (d.mode === "look") { S.v3.fly = false; S.keys.clear(); schedule(); return; }
-    if (d.mode !== "box") return;
-    marqHide();
-    if (d.moved) {
-      const r = cv3.getBoundingClientRect();
-      const list = boxPick3(d.x, d.y, e.clientX - r.left, e.clientY - r.top);
-      if (list.length) {
-        if (!e.shiftKey) S.sel.clear();
-        list.forEach(function (u) { S.sel.add(u); });
-        gl3.navDirty = true;
-        refreshPanels();
-        setMsg("框选 " + list.length + " 个点");
-      }
-      schedule();
-      return;
-    }
-    if (!d.hit && !e.shiftKey) select(null);
+    schedule();
+  });
+
+  /* 用 click 请求指针锁定：iframe 里 click 的焦点和用户手势最稳，mouseup 偶尔会被浏览器拒绝 */
+  cv3.addEventListener("click", function () {
+    if (!lockOnUp) return;
+    lockOnUp = false;
+    if (!isLocked()) requestLock();
   });
 
   cv3.addEventListener("dblclick", function (e) {
     const r = cv3.getBoundingClientRect();
-    const uid = pick3(e.clientX - r.left, e.clientY - r.top);
+    const uid = isLocked() ? pick3(W3 / 2, H3 / 2) : pick3(e.clientX - r.left, e.clientY - r.top);
     if (uid >= 0) { const n = S.byUid.get(uid); if (n) focus3(n.p); }
   });
+
+  document.addEventListener("pointerlockchange", function () {
+    syncLockUI();
+    if (!isLocked()) {
+      S.keys.clear();
+      S.v3.vel = [0, 0, 0];
+      escGuardUntil = Date.now() + 600;
+      setMsg("鼠标已释放：单击 3D 空白处重新锁定", "ok");
+    }
+  });
+  document.addEventListener("pointerlockerror", function () { lockFailed(); });
 }
 
 /* ---------------- 键盘 ---------------- */
@@ -4193,15 +4791,17 @@ function bindKeys() {
       if (k === "r") { e.preventDefault(); $("b-reload").onclick(); return; }
       return;
     }
-    /* 3D 飞行：鼠标在 3D 画面上（或正按住右键）时，WASD/QE/空格 归相机，
-     * 不再触发 W=可走 / A=加点 / E=连线 这些编辑快捷键。
-     * 鼠标挪回左边俯视图或面板，WASD 立刻恢复成编辑快捷键。 */
-    if ((S.v3.fly || S.over3) && (k === "w" || k === "a" || k === "s" || k === "d" ||
-                                  k === "q" || k === "e" || k === " " || k === "shift")) {
+    /* 3D 只有自由相机：鼠标停在 3D 上或指针锁定后，WASD/QE/空格/Shift 归相机 */
+    const camKey = (k === "w" || k === "a" || k === "s" || k === "d" ||
+                    k === "q" || k === "e" || k === "shift");
+    if (camKey && (S.over3 || isLocked())) {
       S.keys.add(k);
+      schedule();
       e.preventDefault();
       return;
     }
+    /* M：坐标标记。只读查看里也允许，写的是 log/waypoint-marks，不碰路线数据。 */
+    if (k === "m") { e.preventDefault(); if (!e.repeat) addMark(); return; }
     if (VIEWONLY) {
       if (e.ctrlKey || e.metaKey) { e.preventDefault(); return; }
       if (k === "delete" || k === "backspace" || k === "w" || k === "a" || k === "e") {
@@ -4223,7 +4823,9 @@ function bindKeys() {
     if (k === "f" || k === " ") { e.preventDefault(); fitBoth(); return; }
     if (k === "?" || k === "/") { showHelp(); return; }
     if (k === "escape") {
-      S.v3.fly = false; S.keys.clear();            /* Esc 顺手收掉飞行状态 */
+      if (isLocked()) { e.preventDefault(); try { document.exitPointerLock(); } catch (x) {} return; }
+      if (Date.now() < escGuardUntil) { e.preventDefault(); return; }
+      if ($("help3") && !$("help3").hidden) { e.preventDefault(); hideHelp3(); return; }
       setMode("select"); select(null); closeModal();
       /* 内嵌在路点工作台的 3D 侧栏里时，Esc 同时把侧栏收起来（焦点在 iframe 里，父页收不到按键） */
       if (EMBED && window.parent !== window) { try { window.parent.postMessage({ ucf: "dock-close" }, "*"); } catch (x) {} }
@@ -4237,21 +4839,22 @@ function bindKeys() {
   document.addEventListener("keyup", function (e) {
     const k = (e.key || "").toLowerCase();
     S.keys.delete(k === " " ? " " : k);
+    schedule();
   });
   window.addEventListener("blur", function () {
     S.keys.clear();
-    S.v3.fly = false;
+    S.v3.vel = [0, 0, 0];
   });
   /* 鼠标离开整个 iframe：外层停止转发按键，别让键卡在按下状态 */
   if (EMBED) {
     document.documentElement.addEventListener("mouseleave", function () {
+      if (isLocked()) return;
       notifyParentFlyHover(false);
       S.keys.clear();
-      S.v3.fly = false;
       schedule();
     });
   }
-  window.addEventListener("resize", function () { schedule(); });
+  window.addEventListener("resize", function () { schedule(); placeMarkPanel(); });
 }
 
 /* =====================================================================
@@ -4300,6 +4903,8 @@ async function autoOpen() {
       try { $("lvsel").value = forceLevel; } catch (e) {}
       try { await loadGeo(forceLevel); } catch (e) {}
       try { await loadNavm(forceLevel); } catch (e) {}
+      if (S.showPrevm) { try { await loadPrevm(forceLevel); } catch (e) {} }
+      loadMarks();
     }
     return;
   }
@@ -4309,6 +4914,8 @@ async function autoOpen() {
     try { $("lvsel").value = forceLevel; } catch (e) {}
     try { await loadGeo(forceLevel); } catch (e) {}
     try { await loadNavm(forceLevel); } catch (e) {}
+    if (S.showPrevm) { try { await loadPrevm(forceLevel); } catch (e) {} }
+    loadMarks();
     return;
   }
   if (!S.snapshots.length) {
@@ -4371,6 +4978,13 @@ async function boot() {
     S.showCompass = false;
     const cc = $("c3-comp");
     if (cc) cc.checked = false;
+  }
+  /* 深链接：?preview=1 打开就叠加“全自动扫描预览”（只看，不参与生产） */
+  if (/[?&]preview=1(&|$)/.test(location.search)) {
+    S.showPrevm = true;
+    const pv = $("c-preview"), pv3 = $("c3-preview");
+    if (pv) pv.checked = true;
+    if (pv3) pv3.checked = true;
   }
   syncSizes();
   applyLayout();
@@ -4489,8 +5103,9 @@ boot();</script>
       b: "<p>滚轮缩放；按住左键拖是平移；单击一个点会选中它（侧栏『点信息』显示坐标）。</p>" +
          "<p>你在这里看到的是<strong>地面平面图</strong>，箱子、台阶在这里只是一个点顶上的坐标。</p>" },
     { t: "3D 视图怎么动", hl: ["#pane3"],
-      b: "<p>右键拖动转视角，滚轮拉近拉远，W/A/S/D 能飞 —— 你现在看到的是运输船的灰模地形。</p>" +
-         "<p>以后加点的时候，2D 里放位置、3D 里看它到底有没有悬空或者贴错面。</p>" },
+      b: "<p>单击 3D 空白处锁定鼠标：鼠标直接转视角，WASD 飞，滚轮调速，Esc 释放鼠标。</p>" +
+         "<p>F 全图，等距/俯视/平视直接摆相机；双击路点或点「看选中」会把相机带到点附近。</p>" +
+         "<p>指针锁定失败时，可以按住右键拖动转视角。以后加点时，2D 里放位置、3D 里看有没有悬空或贴错面。</p>" },
     { t: "第 2 步：切到『加点』", hl: ["#b-mode-add"],
       b: "<p>左栏「编辑」里点 <span class='k'>加点</span>（快捷键 <span class='k'>A</span>）。</p>" +
          "<p>这个模式下在 2D 视图点一下 = 在那个位置放一个路点。</p>" },

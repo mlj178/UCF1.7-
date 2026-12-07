@@ -53,6 +53,7 @@ var VIEW_FULL = {
 };
 var STORAGE_VIEW = 'ucf.wb.view';
 var STORAGE_PACKS = 'ucf.wb.packs';
+var STORAGE_SIDE = 'ucf.wb.side';
 var CORE_LAYERS = ['node_walk', 'node_block', 'edge'];
 /* 旧守卫：Bot_GuardArea 是空类、Bot_GuardPos 只当 Bot_CrouchPos 基类 —— 所有模式都不使用 */
 var LEGACY_LAYERS = { guard_area: 1, guard: 1 };
@@ -99,7 +100,10 @@ var ST = {
   nm: null,
   bounds: { lo: [-10, -10], hi: [10, 10] },
   cam: { cx: 0, cz: 0, zoom: 1 },
-  show: { edges: true, grid: true, navmesh: true, labels: true, height: false, compass: true },
+  cam3: null,                    /* 3D 侧栏相机的世界坐标 + 朝向，{x,y,z,yaw,pitch,at} */
+  marks: [],                     /* 当前地图的坐标标记（log/waypoint-marks/<图>.log） */
+  marksKey: '',
+  show: { edges: true, grid: true, navmesh: true, labels: true, height: false, compass: true, cam3: true },
   layerVis: {},
   showAllLayers: false,
   focus: null,
@@ -125,6 +129,8 @@ var ST = {
   dockUrl: '',
   dockOpen: false,
   dockHover: false,
+  dockLock: false,
+  dockUnlockAt: 0,
   dockW: 480,
   dockWantOpen: false,
   autoDock: false
@@ -1037,6 +1043,182 @@ function drawMap(cv, kind) {
   if (ST.show.compass) drawCompass(c, v);
 }
 
+
+/* ---- 3D 相机 / 坐标标记（俯视图透明层）---------------------------------
+ * navview 侧栏每 120 ms 发一次 {ucf:"cam", x,y,z,yaw,pitch}；父页只重画这张透明画布，
+ * 不重画整张俯视图（可走面三角可能几万个，跟着 8 Hz 重画会卡）。
+ * 标记日志在 log/waypoint-marks/<地图>.log，由 navserver 的 /api/marks 读写。 */
+function markKeyFor(m) {
+  return m ? String(m.folder || m.level || m.fp || '').trim() : '';
+}
+function updateMarkChip() {
+  var c = $('markChip');
+  if (!c) return;
+  var n = (ST.marks || []).length;
+  c.textContent = '标记 ' + n;
+  c.classList.toggle('on', n > 0);
+  c.title = n
+    ? ('坐标标记 ' + n + ' 个 · log/waypoint-marks/' + (ST.marksKey || '?') + '.log')
+    : '还没有坐标标记；3D 侧栏里按 M 或点「标记」';
+}
+function loadMapMarks() {
+  var key = markKeyFor(ST.cur);
+  ST.marksKey = key;
+  if (!key) {
+    ST.marks = [];
+    updateMarkChip();
+    drawCamOverlay();
+    return;
+  }
+  api('/api/marks?map=' + encodeURIComponent(key)).then(function (j) {
+    if (ST.marksKey !== key || !ST.cur) return;
+    ST.marks = (j && j.ok && Array.isArray(j.marks)) ? j.marks : [];
+    updateMarkChip();
+    drawCamOverlay();
+  }).catch(function () {
+    if (ST.marksKey !== key) return;
+    ST.marks = [];
+    updateMarkChip();
+    drawCamOverlay();
+  });
+}
+
+function drawSavedMarks2D(c, v) {
+  if (!ST.marks || !ST.marks.length) return;
+  ST.marks.forEach(function (m) {
+    var q = w2s(m.x, m.z, v);
+    if (q[0] < -30 || q[1] < -30 || q[0] > v.w + 30 || q[1] > v.h + 30) return;
+    c.save();
+    c.translate(q[0], q[1]);
+    c.strokeStyle = 'rgba(245,185,66,.9)';
+    c.fillStyle = 'rgba(245,185,66,.82)';
+    c.lineWidth = 1;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -7); c.stroke();
+    c.beginPath();
+    c.moveTo(0, -13); c.lineTo(4.6, -8.5); c.lineTo(0, -4); c.lineTo(-4.6, -8.5);
+    c.closePath(); c.fill(); c.stroke();
+    c.restore();
+    if (v.s > 0.9) {
+      /* 标号放左边：3D 相机的青色读数在正上方，两个叠在同一点时不打架 */
+      c.textAlign = 'right';
+      c.textBaseline = 'middle';
+      c.font = '9px Consolas,monospace';
+      c.lineWidth = 3;
+      c.strokeStyle = 'rgba(8,12,17,.88)';
+      c.strokeText('#' + m.id, q[0] - 7, q[1] - 15);
+      c.fillStyle = '#ffd88a';
+      c.fillText('#' + m.id, q[0] - 7, q[1] - 15);
+      c.font = '8px Consolas,monospace';
+      c.strokeText((Number(m.y) || 0).toFixed(1) + 'm', q[0] - 7, q[1] - 6);
+      c.fillStyle = 'rgba(255,216,138,.7)';
+      c.fillText((Number(m.y) || 0).toFixed(1) + 'm', q[0] - 7, q[1] - 6);
+    }
+  });
+}
+
+function drawLiveCam2D(c, v) {
+  var p = ST.cam3;
+  if (!p || !isFinite(p.x) || !isFinite(p.z)) return;
+  var raw = w2s(p.x, p.z, v);
+  var W = v.w, H = v.h;
+  var inside = raw[0] >= 8 && raw[0] <= W - 8 && raw[1] >= 8 && raw[1] <= H - 8;
+  var q = [Math.min(W - 12, Math.max(12, raw[0])), Math.min(H - 14, Math.max(14, raw[1]))];
+  var stale = (Date.now() - (p.at || 0)) > 3000;
+  c.save();
+  c.globalAlpha = stale ? 0.35 : 1;
+  if (!inside) {
+    /* 相机在图外：钉在画布边缘，三角形指向相机实际方位，保证用户总能看见「3D 在哪」 */
+    var dx = raw[0] - W / 2, dy = raw[1] - H / 2;
+    var dl = Math.sqrt(dx * dx + dy * dy) || 1;
+    dx /= dl; dy /= dl;
+    c.translate(q[0], q[1]);
+    c.beginPath();
+    c.arc(0, 0, 8.5, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(8,12,17,.78)';
+    c.fill();
+    c.strokeStyle = '#38d9f5';
+    c.lineWidth = 1.4;
+    c.stroke();
+    c.rotate(Math.atan2(dy, dx));
+    c.beginPath();
+    c.moveTo(6, 0); c.lineTo(-3.5, -4.2); c.lineTo(-3.5, 4.2);
+    c.closePath();
+    c.fillStyle = '#38d9f5';
+    c.fill();
+    c.restore();
+    c.save();
+    c.globalAlpha = stale ? 0.3 : 0.92;
+    c.font = '9px "Microsoft YaHei UI",sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'bottom';
+    c.lineWidth = 3;
+    c.strokeStyle = 'rgba(8,12,17,.9)';
+    c.strokeText('3D 相机 · 图外', q[0], q[1] - 11);
+    c.fillStyle = '#9befff';
+    c.fillText('3D 相机 · 图外', q[0], q[1] - 11);
+    c.restore();
+    return;
+  }
+  /* 视线方向（只取水平分量）：yaw=0 朝北，画面上就是向上 */
+  var fx = -Math.sin(p.yaw || 0), fy = -Math.cos(p.yaw || 0);
+  var ca = Math.cos(0.46), sa = Math.sin(0.46);
+  var c1 = [fx * ca - fy * sa, fx * sa + fy * ca];
+  var c2 = [fx * ca + fy * sa, -fx * sa + fy * ca];
+  var L = 36;
+  c.beginPath();
+  c.moveTo(q[0], q[1]);
+  c.lineTo(q[0] + c1[0] * L, q[1] + c1[1] * L);
+  c.lineTo(q[0] + c2[0] * L, q[1] + c2[1] * L);
+  c.closePath();
+  c.fillStyle = 'rgba(56,217,245,.10)';
+  c.fill();
+  c.strokeStyle = 'rgba(56,217,245,.38)';
+  c.lineWidth = 1;
+  c.stroke();
+  /* 中心朝向线 + 箭头 */
+  var ex = q[0] + fx * L, ey = q[1] + fy * L;
+  c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(ex, ey);
+  c.strokeStyle = 'rgba(56,217,245,.9)'; c.lineWidth = 1.4; c.stroke();
+  c.save();
+  c.translate(ex, ey);
+  c.rotate(Math.atan2(fy, fx));
+  c.beginPath(); c.moveTo(5, 0); c.lineTo(-4, -3.4); c.lineTo(-4, 3.4); c.closePath();
+  c.fillStyle = '#38d9f5'; c.fill();
+  c.restore();
+  /* 位置点：外圈 + 实心点，和标记的金色菱形成对比 */
+  c.beginPath(); c.arc(q[0], q[1], 8, 0, Math.PI * 2);
+  c.strokeStyle = 'rgba(56,217,245,.55)'; c.lineWidth = 1; c.stroke();
+  c.beginPath(); c.arc(q[0], q[1], 3.6, 0, Math.PI * 2);
+  c.fillStyle = '#7fefff'; c.fill();
+  c.strokeStyle = '#07131f'; c.lineWidth = 1; c.stroke();
+  /* 读数：放在点的上方，避开朝向前方的箭头 */
+  var label = '3D  ' + Number(p.x).toFixed(1) + ' , ' + Number(p.y).toFixed(1) + ' , ' + Number(p.z).toFixed(1);
+  c.font = '9.5px Consolas,monospace';
+  c.textAlign = 'center';
+  c.textBaseline = 'bottom';
+  var lx = Math.min(W - 8, Math.max(8, q[0]));
+  var ly = Math.max(14, q[1] - 13);
+  c.lineWidth = 3;
+  c.strokeStyle = 'rgba(8,12,17,.9)';
+  c.strokeText(label, lx, ly);
+  c.fillStyle = '#bdf6ff';
+  c.fillText(label, lx, ly);
+  c.restore();
+}
+
+function drawCamOverlay() {
+  var cv = $('cvCam');
+  if (!cv) return;
+  var g = ctxOf(cv), c = g.c, W = g.w, H = g.h;
+  c.clearRect(0, 0, W, H);
+  if (ST.page !== 'waypoints' || !ST.cur) return;
+  var main = $('cvMain');
+  if (!main) return;
+  var v = viewOf(main);
+  drawSavedMarks2D(c, v);
+  if (ST.show.cam3) drawLiveCam2D(c, v);
+}
+
 /* =====================================================================
  * 3. 区域分组（守卫区 + 最近的守卫点）
  * ===================================================================*/
@@ -1149,6 +1331,24 @@ function lsJSON(k, d) {
     return v && typeof v === 'object' ? v : d;
   } catch (e) { return d; }
 }
+
+/* 工作区侧栏：汉堡折叠成图标栏。状态记在 localStorage，刷新后保持。 */
+function setSideCollapsed(on, quiet) {
+  ST.sideCollapsed = !!on;
+  document.body.classList.toggle('side-collapsed', !!on);
+  var b = $('btnSide');
+  if (b) {
+    b.setAttribute('aria-expanded', on ? 'false' : 'true');
+    b.title = on ? '展开工作区菜单' : '收起工作区菜单';
+  }
+  lsSet(STORAGE_SIDE, on ? '1' : '0');
+  if (!quiet) {
+    requestAnimationFrame(function () { drawAll(); });
+    /* 宽度过渡 180ms：过渡完再量一次画布，否则俯视图会停在中间宽度 */
+    setTimeout(function () { drawAll(); }, 240);
+  }
+}
+
 
 /* 这张图能套的包：wb.packs 是全部包的完整清单（folder/name/fp/grow/keep/created/ops）。
  * 指纹和当前地图对不上的旧包标 stale —— 插件按 <指纹>.txt 找文件，对不上就是不会读。 */
@@ -1290,7 +1490,7 @@ function applyView(wb) {
   }
   updateViewControls();
   var top = $('topVer');
-  if (top) top.textContent = viewLabel() + ' · 只读';
+  if (top) top.textContent = viewLabel() + ' · 只读（标记可写）';
   document.title = 'UCF 路点工作台 · ' + viewLabel();
   var chip = $('ovVerChip');
   if (chip) chip.textContent = '只读 · ' + viewLabel();
@@ -1360,7 +1560,7 @@ function updateHeader() {
     $('sideSrc').innerHTML = '<i></i><span>等待选择</span>';
   }
   $('stMap').textContent = m ? ((m.label || m.level) + ' · ' + (m.fp || '无指纹')) : '未加载地图';
-  $('stData').textContent = viewLabel() + ' · 只读';
+  $('stData').textContent = viewLabel() + ' · 路线只读 · 标记可写';
   if (ST.wb && ST.wb.server) $('stServer').textContent = ST.wb.server;
   $('stProfile').textContent = '查看 ' + viewLabel();
 
@@ -1369,6 +1569,7 @@ function updateHeader() {
     (m && m.level ? '&level=' + encodeURIComponent(m.level) : '') +
     (m && m.file ? '&open=' + encodeURIComponent(dir + '/' + m.file) : '') +
     (ST.view === 'pack' && ST.pack ? '&pack=' + encodeURIComponent(ST.pack) : '') +
+    (m && (m.folder || m.level) ? '&map=' + encodeURIComponent(m.folder || m.level) : '') +
     '&compass=' + (ST.show.compass ? 1 : 0);   /* 3D 侧栏的罗盘跟着工作台的「方向」开关 */
   var dm = $('dockMap');
   if (dm) dm.textContent = m && m.file ? ((m.label || m.level) + ' · ' + m.file) : '未载入地图';
@@ -1388,7 +1589,8 @@ function showPage(name) {
     if (name === 'overview') renderOverview();
     if (name === 'waypoints') { renderWaypoints(); drawAll(); }
     if (name === 'routes') { renderRoutes(); drawAll(); }
-    if (name === 'zones') { renderZones(); drawAll(); }    if (name === 'maps') renderMaps();
+    if (name === 'zones') { renderZones(); drawAll(); }
+    if (name === 'maps') renderMaps();
     if (name === 'logs') renderLogs();
   });
   if (name === 'logs') startLogTimer(); else stopLogTimer();
@@ -2166,7 +2368,8 @@ function parseLogs() {
     var cat = '其它', color = '#8fa5c0';
     if (tag === 'at') { cat = '车测'; color = '#38d9f5'; }
     else if (tag === 'cfg') { cat = '配置'; color = '#8fa5c0'; }
-    else if (tag === 'nav') {      cat = '导航'; color = '#4f8cff';
+    else if (tag === 'nav') {
+      cat = '导航'; color = '#4f8cff';
     } else if (tag === 'edit') {
       if (/export/i.test(msg)) { cat = '导出'; color = '#3ecf8e'; }
       else if (/pack/i.test(msg)) { cat = '测试包'; color = '#f5b942'; }
@@ -2262,11 +2465,17 @@ function loadMap(entry) {
     ST.doc = null;
     ST.nodes = []; ST.edges = []; ST.feats = [];
     ST.stats = null;
+    ST.cam3 = null;
+    ST.marks = [];
+    ST.marksKey = '';
+    updateMarkChip();
     updateHeader();
     showPage(ST.page);
     return;
   }
   ST.cur = entry;
+  ST.cam3 = null;
+  loadMapMarks();
   if (ST.view === 'pack') {
     ST.pack = choosePackForMap(entry);
     ST.pendingPack = '';
@@ -2388,7 +2597,8 @@ function renderAll() {
   renderQuickLists();
   if (ST.page === 'overview') renderOverview();
   if (ST.page === 'routes') renderRoutes();
-  if (ST.page === 'zones') renderZones();  if (ST.page === 'maps') renderMaps();
+  if (ST.page === 'zones') renderZones();
+  if (ST.page === 'maps') renderMaps();
   if (ST.page === 'logs') renderLogs();
 }
 
@@ -2404,6 +2614,7 @@ function drawAll() {
     var st = $('scaleTxt');
     if (st) st.textContent = niceStep(viewOf(cv).s) + ' m';
   }
+  drawCamOverlay();
 }
 
 function drawHero() {
@@ -2466,7 +2677,7 @@ function refreshData(quiet) {
     ST.maps = wb.maps || [];
     ST.busy = false;
     applyView(wb);
-    setConn(true, '本地只读服务 · ' + (wb.profile ? wb.profile.cn : ''));
+    setConn(true, '本地服务 · 路线只读 · 标记可写 · ' + (wb.profile ? wb.profile.cn : ''));
     if (changed) {
       /* 数据档被别处改了：保留当前地图，按新档重载；新档里没有这张图就清空 */
       toast('数据档已切换：' + viewLabel(), 'ok');
@@ -2493,7 +2704,8 @@ function refreshData(quiet) {
     updatePackSel();
     renderMaps();
     if (ST.page === 'logs') renderLogs();
-    if (ST.page === 'overview') renderOverview();    if (!quiet) toast('已刷新', 'ok');
+    if (ST.page === 'overview') renderOverview();
+    if (!quiet) toast('已刷新', 'ok');
   }).catch(function (e) {
     ST.busy = false;
     setConn(false, 'navserver 未连接');
@@ -2529,7 +2741,7 @@ function switchView(v, opts) {
     ST.wb = wb;
     ST.maps = wb.maps || [];
     applyView(wb);                 /* applyView 里按 server 的 mode 校正 ST.view */
-    setConn(true, '本地只读服务 · ' + (wb.profile ? wb.profile.cn : ''));
+    setConn(true, '本地服务 · 路线只读 · 标记可写 · ' + (wb.profile ? wb.profile.cn : ''));
 
     var pick = null;
     if (opts.packName) {
@@ -2641,6 +2853,10 @@ function showEmptyMap() {
   ST.jumpLinks = []; ST.jumpOrphans = [];
   ST.stats = null;
   ST.bounds = { lo: [-10, -10], hi: [10, 10] };
+  ST.cam3 = null;
+  ST.marks = [];
+  ST.marksKey = '';
+  updateMarkChip();
   updateHeader();
   updatePackSel();
   syncURL();
@@ -2677,6 +2893,7 @@ function buildMapPicker() {
 }
 
 function bindTop() {
+  $('btnSide').addEventListener('click', function () { setSideCollapsed(!ST.sideCollapsed); });
   $('viewSel').addEventListener('change', function () { switchView(this.value); });
   $('packSel').addEventListener('change', function () { switchPack(this.value); });
   $('ovVersions').addEventListener('click', function (e) {
@@ -2748,11 +2965,21 @@ function bindTop() {
   $('dockFrame').addEventListener('load', function () {
     var s = $('dockSplash');
     if (s) s.classList.add('hide');
+    ST.cam3 = null;
+    drawCamOverlay();
     syncCompassToDock();
   });
   bindDockGrip();
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && ST.dockOpen) { e.preventDefault(); closeDock(); }
+    if (e.key === 'Escape' && ST.dockOpen) {
+      /* 3D 刚锁定/刚释放鼠标时，浏览器会补一个 Esc；不要 preventDefault，
+       * 让浏览器照常退出指针锁定，但不要顺手把侧栏关掉 */
+      if (ST.dockLock || Date.now() - (ST.dockUnlockAt || 0) < 800) {
+        dockPostMsg({ ucf: 'unlock' });
+        return;
+      }
+      e.preventDefault(); closeDock();
+    }
   });
   /* 3D 侧栏的 WASD：鼠标悬停在 iframe 上不会把键盘焦点给它，W/A/S/D 会落到本页。
    * 所以由本页转发（capture 阶段，先于本页其它按键处理），键值见 dockFlyKey。 */
@@ -2769,6 +2996,12 @@ function bindTop() {
     if (e.origin !== 'null' && e.origin !== location.origin) return;
     var d = e.data || {};
     if (d.ucf === 'dock-close' && ST.dockOpen) closeDock();
+    /* 3D 里报指针锁定状态：锁定期间 / 刚释放的 800ms 内，Esc 不关侧栏 */
+    if (d.ucf === 'lock') {
+      ST.dockLock = !!d.on;
+      if (!d.on) ST.dockUnlockAt = Date.now();
+      return;
+    }
     /* 3D 里的 navview 说「鼠标在/不在 3D 画面上」：只有鼠标在 3D 上时本页才转发 WASD */
     if (d.ucf === 'fly-hover') {
       ST.dockHover = !!d.on;
@@ -2781,6 +3014,28 @@ function bindTop() {
       var btn = document.querySelector('.mapctl [data-toggle="compass"]');
       if (btn) btn.classList.toggle('on', ST.show.compass);
       drawAll();
+    }
+    /* 3D 相机位置：只重画透明层，不重画整张俯视图 */
+    if (d.ucf === 'cam') {
+      var x = Number(d.x), y = Number(d.y), z = Number(d.z);
+      if (d.on === false || !isFinite(x) || !isFinite(y) || !isFinite(z)) {
+        ST.cam3 = null;
+      } else {
+        ST.cam3 = { x: x, y: y, z: z, yaw: Number(d.yaw) || 0, pitch: Number(d.pitch) || 0, at: Date.now() };
+      }
+      drawCamOverlay();
+      return;
+    }
+    /* 3D 里加了 / 删了标记：用 iframe 返回的整份列表刷新俯视图 */
+    if (d.ucf === 'marks' && Array.isArray(d.marks)) {
+      var mkey = markKeyFor(ST.cur);
+      if (!d.map || !mkey || d.map === mkey) {
+        ST.marks = d.marks;
+        if (d.map) ST.marksKey = d.map;
+        updateMarkChip();
+        drawCamOverlay();
+      }
+      return;
     }
   });
 }
@@ -2816,12 +3071,15 @@ function openDock(force) {
   if (!d || !f) return;
   if (!ST.dockUrl) updateHeader();
   var url = ST.dockUrl || ('/navview.html?view=1&embed=1&notour=1&profile=' + encodeURIComponent(ST.view) +
-    (ST.view === 'pack' && ST.pack ? '&pack=' + encodeURIComponent(ST.pack) : ''));
+    (ST.view === 'pack' && ST.pack ? '&pack=' + encodeURIComponent(ST.pack) : '') +
+    (ST.cur && (ST.cur.folder || ST.cur.level) ? '&map=' + encodeURIComponent(ST.cur.folder || ST.cur.level) : ''));
   d.classList.add('on');
   d.setAttribute('aria-hidden', 'false');
   var app = document.querySelector('.app');
   if (app) app.classList.add('docked');
   ST.dockOpen = true;
+  ST.dockLock = false;
+  ST.dockUnlockAt = 0;
   setDockWidth(ST.dockW);
   $('nav3d').classList.add('on');
   $('btnOpen3d').classList.add('on');
@@ -2830,6 +3088,8 @@ function openDock(force) {
   var same = !force && f.dataset.src && f.dataset.src === url;
   if (same) { saveDockPrefs(); return; }
   if (sp) sp.classList.remove('hide');
+  ST.cam3 = null;
+  drawCamOverlay();
   f.dataset.src = url;
   f.src = url;
   saveDockPrefs();
@@ -2840,6 +3100,10 @@ function closeDock() {
   dockPostMsg({ ucf: 'fly-stop' });
   ST.dockOpen = false;
   ST.dockHover = false;
+  ST.dockLock = false;
+  ST.dockUnlockAt = 0;
+  ST.cam3 = null;
+  drawCamOverlay();
   if (d) { d.classList.remove('on'); d.setAttribute('aria-hidden', 'true'); }
   var app = document.querySelector('.app');
   if (app) app.classList.remove('docked');
@@ -2856,7 +3120,7 @@ function toggleDock() { if (ST.dockOpen) closeDock(); else openDock(); }
 /* 3D 侧栏的键盘：iframe 里的 navview 报「鼠标进了/离开了 3D 画面」（fly-hover），
  * 本页据此把 W/A/S/D/Q/E/空格/Shift 的按下与抬起 postMessage 进去（fly-key）。
  * 点过 3D 画面之后焦点就在 iframe 里，那一路由 navview 自己的 keydown 处理，两边不重复。 */
-var DOCK_FLY_KEYS = { w: 1, a: 1, s: 1, d: 1, q: 1, e: 1, ' ': 1, shift: 1 };
+var DOCK_FLY_KEYS = { w: 1, a: 1, s: 1, d: 1, q: 1, e: 1, shift: 1 };
 function dockPostMsg(msg) {
   var f = $('dockFrame');
   if (!ST.dockOpen || !f || !f.contentWindow) return;
@@ -3069,6 +3333,7 @@ function boot() {
       if (savedView) ST.startView = savedView;
     }
   } catch (e) {}
+  setSideCollapsed(lsGet(STORAGE_SIDE, '0') === '1', true);
   initDockPrefs();
   bindTop();
   bindLayerList();
@@ -3095,7 +3360,7 @@ function boot() {
     ST.wb = wb;
     ST.maps = wb.maps || [];
     applyView(wb);
-    setConn(true, '本地只读服务 · ' + (wb.profile ? wb.profile.cn : ''));
+    setConn(true, '本地服务 · 路线只读 · 标记可写 · ' + (wb.profile ? wb.profile.cn : ''));
     ST.wb.log && parseLogs();
     pickDefaultMap();
     if (ST.dockWantOpen) { openDock(); ST.dockWantOpen = false; }

@@ -27,7 +27,6 @@ from tabs.autotest import AutotestTab
 from tabs.data import DataTab
 from tabs.dev.tab import DevTab
 from tabs.map import MapTab
-from tabs.overview import OverviewTab
 from tabs.record.tab import RecordTab
 from tabs.vis import VisTab
 from tabs.waypoint import WaypointTab
@@ -45,11 +44,11 @@ from ui.packs import (
 from ui.util import _python, compact_path, game_running, game_tag, load_cfg, save_cfg
 
 
-class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
+class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
           RecordTab, DataTab, AutotestTab, DevTab, ctk.CTk):
     def __init__(self, role=None):
         super().__init__()
-        # 2026-11-24 用户要求：身份决定建哪些页（0.1 用户=地图/成品/部署，开发者=9 个顶层页）
+        # 2026-11-24 用户要求：身份决定建哪些页（0.1 用户=地图/成品/部署，开发者=8 个顶层页）
         self.role = normalize_role(role) or ROLE_USER
         self.title("%s %s" % (APP_TITLE, APP_VERSION))
         # 高分屏 125% 缩放时 900 逻辑高会把底部按钮顶到任务栏外：
@@ -286,8 +285,6 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
         elif page == "地图":
             hint, items = hint_items["地图"]
             self.build_group_tab(frame, hint, items)
-        elif page == "地图总览":
-            self.build_overview_tab(frame)              # 11 张图的状态总览（只读）
         elif page == "人机路点":
             self.build_waypoint_tab(frame)              # SyPB 式现场编辑入口
         elif page == "成品":
@@ -489,8 +486,6 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
         elif name == "录制":
             self.rec_sync_from_wp()
             self.refresh_rec_ready()
-        elif name == "地图总览":
-            self.refresh_overview()
         elif name == "人机路点":
             if hasattr(self, "opt_pack"):
                 cur = self.selected_pack()
@@ -1192,13 +1187,19 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab, OverviewTab,
             self.set_status("启动失败：%s" % exc)
         self.after(1500, self.refresh_status)
 
-    def open_workbench(self):
-        r"""路点工作台只读：直接起 navserver（新控制台窗口看日志，关掉即停止）。"""
+    def open_workbench(self, path=""):
+        r"""路点工作台只读：直接起 navserver（新控制台窗口看日志，关掉即停止）。
+
+        path：要直接打开的站内路径（如 /navview.html?level=level9&preview=1）；
+        空 = 默认工作台首页。
+        """
         if not os.path.isfile(NAVSERVER):
             self.set_status("找不到 navserver.py")
             return
         env = dict(os.environ)
         env["UCF_PROFILE"] = "dev"
+        if path:
+            env["UCF_OPEN_PATH"] = path
         try:
             subprocess.Popen([_python(), "-u", NAVSERVER], cwd=HERE, env=env,
                              creationflags=subprocess.CREATE_NEW_CONSOLE)

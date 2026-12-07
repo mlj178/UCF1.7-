@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""UCF 路点工作台 · 本地只读服务（只用标准库，由控制台「路点工作台（查看）」启动）
+"""UCF 路点工作台 · 本地服务（只用标准库，由控制台「路点工作台（查看）」启动）
 
-2026-11-18 起网页端永久只读，编辑能力已删除。它做三件事：
+路线数据只读；唯一的写入口是 3D 坐标标记，写到工程端 log/waypoint-marks/。
   1) 给 console/web/navview.html 列出 vis/、nav/ 里能打开的地图数据；
   2) 把 geo/web/<关卡>.bin（tools/geo/geo2web.py 生成的灰模网格）发给浏览器做 3D 视图；
-  3) 提供可走面、测试包文本、地图名等只读数据。
+  3) 提供可走面、测试包文本、地图名等只读数据；
+  4) GET /api/marks、POST /api/marks（add / delete）读写坐标标记日志。
 
-所有 POST 写接口已移除，统一返回 405。建测试包 / 升成品请用命令行：
+路线写接口仍然没有，统一返回 405。建测试包 / 升成品请用命令行：
     python core/navdata.py pack new <包名> --level <关卡>
     python core/navdata.py pack promote <包名>     # 编辑中 -> 成品
 
@@ -15,6 +16,7 @@
 """
 import hashlib
 import json
+import math
 import os
 import re
 import socket
@@ -200,14 +202,52 @@ NATIVE_VERTS = {
 }
 
 
-def navmesh_for(level):
-    """level -> <图>\\edit\\navmesh.bin，没有就返回 None。
+def _navmesh_in_dir(d):
+    r"""目录里的可走面：navmesh.bin > navmesh*.bin > 唯一的 *.bin > 最新的 *.bin。"""
+    if not os.path.isdir(d):
+        return None
+    p = os.path.join(d, "navmesh.bin")
+    if os.path.isfile(p):
+        return p
+    names = [fn for fn in sorted(os.listdir(d)) if fn.lower().endswith(".bin")]
+    if not names:
+        return None
+    named = [fn for fn in names if fn.lower().startswith("navmesh")]
+    if named:
+        return os.path.join(d, named[0])
+    if len(names) == 1:
+        return os.path.join(d, names[0])
 
-    只认图夹里这一份（sweep2navmesh 离线烘出来的）。插件自动导出已删（2026-11-30），
-    收件箱 / 旧 vis / 顶点数对号这些回退不再使用。
-    运输船 / 生化酒店 / 飓风危城 没有原生 NavMeshGraph，但飓风危城有离线烘的面。
+    def _mt(fn):
+        try:
+            return os.path.getmtime(os.path.join(d, fn))
+        except OSError:
+            return 0
+
+    names.sort(key=_mt, reverse=True)
+    return os.path.join(d, names[0])
+
+
+def navmesh_for(level):
+    r"""当前档位这张图的可走面；成品/备份只看自己的子目录，不回退编辑中。
+
+    - 成品：<图>\final\navmesh.bin，或 final 里唯一的 .bin（如 storm_flatgrid_final.bin）
+    - 备份：<图>\native\navmesh.bin
+    - 编辑中 / 测试包：<图>\edit\navmesh.bin
     """
+    sub = {"native": P.NATIVE_SUB, "final": P.FINAL_SUB}.get(PROFILE)
+    folder = P.map_folder(level)
+    if sub and folder:
+        return _navmesh_in_dir(os.path.join(MAPS, folder, sub))
     return P.navmesh_file(P.MAPS, level)
+
+
+def navmesh_preview_for(level):
+    """全自动预览固定读编辑中：<图>/edit/bake/fullscan_preview.navmesh，不跟档位走。"""
+    p = P.navmesh_file(P.MAPS, level)
+    d = os.path.dirname(p) if p else os.path.join(MAPS, P.map_folder(level), P.EDIT_SUB)
+    q = os.path.join(d, "bake", "fullscan_preview.navmesh")
+    return q if os.path.isfile(q) else None
 
 
 # ------------------------------------------------------- 日志 / 自动归档（新增）
@@ -217,6 +257,10 @@ AUTO = {"running": False, "at": "", "out": "", "runs": 0}
 LOG_DIR = P.LOG_DIR                                    # 工程端（主）
 GAME_LOG_DIR = os.path.join(UCF, "log")                # 部署端（没走控制台时）
 LOG_FILE = os.path.join(LOG_DIR, "ucf_mod.log")
+# 3D 坐标标记：一张图一个文本日志，按序号追加；删除时重写整份。
+MARK_DIR = os.path.join(LOG_DIR, "waypoint-marks")
+MARK_LOCK = threading.RLock()
+MARK_KEY_RE = re.compile(r'^[^\\/:*?"<>|\r\n\t]{1,60}$')
 
 
 def log_file():
@@ -246,6 +290,189 @@ def tail_log(n=120):
         return []
     lines = [ln for ln in data.splitlines() if ln.strip()]
     return lines[-max(1, n):]
+
+
+# ---------------------------------------------------------------- 3D 坐标标记
+# 存到 log\waypoint-marks\<地图>.log，一行一个点：
+#   id \t 时间 \t x \t y \t z \t yaw \t pitch
+# 编号只增不减；删除一个点后剩下的编号保留空档，避免用户记的 #3 换人。
+MARK_RESERVED = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$", re.I)
+
+
+def mark_key(raw):
+    r"""地图标记键：允许中文 / 空格，挡路径分隔符、控制字符和 Windows 设备名。"""
+    key = str(raw or "").strip()
+    if not key or key in (".", "..") or key.endswith((" ", ".")):
+        return ""
+    if not MARK_KEY_RE.match(key) or MARK_RESERVED.match(key):
+        return ""
+    return key
+
+
+def mark_path(key):
+    key = mark_key(key)
+    if not key:
+        raise ValueError("地图名不对（不能带 \\ / : * ? \" < > | 或换行）")
+    p = os.path.abspath(os.path.join(MARK_DIR, key + ".log"))
+    base = os.path.abspath(MARK_DIR)
+    if os.path.commonpath([base, p]) != base:
+        raise ValueError("路径越界: " + key)
+    return p
+
+
+def _mark_num(v, name, limit=1e6):
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        raise ValueError("%s 不是数字" % name)
+    if not math.isfinite(f) or abs(f) > limit:
+        raise ValueError("%s 超出范围" % name)
+    return f
+
+
+def _mark_text(v, limit=80):
+    s = str(v or "").replace("\r", " ").replace("\n", " ").replace("\t", " ").strip()
+    return s[:limit]
+
+
+def read_marks(key):
+    r"""读一份标记日志 -> (meta, marks)。文件不存在就是空表。"""
+    p = mark_path(key)
+    meta = {"map": mark_key(key)}
+    marks = []
+    if not os.path.isfile(p):
+        return meta, marks
+    with open(p, "r", encoding="utf-8", errors="replace") as f:
+        for raw in f:
+            s = raw.rstrip("\r\n")
+            if not s:
+                continue
+            if s.startswith("#"):
+                body = s.lstrip("#").strip()
+                if "\t" in body:
+                    k, v = body.split("\t", 1)
+                    meta[k.strip()] = v.strip()
+                continue
+            parts = s.split("\t")
+            if len(parts) < 6:
+                continue
+            try:
+                mid = int(parts[0])
+                marks.append({
+                    "id": mid,
+                    "time": parts[1],
+                    "x": float(parts[2]),
+                    "y": float(parts[3]),
+                    "z": float(parts[4]),
+                    "yaw": float(parts[5]) if len(parts) > 5 else 0.0,
+                    "pitch": float(parts[6]) if len(parts) > 6 else 0.0,
+                })
+            except (TypeError, ValueError):
+                continue
+    marks.sort(key=lambda m: m["id"])
+    return meta, marks
+
+
+def _write_marks(key, meta, marks):
+    r"""整份重写（删除点要改行）。先写 .tmp 再 replace，避免半份文件。"""
+    p = mark_path(key)
+    os.makedirs(MARK_DIR, exist_ok=True)
+    lines = ["# UCF 路点标记 v1"]
+    for k in ("map", "level", "fp", "label", "created", "updated", "next"):
+        v = _mark_text(meta.get(k) or "", 120)
+        if v:
+            lines.append("# %s\t%s" % (k, v))
+    lines.append("# columns\tid\ttime\tx\ty\tz\tyaw\tpitch")
+    for m in sorted(marks, key=lambda x: x["id"]):
+        lines.append("%d\t%s\t%.3f\t%.3f\t%.3f\t%.4f\t%.4f" % (
+            int(m["id"]), _mark_text(m.get("time") or "", 32),
+            float(m["x"]), float(m["y"]), float(m["z"]),
+            float(m.get("yaw") or 0), float(m.get("pitch") or 0)))
+    tmp = p + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write("\n".join(lines) + "\n")
+        os.replace(tmp, p)
+    finally:
+        if os.path.isfile(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+
+
+def _next_mark_id(meta, marks):
+    r"""下一个编号：看文件头记的 next，也看现有最大编号（手动改过文件也不会撞号）。"""
+    try:
+        nxt = int(meta.get("next") or 0)
+    except (TypeError, ValueError):
+        nxt = 0
+    nxt = max(nxt, (max([m["id"] for m in marks]) + 1) if marks else 1)
+    return max(1, nxt)
+
+
+def mark_payload(key):
+    key = mark_key(key)
+    if not key:
+        raise ValueError("缺少地图名")
+    meta, marks = read_marks(key)
+    return {
+        "ok": True,
+        "map": key,
+        "file": "log/waypoint-marks/%s.log" % key,
+        "nextId": _next_mark_id(meta, marks),
+        "marks": marks,
+        "meta": {k: meta.get(k, "") for k in ("level", "fp", "label", "created", "updated")},
+    }
+
+
+def add_mark(data):
+    key = mark_key(data.get("map"))
+    if not key:
+        raise ValueError("缺少地图名")
+    x = _mark_num(data.get("x"), "x")
+    y = _mark_num(data.get("y"), "y")
+    z = _mark_num(data.get("z"), "z")
+    yaw = _mark_num(data.get("yaw", 0), "yaw", 1000)
+    pitch = _mark_num(data.get("pitch", 0), "pitch", 1000)
+    now = time.strftime("%Y-%m-%d %H:%M:%S")
+    with MARK_LOCK:
+        meta, marks = read_marks(key)
+        if not meta.get("created"):
+            meta["created"] = now
+        for k in ("level", "fp", "label"):
+            v = _mark_text(data.get(k) or "", 80)
+            if v:
+                meta[k] = v
+        meta["map"] = key
+        meta["updated"] = now
+        mid = _next_mark_id(meta, marks)
+        meta["next"] = mid + 1
+        mark = {"id": mid, "time": now, "x": x, "y": y, "z": z, "yaw": yaw, "pitch": pitch}
+        marks.append(mark)
+        _write_marks(key, meta, marks)
+        out = mark_payload(key)
+        out["mark"] = mark
+        return out
+
+
+def delete_mark(data):
+    key = mark_key(data.get("map"))
+    if not key:
+        raise ValueError("缺少地图名")
+    try:
+        mid = int(data.get("id"))
+    except (TypeError, ValueError):
+        raise ValueError("标记编号不对")
+    with MARK_LOCK:
+        meta, marks = read_marks(key)
+        keep = [m for m in marks if m["id"] != mid]
+        if len(keep) == len(marks):
+            raise ValueError("没有标记 #%d" % mid)
+        meta["updated"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        meta["next"] = max(_next_mark_id(meta, marks), mid + 1)
+        _write_marks(key, meta, keep)
+        return mark_payload(key)
 
 
 def vis_stamp():
@@ -737,8 +964,15 @@ def sha256(path):
 
 
 def find_navmesh(level, filename=""):
-    """这张图的可走面（NavMeshGraph）导出文件；找不到返回 ("", False)。
-    只找文件，不解析；运输船/生化酒店/暴风本来就没有 NavMeshGraph。"""
+    """这张图在当前档位的可走面文件；找不到返回 ("", False)。
+
+    成品/备份只看自己的子目录，不回退编辑中；编辑中/测试包看 edit。
+    """
+    sub = {"native": P.NATIVE_SUB, "final": P.FINAL_SUB}.get(PROFILE)
+    folder = P.map_folder(level)
+    if sub and folder:
+        p = _navmesh_in_dir(os.path.join(MAPS, folder, sub))
+        return (os.path.basename(p), True) if p else ("", False)
     for root in (DATA, NATIVE, DEV):
         p = P.navmesh_file(root, level)
         if p:
@@ -923,9 +1157,9 @@ def _map_info(path):
     # markers.txt 里的守卫点/区会并进统计，标记改了也要让缓存失效
     try:
         mk = os.stat(os.path.join(os.path.dirname(path), "markers.txt"))
-        key = (st.st_mtime, st.st_size, mk.st_mtime, mk.st_size)
+        key = (PROFILE, st.st_mtime, st.st_size, mk.st_mtime, mk.st_size)
     except OSError:
-        key = (st.st_mtime, st.st_size, 0, 0)
+        key = (PROFILE, st.st_mtime, st.st_size, 0, 0)
     hit = _info_cache.get(path)
     if hit and hit[0] == key:
         info = dict(hit[1])
@@ -1780,6 +2014,12 @@ class Handler(SimpleHTTPRequestHandler):
                     "auto": AUTO,
                     "vis": [{"name": v[0], "mtime": v[1]} for v in vis_stamp()[-10:]],
                 })
+            if path == "/api/marks":
+                # 3D 坐标标记（唯一可写数据）：?map=<地图文件夹或关卡>
+                key = mark_key((q.get("map") or [""])[0])
+                if not key:
+                    return self.send_json({"ok": False, "error": "缺少 map（地图文件夹名）"}, 400)
+                return self.send_json(mark_payload(key))
             if path == "/api/files":
                 # 兼容 2026-11-15 那版 navview.html（它的接口叫 /api/files）
                 snaps = list_snapshots()
@@ -1800,7 +2040,14 @@ class Handler(SimpleHTTPRequestHandler):
                 # 新布局物理文件在 <图>\edit\ 下，优先取它，旧布局才退回 <图>\ 根。
                 if kind == "maps":
                     rel = [x for x in fn.split("/") if x]
-                    if len(rel) == 2 and rel[1] == P.MAP_JSON:
+                    sub = {"native": P.NATIVE_SUB, "final": P.FINAL_SUB}.get(PROFILE)
+                    prof_hit = False
+                    if sub and len(rel) >= 2:
+                        cand = os.path.join(base, rel[0], sub, *rel[1:])
+                        if os.path.isfile(cand):
+                            p = cand
+                            prof_hit = True
+                    if not prof_hit and len(rel) == 2 and rel[1] == P.MAP_JSON:
                         for cand in (os.path.join(base, rel[0], P.EDIT_SUB, P.MAP_JSON),
                                      os.path.join(base, rel[0], P.MAP_JSON)):
                             if os.path.isfile(cand):
@@ -1939,17 +2186,21 @@ class Handler(SimpleHTTPRequestHandler):
                 level = safe_token((q.get("level") or [""])[0])
                 if not level:
                     return self.send_json({"ok": False, "error": "缺少 level"}, 400)
-                p = navmesh_for(level)
+                preview = (q.get("preview") or [""])[0] in ("1", "true")
+                p = navmesh_preview_for(level) if preview else navmesh_for(level)
                 if not p:
                     return self.send_json({
-                        "ok": False, "level": level,
-                        "error": "没有 %s 的可走面文件（这张图没有 NavMeshGraph，或还没生成 navmesh.bin）" % level,
+                        "ok": False, "level": level, "preview": preview,
+                        "error": ("没有 %s 的全自动预览面（先在控制台「开发者选项」生成 "
+                                  "edit/bake/fullscan_preview.navmesh）" % level) if preview else
+                                 ("没有 %s 的可走面文件（这张图没有 NavMeshGraph，或还没生成 navmesh.bin）" % level),
                     }, 404)
                 with open(p, "rb") as f:
                     body = f.read()
                 if (q.get("info") or [""])[0] in ("1", "true"):
                     return self.send_json({
-                        "ok": True, "level": level, "file": os.path.basename(p),
+                        "ok": True, "level": level, "preview": preview,
+                        "file": os.path.basename(p),
                         "bytes": len(body), "native_verts": NATIVE_VERTS.get(level),
                     })
                 self.send_response(200)
@@ -1970,9 +2221,45 @@ class Handler(SimpleHTTPRequestHandler):
         return SimpleHTTPRequestHandler.do_GET(self)
 
     # ---- POST ----
+    def read_json_body(self, limit=65536):
+        n = 0
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = 0
+        if n <= 0:
+            raise ValueError("请求体是空的")
+        if n > limit:
+            raise ValueError("请求体太大")
+        raw = self.rfile.read(n)
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            raise ValueError("请求体不是 JSON")
+        if not isinstance(data, dict):
+            raise ValueError("请求体必须是 JSON 对象")
+        return data
+
     def do_POST(self):
-        # 2026-11-18 起网页端只读：所有写接口已移除，统一返回 405。
-        return self.send_json({"ok": False, "error": "只读服务，不提供写入接口"}, 405)
+        # 路线数据仍然只读；唯一允许写的是 3D 坐标标记日志。
+        u = urlparse(self.path)
+        if u.path != "/api/marks":
+            return self.send_json({"ok": False, "error": "只读服务，只提供坐标标记写入"}, 405)
+        # 要求 JSON：跨站表单发不出这种 Content-Type（会先触发我们没实现的预检）。
+        if "application/json" not in (self.headers.get("Content-Type") or "").lower():
+            return self.send_json({"ok": False, "error": "Content-Type 必须是 application/json"}, 415)
+        try:
+            data = self.read_json_body()
+            action = str(data.get("action") or "").strip().lower()
+            if action == "add":
+                return self.send_json(add_mark(data))
+            if action == "delete":
+                return self.send_json(delete_mark(data))
+            return self.send_json({"ok": False, "error": "action 只能是 add / delete"}, 400)
+        except ValueError as exc:
+            return self.send_json({"ok": False, "error": str(exc)}, 400)
+        except Exception as exc:
+            return self.send_json({"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}, 500)
 
 
 def pick_port(preferred=8765, tries=40):
@@ -1992,10 +2279,14 @@ def main():
     ensure_dirs()
     port = pick_port()
     # 2026-11-18 起只有一个只读入口；--studio 保留为无操作，防旧快捷方式报错。
-    url = "http://127.0.0.1:%d/web/nav-studio.html" % port
+    # UCF_OPEN_PATH：控制台「打开 3D 对比」传进来的深链接（只允许本站路径）。
+    open_path = (os.environ.get("UCF_OPEN_PATH") or "").strip()
+    if not open_path.startswith("/"):
+        open_path = "/web/nav-studio.html"
+    url = "http://127.0.0.1:%d%s" % (port, open_path)
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     srv.daemon_threads = True
-    print("UCF 路点工作台 · 本地服务（只读查看）")
+    print("UCF 路点工作台 · 本地服务（路线只读 · 坐标标记可写）")
     print("  数据档   : %s（%s）%s" % (
         profile_info()["cn"], PROFILE, "  [只读]" if READONLY else ""))
     print("  档位切换 : /api/profile?set=native|final|pack（旧 dev/deploy/test 仍兼容）")
@@ -2003,10 +2294,11 @@ def main():
     print("  原生备份 : %s" % NATIVE)
     print("  游戏目录 : %s（运行目录，不放导航数据）" % UCF)
     print("  3D 资产  : %s（geo：灰模网格 + 贴图，工作台专用）" % GEO)
+    print("  坐标标记 : %s（3D 里点「标记」写到这，路线数据不写）" % MARK_DIR)
     print("  成品     : %s（② 的 final\\：一张图一份）" % FINAL)
     print("  测试包   : %s（② 的 packs\\：编辑中）" % PACKS_DIR)
     print("  打开地址 : %s" % url)
-    print("  （关掉这个窗口就停止服务；本服务只读，不写任何路线数据）")
+    print("  （关掉这个窗口就停止服务；路线数据只读，只有坐标标记日志可写）")
     for name in ("snapshots", "edits", "geo"):
         print("  %-10s %d" % (name, len({"snapshots": list_snapshots, "edits": list_edits, "geo": list_geo}[name]())))
     if not list_geo():

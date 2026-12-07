@@ -1,0 +1,35 @@
+{
+  "map": "10_Nano30_Storm飓风危城",
+  "source": "storm-surface-final",
+  "stage": "final-candidate",
+  "preview": false,
+  "method": "terrain-following-heightfield",
+  "cell": 2.0,
+  "max_angle_deg": 40.0,
+  "y_max": 9.0,
+  "verts": 1934,
+  "tris": 2986,
+  "area_m2": 6032.0,
+  "median_tri_m2": 2.001,
+  "slope_over10_pct": 13.1,
+  "components": 14,
+  "main_pct": 90.2,
+  "bbox": [
+    [
+      -50.0,
+      -66.0
+    ],
+    [
+      44.0,
+      60.0
+    ]
+  ],
+  "y_range": [
+    -0.22,
+    8.58
+  ],
+  "note": "final candidate; not installed; do not replace edit/navmesh.bin until approved",
+  "generated": "2026-12-07 22:10:56",
+  "output": "data\\maps\\10_Nano30_Storm飓风危城\\edit\\bake\\storm_surface_final.navmesh",
+  "source_file": "data\\maps\\10_Nano30_Storm飓风危城\\edit\\bake\\unity_level9_low.navmesh"
+}
