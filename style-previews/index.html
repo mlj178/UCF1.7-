@@ -119,35 +119,57 @@
   .s1-tl i:last-child{background:#cf1f2b;border-color:#cf1f2b;color:#fff}
 
   /* =========================================================
-     02 终端数据
+     02 DeepSeek
      ========================================================= */
-  .s2{background:#0b0f0c;color:#9dff6a;font-family:var(--mono);padding:0 0 56px}
-  .s2-nav{
-    display:flex;align-items:center;gap:24px;padding:18px 48px;
-    border-bottom:1px solid #223026;font-size:11.5px;color:#4f6b52;
-  }
-  .s2-nav b{color:#9dff6a;font-weight:400}
-  .s2-nav div{display:flex;gap:20px;margin-left:auto}
-  .s2-nav a:hover{color:#9dff6a}
-  .s2-ok{margin-left:auto;color:#9dff6a;display:flex;align-items:center;gap:6px}
-  .s2-ok::before{content:"";width:6px;height:6px;border-radius:50%;background:#9dff6a}
-  .s2-hero{padding:72px 48px 52px;border-bottom:1px solid #223026}
-  .s2-k{font-size:10.5px;letter-spacing:.16em;color:#4f6b52;margin-bottom:26px}
-  .s2 h1{font-size:clamp(34px,5vw,62px);line-height:1.15;font-weight:400;color:#d7ffb0;letter-spacing:-.02em}
-  .s2 h1 span{color:#4f6b52}
-  .s2 h1 b{color:#9dff6a;font-weight:400}
-  .s2-caret{color:#9dff6a;animation:blink 1.1s steps(1) infinite}
-  @keyframes blink{50%{opacity:0}}
-  .s2-lead{margin-top:22px;font-size:13px;line-height:1.9;color:#4f6b52;max-width:620px}
-  .s2-lead u{color:#9dff6a;text-decoration:none;border-bottom:1px solid #3f5a43}
-  .s2-cmd{display:inline-flex;align-items:center;gap:10px;margin-top:26px;border:1px solid #223026;padding:10px 14px;font-size:12px;color:#9dff6a}
-  .s2-cmd span{color:#4f6b52}
-  .s2-table{padding:34px 48px 0}
-  .s2-thead,.s2-row{display:grid;grid-template-columns:110px 130px 1fr;gap:18px;padding:11px 0;border-bottom:1px solid #1c2a1f;font-size:11.5px}
-  .s2-thead{color:#4f6b52;font-size:10px;letter-spacing:.12em;border-bottom-color:#2b3a2e}
-  .s2-row b{font-weight:400;color:#d7ffb0}
-  .s2-row span:last-child{color:#4f6b52}
-  .s2-row em{font-style:normal;color:#9dff6a}
+  .sd{background:#FBFCFE;color:#1A1A1A;font-family:var(--sans)}
+  .sd-nav{display:flex;align-items:center;gap:26px;padding:18px 48px;border-bottom:1px solid #ECEEF2;background:rgba(255,255,255,.82)}
+  .sd-logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:-.02em}
+  .sd-mark{width:26px;height:26px;border-radius:8px;background:#4D6BFE;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+  .sd-nav div{display:flex;gap:24px;margin-left:auto;font-size:12.5px;color:#6B7280}
+  .sd-nav a:hover{color:#4D6BFE}
+  .sd-dl{background:#4D6BFE;color:#fff;font-size:12px;font-weight:600;padding:9px 16px;border-radius:8px}
+  .sd-dl:hover{background:#3B57E0}
+  .sd-hero{padding:84px 24px 64px;text-align:center;background:linear-gradient(180deg,#F2F7FF 0%,#FBFCFE 78%)}
+  .sd-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#4D6BFE;background:#EAF0FF;border-radius:999px;padding:5px 11px}
+  .sd h1{font-size:clamp(42px,6.4vw,78px);line-height:1.08;letter-spacing:-.045em;font-weight:700;margin-top:22px;color:#111827}
+  .sd h1 span{color:#4D6BFE}
+  .sd-lead{margin:20px auto 0;max-width:560px;font-size:14.5px;line-height:1.9;color:#6B7280}
+  .sd-search{max-width:620px;margin:34px auto 0;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #E3E8F2;border-radius:16px;padding:8px 8px 8px 18px;box-shadow:0 10px 30px rgba(77,107,254,.08);text-align:left}
+  .sd-search span{font-size:12.5px;color:#9AA3B2;flex:1}
+  .sd-search b{background:#4D6BFE;color:#fff;font-size:12px;font-weight:600;padding:9px 16px;border-radius:10px}
+  .sd-pills{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:18px}
+  .sd-pills i{font-style:normal;font-size:11px;color:#6B7280;background:#fff;border:1px solid #E8ECF4;border-radius:999px;padding:4px 10px}
+  .sd-sec{max-width:1100px;margin:0 auto;padding:64px 24px}
+  .sd-h2{font-size:clamp(26px,3.4vw,38px);line-height:1.2;letter-spacing:-.035em;font-weight:700;text-align:center}
+  .sd-sub{text-align:center;margin-top:12px;font-size:13.5px;color:#6B7280}
+  .sd-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:36px}
+  .sd-card{background:#fff;border:1px solid #ECEEF2;border-radius:16px;padding:22px;transition:border-color .2s,box-shadow .2s}
+  .sd-card:hover{border-color:#C9D5FF;box-shadow:0 12px 30px rgba(77,107,254,.08)}
+  .sd-ic{width:34px;height:34px;border-radius:10px;background:#EEF3FF;color:#4D6BFE;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:600;margin-bottom:14px}
+  .sd-card b{display:block;font-size:15px;margin-bottom:6px}
+  .sd-card span{font-size:12.5px;line-height:1.75;color:#6B7280}
+  .sd-card em{display:block;margin-top:14px;font-style:normal;font-family:var(--mono);font-size:10.5px;color:#4D6BFE;letter-spacing:.06em}
+  .sd-tl{margin-top:40px;display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid #E3E8F2}
+  .sd-node{position:relative;padding:22px 12px 0}
+  .sd-node::before{content:"";position:absolute;top:-4px;left:12px;width:7px;height:7px;border-radius:50%;background:#4D6BFE;box-shadow:0 0 0 4px #EAF0FF}
+  .sd-node b{display:block;font-family:var(--mono);font-size:16px;color:#1A1A1A}
+  .sd-node span{display:block;margin-top:4px;font-size:10.5px;color:#9AA3B2}
+  .sd-node i{display:block;margin-top:8px;font-style:normal;font-size:11.5px;line-height:1.6;color:#6B7280}
+  .sd-dev{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:36px;align-items:start}
+  .sd-steps{list-style:none}
+  .sd-steps li{display:grid;grid-template-columns:26px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid #ECEEF2}
+  .sd-steps li:first-child{border-top:1px solid #ECEEF2}
+  .sd-steps i{width:22px;height:22px;border-radius:50%;background:#EAF0FF;color:#4D6BFE;font-style:normal;font-size:10.5px;display:flex;align-items:center;justify-content:center;font-weight:600}
+  .sd-steps b{display:block;font-size:13.5px;margin-bottom:3px}
+  .sd-steps span{font-size:12px;line-height:1.75;color:#6B7280}
+  .sd-code{background:#F6F8FB;border:1px solid #ECEEF2;border-radius:12px;padding:18px 20px;font-family:var(--mono);font-size:11.5px;line-height:1.9;color:#374151;overflow-x:auto}
+  .sd-code b{color:#4D6BFE;font-weight:500}
+  .sd-code span{color:#9AA3B2}
+  .sd-links{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:36px}
+  .sd-link{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid #ECEEF2;border-radius:12px;padding:16px 18px;font-size:13px;font-weight:600;transition:border-color .2s,color .2s}
+  .sd-link:hover{border-color:#4D6BFE;color:#4D6BFE}
+  .sd-link span{font-family:var(--mono);font-size:10px;color:#9AA3B2}
+  .sd-foot{border-top:1px solid #ECEEF2;padding:28px 48px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font-size:11.5px;color:#9AA3B2}
 
   /* =========================================================
      03 野兽派
@@ -218,7 +240,7 @@
   /* =========================================================
      05 极简白
      ========================================================= */
-  .s5{background:#fff;color:#111;padding:0 0 64px;font-weight:400}
+  .s5{background:#fff;color:#111;padding:0 0 0;font-weight:400}
   .s5-nav{display:flex;align-items:center;gap:24px;padding:24px 56px;border-bottom:1px solid #ecece8;font-size:12px}
   .s5-nav b{font-size:14px;font-weight:600;letter-spacing:-.01em}
   .s5-nav div{display:flex;gap:24px;margin-left:auto;color:#8a8f98}
@@ -230,12 +252,26 @@
   .s5-lead{margin-top:26px;max-width:520px;font-size:14.5px;line-height:1.9;color:#5f646c}
   .s5-link{display:inline-flex;align-items:center;gap:8px;margin-top:30px;font-size:13px;color:#2f5bea;border-bottom:1px solid #2f5bea;padding-bottom:3px}
   .s5-link::after{content:"→"}
-  .s5-list{padding:0 56px;border-top:1px solid #ecece8}
-  .s5-list div{display:grid;grid-template-columns:70px 1fr auto;gap:20px;align-items:baseline;padding:20px 0;border-bottom:1px solid #ecece8}
-  .s5-list i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:#8a8f98}
-  .s5-list b{font-size:15px;font-weight:500}
-  .s5-list span{font-size:12px;color:#8a8f98}
   .s5-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2f5bea;margin-right:7px;vertical-align:middle}
+  .s5-sec{padding:64px 56px;border-top:1px solid #ecece8}
+  .s5-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#9aa0a6;margin-bottom:22px}
+  .s5-h2{font-size:clamp(26px,3.4vw,40px);line-height:1.15;letter-spacing:-.04em;font-weight:300;max-width:640px}
+  .s5-h2 b{font-weight:600}
+  .s5-rows{display:grid;grid-template-columns:1fr 1fr;gap:0 56px;margin-top:34px}
+  .s5-row{display:flex;justify-content:space-between;gap:20px;padding:14px 0;border-bottom:1px solid #ecece8;font-size:13px}
+  .s5-row span{color:#8a8f98}
+  .s5-vers{margin-top:30px;border-top:1px solid #ecece8}
+  .s5-ver{display:grid;grid-template-columns:90px 1fr auto;gap:20px;padding:16px 0;border-bottom:1px solid #ecece8;align-items:baseline}
+  .s5-ver b{font-family:var(--mono);font-size:13px;font-weight:500}
+  .s5-ver span{font-size:12.5px;color:#5f646c}
+  .s5-ver i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:#9aa0a6}
+  .s5-use{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:34px}
+  .s5-use b{display:block;font-size:13.5px;margin-bottom:5px}
+  .s5-use span{font-size:12px;line-height:1.8;color:#8a8f98}
+  .s5-code{margin-top:28px;background:#fafafa;border:1px solid #ecece8;padding:18px 20px;font-family:var(--mono);font-size:11.5px;line-height:1.9;color:#5f646c;overflow-x:auto}
+  .s5-links{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:30px}
+  .s5-links a{font-size:12.5px;color:#2f5bea;border-bottom:1px solid #dbe3ff;padding-bottom:4px}
+  .s5-foot{border-top:1px solid #ecece8;padding:26px 56px;display:flex;justify-content:space-between;gap:20px;font-size:11px;color:#9aa0a6}
 
   /* =========================================================
      06 复古游戏
@@ -273,11 +309,11 @@
   /* ---------- responsive ---------- */
   @media (max-width:960px){
     .host-note{display:none}
-    .s1-nav,.s2-nav,.s4-nav{padding-left:28px;padding-right:28px}
-    .s1-nav div,.s2-nav div,.s4-nav div{display:none}
+    .s1-nav,.s4-nav{padding-left:28px;padding-right:28px}
+    .s1-nav div,.s4-nav div{display:none}
     .s1-hero,.s4-hero,.s6-hero{grid-template-columns:1fr;gap:32px;padding-left:28px;padding-right:28px}
     .s1-hero{padding-top:46px}
-    .s1-strip,.s2-table,.s4-mods,.s5-list,.s6-cards{padding-left:28px;padding-right:28px}
+    .s1-strip,.s4-mods,.s6-cards{padding-left:28px;padding-right:28px}
     .s1-strip{grid-template-columns:1fr 1fr 1fr;gap:20px}
     .s3-hero{grid-template-columns:1fr;gap:24px;padding-left:24px;padding-right:24px}
     .s3-stats div{padding:20px 24px}
@@ -289,21 +325,43 @@
     .stage{padding:16px 12px 48px}
     .host-in{padding:0 14px;gap:10px}
     .host-title span{display:none}
-    .s1-nav,.s2-nav,.s4-nav,.s6-nav{padding-left:18px;padding-right:18px}
+    .s1-nav,.s4-nav,.s6-nav{padding-left:18px;padding-right:18px}
     .s1-strip{grid-template-columns:1fr;gap:18px}
-    .s1-hero,.s2-hero,.s3-hero,.s4-hero,.s5-hero,.s6-hero{padding-left:18px;padding-right:18px}
-    .s1-strip,.s2-table,.s3-stats,.s4-mods,.s5-list,.s6-cards{padding-left:18px;padding-right:18px}
+    .s1-hero,.s3-hero,.s4-hero,.s5-hero,.s6-hero{padding-left:18px;padding-right:18px}
+    .s1-strip,.s3-stats,.s4-mods,.s6-cards{padding-left:18px;padding-right:18px}
     .s4-mods,.s6-cards{grid-template-columns:1fr}
-    .s2-thead,.s2-row{grid-template-columns:70px 90px 1fr}
     .s3-stats{grid-template-columns:1fr}
     .s3-stats div{border-right:0;border-bottom:4px solid #111}
     .s3-stats div:last-child{border-bottom:0}
-    .s5-list div{grid-template-columns:44px 1fr;gap:10px}
-    .s5-list span{grid-column:2}
+  }
+  @media (max-width:960px){
+    .sd-nav div{display:none}
+    .sd-cards{grid-template-columns:1fr 1fr}
+    .sd-tl{grid-template-columns:repeat(3,1fr);gap:20px 0}
+    .sd-dev{grid-template-columns:1fr}
+    .sd-links{grid-template-columns:1fr 1fr}
+    .s5-rows{grid-template-columns:1fr}
+    .s5-use{grid-template-columns:1fr;gap:20px}
+    .s5-links{grid-template-columns:1fr 1fr}
+    .s5-sec{padding-left:28px;padding-right:28px}
+    .s5-foot{padding-left:28px;padding-right:28px}
+  }
+  @media (max-width:680px){
+    .sd-nav{padding-left:18px;padding-right:18px}
+    .sd-hero{padding-top:56px}
+    .sd-cards{grid-template-columns:1fr}
+    .sd-tl{grid-template-columns:1fr 1fr}
+    .sd-links{grid-template-columns:1fr}
+    .sd-sec{padding-left:18px;padding-right:18px}
+    .sd-foot{padding-left:18px;padding-right:18px}
+    .s5-sec{padding-left:18px;padding-right:18px}
+    .s5-foot{padding-left:18px;padding-right:18px}
+    .s5-ver{grid-template-columns:60px 1fr;gap:10px}
+    .s5-ver i{grid-column:2}
   }
   @media (prefers-reduced-motion:reduce){
     .panel.active{animation:none}
-    .s3-marquee div,.s2-caret{animation:none}
+    .s3-marquee div{animation:none}
   }
 </style>
 </head>
@@ -315,7 +373,7 @@
     <div class="host-note">示意预览，非最终页面</div>
     <nav class="tabs" aria-label="风格切换">
       <button class="tab active" data-tab="0"><b>01</b>编辑杂志</button>
-      <button class="tab" data-tab="1"><b>02</b>终端数据</button>
+      <button class="tab" data-tab="1"><b>02</b>DeepSeek</button>
       <button class="tab" data-tab="2"><b>03</b>野兽派</button>
       <button class="tab" data-tab="3"><b>04</b>冷色科技</button>
       <button class="tab" data-tab="4"><b>05</b>极简白</button>
@@ -368,29 +426,74 @@
   <!-- 02 -->
   <section class="panel" data-panel="1">
     <div class="pmeta">
-      <b>02 终端数据</b><span>黑底 / 荧光绿 / 等宽字</span>
-      <div class="pdots"><i style="background:#0b0f0c"></i><i style="background:#9dff6a"></i><i style="background:#4f6b52"></i></div>
+      <b>02 DeepSeek</b><span>白底 / 蓝色 / 圆角卡片 / 大留白</span>
+      <div class="pdots"><i style="background:#fbfcfe"></i><i style="background:#4d6bfe"></i><i style="background:#111827"></i></div>
     </div>
     <div class="frame">
-      <div class="s2">
-        <nav class="s2-nav">
-          <b>ucf@1.7:~</b>
-          <div><a href="#p1">overview</a><a href="#p1">features</a><a href="#p1">versions</a><a href="#p1">docs</a></div>
-          <span class="s2-ok">online</span>
+      <div class="sd">
+        <nav class="sd-nav">
+          <div class="sd-logo"><span class="sd-mark">U</span>UCF 1.7</div>
+          <div><a href="#p1">项目概览</a><a href="#p1">功能</a><a href="#p1">版本</a><a href="#p1">文档</a></div>
+          <a class="sd-dl" href="#p1">下载 2.8</a>
         </nav>
-        <header class="s2-hero">
-          <p class="s2-k">// UNITYCROSSFIRE 1.7 GAME MODIFIER</p>
-          <h1><span>$</span> load <b>ucf_2.8</b><i class="s2-caret">_</i></h1>
-          <p class="s2-lead">Frida + IL2CPP hook · <u>41 modules</u> loaded · Python + CustomTkinter · plugin lifecycle ready.</p>
-          <div class="s2-cmd"><span>→</span> 41 features · 8 tabs · 19 builds</div>
+        <header class="sd-hero">
+          <span class="sd-eyebrow">UnityCrossFire 1.7 · Game Modifier</span>
+          <h1>全功能整合包<br><span>从 1.0 到 2.8</span></h1>
+          <p class="sd-lead">一条由实际使用需求推动的版本线。单体脚本起步，逐步长成 41 项功能、八个页签的插件化修改器。</p>
+          <div class="sd-search"><span>输入功能名，例如：自瞄 / 穿墙 / 伤害吸血</span><b>开始</b></div>
+          <div class="sd-pills"><i>41 项功能</i><i>8 个页签</i><i>Windows 10/11</i><i>Frida + IL2CPP</i></div>
         </header>
-        <section class="s2-table">
-          <div class="s2-thead"><span>VERSION</span><span>STATUS</span><span>FEATURE</span></div>
-          <div class="s2-row"><b>1.5</b><em>stable</em><span>multi-life buff / no cooldown</span></div>
-          <div class="s2-row"><b>1.9</b><em>stable</em><span>plugin architecture / third person</span></div>
-          <div class="s2-row"><b>2.4</b><em>stable</em><span>brightness / player data</span></div>
-          <div class="s2-row"><b>2.8</b><em>latest</em><span>damage lifesteal / polish</span></div>
+
+        <section class="sd-sec">
+          <h2 class="sd-h2">能力不断拓展，玩法由你掌握</h2>
+          <p class="sd-sub">按程序内的页签顺序组织，八个分区覆盖武器、属性、生化与调试。</p>
+          <div class="sd-cards">
+            <div class="sd-card"><div class="sd-ic">01</div><b>武器</b><span>无限弹药、无后座力、连狙、穿墙、自瞄与伤害倍率。</span><em>11 项功能</em></div>
+            <div class="sd-card"><div class="sd-ic">02</div><b>人物属性</b><span>滑板鞋、轻重力、金刚不坏、血量、防化服与吸血。</span><em>06 项功能</em></div>
+            <div class="sd-card"><div class="sd-ic">03</div><b>多人生化</b><span>Buff 选择、技能无冷却、强制决战与直接变身。</span><em>06 项功能</em></div>
+            <div class="sd-card"><div class="sd-ic">04</div><b>其他</b><span>无限时间、聚怪、透视、瞬移、穿墙与房间人数。</span><em>11 项功能</em></div>
+          </div>
+          <p class="sd-sub" style="margin-top:18px">另有赋予武器、手雷功能、游戏测试、游戏参数 7 项。</p>
         </section>
+
+        <section class="sd-sec" style="padding-top:0">
+          <h2 class="sd-h2">版本持续进化</h2>
+          <p class="sd-sub">从单体脚本到插件化，每个节点都对应一次实际使用反馈。</p>
+          <div class="sd-tl">
+            <div class="sd-node"><b>1.0</b><span>2026-05</span><i>基础功能落地</i></div>
+            <div class="sd-node"><b>1.3</b><span>2026-05</span><i>UI 重构</i></div>
+            <div class="sd-node"><b>1.6</b><span>2026-05</span><i>模块化架构</i></div>
+            <div class="sd-node"><b>1.9</b><span>2026-07</span><i>插件化翻新</i></div>
+            <div class="sd-node"><b>2.3</b><span>2026-08</span><i>自瞄重做</i></div>
+            <div class="sd-node"><b>2.8</b><span>2026-11</span><i>伤害吸血</i></div>
+          </div>
+        </section>
+
+        <section class="sd-sec" style="padding-top:0">
+          <h2 class="sd-h2">开箱即用</h2>
+          <p class="sd-sub">普通用户下载成品安装包；开发与调试再走源码。</p>
+          <div class="sd-dev">
+            <ol class="sd-steps">
+              <li><i>1</i><div><b>下载安装包</b><span>在 GitHub Releases 下载最新的全功能整合包 2.8。</span></div></li>
+              <li><i>2</i><div><b>安装并同意声明</b><span>运行安装包，首次启动阅读并同意免责声明。</span></div></li>
+              <li><i>3</i><div><b>启动并勾选</b><span>管理员权限启动修改器与游戏，在页签中勾选功能。</span></div></li>
+            </ol>
+            <div class="sd-code"><span># 源码运行</span><br>cd 04-正式发行版/全功能整合包2.8/game_modifier<br>python -m pip install -r requirements-build.txt<br><b>python main.py</b>  <span># 管理员权限</span></div>
+          </div>
+        </section>
+
+        <section class="sd-sec" style="padding-top:0">
+          <h2 class="sd-h2">文档与生态</h2>
+          <p class="sd-sub">从总览到单功能开发，再到逆向与打包，入口都在仓库里。</p>
+          <div class="sd-links">
+            <a class="sd-link" href="#p1">README<span>↗</span></a>
+            <a class="sd-link" href="#p1">开发规范<span>↗</span></a>
+            <a class="sd-link" href="#p1">经验手册<span>↗</span></a>
+            <a class="sd-link" href="#p1">Releases<span>↗</span></a>
+          </div>
+        </section>
+
+        <footer class="sd-foot"><span>UCF 1.7 全功能整合包 · 从 1.0 到 2.8</span><span>仅供学习与个人娱乐使用</span></footer>
       </div>
     </div>
   </section>
@@ -481,12 +584,56 @@
           <p class="s5-lead">从 1.0 到 2.8。41 项功能，八个页签，一套持续演进的插件化结构。</p>
           <a class="s5-link" href="#p4">Download the latest build</a>
         </header>
-        <section class="s5-list">
-          <div><i>01</i><b>武器与命中</b><span><span class="s5-dot"></span>11 项功能</span></div>
-          <div><i>02</i><b>人物与生存</b><span><span class="s5-dot"></span>6 项功能</span></div>
-          <div><i>03</i><b>多人生化与手雷</b><span><span class="s5-dot"></span>7 项功能</span></div>
-          <div><i>04</i><b>测试与参数</b><span><span class="s5-dot"></span>5 项功能</span></div>
+
+        <section class="s5-sec" style="border-top:0;padding-top:0">
+          <p class="s5-label">Capabilities</p>
+          <h2 class="s5-h2">八个页签，<b>41 项功能</b></h2>
+          <div class="s5-rows">
+            <div class="s5-row"><b>武器</b><span>11</span></div>
+            <div class="s5-row"><b>人物属性</b><span>06</span></div>
+            <div class="s5-row"><b>其他</b><span>11</span></div>
+            <div class="s5-row"><b>多人生化</b><span>06</span></div>
+            <div class="s5-row"><b>赋予武器 / 手雷</b><span>02</span></div>
+            <div class="s5-row"><b>测试 / 参数</b><span>05</span></div>
+          </div>
         </section>
+
+        <section class="s5-sec">
+          <p class="s5-label">Versions</p>
+          <h2 class="s5-h2">从 1.0 到 2.8</h2>
+          <div class="s5-vers">
+            <div class="s5-ver"><b>1.0</b><span>基础功能落地，单体脚本</span><i>2026-05</i></div>
+            <div class="s5-ver"><b>1.3</b><span>UI 重构，自动重连</span><i>2026-05</i></div>
+            <div class="s5-ver"><b>1.6</b><span>模块化架构，连狙与赋予武器</span><i>2026-05</i></div>
+            <div class="s5-ver"><b>1.9</b><span>插件化翻新，生命周期管理</span><i>2026-07</i></div>
+            <div class="s5-ver"><b>2.4</b><span>游戏参数页，亮度与玩家信息</span><i>2026-08</i></div>
+            <div class="s5-ver"><b>2.8</b><span>伤害吸血，体验打磨</span><i>2026-11</i></div>
+          </div>
+        </section>
+
+        <section class="s5-sec">
+          <p class="s5-label">Get started</p>
+          <h2 class="s5-h2">下载、安装、进入房间</h2>
+          <div class="s5-use">
+            <div><b>01 下载</b><span>GitHub Releases 获取 2.8 安装包。</span></div>
+            <div><b>02 安装</b><span>运行安装包，同意免责声明。</span></div>
+            <div><b>03 启动</b><span>管理员权限启动，进入房间后勾选功能。</span></div>
+          </div>
+          <div class="s5-code">cd 04-正式发行版/全功能整合包2.8/game_modifier<br>python -m pip install -r requirements-build.txt<br>python main.py</div>
+        </section>
+
+        <section class="s5-sec">
+          <p class="s5-label">Documents</p>
+          <h2 class="s5-h2">去哪找资料</h2>
+          <div class="s5-links">
+            <a href="#p4">README</a>
+            <a href="#p4">开发规范</a>
+            <a href="#p4">经验手册</a>
+            <a href="#p4">Releases</a>
+          </div>
+        </section>
+
+        <footer class="s5-foot"><span>UCF 1.7 全功能整合包</span><span>2026 · 41 features</span></footer>
       </div>
     </div>
   </section>
