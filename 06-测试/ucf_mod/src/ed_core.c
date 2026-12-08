@@ -55,7 +55,7 @@ static int nav_cmd_set_pack(P g, const char* pack, const char* fp);
  * 「插件开关 → 可视化」实时下发（ucf_navcmd 的 cmd=vis，0.5 s 内生效）。
  *
  * Ctrl+S  SAVE ALL（markers + 点图）        Ctrl+V  可视化总开关（数据 + 点位小球）
- * Delete  删准星最近标记（3 m 内）          F2 / 长按 F 0.45 s  路点菜单
+ * Delete  删准星最近标记（3 m 内）          F2 / 长按 T 0.45 s  路点菜单
  * Ctrl+E  手动导出 JSON                    Ctrl+Shift+X  只读采集（这两个待定）
  *
  * 2026-11-25 用户要求：游戏内编辑**必须手动保存**。所有加点/删点/连线/跳链/
@@ -457,6 +457,7 @@ void nav_cmd_tick(P g) {
   char label[64] = "";
   char out[MAX_PATH] = "";
   char botout[MAX_PATH] = "";      /* 人机寻路路线日志（可选，独立文件） */
+  float gap = 0.0f, link = 0.0f;   /* 手动走图采点：可选参数，0 = 用 WG_* 默认值 */
   int hz = 0;
   unsigned long long seq = 0;
   int have = 0;
@@ -480,6 +481,8 @@ void nav_cmd_tick(P g) {
     if (sscanf(line, "hz=%d", &hz) == 1) continue;
     if (sscanf(line, "map=%63s", mapname) == 1) continue;
     if (sscanf(line, "label=%63s", label) == 1) continue;
+    if (sscanf(line, "gap=%f", &gap) == 1) continue;
+    if (sscanf(line, "link=%f", &link) == 1) continue;
     if (sscanf(line, "on=%d", &v_on) == 1) continue;
     if (sscanf(line, "nodes=%d", &v_nodes) == 1) continue;
     if (sscanf(line, "nano=%d", &v_nano) == 1) continue;
@@ -568,6 +571,11 @@ void nav_cmd_tick(P g) {
   if (!strcmp(cmd, "follow")) {                   /* 2026-11-28 跟随式可通行性采样 */
     if (!strcmp(act, "stop") || !strcmp(act, "off")) gf_stop("console");
     else gf_start();
+    return;
+  }
+  if (!strcmp(cmd, "walk")) {                     /* 2026-12-08 手动走图采点 */
+    if (!strcmp(act, "stop") || !strcmp(act, "off")) wg_stop("console");
+    else wg_start(gap > 0.5f ? gap : WG_GAP, link > 0.5f ? link : WG_LINK);
     return;
   }
   if (!strcmp(cmd, "vis")) {                      /* 可视化实时开关：控制台勾选框下发，不重进图 */
@@ -663,7 +671,7 @@ void editor_tick(void) {
   spawn_early_tick();         /* 出生点：MapManager 一出现就套（抢在人机第一次出生前） */
   spawn_tick();               /* 出生点覆盖：进图后重套 / 游戏重建数组后自愈 */
   box_tick();                 /* 红蓝升级箱点位：进图后并进 MapManager 的数组 */
-  menu_tick();                /* F2 / 长按 F 路点菜单 */
+  menu_tick();                /* F2 / 长按 T 路点菜单 */
   toast_tick();               /* 屏幕中央提示：到点隐藏 */
   ss_tick();                  /* 采样会话（录制 / 采集同一套）：控制台开了才写文件，与可视化无关 */
   nav_edit_tick();            /* 等图稳定后自动套用本图的编辑（不看 vis 开关） */
@@ -684,6 +692,7 @@ void editor_tick(void) {
   wpinfo_tick();              /* 路点悬停信息：10 ms 定时器没开时当 4 Hz 兜底 */
   area_label_tick();          /* 守卫区头顶编号 A/B/C + 区内守卫点数（vis 关掉时自己隐藏） */
   gf_tick();                  /* 跟随式可通行性采样：采 + 画 + 状态（独立于 Ctrl+V） */
+  wg_tick();                  /* 手动走图采点：和 gf 互斥，共用左上角 HUD */
   edge_dir_sync();            /* 单向边箭头：只有菜单开着才显示 */
   if (!g_visOn) {
     if ((++ticks % 8) == 0) overlay_refresh();   /* 可视化关着也保持面板数字是活的 */

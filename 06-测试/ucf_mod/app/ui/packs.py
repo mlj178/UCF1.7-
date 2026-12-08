@@ -216,6 +216,12 @@ def _is_pack_dir(path):
         return False
 
 
+def draft_present(pid):
+    r"""这个包 id 现在有没有草稿：目录里有 manifest.json 或 <指纹>.txt。"""
+    d = pack_dir(pid)
+    return bool(d and os.path.isdir(d) and _is_pack_dir(d))
+
+
 def _is_map_root(path):
     r"""这个目录是不是「一张图的文件夹」：点图 / 可走面 / 标记 / edit\ / native\ / final\ 有一个就行。
 
@@ -877,7 +883,7 @@ class PackMixin:
                      d["backups"]),
                  "目录：%s\\edit\\" % folder.replace("/", "\\"),
                  "",
-                 "搬走的是点 / 边 / 跳链的改动（<指纹>.txt）和草稿元数据（manifest.json / nogen.txt）；",
+                 "搬走的是点 / 边 / 跳链的改动（<指纹>.txt）和草稿元数据（manifest.json / nogen.txt / _建法-*.txt）；",
                  "删完这张图回到「还没有草稿」，重画点「开始编辑这张图」。",
                  "文件进 archive\\pack_trash\\，误删能挪回；",
                  "点图 map.json / 可走面 / 本图标记 / 成品 final\\ 都不动。"]
@@ -907,9 +913,10 @@ class PackMixin:
         lines = ["「%s」的草稿元数据清掉，路线文件不动。" % where,
                  "",
                  "要搬：manifest.json（建法 / 指纹 / 创建时间）、nogen.txt（空图标记）",
+                 "不搬：_建法-*.txt（文件名就是建法，跟草稿一起留；草稿删了才会走）",
                  "不搬：<指纹>.txt —— 点 / 边 / 跳链的改动全部保留",
                  "",
-                 "清完这张图仍算「有草稿」，但建法会退回「增量」显示；",
+                 "清完这张图仍算「有草稿」，建法改看草稿头那一行（没有就显示「增量」）；",
                  "nogen.txt 没了，空图标记不完整；插件已不自动铺点，不影响路线。",
                  "常规做法是连路点草稿一起清（「清理路点草稿」），只删元数据是给排查用的。",
                  "文件进 archive\\pack_trash\\，误删能挪回。"]
@@ -1580,6 +1587,7 @@ class PackMixin:
                       newline="\n") as f:
                 json.dump(man, f, ensure_ascii=False, indent=2)
                 f.write("\n")
+            ND.sync_draft_mark(pdir)      # edit\_建法-*.txt：文件名把建法说清楚
         except OSError as exc:
             self.set_status("建草稿失败：%s" % exc)
             return

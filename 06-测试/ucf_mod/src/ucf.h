@@ -819,6 +819,33 @@ void menu_close(void);
 
 typedef struct { int kx, kz; float x, z, y; unsigned long long t; } GFCELL;
 
+/* =============== 手动走图采点（walk graph sampling） ===============
+ * 2026-12-08：按 docs/guide/手动走图-采点连边/README.md 实现。
+ * 做法：玩家脚下每 WG_GAP 米落一个点；新点向 WG_LINK 内、按 WG_SECT 个
+ * 水平扇区各取最近的候选，三根射线（0.35 / 0.95 / 1.55 m）都通才连一条
+ * ray 边；走过的相邻两点直接连 walk 边。数据追加写 <图>\edit\walk_graph\walk_graph.txt，
+ * 走几趟累计成一张网，离线 walkgraph.py 再导出成点图包。
+ * 和跟随采样的区别：这里记稀疏三维点（同一 x、z 可以多层），面图那边是
+ * 1 m 格高度表；两者都从玩家脚下取地面，产物和用途不同。
+ * 游戏内：绿线 = 边，青点 = 节点，黄线 = 本次轨迹，粉十字 = 最新点；
+ * 共用跟随采样那行左上角 HUD（两个采样互斥）。
+ * ================================================================= */
+#define WG_GAP       2.00f     /* 相邻节点间距（米） */
+#define WG_DEV       0.35f     /* 偏离走线多少米补点 */
+#define WG_STEP      0.45f     /* 竖直变化多少米补点 */
+#define WG_DUP       0.35f     /* 三维判重半径（和 nav_find 吸附半径一致） */
+#define WG_RISE      0.60f     /* 边两端最大高差；再大按断层处理 */
+#define WG_LINK      6.00f     /* 射线连边最大长度 */
+#define WG_MIN       1.00f     /* 射线连边最小长度 */
+#define WG_SECT      8         /* 水平方向扇区数，每个扇区最多一条 ray 边 */
+#define WG_NY        0.96f     /* 只收水平面（和跟随采样同一口径） */
+#define WG_MAX       8192      /* 节点上限（内存表；导出还受 NAV_ED_MAX 限制） */
+#define WG_EMAX      32768     /* 边上限 */
+#define WG_DRAW_R    40.0f     /* 画多远 */
+#define WG_DRAW_E    1200      /* 最多画多少条边 */
+#define WG_PERIOD_MS 250       /* 采样周期，和心跳一致 */
+#define WG_TELE      15.0f     /* 单帧水平位移超过它按传送处理 */
+
 /* 主线程 tick：等图稳定 -> 读本图的编辑文件 -> 套用 */
 /* 2026-11-28：grow 重建点图后，人机手里还攥着旧 GraphNode 指针 ->
  * Bot.Update 每帧空指针（实测只加 1 个点也刷）。把 Bot 上那几个节点引用清空，
@@ -1082,6 +1109,10 @@ void pack_init(void);
 void gf_tick(void);
 void gf_start(void);
 void gf_stop(const char* why);
+void wg_tick(void);
+void wg_start(float gap, float link);
+void wg_stop(const char* why);
+void wg_scene_off(void);
 void nav_cmd_tick(P g);
 void bot_rebind_after_apply(void);
 void nav_edit_tick(void);

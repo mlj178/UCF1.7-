@@ -54,6 +54,12 @@ class DataTab:
                                      font=FONT_S, fg_color="#3a3f47", hover_color="#4a5058",
                                      command=lambda p=root: self.open_folder(p))
             open_btn.pack(side="right", padx=(8, 0))
+            # 2026-12-08 用户要求：按钮旁标出这块目录里该看的文件名 + 后缀
+            card_files = {"①": "native\\map.json · navmesh.bin",
+                          "③": "winhttp.dll · winhttp_orig.dll · level9"}
+            if tag in card_files:
+                ctk.CTkLabel(prow, text="→ " + card_files[tag], font=FONT_S,
+                             text_color="#8a8f96", anchor="e").pack(side="right", padx=(8, 0))
             ctk.CTkLabel(prow, text=root, font=("Consolas", 11), text_color="#7f8792",
                          anchor="w", justify="left", wraplength=500).pack(
                 side="left", fill="x", expand=True)
@@ -65,10 +71,13 @@ class DataTab:
                 self.dev_open = {}
                 ctk.CTkFrame(box, height=1, fg_color="#33383f").pack(
                     fill="x", padx=12, pady=(6, 0))
-                for key, label, color, sub in (
-                        ("final", "成品（各图 final/ · 只读）", "#d6b676", FINAL_ROOT),
-                        ("packs", "编辑中（packs · 可写）", "#8fb7d9", PACKS),
-                        ("vis", "收件箱（vis）", "#9aa0a6", TEST_VIS)):
+                for key, label, color, sub, files in (
+                        ("final", "成品（各图 final/ · 只读）", "#d6b676", FINAL_ROOT,
+                         "final\\<指纹>.txt · navmesh.bin"),
+                        ("packs", "编辑中（packs · 可写）", "#8fb7d9", PACKS,
+                         "edit\\<指纹>.txt · manifest.json"),
+                        ("vis", "收件箱（vis）", "#9aa0a6", TEST_VIS,
+                         "rec\\*.jsonl · trace\\*.jsonl")):
                     rw = ctk.CTkFrame(box, fg_color="transparent")
                     rw.pack(fill="x", padx=12, pady=(6, 0))
                     ctk.CTkLabel(rw, text=label, font=FONT_S, text_color=color,
@@ -79,13 +88,17 @@ class DataTab:
                                        command=lambda p=sub: self.open_folder(p))
                     op.pack(side="right", padx=(8, 0), anchor="n")
                     self.dev_open[key] = op
+                    ctk.CTkLabel(rw, text="→ " + files, font=FONT_S,
+                                 text_color="#8a8f96", anchor="e").pack(
+                        side="right", padx=(8, 0), anchor="n")
                     txt = ctk.CTkLabel(rw, text="", font=FONT_S, anchor="w", justify="left",
                                        text_color="#c9d1d9", wraplength=600)
                     txt.pack(side="left", fill="x", expand=True)
-                    # 窗口变宽/变窄就重算换行宽度：148 给标签、66 给「打开」按钮，
-                    # 再留 46 的余量——Configure 事件偶尔比最终宽度早到，宁可早换行也别截字
+                    # 窗口变宽/变窄就重算换行宽度：148 给标签、66 给「打开」按钮、
+                    # 250 给文件名提示，再留 26 的余量——Configure 事件偶尔比最终宽度早到，
+                    # 宁可早换行也别截字
                     rw.bind("<Configure>", lambda e, w=txt: w.configure(
-                        wraplength=max(200, e.width - 260)))
+                        wraplength=max(180, e.width - 490)))
                     self.dev_rows[key] = txt
                 ctk.CTkFrame(box, height=8, fg_color="transparent").pack()
             else:

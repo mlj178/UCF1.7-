@@ -364,7 +364,6 @@ body.locked .hint, body.locked .flyhint, body.locked #featBar{display:none}
           <label class="chk"><input type="checkbox" id="c-geo" checked><span class="dot" style="background:#6b7f96"></span>地形</label>
           <label class="chk"><input type="checkbox" id="c-tex" checked><span class="dot" style="background:#d9a066"></span>贴图<b id="tex-cnt" style="margin-left:6px;font-weight:400;color:var(--tx3)">-</b></label>
           <label class="chk"><input type="checkbox" id="c-navmesh" checked><span class="dot" style="background:#26e08e"></span>可走面（A* NavMesh）<b id="navm-cnt" style="margin-left:6px;font-weight:400;color:var(--tx3)">-</b></label>
-          <label class="chk" title="离线生成的全自动扫描效果预览，只读对比，不参与生产"><input type="checkbox" id="c-preview"><span class="dot" style="background:#ff9a2e"></span>全自动预览（仅对比）<b id="prevm-cnt" style="margin-left:6px;font-weight:400;color:var(--tx3)">-</b></label>
           <label class="chk"><input type="checkbox" id="c-edges" checked><span class="dot" style="background:var(--edge)"></span>连接边</label>
           <label class="chk"><input type="checkbox" id="c-blocked" checked><span class="dot" style="background:var(--blocked)"></span>不可走路点</label>
           <label class="chk"><input type="checkbox" id="c-tagged" checked><span class="dot" style="background:var(--tagged)"></span>带 tag 路点</label>
@@ -457,7 +456,6 @@ body.locked .hint, body.locked .flyhint, body.locked #featBar{display:none}
           <button class="btn" id="b3-marks" title="坐标标记列表：可定位、可删除">标记 <span id="b3-markn">0</span></button>
           <span class="sep"></span>
           <label class="chk" style="padding:0 4px" title="按游戏原贴图渲染；取消就是原来的灰模"><input type="checkbox" id="c3-tex" checked>贴图</label>
-          <label class="chk" style="padding:0 4px" title="全自动扫描预览（只读对比）：橙色，不参与生产"><input type="checkbox" id="c3-preview">预览</label>
           <label class="chk" style="padding:0 4px" title="只在选中点附近 ±25 m 画地形"><input type="checkbox" id="c3-near">近处</label>
           <label class="chk" style="padding:0 4px" title="路点穿透墙壁也能看见（半透明叠加）"><input type="checkbox" id="c3-xray" checked>穿透</label>
           <label class="chk" style="padding:0 4px" title="汉字罗盘：北 = 世界 -Z（俯视的上方），和工作台平面图同一套方向"><input type="checkbox" id="c3-comp" checked>方向</label>
@@ -662,8 +660,6 @@ const S = {
   /* 地形 */
   geo: null, geoLevel: "", geoBusy: false,
   navm: null, navmLevel: "", navmBusy: false, showNavm: true,
-  /* 全自动扫描预览：只读对比，不参与生产（<图>/edit/bake/fullscan_preview.navmesh） */
-  prevm: null, prevmLevel: "", prevmBusy: false, showPrevm: false,
   band: { on: false, lo: -50, hi: 50 },
   plan: null, planKey: "",
   showGeo: true, showTex: true, showEdges: true, showBlocked: true, showTagged: true,
@@ -1419,7 +1415,6 @@ function afterLoad(file) {
   if (S.level) { renderLevelSelect(); $("lvsel").value = S.level; }
   loadGeo(S.level);
   loadNavm(S.level);
-  if (S.showPrevm) loadPrevm(S.level);
   fitBoth();
   setMsg("已载入 " + file + (S.txtLoaded ? (" · 套用游戏清单 " + S.txtOps + " 条") : ""), "ok");
   refreshAll();
@@ -1516,37 +1511,6 @@ async function loadNavm(level) {
   }
 }
 
-/* ---- 全自动扫描预览（只读对比）：/api/navmesh?preview=1 -----------------
- * 数据由 tools/geo/fullscan_preview.py 离线生成，只写 <图>/edit/bake/，
- * 和编辑中的 navmesh.bin 完全分开，不会参与生产。 */
-async function loadPrevm(level) {
-  if (!S.canServer || !level) { S.prevm = null; S.prevmLevel = ""; setPrevmCount(); schedule(); return; }
-  if (S.prevmLevel === level && S.prevm) { setPrevmCount(); return; }
-  if (S.prevmBusy) return;
-  S.prevmBusy = true;
-  try {
-    const r = await fetch("/api/navmesh?level=" + encodeURIComponent(level) + "&preview=1",
-                          { cache: "no-store" });
-    if (!r.ok) {
-      const j = await r.json().catch(function () { return {}; });
-      throw new Error(j.error || ("HTTP " + r.status));
-    }
-    const buf = await r.arrayBuffer();
-    S.prevm = parseNavm(buf);
-    S.prevmLevel = level;
-    setMsg("全自动预览已载入（只读，不参与生产）：" + level + " · " +
-           S.prevm.tri + " 三角 / " + S.prevm.nv + " 顶点", "ok");
-  } catch (e) {
-    S.prevm = null; S.prevmLevel = "";
-    setMsg("没有全自动预览数据：" + e.message, "warn");
-  } finally {
-    S.prevmBusy = false;
-    setPrevmCount();
-    if (gl3.ready) uploadPrevm();
-    schedule();
-  }
-}
-
 /* ---- 可走面（A* NavMeshGraph）：两种格式都认 ----------------------
  * 旧：UCFNM3\0 | int32 nv | int32 索引数 | int32 ntile | uint8 标志[4]
  *     | float 矩阵[16] | float 平移[3]
@@ -1615,17 +1579,6 @@ function setNavmCount() {
   const el = $("navm-cnt");
   if (!el) return;
   el.textContent = S.navm ? (S.navm.tri + " 三角 / " + S.navm.nv + " 顶点") : "无数据";
-}
-
-function setPrevmCount() {
-  const el = $("prevm-cnt");
-  if (el) el.textContent = S.prevm ? (S.prevm.tri + " 三角 / " + S.prevm.nv + " 顶点") : "无数据";
-  const cb = $("c3-preview");
-  if (cb) {
-    cb.title = S.prevm
-      ? ("全自动扫描预览（只读对比）· " + S.prevm.tri + " 三角，不参与生产")
-      : "全自动扫描预览（只读对比）：先生成 edit/bake/fullscan_preview.navmesh";
-  }
 }
 
 /* 贴图开关旁边的小字：这张图有几张贴图、已经载入几张 */
@@ -2158,23 +2111,6 @@ function render2() {
     c.stroke();
   }
 
-  /* 全自动扫描预览（俯视图）：橙色边，和当前面网叠加看覆盖差异 */
-  if (S.showPrevm && S.prevm && s > 0.8) {
-    const P = S.prevm, PV = P.verts, PI = P.idx;
-    c.strokeStyle = "rgba(255,154,46,.42)";
-    c.lineWidth = 1;
-    c.beginPath();
-    for (let t = 0; t < P.tri; t++) {
-      const a = PI[t * 3], b = PI[t * 3 + 1], d = PI[t * 3 + 2];
-      if (a >= P.nv || b >= P.nv || d >= P.nv) continue;
-      c.moveTo(sx(PV[a * 3]), sy(PV[a * 3 + 2]));
-      c.lineTo(sx(PV[b * 3]), sy(PV[b * 3 + 2]));
-      c.lineTo(sx(PV[d * 3]), sy(PV[d * 3 + 2]));
-      c.closePath();
-    }
-    c.stroke();
-  }
-
   /* 连线 */
   if (S.showEdges && s > 0.35) {
     c.lineWidth = s > 5 ? 1.2 : 1;
@@ -2377,8 +2313,6 @@ const gl3 = {
   tex: {}, texLevel: "", texCount: 0, texAlpha: {},
   hideCount: 0, clipCount: 0,
   navPos: null, navCol: null, navCount: 0, navDirty: true,
-  /* 全自动预览面（橙色）：和当前面网分开一组缓冲，便于叠加对比 */
-  pmPos: null, pmCol: null, pmCount: 0,
   featPos: null, featCol: null, featSel: null, featCount: 0,
   featLinePos: null, featLineCol: null, featLineCount: 0, featDirty: true,
   rzPos: null, rzCol: null, rzCount: 0, rzDirty: true
@@ -2386,8 +2320,12 @@ const gl3 = {
 
 const VS_MESH = [
   "attribute vec3 aPos;", "attribute vec3 aNrm;", "attribute vec2 aUV;",
-  "uniform mat4 uVP;", "varying vec3 vN; varying vec3 vW; varying vec2 vUV;",
-  "void main(){ vN=aNrm; vW=aPos; vUV=aUV; gl_Position = uVP*vec4(aPos,1.0); }"
+  "uniform mat4 uVP;", "uniform vec4 uUVST; uniform float uUVWrap;",
+  "varying vec3 vN; varying vec3 vW; varying vec2 vUV;",
+  "void main(){ vN=aNrm; vW=aPos;",
+  "  vec2 uv = (uUVWrap > 0.5) ? fract(aUV) : aUV;",
+  "  vUV = uv * uUVST.xy + uUVST.zw;",
+  "  gl_Position = uVP*vec4(aPos,1.0); }"
 ].join("\n");
 const FS_MESH = [
   "precision mediump float;",
@@ -2600,13 +2538,25 @@ function textureAlphaStats(img) {
   c.drawImage(img, 0, 0, n, n);
   const d = c.getImageData(0, 0, n, n).data;
   let sum = 0, low = 0, min = 255;
-  for (let i = 3; i < d.length; i += 4) {
-    const a = d[i];
-    sum += a;
-    if (a < min) min = a;
-    if (a < 250) low++;
+  let x0 = n, y0 = n, x1 = -1, y1 = -1;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const a = d[(y * n + x) * 4 + 3];
+      sum += a;
+      if (a < min) min = a;
+      if (a < 250) low++;
+      if (a > 8) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
   }
-  return { mean: sum / (n * n), min: min, lowFrac: low / (n * n) };
+  /* 不透明像素的包围盒（UV 坐标；贴图上传时 UNPACK_FLIP_Y_WEBGL，v 要翻过来）。
+   * 用于识别「整张贴图只有一小块有效、其余透明」的图集贴图。 */
+  const box = x1 >= x0 ? [x0 / n, 1 - (y1 + 1) / n, (x1 + 1) / n, 1 - y0 / n] : [0, 0, 1, 1];
+  return { mean: sum / (n * n), min: min, lowFrac: low / (n * n), box: box };
 }
 
 /* 每块地形在 XZ 平面的包围面积：用来认出「面积巨大、三角形很少」的雾/背景板。 */
@@ -2635,6 +2585,10 @@ function buildGeoChunkMeta() {
 }
 
 const FOG_CHUNK_RE = /(fog|cloud|sky|backdrop|volume|mist|haze|atmos)/i;
+/* 箱子 / 货箱 / 集装箱：贴图 alpha 常被美术当遮罩用，但游戏里按不透明渲染。
+ * 自动 alpha clip 会把箱体裁掉大半（运输船 SBOX_02 约 76% 透明），
+ * 所以这类块强制 opaque；只有材质明确 ch.alpha=1 时才走 clip。 */
+const SOLID_PROP_RE = /(sbox|box|crate|container|barrel|drum)/i;
 
 /* 返回 opaque / clip / hide：
  *   hide  = 雾、天空、巨大半透明背景板，默认不画；
@@ -2647,6 +2601,7 @@ function geoChunkMode(ch, i) {
   const label = (ch.name || "") + " " + tf;
   if (FOG_CHUNK_RE.test(label)) return S.showFog ? "clip" : "hide";
   if (ch.alpha) return "clip";
+  if (SOLID_PROP_RE.test(label)) return "opaque";
   const st = gl3.texAlpha[tf];
   if (!st || st.lowFrac < 0.02) return "opaque";
   const area = (gl3.geoChunkMeta[i] && gl3.geoChunkMeta[i].area) || 0;
@@ -2657,6 +2612,19 @@ function geoChunkMode(ch, i) {
     if (area > 5000 && st.mean < 40 && ch.count < 500) return "hide";
   }
   return "clip";
+}
+
+/* 图集贴图里只有一小块有效时，把箱子/货箱的 UV 重新映射到不透明包围盒。
+ * 运输船 SBOX_02：UV 是 0..3 的平铺坐标，但贴图只有左上 1/2 是有效金属，
+ * 其余全透明；不重映射就会采到透明区，箱体发黑/缺块。 */
+function atlasUVBox(ch, tf) {
+  if (!SOLID_PROP_RE.test(ch.name || "")) return null;
+  if (/(ghost|glass|window|decal|light)/i.test((ch.name || "") + " " + tf)) return null;
+  const st = gl3.texAlpha[tf];
+  if (!st || !st.box || st.lowFrac < 0.5) return null;
+  const b = st.box, w = b[2] - b[0], h = b[3] - b[1];
+  if (w < 0.05 || h < 0.05) return null;
+  return b;
 }
 
 function loadGeoTextures() {
@@ -2736,36 +2704,6 @@ function uploadNavm() {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl3.nmCol);
   gl.bufferData(gl.ARRAY_BUFFER, col.subarray(0, w * 3), gl.STATIC_DRAW);
   gl3.nmCount = w;
-}
-
-/* 全自动预览面：橙色线框，比当前面网略高 6 cm，叠加时不打架 */
-function uploadPrevm() {
-  const gl = gl3.gl;
-  if (!gl3.ready) return;
-  const N = S.prevm;
-  if (!N) { gl3.pmCount = 0; return; }
-  const n = N.tri * 6;
-  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
-  const V = N.verts, Ix = N.idx;
-  let w = 0;
-  const CR = 1.00, CG = 0.56, CB = 0.18;
-  for (let t = 0; t < N.tri; t++) {
-    const a = Ix[t * 3], b = Ix[t * 3 + 1], c = Ix[t * 3 + 2];
-    if (a >= N.nv || b >= N.nv || c >= N.nv) continue;
-    const ia = a * 3, ib = b * 3, ic = c * 3;
-    const pairs = [ia, ib, ib, ic, ic, ia];
-    for (let k = 0; k < 6; k++, w++) {
-      const o = pairs[k];
-      pos[w * 3] = V[o]; pos[w * 3 + 1] = V[o + 1] + 0.06; pos[w * 3 + 2] = V[o + 2];
-      col[w * 3] = CR; col[w * 3 + 1] = CG; col[w * 3 + 2] = CB;
-    }
-  }
-  if (!gl3.pmPos) { gl3.pmPos = gl.createBuffer(); gl3.pmCol = gl.createBuffer(); }
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl3.pmPos);
-  gl.bufferData(gl.ARRAY_BUFFER, pos.subarray(0, w * 3), gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl3.pmCol);
-  gl.bufferData(gl.ARRAY_BUFFER, col.subarray(0, w * 3), gl.STATIC_DRAW);
-  gl3.pmCount = w;
 }
 
 function navBuffers() {
@@ -2979,6 +2917,8 @@ function render3() {
     const alphaU = gl.getUniformLocation(p, "uAlphaTest");
     const texU = gl.getUniformLocation(p, "uTex");
     if (texU) gl.uniform1i(texU, 0);
+    const uvstU = gl.getUniformLocation(p, "uUVST");
+    const uvwU = gl.getUniformLocation(p, "uUVWrap");
     const texList = (S.geo.hdr && S.geo.hdr.tex) || [];
     const wantTex = !!(S.showTex && hasUV && texList.length && gl3.texCount);
     const chunks = gl3.geoChunks;
@@ -2990,8 +2930,16 @@ function render3() {
       if (mode === "clip") clipped++;
       const cc = ch.color || [1, 1, 1];
       let tx = null;
+      gl.uniform4f(uvstU, 1, 1, 0, 0);
+      gl.uniform1f(uvwU, 0);
       if (wantTex && ch.tex >= 0 && texList[ch.tex]) tx = gl3.tex[texList[ch.tex].file] || null;
       if (tx) {
+        const tf = texList[ch.tex].file;
+        const box = atlasUVBox(ch, tf);
+        if (box) {
+          gl.uniform4f(uvstU, box[2] - box[0], box[3] - box[1], box[0], box[1]);
+          gl.uniform1f(uvwU, 1);
+        }
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, tx);
         gl.uniform1f(useTexU, 1);
@@ -3022,19 +2970,6 @@ function render3() {
     gl.bindBuffer(gl.ARRAY_BUFFER, gl3.nmCol);
     gl.enableVertexAttribArray(nCol); gl.vertexAttribPointer(nCol, 3, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.LINES, 0, gl3.nmCount);
-  }
-
-  /* 全自动扫描预览（只读对比）：橙色线框，和上面的绿色当前面网分开画 */
-  if (S.showPrevm && gl3.pmCount) {
-    const pp = gl3.progDraw;
-    gl.useProgram(pp);
-    gl.uniformMatrix4fv(gl.getUniformLocation(pp, "uVP"), false, CAM.VP);
-    const pPos = gl.getAttribLocation(pp, "aPos"), pCol = gl.getAttribLocation(pp, "aCol");
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl3.pmPos);
-    gl.enableVertexAttribArray(pPos); gl.vertexAttribPointer(pPos, 3, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl3.pmCol);
-    gl.enableVertexAttribArray(pCol); gl.vertexAttribPointer(pCol, 3, gl.FLOAT, false, 0, 0);
-    gl.drawArrays(gl.LINES, 0, gl3.pmCount);
   }
 
   /* 连线 */
@@ -3074,7 +3009,6 @@ function render3() {
   drawFeat3();
 
   const ninfo = S.navm ? (" · 可走面 <b>" + S.navm.tri + "</b> 三角") : "";
-  const pinfo = (S.showPrevm && S.prevm) ? (" · 预览 <b>" + S.prevm.tri + "</b> 三角") : "";
   const tinfo = S.geo ? (S.geo.nt + " 三角形" + (gl3.texCount ? " · 贴图 " + gl3.texCount : "")) : "无地形";
   const rinfo = (((S.routes && S.routes.length) || (S.zones && S.zones.length))
     ? (" · 路线 <b>" + ((S.routes || []).length) + "</b> / 区域 <b>" + ((S.zones || []).length) + "</b>")
@@ -3085,7 +3019,7 @@ function render3() {
   if (isLocked()) {
     $("hud3").innerHTML = "漫游 <b>" + Math.round(speedNow) + "</b> m/s · Esc 释放鼠标 · 偏航 <b>" +
       (S.v3.yaw * 180 / Math.PI).toFixed(0) + "°</b> · 俯仰 <b>" +
-      (S.v3.pitch * 180 / Math.PI).toFixed(0) + "°</b> · " + tinfo + ninfo + pinfo + rinfo + foginfo + nearinfo;
+      (S.v3.pitch * 180 / Math.PI).toFixed(0) + "°</b> · " + tinfo + ninfo + rinfo + foginfo + nearinfo;
   } else {
     $("hud3").innerHTML = "单击 3D 锁定鼠标 · 速度 <b>" + Math.round(speedNow) + "</b> m/s · F 全图" + foginfo + nearinfo;
   }
@@ -4253,14 +4187,12 @@ function bindTopbar() {
     S.level = this.value;
     S.geo = null; S.geoLevel = ""; S.plan = null; S.planKey = "";
     S.navm = null; S.navmLevel = ""; gl3.nmCount = 0; setNavmCount();
-    S.prevm = null; S.prevmLevel = ""; gl3.pmCount = 0; setPrevmCount();
     gl3.geoBuf = null; gl3.geoChunks = []; S.triIndex = null;
     S.bandTouched = false;
     updateBandFromNodes();
     if (S.level) {
       loadGeo(S.level);
       loadNavm(S.level);
-      if (S.showPrevm) loadPrevm(S.level);
     }
     doNameSave();
     schedule();
@@ -4337,16 +4269,6 @@ function bindSide() {
     if (S.showNavm && !S.navm && S.level) loadNavm(S.level);
     schedule();
   });
-  /* 全自动预览：侧栏和 3D 工具条两个开关同步；只读，不参与生产 */
-  function syncPrevm(on) {
-    S.showPrevm = !!on;
-    if ($("c-preview")) $("c-preview").checked = S.showPrevm;
-    if ($("c3-preview")) $("c3-preview").checked = S.showPrevm;
-    if (S.showPrevm && !S.prevm && S.level) loadPrevm(S.level);
-    schedule();
-  }
-  if ($("c-preview")) $("c-preview").addEventListener("change", function () { syncPrevm(this.checked); });
-  if ($("c3-preview")) $("c3-preview").addEventListener("change", function () { syncPrevm(this.checked); });
   ["c-geo", "c-edges", "c-blocked", "c-tagged", "c-feats", "c-iso"].forEach(function (id) {
     $(id).addEventListener("change", function () {
       S.showGeo = $("c-geo").checked;
@@ -4903,7 +4825,6 @@ async function autoOpen() {
       try { $("lvsel").value = forceLevel; } catch (e) {}
       try { await loadGeo(forceLevel); } catch (e) {}
       try { await loadNavm(forceLevel); } catch (e) {}
-      if (S.showPrevm) { try { await loadPrevm(forceLevel); } catch (e) {} }
       loadMarks();
     }
     return;
@@ -4914,7 +4835,6 @@ async function autoOpen() {
     try { $("lvsel").value = forceLevel; } catch (e) {}
     try { await loadGeo(forceLevel); } catch (e) {}
     try { await loadNavm(forceLevel); } catch (e) {}
-    if (S.showPrevm) { try { await loadPrevm(forceLevel); } catch (e) {} }
     loadMarks();
     return;
   }
@@ -4978,13 +4898,6 @@ async function boot() {
     S.showCompass = false;
     const cc = $("c3-comp");
     if (cc) cc.checked = false;
-  }
-  /* 深链接：?preview=1 打开就叠加“全自动扫描预览”（只看，不参与生产） */
-  if (/[?&]preview=1(&|$)/.test(location.search)) {
-    S.showPrevm = true;
-    const pv = $("c-preview"), pv3 = $("c3-preview");
-    if (pv) pv.checked = true;
-    if (pv3) pv3.checked = true;
   }
   syncSizes();
   applyLayout();

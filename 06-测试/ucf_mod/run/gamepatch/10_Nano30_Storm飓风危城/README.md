@@ -7,22 +7,26 @@
 | 开关 | `hidden_map`（控制台「插件开关 → 地图 → 加载暴风地图」） |
 | 改的文件 | `UnityCrossFire_Data\level9` 一个 |
 | 原版 | 192,140 B · `7d6785dc…` |
-| 补丁后 | 192,144 B · `a0eebc74…` |
+| 补丁后 | 192,144 B · `a0eeebc7…` |
 
 ## 改了什么（6 个字节）
 
 | 偏移 | 原 | 新 | 含义 |
 | --- | --- | --- | --- |
 | `0x1F` | `8C` | `90` | 文件头 size `0x2EE8C → 0x2EE90`（文件 +4 字节） |
-| `0xB1DE` | `01` | `00` | `Canvas1` 的 `m_IsActive` |
-| `0xB40A` | `01` | `00` | `Canvas2` |
-| `0xB5FE` | `01` | `00` | `Canvas3` |
-| `0xB77E` | `01` | `00` | `EventSystem` |
-| `0xE56A` | `01` | `00` | `SniperCrosshariBG` |
+| `0xB1DE` | `01` | `00` | `Canvas2` 的 `m_IsActive` |
+| `0xB40A` | `01` | `00` | `Canvas1` 的 `m_IsActive` |
+| `0xB5FE` | `01` | `00` | `EventSystem` 的 `m_IsActive` |
+| `0xB77E` | `01` | `00` | `Canvas3` 的 `m_IsActive` |
+| `0xE56A` | `01` | `00` | `SniperCrosshariBG` 的 `m_IsActive` |
 
 效果：进暴风图后**人机正常生成**（不改的话 `probe: bots=0`，改了 `bots=8`）。
+这 5 个对象被关掉后，场景自带的 `Canvas1/HUD_Bag` 也一起停掉，对局改用游戏预制体的 HUD，B 键才能打开背包。
 机制目前是黑箱（这 5 个都是 UI 对象，没有一个跟 AI 相关）；详细分析与 A/B 方案对比见
-`docs\guide\01-流程说明-部署总览.md` 第七节。
+`docs\guide\01-流程说明-部署总览.md` 第八节，背包那条见
+`docs\guide\Storm原生与补充对比\Storm（飓风危城）原生与补充对比.md` 3.4。
+
+2026-12-08 按对象字节边界重核：`0xB1DE` 是 `Canvas2`，`0xB40A` 是 `Canvas1`，`0xB5FE` 是 `EventSystem`，`0xB77E` 是 `Canvas3`；五个对象不变。
 
 ## 为什么整份文件而不是 6 字节补丁
 

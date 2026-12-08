@@ -242,14 +242,6 @@ def navmesh_for(level):
     return P.navmesh_file(P.MAPS, level)
 
 
-def navmesh_preview_for(level):
-    """全自动预览固定读编辑中：<图>/edit/bake/fullscan_preview.navmesh，不跟档位走。"""
-    p = P.navmesh_file(P.MAPS, level)
-    d = os.path.dirname(p) if p else os.path.join(MAPS, P.map_folder(level), P.EDIT_SUB)
-    q = os.path.join(d, "bake", "fullscan_preview.navmesh")
-    return q if os.path.isfile(q) else None
-
-
 # ------------------------------------------------------- 日志 / 自动归档（新增）
 AUTO = {"running": False, "at": "", "out": "", "runs": 0}
 # 2026-11-23：日志主位置在工程端 log\（控制台用 UCF_LOG_DIR 指给插件）；
@@ -1659,7 +1651,8 @@ def collect_packs():
         latest = 0
         try:
             for fn in os.listdir(d):
-                if not fn.lower().endswith(".txt") or fn.lower() == "nogen.txt" or ".bak" in fn:
+                if (not fn.lower().endswith(".txt") or fn.lower() == "nogen.txt"
+                        or ".bak" in fn or fn.startswith("_")):
                     continue
                 p = os.path.join(d, fn)
                 if not os.path.isfile(p):
@@ -2186,20 +2179,17 @@ class Handler(SimpleHTTPRequestHandler):
                 level = safe_token((q.get("level") or [""])[0])
                 if not level:
                     return self.send_json({"ok": False, "error": "缺少 level"}, 400)
-                preview = (q.get("preview") or [""])[0] in ("1", "true")
-                p = navmesh_preview_for(level) if preview else navmesh_for(level)
+                p = navmesh_for(level)
                 if not p:
                     return self.send_json({
-                        "ok": False, "level": level, "preview": preview,
-                        "error": ("没有 %s 的全自动预览面（先在控制台「开发者选项」生成 "
-                                  "edit/bake/fullscan_preview.navmesh）" % level) if preview else
-                                 ("没有 %s 的可走面文件（这张图没有 NavMeshGraph，或还没生成 navmesh.bin）" % level),
+                        "ok": False, "level": level,
+                        "error": "没有 %s 的可走面文件（这张图没有 NavMeshGraph，或还没生成 navmesh.bin）" % level,
                     }, 404)
                 with open(p, "rb") as f:
                     body = f.read()
                 if (q.get("info") or [""])[0] in ("1", "true"):
                     return self.send_json({
-                        "ok": True, "level": level, "preview": preview,
+                        "ok": True, "level": level,
                         "file": os.path.basename(p),
                         "bytes": len(body), "native_verts": NATIVE_VERTS.get(level),
                     })
@@ -2279,11 +2269,7 @@ def main():
     ensure_dirs()
     port = pick_port()
     # 2026-11-18 起只有一个只读入口；--studio 保留为无操作，防旧快捷方式报错。
-    # UCF_OPEN_PATH：控制台「打开 3D 对比」传进来的深链接（只允许本站路径）。
-    open_path = (os.environ.get("UCF_OPEN_PATH") or "").strip()
-    if not open_path.startswith("/"):
-        open_path = "/web/nav-studio.html"
-    url = "http://127.0.0.1:%d%s" % (port, open_path)
+    url = "http://127.0.0.1:%d/web/nav-studio.html" % port
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     srv.daemon_threads = True
     print("UCF 路点工作台 · 本地服务（路线只读 · 坐标标记可写）")

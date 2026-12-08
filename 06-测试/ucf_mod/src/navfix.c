@@ -909,7 +909,7 @@ static LRESULT CALLBACK NavProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     int ext = (l & 0x1000000) ? 1 : 0;
     int editor_menu_key(unsigned, int);
     int editor_menu_is_open(void);
-    /* 菜单键 / F2 / 长按 F 先在插件里处理；返回 1 表示已消费，不再传游戏。 */
+    /* 菜单键 / F2 / 长按 T 先在插件里处理；返回 1 表示已消费，不再传游戏。 */
     if (editor_menu_key((unsigned)w, ext)) return 0;
     if (w == VK_DELETE) {
       void editor_delete_nearest(void);

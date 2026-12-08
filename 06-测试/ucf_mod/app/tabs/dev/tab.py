@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""「开发者选项」页：原始轨迹采集（可加人机寻路路线）+ 跟随式可通行性采样。
+r"""「开发者选项」页：原始轨迹采集（可加人机寻路路线）+ 跟随式可通行性采样 + 手动走图采点。
 
 2026-11-24 目录重构：从 app/控制台.pyw 拆出，方法体原样搬，只换文件位置。
 2026-11-28：「地面扫描」（从天上往下扫整图）整套删掉，地面真值改由「跟随式采样」
@@ -8,7 +8,6 @@ r"""「开发者选项」页：原始轨迹采集（可加人机寻路路线）+
 """
 
 
-import json
 import os
 import shutil
 import struct
@@ -25,7 +24,7 @@ from ui.packs import write_nav_cmd
 from ui.util import _python, find_log, game_running, save_cfg
 
 GEO_SWEEP = os.path.join(APP, "tools", "geo", "sweep2navmesh.py")
-FULLSCAN_GRID_TOOL = os.path.join(APP, "tools", "geo", "fullscan_grid_preview.py")
+WALK_TOOL = os.path.join(APP, "tools", "geo", "walkgraph.py")
 #: NavMeshGraph 单 tile 顶点上限 4096（12 位索引），留点余量
 NM_MAX_VERTS = 4000
 
@@ -35,15 +34,17 @@ class DevTab:
     # 只放给开发 / 离线分析用的东西，正常玩图不需要：
     #   1) 原始轨迹采集：逐帧 JSONL，交给 AI 找「跳跃 / 蹲行 / 传送」的识别阈值
     #   2) 跟随式可通行性采样：面图用的地面真值（玩家脚下碰撞面，走一圈就采到）
+    #   3) 手动走图采点：走满整张图，脚下记点 + 射线连边，导成点图包
     # 2026-12-03：人机蹲跳 / 蹲走搬到「录制」页（见 record/tab.py「人机执行」卡片）。
     def build_dev_tab(self, tab):
-        r"""控制台「开发者选项」页：轨迹 + 人机路线采集 + 跟随采样（人机蹲跳 / 蹲走在「录制」页）。"""
+        r"""控制台「开发者选项」页：轨迹 + 人机路线采集 + 跟随采样 + 手动走图（人机蹲跳 / 蹲走在「录制」页）。"""
         body = ctk.CTkScrollableFrame(tab, corner_radius=0, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=2, pady=2)
         ctk.CTkLabel(
             body,
-            text="给开发 / 离线分析用的入口，正常玩图用不到。这一页两个采集入口："
-                 "逐帧轨迹（可同时采人机寻路路线）、跟随地面；都不改游戏本身，也不影响人机跑图。",
+            text="给开发 / 离线分析用的入口，正常玩图用不到。这一页三个采集入口："
+                 "逐帧轨迹（可同时采人机寻路路线）、跟随地面、手动走图（走满整张图）；"
+                 "都不改游戏本身，也不影响人机跑图。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
             wraplength=620).pack(fill="x", padx=12, pady=(8, 2))
         for key, label, desc, default in DEV_ITEMS:      # 开关已搬走，循环留空
@@ -51,7 +52,7 @@ class DevTab:
         self.init_trace_state()          # 轨迹采集的运行态先备好，卡片里直接用
         self.build_trace_card(body)
         self.build_follow_card(body)
-        self.build_fullscan_card(body)
+        self.build_walk_card(body)
 
     # ---- 跟随式可通行性采样（2026-11-28 建，2026-12-03 改为只采水平面）----
     # 2026-12-03 用户要求：storm 放弃凹凸不平的可走面，只保留水平面。
@@ -95,10 +96,23 @@ class DevTab:
         self.fl_btn_off = ctk.CTkButton(brow, text="停止采样", width=110, state="disabled",
                                         fg_color="#3a3a3a", command=self.follow_stop)
         self.fl_btn_off.pack(side="left", padx=(0, 6))
-        ctk.CTkButton(brow, text="打开地图数据文件夹", width=140, fg_color="#3a3a3a",
-                      command=lambda: os.startfile(PACKS)).pack(side="left", padx=(0, 6))
-        ctk.CTkButton(brow, text="打开 log 文件夹", width=120, fg_color="#3a3a3a",
-                      command=lambda: os.startfile(LOG_DIR)).pack(side="left")
+
+        # 2026-12-08 用户要求：打开按钮旁边标出这个功能产出的文件名 + 后缀
+        brow_open = ctk.CTkFrame(box, fg_color="transparent")
+        brow_open.pack(fill="x", padx=12, pady=(0, 6))
+
+        def open_cell(parent, text, width, cmd, files):
+            cell = ctk.CTkFrame(parent, fg_color="transparent")
+            cell.pack(side="left", padx=(0, 10))
+            ctk.CTkButton(cell, text=text, width=width, fg_color="#3a3a3a",
+                          command=cmd).pack(anchor="w")
+            ctk.CTkLabel(cell, text="→ " + files, font=FONT_S,
+                         text_color="#8a8f96", anchor="w").pack(anchor="w", pady=(2, 0))
+
+        open_cell(brow_open, "打开地图数据文件夹", 140, lambda: os.startfile(PACKS),
+                  "ground_samples.txt（<图>\\edit\\）")
+        open_cell(brow_open, "打开 log 文件夹", 120, lambda: os.startfile(LOG_DIR),
+                  "ground_follow.log · ground_follow.status")
         brow2 = ctk.CTkFrame(box, fg_color="transparent")
         brow2.pack(fill="x", padx=12, pady=(0, 6))
         self.fl_btn_bake = ctk.CTkButton(brow2, text="烘焙并安装可走面", width=150,
@@ -113,118 +127,6 @@ class DevTab:
         self.fl_stat.pack(fill="x", padx=12, pady=(0, 8))
         self.fl_state = "idle"
         self.fl_t0 = 0.0
-
-    # ---- 全自动扫描预览（2026-12-07）：只读对比，不参与生产 ----
-    def build_fullscan_card(self, parent):
-        r"""「视频方案长什么样」的离线预览：整图碰撞面 -> 平整格网预览。
-
-        目标：先让用户看到“全自动扫全图”能覆盖成什么样，再决定值不值得做插件实时扫描。
-        做法：只取水平面 + ≤35° 受控坡道，统一 2.5 m 格网，每格一个高度；
-              小碎块清理，质量门槛（坡度 / 主块占比 / 连通块 / 三角中位面积）。
-        边界：只写 edit\bake\fullscan_preview.navmesh / .json / 对比 png；
-              绝不替换 edit\navmesh.bin，不发布，不参与生产。
-        """
-        box = ctk.CTkFrame(parent, corner_radius=8)
-        box.pack(fill="x", padx=10, pady=(0, 10))
-        ctk.CTkLabel(box, text="全自动扫描预览（平整格网版，只读对比）",
-                     font=("Microsoft YaHei UI", 12, "bold"), anchor="w").pack(fill="x", padx=12, pady=(8, 2))
-        ctk.CTkLabel(
-            box,
-            text="拿 storm 现有的整图碰撞面，按“能给人机用”的标准重做一版预览：\n"
-                 "只取水平面和 ≤35° 的楼梯/坡道，统一 2.5 m 格网；每格一个高度，"
-                 "水平格四角同高，坡道格保留真实坡度；小碎块自动清理。\n"
-                 "生成后会检查：坡度 >10° 占比、主连通块占比、连通块数、三角中位面积，"
-                 "不合格直接报错，不生成半成品。\n"
-                 "只写 edit\\bake\\fullscan_preview.navmesh / .json / 对比 png；"
-                 "不替换 edit\\navmesh.bin，不发布，不参与生产。\n"
-                 "工作台里：绿色 = 当前编辑中的面网，橙色 = 平整格网预览；3D 侧栏的「预览」"
-                 "开关可以单独看任一层或叠加对比。\n"
-                 "旧的原始碰撞烘焙预览保留在 fullscan_preview_raw_20261207.*，只作反例。",
-            font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
-            wraplength=600).pack(fill="x", padx=12, pady=(0, 6))
-        brow = ctk.CTkFrame(box, fg_color="transparent")
-        brow.pack(fill="x", padx=12, pady=(0, 6))
-        self.fs_btn_run = ctk.CTkButton(brow, text="生成 / 更新预览", width=140,
-                                        fg_color="#8a5a22", command=self.fullscan_generate)
-        self.fs_btn_run.pack(side="left", padx=(0, 6))
-        self.fs_btn_png = ctk.CTkButton(brow, text="打开对比图", width=110, state="disabled",
-                                        fg_color="#3a3a3a", command=self.fullscan_open_png)
-        self.fs_btn_png.pack(side="left", padx=(0, 6))
-        ctk.CTkButton(brow, text="打开 3D 对比", width=120, fg_color="#2f5f8a",
-                      command=lambda: self.open_workbench(
-                          "/navview.html?level=level9&preview=1")).pack(side="left")
-        self.fs_stat = ctk.CTkLabel(
-            box, text="还没生成。点「生成 / 更新预览」只写预览文件，不动正式面网。",
-            font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left", wraplength=600)
-        self.fs_stat.pack(fill="x", padx=12, pady=(0, 8))
-        self.fs_png = ""
-
-    def fullscan_generate(self):
-        r"""storm 专用：源用整图碰撞烘焙面，输出只进 edit\bake\。"""
-        map_dir = os.path.join(PACKS, "10_Nano30_Storm飓风危城")
-        bake = os.path.join(map_dir, "edit", "bake")
-        src = os.path.join(bake, "unity_level9_low.navmesh")
-        if not os.path.isfile(src):
-            src = os.path.join(bake, "unity_level9.navmesh")
-        cur = os.path.join(map_dir, "edit", "navmesh.bin")
-        out = os.path.join(bake, "fullscan_preview.navmesh")
-        png = os.path.join(bake, "fullscan_preview_compare.png")
-        if not os.path.isfile(src):
-            self.fs_stat.configure(text="找不到整图碰撞烘焙面：%s" % src, text_color="#c96b6b")
-            return
-        if not os.path.isfile(FULLSCAN_GRID_TOOL):
-            self.fs_stat.configure(text="找不到 fullscan_grid_preview.py", text_color="#c96b6b")
-            return
-        self.fs_btn_run.configure(state="disabled", text="生成中…")
-        self.fs_stat.configure(text="正在生成平整格网预览和对比图…", text_color="#9aa0a6")
-        threading.Thread(target=self._fullscan_worker, args=(src, cur, out, png),
-                         daemon=True).start()
-
-    def _fullscan_worker(self, src, cur, out, png):
-        cmd = [_python(), FULLSCAN_GRID_TOOL, "--src", src, "--current", cur,
-               "--out", out, "--png", png, "--map", "10_Nano30_Storm飓风危城",
-               "--cell", "2.5", "--y-max", "8", "--min-tris", "8",
-               "--clip-pad", "2"]
-        try:
-            r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
-                               errors="replace", timeout=180)
-        except Exception as exc:
-            msg = "生成失败：%s" % exc
-            self.after(0, lambda m=msg: self._fullscan_done(False, m))
-            return
-        if r.returncode != 0:
-            err = (r.stderr or r.stdout or "").strip().splitlines()
-            self.after(0, lambda: self._fullscan_done(
-                False, "生成失败：%s" % ((err[-1] if err else "未知错误")[:300])))
-            return
-        side = os.path.splitext(out)[0] + ".json"
-        try:
-            st = json.load(open(side, encoding="utf-8"))
-        except Exception:
-            st = {}
-        msg = ("预览已生成：%s 三角 / %s 顶点 · 覆盖 %s m² · %s 块（主块 %s%%）· "
-               "坡度 >10° %s%% · 中位 %s m² · 高度 %s~%s m。只写了 edit\\bake\\，正式面网没动。" % (
-                   st.get("tris", "?"), st.get("verts", "?"), st.get("area_m2", "?"),
-                   st.get("components", "?"), st.get("main_pct", "?"),
-                   st.get("slope_over10_pct", "?"), st.get("median_tri_m2", "?"),
-                   (st.get("y_range") or ["?", "?"])[0], (st.get("y_range") or ["?", "?"])[1]))
-        self.after(0, lambda: self._fullscan_done(True, msg, png))
-
-    def _fullscan_done(self, ok, msg, png=""):
-        self.fs_btn_run.configure(state="normal", text="重新生成预览")
-        if ok:
-            self.fs_png = png
-            self.fs_btn_png.configure(state="normal" if png and os.path.isfile(png) else "disabled")
-            self.fs_stat.configure(text=msg, text_color="#7fc79b")
-        else:
-            self.fs_stat.configure(text=msg, text_color="#c96b6b")
-
-    def fullscan_open_png(self):
-        if self.fs_png and os.path.isfile(self.fs_png):
-            try:
-                os.startfile(self.fs_png)
-            except OSError as exc:
-                self.fs_stat.configure(text="打不开对比图：%s" % exc, text_color="#c96b6b")
 
     def follow_start(self):
         try:
@@ -388,6 +290,256 @@ class DevTab:
                  % (cells, sess), text_color="#8fe38f")
         self.after(700, self.follow_poll)
 
+    # ---- 手动走图采点（2026-12-08）--------------------------------------
+    # 和跟随采样共用一行左上角 HUD；插件侧两个采样互斥，开一个会停另一个。
+    # 数据：<图>\edit\walk_graph.txt（N/E 行），状态：log\walk_graph.status。
+    def build_walk_card(self, parent):
+        r"""手动走图采点卡片：开始 / 停止 / 计数 / 打开目录。
+
+        数据流：按钮 -> ucf_navcmd.txt 的 cmd=walk act=start|stop
+                -> 插件 4 Hz 读玩家脚下，2 m 落点、6 m 内三射线连边
+                -> 追加 <图>\edit\walk_graph\walk_graph.txt（认不出图时退回 log 目录）
+                -> 会话日志 log\walk_graph.log、实时状态 log\walk_graph.status
+        游戏内：绿色线网 = 边，青色点 = 节点，黄色折线 = 本次轨迹，
+                粉色十字 = 最新点；左上角一行字是计数。
+        """
+        box = ctk.CTkFrame(parent, corner_radius=8)
+        box.pack(fill="x", padx=10, pady=(0, 10))
+        ctk.CTkLabel(box, text="手动走图采点（走满整张图 → 点图）",
+                     font=("Microsoft YaHei UI", 12, "bold"), anchor="w").pack(fill="x", padx=12, pady=(8, 2))
+        ctk.CTkLabel(
+            box,
+            text="进图后点「开始走图」，把这张图能走的地方走一遍：主路、支路、楼梯、室内、平台。\n"
+                 "平行路线间隔 ≤5 米，射线才连得上。只采脚下水平面；腾空 / 跳下不记点；"
+                 "走过的相邻点直接连边，跨过去的捷径要三根射线都通才连。\n"
+                 "游戏里：绿色线网=边，青色点=节点，黄色折线=本次走的路，粉色十字=最新点。\n"
+                 "走完点「生成并安装点图」：成品 <图>\\edit\\walk_graph_<指纹>.txt，"
+                 "现役 <图>\\edit\\<指纹>.txt（grow/keep 跟现有包），备份在 edit\\walk_graph\\。\n"
+                 "产物：data\\maps\\<图>\\edit\\walk_graph\\walk_graph.txt（点 + 边）、"
+                 "log\\walk_graph.log（会话日志）、log\\walk_graph.status（计数）。\n"
+                 "和「录制」的区别：录制是一条 A→B 路线；这里不设起终点，走几趟累计成一张图。",
+            font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
+            wraplength=600).pack(fill="x", padx=12, pady=(0, 6))
+        brow = ctk.CTkFrame(box, fg_color="transparent")
+        brow.pack(fill="x", padx=12, pady=(0, 6))
+        self.wk_btn_on = ctk.CTkButton(brow, text="开始走图", width=110, command=self.walk_start)
+        self.wk_btn_on.pack(side="left", padx=(0, 6))
+        self.wk_btn_off = ctk.CTkButton(brow, text="停止走图", width=110, state="disabled",
+                                        fg_color="#3a3a3a", command=self.walk_stop)
+        self.wk_btn_off.pack(side="left", padx=(0, 6))
+        self.wk_btn_make = ctk.CTkButton(brow, text="生成并安装点图", width=150,
+                                         fg_color="#2f6f4f", command=self.walk_make)
+        self.wk_btn_make.pack(side="left", padx=(0, 6))
+
+        brow_open = ctk.CTkFrame(box, fg_color="transparent")
+        brow_open.pack(fill="x", padx=12, pady=(0, 6))
+
+        def open_cell(parent, text, width, cmd, files):
+            cell = ctk.CTkFrame(parent, fg_color="transparent")
+            cell.pack(side="left", padx=(0, 10))
+            ctk.CTkButton(cell, text=text, width=width, fg_color="#3a3a3a",
+                          command=cmd).pack(anchor="w")
+            ctk.CTkLabel(cell, text="→ " + files, font=FONT_S,
+                         text_color="#8a8f96", anchor="w").pack(anchor="w", pady=(2, 0))
+
+        open_cell(brow_open, "打开地图数据文件夹", 140, lambda: os.startfile(PACKS),
+                  "walk_graph\\walk_graph.txt（<图>\\edit\\walk_graph\\）")
+        open_cell(brow_open, "打开 log 文件夹", 120, lambda: os.startfile(LOG_DIR),
+                  "walk_graph.log · walk_graph.status")
+        self.wk_stat = ctk.CTkLabel(box, text="没在走。点「开始走图」，进图把能走的地方走一遍。",
+                                    font=FONT_S, text_color="#9aa0a6", anchor="w",
+                                    justify="left", wraplength=600)
+        self.wk_stat.pack(fill="x", padx=12, pady=(0, 8))
+        self.wk_state = "idle"
+        self.wk_t0 = 0.0
+
+    def walk_start(self):
+        if self.wk_state in ("starting", "on"):
+            return
+        try:
+            write_nav_cmd("walk", "", "", {"act": "start"})
+        except OSError as exc:
+            self.set_status("写命令失败：%s" % exc)
+            return
+        self.wk_state = "starting"
+        self.wk_t0 = time.time()
+        self.wk_btn_on.configure(state="disabled")
+        self.wk_btn_off.configure(state="normal", fg_color="#8a3a3a")
+        self.wk_stat.configure(
+            text="已发命令，等插件开始采…（没反应就看 log\\walk_graph.log）", text_color="#9aa0a6")
+        self.after(700, self.walk_poll)
+
+    def walk_stop(self):
+        if self.wk_state not in ("starting", "on"):
+            return
+        try:
+            write_nav_cmd("walk", "", "", {"act": "stop"})
+        except OSError:
+            pass
+        self.wk_state = "idle"
+        self.wk_btn_on.configure(state="normal")
+        self.wk_btn_off.configure(state="disabled", fg_color="#3a3a3a")
+        self.wk_stat.configure(
+            text="已发停止命令。数据在这张图的 edit\\walk_graph.txt 里；再点开始会接着采（不重复、不覆盖）。",
+            text_color="#9aa0a6")
+
+    def walk_poll(self):
+        r"""每秒读一次插件写的 log\walk_graph.status（key=value，dat= 是 UTF-8 路径）。"""
+        if self.wk_state not in ("starting", "on"):
+            return
+        st = _read_status(find_log("walk_graph.status"))
+        if st is None:
+            if self.wk_state == "starting" and time.time() - self.wk_t0 < 8.0:
+                self.after(500, self.walk_poll)
+                return
+            if self.wk_state == "starting":
+                self.wk_stat.configure(
+                    text="插件没回话：确认①游戏在跑 ②DLL 是带 walk 的新版"
+                         "（app\\tools\\build.ps1 之后重开游戏）③已经进图（大厅里读不到玩家位置）",
+                    text_color="#ff9d9d")
+                self.wk_state = "idle"
+                self.wk_btn_on.configure(state="normal")
+                self.wk_btn_off.configure(state="disabled", fg_color="#3a3a3a")
+                return
+            self.after(700, self.walk_poll)
+            return
+        on = int(st.get("on") or 0)
+        nodes = int(st.get("nodes") or 0)
+        edges = int(st.get("edges") or 0)
+        sn = int(st.get("sess_nodes") or 0)
+        se = int(st.get("sess_edges") or 0)
+        gap = st.get("gap") or "?"
+        link = st.get("link") or "?"
+        if not on:
+            self.wk_state = "idle"
+            self.wk_btn_on.configure(state="normal")
+            self.wk_btn_off.configure(state="disabled", fg_color="#3a3a3a")
+            self.wk_stat.configure(
+                text="插件那边已经停了（换图会自动停）。这张图共 %d 点 / %d 边，可以接着走。"
+                     % (nodes, edges),
+                text_color="#9aa0a6")
+            return
+        if self.wk_state == "starting":
+            self.wk_state = "on"
+        self.wk_stat.configure(
+            text="● 走图中：点 %d · 边 %d（本次 +%d/+%d）· 间距 %s m / 连边 %s m"
+                 % (nodes, edges, sn, se, gap, link), text_color="#8fe38f")
+        self.after(700, self.walk_poll)
+
+    def walk_make(self):
+        r"""把 walk_graph\walk_graph.txt 导出成成品并安装。
+
+        成品：edit\walk_graph_<指纹>.txt；现役：edit\<指纹>.txt（插件只读这个）。
+        grow / keep 跟现有包走：walkgraph.py --merge 保留原包头和 grow/keep 行，
+        新点、新边追加在后面。安装前备份到 edit\walk_graph\walk_graph_<指纹>.bak-<时间>.txt。
+        """
+        if self.wk_state in ("starting", "on"):
+            self.wk_stat.configure(text="采样还开着：先点「停止走图」再生成", text_color="#c9a227")
+            return
+        st = _read_status(find_log("walk_graph.status")) or {}
+        if int(st.get("on") or 0) and game_running():
+            self.wk_stat.configure(text="插件那边还在采：等状态变成停止再生成", text_color="#c9a227")
+            return
+        folder = self.current_folder() if hasattr(self, "current_folder") else ""
+        cmap = self.current_map() if hasattr(self, "current_map") else ("", "", "")
+        fp = cmap[2] if len(cmap) > 2 else ""
+        if not folder or not fp:
+            self.wk_stat.configure(text="先在「人机路点」页选中这张图（要有草稿和指纹）",
+                                   text_color="#c05050")
+            return
+        walkdir = os.path.join(PACKS, folder, "edit", "walk_graph")
+        graph = os.path.join(walkdir, "walk_graph.txt")
+        if not os.path.isfile(graph):
+            self.wk_stat.configure(text="这张图还没有 walk_graph\\walk_graph.txt：先走图再停",
+                                   text_color="#c05050")
+            return
+        live = os.path.join(PACKS, folder, "edit", fp + ".txt")
+        mapjson = os.path.join(PACKS, folder, "edit", "map.json")
+        self.wk_btn_make.configure(state="disabled")
+        self.wk_stat.configure(text="正在生成点图并安装…（大图要几秒）", text_color="#9aa0a6")
+        threading.Thread(target=self._walk_make_worker,
+                         args=(folder, fp, graph, live, mapjson), daemon=True).start()
+
+    def _walk_make_worker(self, folder, fp, graph, live, mapjson):
+        ts = time.strftime("%Y%m%d-%H%M%S")
+        walkdir = os.path.dirname(graph)
+        edit = os.path.dirname(walkdir)
+        made = os.path.join(edit, "walk_graph_%s.txt" % fp)
+        out = os.path.join(walkdir, "walk_graph_%s.tmp.txt" % fp)
+        try:
+            os.makedirs(walkdir, exist_ok=True)
+        except OSError as exc:
+            self.after(0, lambda m="建 walk_graph 目录失败：%s" % exc: self._walk_make_done(False, m))
+            return
+        env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
+        cmd = [_python(), "-u", WALK_TOOL, "export", "--graph", graph,
+               "--fp", fp, "--out", out, "--cap", "8192"]
+        if os.path.isfile(mapjson):
+            cmd += ["--map-json", mapjson]
+        if os.path.isfile(live):
+            cmd += ["--merge", live]
+        try:
+            cp = subprocess.run(cmd, cwd=APP, env=env, capture_output=True,
+                                encoding="utf-8", errors="replace")
+        except OSError as exc:
+            self.after(0, lambda m="启动 walkgraph.py 失败：%s" % exc: self._walk_make_done(False, m))
+            return
+        if cp.returncode != 0 or not os.path.isfile(out):
+            tail = (cp.stderr or cp.stdout or "").strip().splitlines()[-5:]
+            msg = "生成失败（exit %d）\n%s" % (cp.returncode, "\n".join(tail))
+            self.after(0, lambda m=msg: self._walk_make_done(False, m))
+            return
+
+        try:
+            with open(out, "r", encoding="utf-8", errors="replace") as f:
+                lines = f.read().splitlines()
+        except OSError as exc:
+            self.after(0, lambda m="读不了生成包：%s" % exc: self._walk_make_done(False, m))
+            return
+        mode = "grow"
+        for ln in lines:
+            s = ln.strip()
+            if s and not s.startswith("#"):
+                mode = s
+                break
+        nn = sum(1 for ln in lines if ln.startswith("node add "))
+        ne = sum(1 for ln in lines if ln.startswith("edge add "))
+        backup = ""
+        live_backup = ""
+        try:
+            if os.path.isfile(made):
+                backup = os.path.join(walkdir, "walk_graph_%s.bak-%s.txt" % (fp, ts))
+                shutil.copy2(made, backup)
+            if os.path.isfile(live):
+                live_backup = os.path.join(walkdir, "walk_graph_%s.live-bak-%s.txt" % (fp, ts))
+                shutil.copy2(live, live_backup)
+            os.replace(out, made)
+            shutil.copy2(made, live)
+        except OSError as exc:
+            self.after(0, lambda m="安装 %s 失败：%s" % (os.path.basename(live), exc):
+                       self._walk_make_done(False, m))
+            return
+        try:
+            seq = write_nav_cmd("apply", folder, fp)
+            reload_note = "已发重载命令 #%d" % seq
+        except OSError as exc:
+            reload_note = "已安装，但重载命令写不进：%s（重进图即可）" % exc
+        if mode == "grow":
+            mode_note = "grow：原生点全禁用，只留这张新图"
+        else:
+            mode_note = "keep：原生点保留，新点叠加；没桥接原生点的话可能不连通"
+        backups = "、".join(x for x in (os.path.basename(backup), os.path.basename(live_backup)) if x)
+        msg = ("成品：walk_graph_%s.txt（%d 点 / %d 边行，%s）\n现役：%s · %s\n%s\n备份：%s"
+               % (fp, nn, ne, mode, os.path.basename(live), reload_note, mode_note,
+                  backups or "（原来没有包，没备份）"))
+        self.after(0, lambda m=msg: self._walk_make_done(True, m))
+
+    def _walk_make_done(self, ok, msg):
+        self.wk_btn_make.configure(state="normal")
+        self.wk_stat.configure(text=msg, text_color="#4f9a6a" if ok else "#c05050")
+        self.set_status(("手动走图：点图已安装" if ok else "手动走图：生成失败") + " · " + msg.splitlines()[0])
+
     # ---- 开发者选项页：原始轨迹采集（2026-11-21 用户要求：原先在录制页，已搬走）----
     # 录制 = 走一遍 -> 重采样成路点；这里 = 把每一帧原样写下来，交给离线分析
     # （AI）找「跳跃 / 跳下 / 蹲行 / 上梯 / 传送」到底该用哪些信号识别。
@@ -506,6 +658,9 @@ class DevTab:
             row, text="打开日志文件夹", width=124, height=30, font=FONT_S,
             fg_color="#2a2f36", hover_color="#343a42", command=self.trace_open_dir)
         self.tr_btn_dir.pack(side="right")
+        ctk.CTkLabel(row, text="→ <图>_<时间>.jsonl · <轨迹名>_botroute.jsonl",
+                     font=FONT_S, text_color="#8a8f96", anchor="e").pack(
+            side="right", padx=(8, 0))
 
         self.tr_stat = ctk.CTkLabel(box, text="未开始", font=FONT_S,
                                     text_color="#9aa0a6", anchor="w",

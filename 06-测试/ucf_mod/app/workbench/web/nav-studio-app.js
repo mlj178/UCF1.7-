@@ -2308,7 +2308,7 @@ function renderMaps() {
       var pn = shortPack(p.name);
       var mf = maps.filter(function (m) { return m.folder === p.folder; })[0] || {};
       var stale = !!(p.fp && mf.fp && p.fp !== mf.fp);
-      var kind = p.grow ? 'grow' : (p.keep ? 'keep' : (p.blank ? '空白底图' : '增量'));
+      var kind = p.grow ? '空白地图' : (p.keep ? '原版 + 新增' : (p.blank ? '空白地图' : '增量'));
       return '<div class="whitecard vercard' + (p.name === ST.pack ? ' cur' : '') + (stale ? ' stale' : '') +
         '" title="' + esc(p.name || '') + '" data-pack-view="' + esc(p.name) + '">' +
         '<div class="wt">' + esc(pn) + ' · ' + esc(kind) +

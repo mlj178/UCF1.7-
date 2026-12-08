@@ -7,7 +7,7 @@ r"""navdata.py —— 地图数据「一图一夹」管理：① 备份  ② 编
                                         清单：00_公共/SHA256SUMS.txt + .frozen.json
   ② 编辑中    data/maps/<图>/edit/     唯一数据源（控制台三档启动都读这里）
                                          map.json / navmesh.bin / <指纹>.txt / markers.txt
-                                         manifest.json；成品在 <图>/final/<指纹>.txt
+                                         manifest.json / _建法-*.txt；成品在 <图>/final/<指纹>.txt
   派生目录    data/maps/_inbox/        录制 / 采集轨迹收件箱
               data/maps/_archive/      删草稿 / 清标记 / 发布前快照 / 迁移日志
   ③ 游戏目录                          运行时：winhttp.dll / winhttp_orig.dll + 本体补丁
@@ -1555,6 +1555,23 @@ def _resolve_draft(pdir):
 _DRAFT_TXT = re.compile(r"^n\d+-[0-9a-fA-F]{16}\.txt(\..*)?$")
 _DRAFT_FIXED = ("manifest.json", "nogen.txt")
 
+# 建法标记：edit\_建法-空白地图(grow).txt 这样，文件名把中文叫法和 manifest 里的英文代码
+# 都写清楚，资源管理器里不用点开文件。只给人（和 AI）看，插件不读；
+# 删掉不影响游戏，控制台刷新时按 manifest / 草稿头重建。
+DRAFT_MARK_RE = re.compile(r"^_建法-.*\.txt$")
+DRAFT_MARK_TXT = {"grow": "空白地图", "keep": "原版加新增", "inc": "增量"}
+DRAFT_MARK_HINT = {
+    "grow": "原生路点全部禁用，节点按 AddNode 新建。",
+    "keep": "原生路点默认保留，新点按 AddNode 追加；删点 / 移点写进草稿。",
+    "inc": "从成品复制后继续改，改动按增量套用。",
+}
+
+
+def draft_mark_name(kind):
+    r"""建法标记的文件名：_建法-空白地图(grow).txt —— 中文名 + manifest 里的英文代码。"""
+    kind = kind if kind in DRAFT_MARK_TXT else "inc"
+    return "_建法-%s(%s).txt" % (DRAFT_MARK_TXT[kind], kind)
+
 
 def pack_draft_files(pdir):
     r"""图文件夹里属于「草稿」的文件（绝对路径，排好序）。
@@ -1562,6 +1579,7 @@ def pack_draft_files(pdir):
     2026-11-27 一图一夹以后草稿就在图文件夹里，同目录还躺着点图 / 可走面 / 标记 / 成品：
 
         <图>\manifest.json  <图>\nogen.txt  <图>\<指纹>.txt   ← 草稿（删草稿只动这三样）
+        <图>\_建法-<中文>(<grow|keep|inc>).txt                ← 建法标记（跟着草稿走，给人看）
         <图>\map.json  <图>\navmesh.bin  <图>\markers.txt      ← 图数据（一个字节都不许动）
         <图>\native\  ① 冻结副本      <图>\final\  成品
 
@@ -1574,11 +1592,90 @@ def pack_draft_files(pdir):
     except OSError:
         return out
     for fn in names:
-        if fn in _DRAFT_FIXED or _DRAFT_TXT.match(fn):
+        if fn in _DRAFT_FIXED or _DRAFT_TXT.match(fn) or DRAFT_MARK_RE.match(fn):
             p = os.path.join(pdir, fn)
             if os.path.isfile(p):
                 out.append(p)
     return out
+
+
+def draft_kind(pdir):
+    r"""草稿建法：'grow' / 'keep' / 'inc'。
+
+    manifest.json 优先；没有 manifest（旧草稿 / 只删了元数据）就看草稿头那行 grow / keep；
+    两者都没有算「增量」（从成品复制后继续改，或者还没写建法）。
+    """
+    man = {}
+    try:
+        with open(os.path.join(pdir, "manifest.json"), "r", encoding="utf-8") as f:
+            doc = json.load(f)
+        man = doc if isinstance(doc, dict) else {}
+    except (OSError, ValueError):
+        man = {}
+    if man.get("grow") or man.get("blank"):
+        return "grow"
+    if man.get("keep"):
+        return "keep"
+    cands = []
+    fp = str(man.get("fp") or "")
+    if fp:
+        cands.append(os.path.join(pdir, fp + ".txt"))
+    try:
+        for fn in sorted(os.listdir(pdir)):
+            p = os.path.join(pdir, fn)
+            if _DRAFT_TXT.match(fn) and p not in cands:
+                cands.append(p)
+    except OSError:
+        pass
+    for p in cands:
+        grow, keep = pack_flags(p)
+        if grow:
+            return "grow"
+        if keep:
+            return "keep"
+    return "inc"
+
+
+def draft_mark_path(pdir, kind=""):
+    r"""建法标记的完整路径：edit\_建法-空白地图(grow).txt（文件名就是建法）。"""
+    return os.path.join(pdir, draft_mark_name(kind or draft_kind(pdir)))
+
+
+def sync_draft_mark(pdir):
+    r"""把 edit\ 里的建法标记对齐成当前草稿：该写的写、换了建法的改名、没草稿的清掉。
+
+    内容固定（两行说明 + 一句行为），反复调用不会反复改盘。文件只给人看，插件不读；
+    控制台刷新草稿面板、pack new 建草稿时都会调一次。返回标记路径，没有草稿返回空串。
+    """
+    if not pdir or not os.path.isdir(pdir):
+        return ""
+    kind = draft_kind(pdir) if _is_pack(pdir) else ""
+    want = (os.path.join(pdir, draft_mark_name(kind)) if kind else "")
+    try:
+        for fn in sorted(os.listdir(pdir)):
+            p = os.path.join(pdir, fn)
+            if DRAFT_MARK_RE.match(fn) and p != want:
+                make_writable(p)
+                os.remove(p)
+    except OSError:
+        pass
+    if not want:
+        return ""
+    body = ("# 建法：%s（%s）\n"
+            "# 只给人和资源管理器看，插件不读；删掉不影响游戏，控制台下次刷新会重建。\n"
+            "%s\n" % (DRAFT_MARK_TXT[kind], kind, DRAFT_MARK_HINT[kind]))
+    try:
+        old = ""
+        if os.path.isfile(want):
+            with open(want, "r", encoding="utf-8", errors="replace") as f:
+                old = f.read()
+        if old != body:
+            make_writable(want)
+            with open(want, "w", encoding="utf-8", newline="\n") as f:
+                f.write(body)
+    except OSError:
+        return ""
+    return want
 
 
 def is_map_folder(pdir):
@@ -1722,7 +1819,7 @@ def find_pack(name):
         pass
     fp = str(man.get("fp") or "")
     if not fp:
-        txts = [f for f in os.listdir(pdir) if f.endswith(".txt")]
+        txts = [f for f in os.listdir(pdir) if _DRAFT_TXT.match(f)]
         fp = txts[0][:-4] if len(txts) == 1 else ""
     if not fp:
         sys.exit("草稿里没有指纹（manifest.json 缺 fp，目录里也没有唯一的 <指纹>.txt）：%s" % pdir)
@@ -1748,13 +1845,14 @@ def cmd_pack_list(args):
             man = {}
         fp = str(man.get("fp") or "")
         if not fp:
-            txts = [f for f in os.listdir(pdir) if f.endswith(".txt")]
+            txts = [f for f in os.listdir(pdir) if _DRAFT_TXT.match(f)]
             fp = txts[0][:-4] if txts else ""
         nd, ed = edit_counts(os.path.join(pdir, fp + ".txt")) if fp else (0, 0)
+        kind = draft_kind(pdir) if _is_pack(pdir) else "inc"
         print("| %s | %s | %s %s | %s | node %d / edge %d%s | %s |" % (
             n, man.get("name", "-"), man.get("level", "?"), man.get("label", ""), fp or "-", nd, ed,
-            (" · keep（原版+新增）" if man.get("keep") else
-             (" · grow（空白地图）" if (man.get("grow") or man.get("blank")) else "")),
+            (" · keep（原版+新增）" if kind == "keep" else
+             (" · grow（空白地图）" if kind == "grow" else "")),
             man.get("created", "-")))
     print("")
     print("用法：控制台「人机路点」页 → 启动档「编辑中」→ 选地图 → 开始游戏；")
@@ -1834,6 +1932,7 @@ def cmd_pack_new(args):
                  "草稿：只对 %s(%s) 生效" % (info["label"], info["level"])),
     }
     write_json(os.path.join(pdir, "manifest.json"), man)
+    sync_draft_mark(pdir)          # edit\_建法-*.txt：文件名把建法说清楚
     print("")
     print("已建草稿：%s" % pdir)
     print("  名称 %s   地图 %s(%s)   指纹 %s" % (man["name"], info["label"], info["level"], fp))
@@ -1956,11 +2055,12 @@ def final_delete_dir(d):
 
 
 def pack_store_remove(name, hard=False):
-    r"""删掉一张图的草稿 —— 只搬草稿三件，图数据原地不动。
+    r"""删掉一张图的草稿 —— 只搬草稿文件（含建法标记），图数据原地不动。
 
     2026-11-29 起编辑中收进 <图>\edit\，草稿和图数据仍在同一层：
 
         <图>\edit\manifest.json  <图>\edit\nogen.txt  <图>\edit\<指纹>.txt   ← 草稿，搬走
+        <图>\edit\_建法-<建法>.txt                                          ← 建法标记，跟着搬走
         <图>\edit\map.json  <图>\edit\navmesh.bin  <图>\edit\markers.txt      ← 图数据，一个字节都不动
         <图>\native\（① 备份）  <图>\final\（成品）                           ← 也都不动
 
@@ -1978,7 +2078,7 @@ def pack_store_remove(name, hard=False):
     whole = not (is_map_folder(pdir) or is_map_folder(os.path.dirname(pdir)))
     draft = [] if whole else pack_draft_files(pdir)
     if not whole and not draft:
-        sys.exit("这张图没有草稿文件可删（manifest.json / <指纹>.txt / nogen.txt）：%s" % pdir)
+        sys.exit("这张图没有草稿文件可删（manifest.json / <指纹>.txt / nogen.txt / _建法-*.txt）：%s" % pdir)
     if hard:
         if whole:
             final_delete_dir(pdir)
@@ -2014,7 +2114,7 @@ def pack_store_remove(name, hard=False):
 
 
 def cmd_pack_rm(args):
-    r"""删除一张图的草稿：只搬草稿三件到 archive\pack_trash\，--hard 才真删。
+    r"""删除一张图的草稿：只搬草稿文件（含 _建法-*.txt）到 archive\pack_trash\，--hard 才真删。
 
     删完这张图回到「还没有草稿」；图本身（map.json / 可走面 / 标记）和成品都不受影响。
     """
@@ -2024,7 +2124,7 @@ def cmd_pack_rm(args):
     print("  node %d / edge %d（这张图现在「还没有草稿」）" % (nd, ed))
     if where:
         print("  草稿已移到：%s" % where)
-        print("  误删找回：把里面的 manifest.json / nogen.txt / <指纹>.txt 挪回上面的目录即可。")
+        print("  误删找回：把里面的 manifest.json / nogen.txt / <指纹>.txt / _建法-*.txt 挪回上面的目录即可。")
     else:
         print("  --hard：草稿文件已物理删除，不保留（重做点控制台「开始编辑这张图」）。")
     print("  图数据没动：map.json / 可走面 / markers.txt / native\\ / final\\ 都还在原处。")

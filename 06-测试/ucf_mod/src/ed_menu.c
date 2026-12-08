@@ -21,14 +21,14 @@ static int g_wpMenuSel;
  * 别靠"最近"盲删；2026-11-25 再拆成「删除点位 / 删除区域」两页。 */
 static int g_delType = -1;
 
-static DWORD g_wpHoldAt;          /* 长按 F 的按下时刻（2026-12-01 由 E 换成 F） */
+static DWORD g_wpHoldAt;          /* 长按 T 的按下时刻（2026-12-08 由 F 换成 T） */
 
 static int g_wpHoldFired;
 
 
 /* main-thread tick: keeps the labels glued to their world positions */
 /* ======================= 路点菜单（SyPB 式） =======================
- * F2 开关；长按 F 0.45 s 也可（2026-12-01 用户要求由 E 换成 F）。
+ * F2 开关；长按 T 0.45 s 也可（2026-12-08 用户要求由 F 换成 T）。
  * 菜单只做「选操作 → 调已有的 naved / make_* 函数」，不改游戏行为层。
  */
 /* 2026-11-20：删掉原第 2 项「设置笔刷 / 标记」——它和「添加点位」走的是
@@ -347,7 +347,7 @@ void menu_refresh(void) {
   /* 2026-11-25：菜单第一行常驻保存状态 —— 用户要求「必须手动保存」，
    * 不能等退房间才发现没存。 */
   off += snprintf(s + off, sizeof s - (size_t)off,
-                  "%s   [F2/长按F 关]   %s\n", title,
+                  "%s   [F2/长按T 关]   %s\n", title,
                   editor_unsaved() ? "● 未保存 · Ctrl+S 保存" : "已保存 · Ctrl+S 保存");
   if (g_wpMenuSub == 0) {
     for (i = 0; i < WP_MENU_N && off < (int)sizeof s - 80; i++) {
@@ -1234,7 +1234,7 @@ static void menu_confirm(void) {
 
 /* 菜单打开时：菜单键（数字/回车/Esc/小键盘等）先在插件里处理并吞掉；
  * 移动键 W/A/S/D/空格/Shift/Ctrl 留给游戏（选完 A 要能走到 B 再连边）；
- * 其余游戏键（Q/R/G/F/Tab 等）拦掉，避免菜单开着时误触。
+ * 其余游戏键（Q/R/G/T/Tab 等）拦掉，避免菜单开着时误触。
  * 2026-11-18 二次调整：用户反馈 Enter/Esc/W/S 与游戏内按键冲突；
  * 菜单主操作改为小键盘 8/2/5/0，W/S 不再控制菜单。 */
 static int menu_sys_key(unsigned vk) {
@@ -1256,9 +1256,9 @@ int editor_menu_key(unsigned vk, int ext) {
   if ((GetAsyncKeyState(VK_LWIN) & 0x8000) || (GetAsyncKeyState(VK_RWIN) & 0x8000))
     return 0;
   if (vk == VK_F2) { menu_toggle(); return 1; }
-  if (vk == 'F') {
+  if (vk == 'T') {
     if (g_wpMenuOn && !g_wpHoldAt) { g_wpHoldAt = GetTickCount(); g_wpHoldFired = 0; }
-    return 1;   /* F 只给菜单长按（0.45 s 开/关） */
+    return 1;   /* T 只给菜单长按（0.45 s 开/关） */
   }
   if (!g_wpMenuOpen) return 0;
   /* Ctrl+Shift+Esc 留给任务管理器 */
@@ -1390,14 +1390,14 @@ void editor_menu_wheel(int delta) {
 int editor_menu_is_open(void) { return ucf_user_mode() ? 0 : g_wpMenuOpen; }
 
 
-/* 每 tick：长按 F 计时 + 菜单文本刷新（0.3 s 一次） */
+/* 每 tick：长按 T 计时 + 菜单文本刷新（0.3 s 一次） */
 void menu_tick(void) {
   static int tick;
   tick++;
-  /* 抬起 F 无条件复位。以前这行藏在 !g_wpHoldFired 里面，第一次长按成功后
+  /* 抬起 T 无条件复位。以前这行藏在 !g_wpHoldFired 里面，第一次长按成功后
    * 标志一直是 1，复位永远执行不到，按下时刻再也清不掉，
    * 于是整个进程里长按只有第一次有效。 */
-  if (!(GetAsyncKeyState('F') & 0x8000)) { g_wpHoldAt = 0; g_wpHoldFired = 0; }
+  if (!(GetAsyncKeyState('T') & 0x8000)) { g_wpHoldAt = 0; g_wpHoldFired = 0; }
   if (g_wpMenuOn && g_wpHoldAt && !g_wpHoldFired) {
     if (GetTickCount() - g_wpHoldAt >= 450) {
       g_wpHoldFired = 1;

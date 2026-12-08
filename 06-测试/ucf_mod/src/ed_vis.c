@@ -2893,6 +2893,7 @@ void vis_scene_reset(void) {
   g_nmDirty = 1;
   /* 跟随采样：换图就停（加载那几秒玩家位置是假的；数据要写进新图自己的文件） */
   gf_scene_off();
+  wg_scene_off();
   /* 材质同样是"上一张图"的东西：旧图的 shader 会被游戏卸载，留着就是洋红。
    * 换图一律丢掉，下一帧按新场景重新 Shader.Find + 上色（2026-11-20 修）。 */
   mat_reset("scene change");

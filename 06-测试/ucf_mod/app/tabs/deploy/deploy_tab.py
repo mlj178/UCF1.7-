@@ -140,6 +140,8 @@ class DeployTab:
         ctk.CTkButton(brow, text="打开游戏目录", width=110, height=24, font=FONT_S,
                       fg_color=GREY, hover_color=GREY_H,
                       command=self.open_folder).pack(side="left")
+        ctk.CTkLabel(brow, text="→ winhttp.dll · winhttp_orig.dll", font=FONT_S,
+                     text_color="#8a8f96", anchor="w").pack(side="left", padx=(8, 12))
         ctk.CTkButton(brow, text="重新检查", width=90, height=24, font=FONT_S,
                       fg_color=GREY, hover_color=GREY_H,
                       command=self.reload).pack(side="left", padx=(6, 0))

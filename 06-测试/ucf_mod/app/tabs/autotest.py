@@ -41,8 +41,8 @@ class AutotestTab:
         body.pack(fill="both", expand=True, padx=2, pady=2)
         ctk.CTkLabel(body, text="车测 = 关游戏 → 带 UCF_AUTOTEST 重开 → 插件在进程内逐张 LoadScene，"
                               "每张等 settle×250 ms → RESULT PASS 后退出。\n"
-                              "只验加载链路：PASS 不代表「大厅 → 开始比赛」正常；开跑会备份 ucf_mod.log、"
-                              "删旧 autotest.txt。",
+                              "只验加载链路：PASS 不代表「大厅 → 开始比赛」正常；开跑会备份 ucf_mod.log 为 "
+                              "ucf_mod.prev_HHMMSS.log、删旧 autotest.txt。",
                      font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
                      wraplength=620).pack(fill="x", padx=12, pady=(8, 2))
 
@@ -113,10 +113,14 @@ class AutotestTab:
                       fg_color="#3a3f47", hover_color="#4a5058",
                       command=lambda: self.open_file(find_log("ucf_mod.log"), "ucf_mod.log")).pack(
             side="right", padx=(6, 0))
+        ctk.CTkLabel(row, text="→ ucf_mod.log", font=FONT_S,
+                     text_color="#8a8f96", anchor="e").pack(side="right", padx=(6, 0))
         ctk.CTkButton(row, text="打开结果", font=FONT_S, height=34, width=88,
                       fg_color="#3a3f47", hover_color="#4a5058",
                       command=lambda: self.open_file(find_log("autotest.txt"), "autotest.txt")).pack(
             side="right")
+        ctk.CTkLabel(row, text="→ autotest.txt", font=FONT_S,
+                     text_color="#8a8f96", anchor="e").pack(side="right", padx=(6, 0))
 
         self.at_out = ctk.CTkTextbox(body, height=110, font=("Consolas", 11),
                                      fg_color="#141414", activate_scrollbars=True)

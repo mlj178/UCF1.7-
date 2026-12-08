@@ -744,7 +744,7 @@ int overlay_init(void) {
     g_catGo = ((get_go_t)RVA(R_GETGO))(g_cat, 0);
     elog("ui: step cat-done");
   }
-  /* 路点菜单：左中一列，默认空；F2 / 长按 F 才填内容 */
+  /* 路点菜单：左中一列，默认空；F2 / 长按 T 才填内容 */
   g_menu = mk_text_ui(canvasTr, "UCF_HUD_Menu", 0.0f, 0.5f, 0.0f, 0.5f, 14.0f, 30.0f, 560.0f, 400.0f, 16);
   root_put(g_menu);
   if (g_menu) {

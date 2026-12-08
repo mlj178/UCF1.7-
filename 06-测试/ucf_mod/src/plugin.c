@@ -12,7 +12,7 @@ static char gLog[MAX_PATH];
 static int gGameMode = 6;
 static int g_hiddenMap = 1;   /* cfg: features.hidden_map */
 static char gScene[128] = "Nano30_Storm";
-static char gLabel[256] = "隐藏地图 暴风";
+static char gLabel[256] = "隐藏地图 飓风危城";
 
 extern volatile LONG g_appQuit;
 extern HWND navfix_hwnd(void);
@@ -213,7 +213,7 @@ BOOL APIENTRY DllMain(HMODULE h, DWORD reason, LPVOID reserved) {
     cfg_init(gDir);
     cfg_dump();
     cfg_str("scene", "Nano30_Storm", gScene, sizeof(gScene));
-    cfg_str("label", "隐藏地图 暴风", gLabel, sizeof(gLabel));
+    cfg_str("label", "隐藏地图 飓风危城", gLabel, sizeof(gLabel));
     gGameMode = cfg_int("game_mode", 6);
     g_hiddenMap = cfg_bool("hidden_map", 1);
     logf_("config: scene=%s label=%s game_mode=%d hidden_map=%d",

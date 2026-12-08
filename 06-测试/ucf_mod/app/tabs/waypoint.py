@@ -12,10 +12,13 @@ import tkinter as tk
 import customtkinter as ctk
 
 from ui.consts import CMP_COLOR, CMP_SHORT, CMP_TEXT, FONT_S
-from ui.maps import _navmesh_name, find_map_doc, load_maps, load_scene_counts, maps_not_listed
+from ui.env import ND
+from ui.maps import (
+    _navmesh_name, find_map_doc, load_maps, load_scene_counts, map_folder, maps_not_listed,
+)
 from ui.packs import (
-    _marker_text, _size_text, final_stats, load_packs, pack_summary, pack_target_fp,
-    pack_txt, runtime_fp,
+    _marker_text, _size_text, draft_present, final_stats, load_packs, pack_dir, pack_manifest,
+    pack_summary, pack_target_fp, pack_txt, runtime_fp,
 )
 from ui.util import _cut, file_sha256
 
@@ -170,8 +173,7 @@ class WaypointTab:
         if getattr(self, "page_is_edit", True):
             if self.draft_exists():
                 man = self.draft_manifest()
-                mode = ("空白地图" if (man.get("grow") or man.get("blank")) else
-                        "原版 + 新增" if man.get("keep") else "增量")
+                mode = self.draft_kind_text() or "增量"
                 nd, ed = self.draft_counts()
                 txt = ("编辑中：%s · %s · 创建 %s · %d 点 / %d 边；"
                        "进游戏 F2 改完点「发布这张图到成品」。" % (
@@ -218,7 +220,7 @@ class WaypointTab:
 
     def build_edit_page(self, page):
         r"""「编辑中」页：本图草稿 + 发布到成品（一张图只有一个草稿）。"""
-        frames, show = self.build_sub_tabs(page, ["本图草稿", "发布到成品"])
+        frames, show = self.build_sub_tabs(page, ["本图草稿", "发布到成品", "全部图"])
         self.page_edit_tabs = show
 
         # 2026-12-03：现场编辑开关从页面顶部下沉到这里，只留编辑时真正要动的两个。
@@ -226,7 +228,7 @@ class WaypointTab:
         box = self.wp_card(frames["本图草稿"], "现场编辑", "配置写 ucf_mod.json")
         srow = ctk.CTkFrame(box, fg_color="transparent")
         srow.pack(fill="x", padx=12, pady=(4, 0))
-        self.wp_switch(srow, "wp_menu", "编辑菜单（F2 / 长按 F）", True).pack(
+        self.wp_switch(srow, "wp_menu", "编辑菜单（F2 / 长按 T）", True).pack(
             side="left", padx=(0, 20))
         self.wp_switch(srow, "wp_autoground", "加点自动落地", True).pack(side="left")
         ctk.CTkLabel(
@@ -251,6 +253,8 @@ class WaypointTab:
             row, text="打开草稿目录", width=96, height=28, font=FONT_S,
             fg_color="#3a3f47", hover_color="#4a5058", command=self.open_packs_dir)
         self.btn_open_draft.pack(side="left")
+        ctk.CTkLabel(row, text="→ <指纹>.txt · map.json · markers.txt", font=FONT_S,
+                     text_color="#8a8f96", anchor="w").pack(side="left", padx=(8, 0))
         # 危险操作贴右边，和「重置」隔开：重置=清内容（草稿还在）；
         # 清理这张图… = 弹窗，五个维度一次勾选（含跟随采样）。
         self.btn_clean_map = ctk.CTkButton(
@@ -293,8 +297,8 @@ class WaypointTab:
         self.lbl_clean_meta = clean_cell(
             0, 1, "清理草稿元数据", "#8a4b1e", "#a55d26", self.clean_meta, "btn_clean_meta",
             "—",
-            "manifest.json（建法 / 指纹 / 创建时间）+ nogen.txt（空图标记）。"
-            "只删这两件，路线文件还留着。")
+            "manifest.json（建法 / 指纹 / 创建时间）+ nogen.txt（空图标记）+ _建法-*.txt（建法标记）。"
+            "只删这些，路线文件还留着。")
         self.lbl_markers = clean_cell(
             1, 0, "清理本图标记", "#4a3a1f", "#5c4826", self.clear_markers, "btn_clean_markers",
             "本图标记：无",
@@ -324,6 +328,9 @@ class WaypointTab:
             text="草稿目录：data\\maps\\<序号_场景名中文名>\\edit\\，一张图一个，不再有包名/版本号。\n"
                  "两种底图：空白地图（grow，原生点全禁用、从 0 画）/ 原版基础 + 新增（keep，原版路线照常走；"
                  "可删点、移点、加点）。\n"
+                 "建法也写进 edit\\_建法-*.txt 的文件名（_建法-空白地图(grow) / _建法-原版加新增(keep) / "
+                 "_建法-增量(inc)），"
+                 "在资源管理器里看文件名就知道，不用点开 manifest.json。\n"
                  "「单项清理」四个按钮各清一类，删前弹确认框。\n"
                  "「清理这张图…」是弹窗，五类一次勾选（多一个跟随采样 ground_samples.txt），也可以只清其中几类。\n"
                  "删掉的都进 archive\\<类>_trash\\，误清能挪回；点图 map.json 和成品 final\\ 不动。",
@@ -331,7 +338,7 @@ class WaypointTab:
             wraplength=620).pack(fill="x", padx=12, pady=(2, 6))
         ctk.CTkLabel(
             box,
-            text=("进游戏现场编辑：F2 打开路点菜单（长按 F 备用）；1-9 直选，小键盘 8/2 上下、5 确认、0 返回。\n"
+            text=("进游戏现场编辑：F2 打开路点菜单（长按 T 备用）；1-9 直选，小键盘 8/2 上下、5 确认、0 返回。\n"
                   "菜单打开时 W/A/S/D/空格仍可移动；选完 A 可走到 B 再按小键盘 5 连边。\n"
                   "按 F2 / 小键盘前先点一下游戏画面，让游戏窗口拿到焦点（控制台在前台时游戏收不到键）。\n"
                   "空白底图=原生点全禁用；必须整图连通：孤立点、出生点、蹲守标记都可能让 Bot 取不到路。"),
@@ -362,6 +369,78 @@ class WaypointTab:
                       fg_color="#3a3f47", hover_color="#4a5058",
                       command=self.refresh_draft_panel).pack(side="right")
 
+        self.build_map_overview(frames["全部图"])
+
+    def build_map_overview(self, parent):
+        r"""「全部图」子页：11 张图一屏，建法 / 改动 / 成品 / 更新时间，点一行切过去。
+
+        这一页和 edit\_建法-*.txt 是同一份信息的两个出口：控制台里看全部，
+        资源管理器里看单张图（文件名就写着建法）。
+        """
+        box = self.wp_card(parent, "全部图", "点一行 = 选到那张图")
+        ctk.CTkLabel(
+            box,
+            text=("建法同时写在 edit\\_建法-*.txt 的文件名里（_建法-空白地图(grow) / "
+                  "_建法-原版加新增(keep) / _建法-增量(inc)），资源管理器里不用点开文件。\n"
+                  "空白地图 = 原生点全禁用，从 0 画；原版 + 新增 = 原生点保留，只追加 / 删 / 移。"),
+            font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
+            wraplength=620).pack(fill="x", padx=12, pady=(2, 4))
+        self.ov_rows = {}
+        holder = ctk.CTkFrame(box, fg_color="transparent")
+        holder.pack(fill="x", padx=8, pady=(2, 6))
+        for lv, _lab, _fp in sorted(self.maps, key=lambda m: map_folder(m[0], m[2])):
+            btn = ctk.CTkButton(holder, text="", height=26, font=FONT_S,
+                                anchor="w", fg_color="transparent", hover_color="#2e2e2e",
+                                border_width=1, border_color="#3a3f47", corner_radius=6,
+                                command=lambda l=lv: self.pick_map(l))
+            btn.pack(fill="x", padx=4, pady=1)
+            self.ov_rows[lv] = btn
+        self.refresh_map_overview()
+
+    def refresh_map_overview(self):
+        r"""「全部图」那一列数字：每张图的建法、改动数、成品、更新时间。"""
+        if not getattr(self, "ov_rows", None):
+            return
+        cur_lv = ""
+        try:
+            cur_lv = self.current_map()[0]
+        except Exception:                 # noqa: BLE001  自检 / 半初始化时没有 opt_map
+            pass
+        fmap = (final_stats() or {}).get("maps") or {}
+        for lv, lab, fp in self.maps:
+            btn = self.ov_rows.get(lv)
+            if btn is None:
+                continue
+            folder = map_folder(lv, fp)
+            man = pack_manifest(folder)
+            if draft_present(folder):
+                kind = ND.draft_kind(pack_dir(folder))
+                kind_text = {"grow": "空白地图", "keep": "原版 + 新增"}.get(kind, "增量")
+                summ = pack_summary(folder, pack_target_fp(folder))
+                ops = "%d 点 / %d 边" % (summ["nadd"] + summ["ndel"],
+                                         summ["eadd"] + summ["edel"])
+                color = {"grow": "#9cc3ff", "keep": "#f7cd74"}.get(kind, "#c9d1d9")
+            else:
+                kind_text, ops, color = "无草稿", "—", "#8a8f96"
+            fmeta = fmap.get(fp or runtime_fp(lv, fp)) or {}
+            fin = ("成品 " + str(fmeta.get("published") or "")[:10]) if fmeta else "未发"
+            upd = str(man.get("updated") or man.get("created") or "")
+            upd = upd[5:16] if upd else "—"
+            no = folder.split("_", 1)[0] if folder else ""
+            btn.configure(
+                text="%s%s  %s · %s · %s · %s · %s" % (
+                    "▶ " if lv == cur_lv else "   ", no, lab, kind_text, ops, fin, upd),
+                text_color=color,
+                fg_color="#2a2f36" if lv == cur_lv else "transparent")
+
+    def pick_map(self, lv):
+        r"""「全部图」点一行：把地图下拉切到那张图，其余状态跟着刷。"""
+        for disp, (l, _lab, _fp) in self.map_disp.items():
+            if l == lv:
+                self.opt_map.set(disp)
+                break
+        self.on_pack_change()
+
     def build_final_page(self, page):
         self._final_built = True
         r"""「成品」页：当前图已发布状态 + 草稿↔成品对比（没有版本下拉）。"""
@@ -390,6 +469,8 @@ class WaypointTab:
         ctk.CTkButton(row, text="打开成品目录", width=110, height=28, font=FONT_S,
                       fg_color="#3a3f47", hover_color="#4a5058",
                       command=self.open_final_dir).pack(side="left", padx=(0, 6))
+        ctk.CTkLabel(row, text="→ final\\<指纹>.txt · navmesh.bin", font=FONT_S,
+                     text_color="#8a8f96", anchor="w").pack(side="left", padx=(0, 8))
         self.btn_revoke_final = ctk.CTkButton(
             row, text="撤销这张图的发布", width=130, height=28, font=FONT_S,
             fg_color="#8a1c1c", hover_color="#a32424", command=self.revoke_final)
@@ -431,6 +512,8 @@ class WaypointTab:
         ctk.CTkButton(row, text="打开成品目录", width=110, height=28, font=FONT_S,
                       fg_color="#3a3f47", hover_color="#4a5058",
                       command=self.open_final_dir).pack(side="left", padx=(6, 0))
+        ctk.CTkLabel(row, text="→ final\\<指纹>.txt · navmesh.bin", font=FONT_S,
+                     text_color="#8a8f96", anchor="w").pack(side="left", padx=(8, 0))
         self.user_final_list = ctk.CTkFrame(box, fg_color="transparent")
         self.user_final_list.pack(fill="x", padx=12, pady=(4, 8))
         ctk.CTkLabel(
@@ -701,6 +784,18 @@ class WaypointTab:
                 ("成品已发布 %s" % (fmap.get("published") or "")[:16]) if fmap else "成品未发布"))
         self.refresh_draft_panel()
 
+    def draft_kind_text(self):
+        r"""当前草稿的建法文字：空白地图 / 原版 + 新增 / 增量。
+
+        和 edit\_建法-*.txt、「全部图」读同一套判断（navdata.draft_kind）：
+        manifest 优先，没有 manifest 就看草稿头那一行。没有草稿返回空串。
+        """
+        folder = self.current_folder() if hasattr(self, "opt_map") else ""
+        if not folder or not self.draft_exists():
+            return ""
+        kind = ND.draft_kind(self.draft_dir())
+        return {"grow": "空白地图", "keep": "原版 + 新增"}.get(kind, "增量")
+
     def refresh_draft_panel(self):
         r"""本图草稿状态：名称/建法/改动数/创建日期，按钮跟着有/无草稿变。"""
         if not hasattr(self, "lbl_draft"):
@@ -708,11 +803,15 @@ class WaypointTab:
         lv, lab, fp = self.current_map() if hasattr(self, "opt_map") else ("", "", "")
         self.btn_start_draft.configure(command=self.start_or_open_draft)
         exists = self.draft_exists()
+        try:
+            # 建法标记（edit\_建法-*.txt）：老草稿补一个、换建法改名、没草稿清掉
+            ND.sync_draft_mark(self.draft_dir())
+        except Exception:                 # noqa: BLE001  标记只给人看，写不了不影响编辑
+            pass
         cst = self.clean_state()          # 五个维度的计数：主按钮和四个单项按钮都读它
         if exists:
             man = self.draft_manifest()
-            mode = ("空白地图" if (man.get("grow") or man.get("blank")) else
-                    "原版 + 新增" if man.get("keep") else "增量")
+            mode = self.draft_kind_text() or "增量"
             nd, ed = self.draft_counts()
             self.lbl_draft.configure(
                 text="%s · %s · %d 点 / %d 边 · 创建于 %s" % (
@@ -749,7 +848,7 @@ class WaypointTab:
                     d["node"], d["edge"], len(d["files"]), _size_text(d["bytes"])))
                 if d["files"] else "这张图还没有草稿")
             self.lbl_clean_meta.configure(
-                text=("manifest.json / nogen.txt · %d 个文件 · %s" % (
+                text=("manifest.json / nogen.txt / 建法标记 · %d 个文件 · %s" % (
                     len(m["files"]), _size_text(m["bytes"]))) if m["files"] else "无")
             self.lbl_clean_navmesh.configure(
                 text=("edit\\navmesh.bin · " + _size_text(nm["bytes"])
@@ -790,3 +889,4 @@ class WaypointTab:
             else:
                 self.lbl_publish.configure(text="成品里还没有这张图，发布是第一次。",
                                            text_color="#8a8f96")
+        self.refresh_map_overview()

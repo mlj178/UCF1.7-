@@ -190,14 +190,14 @@ def iter_pack_files(arg):
             return
         for dirpath, _dirs, files in os.walk(p):
             for f in files:
-                if f.endswith(".txt") and f != "nogen.txt":
+                if f.endswith(".txt") and f != "nogen.txt" and not f.startswith("_"):
                     yield os.path.join(dirpath, f)
         return
     if not os.path.isdir(PACKS):
         return
     for dirpath, _dirs, files in os.walk(PACKS):
         for f in files:
-            if f.endswith(".txt") and f != "nogen.txt":
+            if f.endswith(".txt") and f != "nogen.txt" and not f.startswith("_"):
                 yield os.path.join(dirpath, f)
 
 

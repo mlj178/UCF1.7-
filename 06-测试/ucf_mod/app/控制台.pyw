@@ -1187,19 +1187,13 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
             self.set_status("启动失败：%s" % exc)
         self.after(1500, self.refresh_status)
 
-    def open_workbench(self, path=""):
-        r"""路点工作台只读：直接起 navserver（新控制台窗口看日志，关掉即停止）。
-
-        path：要直接打开的站内路径（如 /navview.html?level=level9&preview=1）；
-        空 = 默认工作台首页。
-        """
+    def open_workbench(self):
+        r"""路点工作台只读：直接起 navserver（新控制台窗口看日志，关掉即停止）。"""
         if not os.path.isfile(NAVSERVER):
             self.set_status("找不到 navserver.py")
             return
         env = dict(os.environ)
         env["UCF_PROFILE"] = "dev"
-        if path:
-            env["UCF_OPEN_PATH"] = path
         try:
             subprocess.Popen([_python(), "-u", NAVSERVER], cwd=HERE, env=env,
                              creationflags=subprocess.CREATE_NEW_CONSOLE)

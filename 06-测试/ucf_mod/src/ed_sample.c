@@ -51,6 +51,9 @@ static unsigned g_gfSig[3];
 
 static int      g_gfShowA[3];
 
+/* 手动走图采点：和跟随采样共用左上角那行 HUD，gf_tick 关的时候不能把走图的字一起隐藏 */
+static int      g_wgOn;
+
 /* ---- 本文件内部用的前置声明 ---- */
 static void tr_json(const char* s, char* out, int cap);
 static void tr_player_lookup(void);
@@ -1056,7 +1059,7 @@ void gf_tick(void) {
   int st;
   if (!g_gfOn) {
     if (g_gfShowA[0] || g_gfShowA[1] || g_gfShowA[2]) gf_hide();
-    gf_hud(0);
+    if (!g_wgOn) gf_hud(0);   /* 走图采点可能正共用这行 HUD */
     return;
   }
   /* 位置每 tick 取一次（4 Hz）：采样环要跟着人走，采样本身按 250 ms 节流 */
@@ -1100,6 +1103,7 @@ void gf_start(void) {
   int back = 0;
   SYSTEMTIME st;
   if (g_gfOn) { gflog("已经在采（%d 格）", g_gfN); return; }
+  wg_stop("follow start");   /* 两个采样共用一条 HUD / 一套射线预算，开一个停另一个 */
   gf_paths(1);
   gf_clear();
   g_gfSessN = 0;
@@ -1141,6 +1145,723 @@ void gf_scene_off(void) {
   if (!g_gfOn) return;
   gf_stop("scene change");
   g_gfDat[0] = 0;      /* 下一张图重新算路径 */
+}
+
+/* =============== 手动走图采点（walk graph sampling） ===============
+ * 2026-12-08：按 docs/guide/手动走图-采点连边/README.md 实现。
+ * 采点：心跳 4 Hz，只认本地玩家对象（不用相机兜底），脚下 0.5~2.5 m、
+ * 法线 >= WG_NY 的地面才落点；2 m 间距 / 0.35 m 偏离 / 0.45 m 竖直变化
+ * 任一满足就补点，3D 0.35 m 内复用旧点。
+ * 连边：走过的相邻两点直接连 walk 边（|dy| <= 0.6、水平 <= 3 m）；
+ * 新点按 8 个水平扇区各取最近候选，三根射线都通才连 ray 边。
+ * 落盘：<图>\edit\walk_graph\walk_graph.txt，追加写，走几趟累计。
+ * 画：绿边 / 青点 / 黄轨迹 / 粉十字；HUD 和跟随采样共用一行（互斥）。
+ * ================================================================= */
+#define WG_HASH   4096
+#define WG_TRAIL  64
+#define WG_WALK   0
+#define WG_RAY    1
+
+typedef struct { float x, y, z; unsigned first; unsigned hnext; int id; } WGNODE;
+typedef struct { unsigned a, b, nextA, nextB; unsigned char kind; } WGEDGE;
+
+static WGNODE   g_wgNode[WG_MAX];
+static WGEDGE   g_wgEdge[WG_EMAX];
+static int      g_wgN, g_wgEN;
+static int      g_wgDirty, g_wgPrev = -1;
+static int      g_wgHaveLast, g_wgHavePrevG;
+static int      g_wgNextId;
+static int      g_wgSessN, g_wgSessE;
+static int      g_wgSec, g_wgStatTurn;
+static int      g_wgNoPl, g_wgNoWrite;
+static int      g_wgIdMap[WG_MAX];
+static int      g_wgHead[WG_HASH];
+static float    g_wgGap = WG_GAP, g_wgLink = WG_LINK;
+static V3       g_wgLast, g_wgPrevG, g_wgP;
+static unsigned g_wgVer = 1, g_wgTrailVer = 1;
+static V3       g_wgTrail[WG_TRAIL];
+static int      g_wgTrailN, g_wgTrailI;
+static char     g_wgDat[MAX_PATH], g_wgLogP[MAX_PATH], g_wgStatP[MAX_PATH];
+static char     g_wgMap[160];
+static FILE*    g_wgFp;
+static P        g_wgObj[4], g_wgMesh[4], g_wgMf[4], g_wgMr[4];
+static unsigned g_wgSig[4];
+static int      g_wgShowA[4];
+
+static unsigned wg_hash_cell(int ix, int iz) {
+  unsigned h = ((unsigned)ix * 73856093u) ^ ((unsigned)iz * 19349663u);
+  return h & (WG_HASH - 1);
+}
+
+static void wg_hash_add(int i) {
+  int ix = (int)floorf(g_wgNode[i].x / g_wgLink);
+  int iz = (int)floorf(g_wgNode[i].z / g_wgLink);
+  unsigned b = wg_hash_cell(ix, iz);
+  g_wgNode[i].hnext = (unsigned)g_wgHead[b];
+  g_wgHead[b] = i + 1;
+}
+
+static void wg_rehash(void) {
+  int i;
+  for (i = 0; i < WG_HASH; i++) g_wgHead[i] = 0;
+  for (i = 0; i < g_wgN; i++) wg_hash_add(i);
+}
+
+static int wg_connected(int a, int b) {
+  unsigned e;
+  if (a < 0 || b < 0 || a >= g_wgN || b >= g_wgN) return 0;
+  for (e = g_wgNode[a].first; e; ) {
+    WGEDGE* ed = &g_wgEdge[e - 1];
+    int other = (ed->a == (unsigned)a) ? (int)ed->b : (int)ed->a;
+    if (other == b) return 1;
+    e = (ed->a == (unsigned)a) ? ed->nextA : ed->nextB;
+  }
+  return 0;
+}
+
+static int wg_edge_add(int a, int b, int kind) {
+  WGEDGE* e;
+  int idx;
+  if (a == b || a < 0 || b < 0 || a >= g_wgN || b >= g_wgN) return 0;
+  if (wg_connected(a, b)) return 0;
+  if (g_wgEN >= WG_EMAX) return 0;
+  idx = g_wgEN++;
+  e = &g_wgEdge[idx];
+  e->a = (unsigned)a;
+  e->b = (unsigned)b;
+  e->kind = (unsigned char)kind;
+  e->nextA = g_wgNode[a].first;
+  g_wgNode[a].first = (unsigned)(idx + 1);
+  e->nextB = g_wgNode[b].first;
+  g_wgNode[b].first = (unsigned)(idx + 1);
+  if (g_wgFp)
+    fprintf(g_wgFp, "E %d %d %s\n", g_wgNode[a].id, g_wgNode[b].id,
+            kind == WG_WALK ? "walk" : "ray");
+  return 1;
+}
+
+static int wg_find_near(const V3* p) {
+  int ix = (int)floorf(p->x / g_wgLink);
+  int iz = (int)floorf(p->z / g_wgLink);
+  int dx, dz, best = -1;
+  float bestd = WG_DUP * WG_DUP;
+  for (dx = -1; dx <= 1; dx++) {
+    for (dz = -1; dz <= 1; dz++) {
+      unsigned h;
+      for (h = (unsigned)g_wgHead[wg_hash_cell(ix + dx, iz + dz)]; h;
+           h = g_wgNode[h - 1].hnext) {
+        int j = (int)h - 1;
+        float ddx = g_wgNode[j].x - p->x;
+        float ddy = g_wgNode[j].y - p->y;
+        float ddz = g_wgNode[j].z - p->z;
+        float d2 = ddx * ddx + ddy * ddy + ddz * ddz;
+        if (d2 < bestd) { bestd = d2; best = j; }
+      }
+    }
+  }
+  return best;
+}
+
+static int wg_node_add(const V3* p) {
+  int i = wg_find_near(p);
+  if (i >= 0) return i;
+  if (g_wgN >= WG_MAX) return -1;
+  i = g_wgN++;
+  g_wgNode[i].x = p->x;
+  g_wgNode[i].y = p->y;
+  g_wgNode[i].z = p->z;
+  g_wgNode[i].first = 0;
+  g_wgNode[i].hnext = 0;
+  g_wgNode[i].id = g_wgNextId++;
+  wg_hash_add(i);
+  if (g_wgFp)
+    fprintf(g_wgFp, "N %d %.3f %.3f %.3f\n", g_wgNode[i].id,
+            g_wgNode[i].x, g_wgNode[i].y, g_wgNode[i].z);
+  return i;
+}
+
+static int wg_sector(const WGNODE* a, const WGNODE* b) {
+  float ang = atan2f(b->z - a->z, b->x - a->x);
+  int k = (int)floorf((ang + 3.14159265358979f) * (float)WG_SECT / 6.28318530717959f);
+  if (k < 0) k = 0;
+  if (k >= WG_SECT) k = WG_SECT - 1;
+  return k;
+}
+
+static int wg_los(const WGNODE* a, const WGNODE* b) {
+  static const float H[3] = { 0.35f, 0.95f, 1.55f };
+  float dx = b->x - a->x, dy = b->y - a->y, dz = b->z - a->z;
+  float len = sqrtf(dx * dx + dy * dy + dz * dz);
+  raycast_t rc = (raycast_t)RVA(R_RAYCAST);
+  int i;
+  if (len < 0.30f) return 0;
+  for (i = 0; i < 3; i++) {
+    V3 o = { a->x, a->y + H[i], a->z };
+    V3 t = { b->x, b->y + H[i], b->z };
+    V3 d = { t.x - o.x, t.y - o.y, t.z - o.z };
+    float l = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+    char hit[128];
+    if (l < 0.05f) continue;
+    d.x /= l; d.y /= l; d.z /= l;
+    if (rc(o, d, hit, len - 0.20f, 1, 0)) return 0;
+  }
+  return 1;
+}
+
+static int wg_link_new(int id) {
+  int best[WG_SECT];
+  float bestd[WG_SECT];
+  int ix = (int)floorf(g_wgNode[id].x / g_wgLink);
+  int iz = (int)floorf(g_wgNode[id].z / g_wgLink);
+  int dx, dz, k, added = 0;
+  for (k = 0; k < WG_SECT; k++) { best[k] = -1; bestd[k] = g_wgLink; }
+  for (dx = -1; dx <= 1; dx++) {
+    for (dz = -1; dz <= 1; dz++) {
+      unsigned h;
+      for (h = (unsigned)g_wgHead[wg_hash_cell(ix + dx, iz + dz)]; h;
+           h = g_wgNode[h - 1].hnext) {
+        int j = (int)h - 1;
+        float ddx, ddy, ddz, d3;
+        int s;
+        if (j == id) continue;
+        ddx = g_wgNode[j].x - g_wgNode[id].x;
+        ddy = g_wgNode[j].y - g_wgNode[id].y;
+        ddz = g_wgNode[j].z - g_wgNode[id].z;
+        d3 = sqrtf(ddx * ddx + ddy * ddy + ddz * ddz);
+        if (d3 < WG_MIN || d3 > g_wgLink) continue;
+        if (fabsf(ddy) > WG_RISE) continue;
+        if (wg_connected(id, j)) continue;
+        s = wg_sector(&g_wgNode[id], &g_wgNode[j]);
+        if (d3 < bestd[s]) { bestd[s] = d3; best[s] = j; }
+      }
+    }
+  }
+  for (k = 0; k < WG_SECT; k++) {
+    if (best[k] < 0) continue;
+    if (wg_los(&g_wgNode[id], &g_wgNode[best[k]]))
+      added += wg_edge_add(id, best[k], WG_RAY);
+  }
+  return added;
+}
+
+static int wg_walk_ok(const WGNODE* a, const WGNODE* b) {
+  float dx = b->x - a->x, dz = b->z - a->z;
+  float h = sqrtf(dx * dx + dz * dz);
+  return h <= 3.0f && fabsf(b->y - a->y) <= WG_RISE;
+}
+
+static int wg_player_center(V3* out, int* grounded) {
+  PlSt st;
+  P pl = tr_player();
+  if (!pl || !tr_read_player(pl, &st)) return 0;
+  *out = st.pos;
+  *grounded = st.grounded ? 1 : 0;
+  return 1;
+}
+
+static int wg_ground_here(const V3* pc, V3* out) {
+  V3 hit;
+  float ny = 1.0f;
+  if (!ground_below_n(*pc, 0.10f, 3.0f, &hit, &ny)) return 0;
+  if (pc->y - hit.y < 0.5f || pc->y - hit.y > 2.5f) return 0;
+  if (ny < WG_NY) return 0;
+  *out = hit;
+  return 1;
+}
+
+static void wg_trail_clear(void) {
+  g_wgTrailN = 0;
+  g_wgTrailI = 0;
+  g_wgTrailVer++;
+  g_wgDirty = 1;
+}
+
+static void wg_trail_push(const V3* p) {
+  if (g_wgTrailN > 0) {
+    int last = (g_wgTrailI - 1 + WG_TRAIL) % WG_TRAIL;
+    float dx = p->x - g_wgTrail[last].x;
+    float dy = p->y - g_wgTrail[last].y;
+    float dz = p->z - g_wgTrail[last].z;
+    if (dx * dx + dy * dy + dz * dz < 0.0225f) return;   /* 0.15 m 一格 */
+  }
+  g_wgTrail[g_wgTrailI] = *p;
+  g_wgTrailI = (g_wgTrailI + 1) % WG_TRAIL;
+  if (g_wgTrailN < WG_TRAIL) g_wgTrailN++;
+  g_wgTrailVer++;
+  g_wgDirty = 1;
+}
+
+static void wg_break(void) {
+  g_wgPrev = -1;
+  g_wgHaveLast = 0;
+  g_wgHavePrevG = 0;
+  wg_trail_clear();
+}
+
+static int wg_is_teleport(const V3* p) {
+  float dx, dz;
+  if (g_wgHavePrevG) {
+    dx = p->x - g_wgPrevG.x;
+    dz = p->z - g_wgPrevG.z;
+  } else if (g_wgHaveLast) {
+    dx = p->x - g_wgLast.x;
+    dz = p->z - g_wgLast.z;
+  } else {
+    return 0;
+  }
+  return dx * dx + dz * dz > WG_TELE * WG_TELE;
+}
+
+static int wg_need_node(const V3* g) {
+  float dx, dz, h, dy, dev;
+  float v1x, v1z, v2x, v2z, l1, l2, dot;
+  if (g_wgPrev < 0 || !g_wgHaveLast) return 1;
+  dx = g->x - g_wgLast.x;
+  dz = g->z - g_wgLast.z;
+  h = sqrtf(dx * dx + dz * dz);
+  dy = fabsf(g->y - g_wgLast.y);
+  if (dy > WG_STEP) return 1;
+  if (h >= g_wgGap) return 1;
+  if (!g_wgHavePrevG || h < 0.20f) return 0;
+
+  /* 上一帧偏离 上一点->当前点 这条弦多远：拐角 / 绕柱子要补一个点 */
+  {
+    float ax = dx / h, az = dz / h;
+    float px = g_wgPrevG.x - g_wgLast.x;
+    float pz = g_wgPrevG.z - g_wgLast.z;
+    float t = px * ax + pz * az;
+    float qx = t * ax, qz = t * az;
+    dev = sqrtf((px - qx) * (px - qx) + (pz - qz) * (pz - qz));
+  }
+  if (dev > WG_DEV) return 2;
+
+  /* 方向变化 > 60°：低速转弯也要补点 */
+  v1x = g_wgPrevG.x - g_wgLast.x;
+  v1z = g_wgPrevG.z - g_wgLast.z;
+  v2x = g->x - g_wgPrevG.x;
+  v2z = g->z - g_wgPrevG.z;
+  l1 = sqrtf(v1x * v1x + v1z * v1z);
+  l2 = sqrtf(v2x * v2x + v2z * v2z);
+  if (l1 > 0.30f && l2 > 0.30f) {
+    dot = (v1x * v2x + v1z * v2z) / (l1 * l2);
+    if (dot < 0.5f) return 2;
+  }
+  return 0;
+}
+
+/* ---- 画：绿边 / 青点 / 黄轨迹 / 粉十字，沿用 gf_apply 的分层做法 ---- */
+static int wg_apply(int k, int slot, unsigned sig) {
+  P mat;
+  const char* nm;
+  if (k < 0 || k >= 4) return 0;
+  if (g_wgObj[k] && !uobj_live(g_wgObj[k])) {
+    g_wgObj[k] = 0; g_wgMf[k] = 0; g_wgMr[k] = 0;
+  }
+  if (g_wgMesh[k] && !uobj_live(g_wgMesh[k])) g_wgMesh[k] = 0;
+  if (sig != g_wgSig[k] || !g_wgMesh[k]) {
+    if (g_wgMesh[k] && uobj_live(g_wgMesh[k]))
+      ((destroy_t)RVA(R_DESTROY))(g_wgMesh[k], 0);
+    g_wgMesh[k] = build_mesh();
+    g_wgSig[k] = sig;
+    if (g_wgMesh[k]) root_put(g_wgMesh[k]);
+  }
+  if (!g_wgMesh[k]) return 0;
+  if (!g_wgObj[k]) {
+    mat = mat_for(slot);
+    if (!mat_alive(mat)) return 0;
+    nm = (k == 0) ? "UCF_WalkEdges" : (k == 1) ? "UCF_WalkNodes" :
+         (k == 2) ? "UCF_WalkTrail" : "UCF_WalkMark";
+    g_wgObj[k] = new_go(nm);
+    if (!g_wgObj[k]) return 0;
+    ((set_layer_t)RVA(R_SETLAYER))(g_wgObj[k], 0, 0);
+    g_wgMf[k] = ((addcomp_t)RVA(R_ADDCOMP))(g_wgObj[k], g_mfType, 0);
+    g_wgMr[k] = ((addcomp_t)RVA(R_ADDCOMP))(g_wgObj[k], g_mrType, 0);
+    if (!g_wgMf[k] || !g_wgMr[k]) {
+      ((destroy_t)RVA(R_DESTROY))(g_wgObj[k], 0);
+      g_wgObj[k] = 0; g_wgMf[k] = 0; g_wgMr[k] = 0;
+      return 0;
+    }
+    ((set_shmat_t)RVA(R_REND_SETSM))(g_wgMr[k], mat, 0);
+    ((set_int1_t)RVA(R_REND_SHADOW))(g_wgMr[k], 0, 0);
+    root_put(g_wgObj[k]);
+  }
+  if (g_wgMf[k]) ((mf_setmesh_t)RVA(R_MF_SETMESH))(g_wgMf[k], g_wgMesh[k], 0);
+  ((set_active_t)RVA(R_SETACTIVE))(g_wgObj[k], 1, 0);
+  g_wgShowA[k] = 1;
+  return 1;
+}
+
+static void wg_layer_hide(int k) {
+  if (g_wgShowA[k] && g_wgObj[k] && uobj_live(g_wgObj[k]))
+    ((set_active_t)RVA(R_SETACTIVE))(g_wgObj[k], 0, 0);
+  g_wgShowA[k] = 0;
+}
+
+static void wg_hide(void) {
+  int k;
+  for (k = 0; k < 4; k++) wg_layer_hide(k);
+}
+
+static void wg_draw(void) {
+  int i, n, start;
+  float r2 = WG_DRAW_R * WG_DRAW_R;
+  unsigned sig = g_wgVer;
+  bs_reset();
+  n = 0;
+  for (i = g_wgEN - 1; i >= 0 && n < WG_DRAW_E; i--) {
+    WGEDGE* e = &g_wgEdge[i];
+    WGNODE* a = &g_wgNode[e->a];
+    WGNODE* b = &g_wgNode[e->b];
+    float mx = (a->x + b->x) * 0.5f;
+    float mz = (a->z + b->z) * 0.5f;
+    float dx = mx - g_wgP.x, dz = mz - g_wgP.z;
+    V3 A, B;
+    if (dx * dx + dz * dz > r2) continue;
+    A.x = a->x; A.y = a->y + 0.05f; A.z = a->z;
+    B.x = b->x; B.y = b->y + 0.05f; B.z = b->z;
+    bs_line(A, B, 0.035f);
+    n++;
+  }
+  if (n) wg_apply(0, 2, sig); else wg_layer_hide(0);
+
+  bs_reset();
+  n = 0;
+  for (i = g_wgN - 1; i >= 0 && n < 1800; i--) {
+    WGNODE* a = &g_wgNode[i];
+    float dx = a->x - g_wgP.x, dz = a->z - g_wgP.z;
+    if (dx * dx + dz * dz > r2) continue;
+    gf_quad(a->x, a->z, a->y + 0.06f, 0.10f);
+    n++;
+  }
+  if (n) wg_apply(1, 6, sig); else wg_layer_hide(1);
+
+  bs_reset();
+  n = 0;
+  start = (g_wgTrailI - g_wgTrailN + WG_TRAIL) % WG_TRAIL;
+  for (i = 0; i + 1 < g_wgTrailN; i++) {
+    V3 A = g_wgTrail[(start + i) % WG_TRAIL];
+    V3 B = g_wgTrail[(start + i + 1) % WG_TRAIL];
+    A.y += 0.05f;
+    B.y += 0.05f;
+    bs_line(A, B, 0.05f);
+    n++;
+  }
+  if (n) wg_apply(2, 4, g_wgTrailVer); else wg_layer_hide(2);
+
+  bs_reset();
+  if (g_wgPrev >= 0 && g_wgPrev < g_wgN) {
+    WGNODE* a = &g_wgNode[g_wgPrev];
+    V3 c = { a->x, a->y + 0.02f, a->z };
+    V3 t = c, p = c, q = c;
+    t.y += 0.85f;
+    p.x -= 0.18f; q.x += 0.18f;
+    bs_line(c, t, 0.05f);
+    bs_line(p, q, 0.045f);
+    p = c; q = c;
+    p.z -= 0.18f; q.z += 0.18f;
+    bs_line(p, q, 0.045f);
+    wg_apply(3, 9, sig * 31u + (unsigned)g_wgPrev);
+  } else {
+    wg_layer_hide(3);
+  }
+}
+
+static void wg_hud(int on) {
+  char s[160];
+  if (!g_gfHud || !uobj_live(g_gfHud)) {
+    g_gfHud = 0; g_gfHudGo = 0;
+    return;
+  }
+  if (!on) {
+    if (g_gfHudGo && uobj_live(g_gfHudGo))
+      ((set_active_t)RVA(R_SETACTIVE))(g_gfHudGo, 0, 0);
+    return;
+  }
+  if (g_cjk)
+    snprintf(s, sizeof s, "走图采点 ON · 点 %d · 边 %d · 本次 +%d/%d",
+             g_wgN, g_wgEN, g_wgSessN, g_wgSessE);
+  else
+    snprintf(s, sizeof s, "walk sampling ON - nodes %d edges %d (+%d/%d)",
+             g_wgN, g_wgEN, g_wgSessN, g_wgSessE);
+  if (strcmp(g_gfHudText, s) != 0) {
+    strncpy(g_gfHudText, s, sizeof(g_gfHudText) - 1);
+    g_gfHudText[sizeof(g_gfHudText) - 1] = 0;
+    ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_gfHud, x_string_new(g_gfHudText), 0);
+  }
+  if (g_gfHudGo) ((set_active_t)RVA(R_SETACTIVE))(g_gfHudGo, 1, 0);
+}
+
+static void wglog(const char* fmt, ...) {
+  char buf[400];
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(buf, sizeof buf, fmt, ap);
+  va_end(ap);
+  if (g_wgLogP[0]) {
+    FILE* f = fopen(g_wgLogP, "a");
+    if (f) {
+      SYSTEMTIME st;
+      GetLocalTime(&st);
+      fprintf(f, "%04d-%02d-%02d %02d:%02d:%02d [walk] %s\n",
+              st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, buf);
+      fclose(f);
+    }
+  }
+  elog("walk: %s", buf);
+}
+
+static void wg_paths(int force) {
+  char dir[MAX_PATH];
+  char wdir[MAX_PATH];
+  const char* map;
+  if (!force && g_wgDat[0]) return;
+  map = g_mapDirName[0] ? g_mapDirName : (g_packName[0] ? g_packName : "");
+  if (map[0]) {
+    const char* root = g_packRoot[0] ? g_packRoot : g_dir;
+    size_t dl;
+    snprintf(dir, sizeof dir, "%s\\%s", root, map);
+    dl = strlen(dir);
+    if (dl < 5 || _stricmp(dir + dl - 5, "\\edit") != 0)
+      snprintf(dir + dl, sizeof(dir) - dl, "\\edit");
+    ucf_mkdir_p(dir);
+    snprintf(wdir, sizeof wdir, "%s\\walk_graph", dir);
+    ucf_mkdir_p(wdir);
+    snprintf(g_wgDat, sizeof g_wgDat, "%s\\walk_graph.txt", wdir);
+  } else {
+    ucf_log_file(g_wgDat, sizeof g_wgDat, g_dir, "walk_graph.txt");
+  }
+  snprintf(g_wgMap, sizeof g_wgMap, "%s", map);
+  ucf_log_file(g_wgLogP, sizeof g_wgLogP, g_dir, "walk_graph.log");
+  ucf_log_file(g_wgStatP, sizeof g_wgStatP, g_dir, "walk_graph.status");
+}
+
+static void wg_header(void) {
+  FILE* f;
+  long sz = 0;
+  if (!g_wgDat[0]) return;
+  f = fopen(g_wgDat, "r");
+  if (f) {
+    if (fseek(f, 0, SEEK_END) == 0) sz = ftell(f);
+    fclose(f);
+  }
+  if (sz > 0) return;
+  f = fopen(g_wgDat, "w");
+  if (!f) return;
+  fprintf(f, "# ucf-walk-graph v1 gap=%.2f dup=%.2f link=%.2f rise=%.2f ny=%.2f sect=%d\n",
+          g_wgGap, WG_DUP, g_wgLink, WG_RISE, WG_NY, WG_SECT);
+  fprintf(f, "# N <id> <x> <y> <z>   y = 地面高度（米）\n");
+  fprintf(f, "# E <a> <b> <walk|ray> 无向边，a < b\n");
+  fclose(f);
+}
+
+static void wg_load(void) {
+  FILE* f;
+  char line[256];
+  int i, n = 0, en = 0;
+  g_wgN = 0;
+  g_wgEN = 0;
+  g_wgNextId = 0;
+  for (i = 0; i < WG_MAX; i++) g_wgIdMap[i] = -1;
+  for (i = 0; i < WG_HASH; i++) g_wgHead[i] = 0;
+  f = fopen(g_wgDat, "r");
+  if (!f) return;
+  while (fgets(line, sizeof line, f)) {
+    if (line[0] == '#' || line[0] == '\n' || line[0] == '\r' || line[0] == 0) continue;
+    if (line[0] == 'N') {
+      int id;
+      float x, y, z;
+      if (sscanf(line, "N %d %f %f %f", &id, &x, &y, &z) != 4) continue;
+      if (id < 0 || id >= WG_MAX || g_wgIdMap[id] >= 0 || g_wgN >= WG_MAX) continue;
+      g_wgNode[g_wgN].x = x;
+      g_wgNode[g_wgN].y = y;
+      g_wgNode[g_wgN].z = z;
+      g_wgNode[g_wgN].first = 0;
+      g_wgNode[g_wgN].hnext = 0;
+      g_wgNode[g_wgN].id = id;
+      g_wgIdMap[id] = g_wgN;
+      g_wgN++;
+      if (id >= g_wgNextId) g_wgNextId = id + 1;
+      n++;
+    } else if (line[0] == 'E') {
+      int a, b;
+      char kind[8];
+      if (sscanf(line, "E %d %d %7s", &a, &b, kind) != 3) continue;
+      if (a < 0 || a >= WG_MAX || b < 0 || b >= WG_MAX) continue;
+      if (g_wgIdMap[a] < 0 || g_wgIdMap[b] < 0) continue;
+      if (wg_edge_add(g_wgIdMap[a], g_wgIdMap[b],
+                      strcmp(kind, "walk") == 0 ? WG_WALK : WG_RAY))
+        en++;
+    }
+  }
+  fclose(f);
+  wg_rehash();
+  if (n || en) elog("walk: 读回 %s（%d 点 / %d 边）", gfp(g_wgDat), n, en);
+}
+
+static void wg_status(void) {
+  FILE* f;
+  if (!g_wgStatP[0]) return;
+  f = fopen(g_wgStatP, "w");
+  if (!f) return;
+  fprintf(f, "on=%d\nnodes=%d\nedges=%d\nsess_nodes=%d\nsess_edges=%d\n"
+             "gap=%.2f\nlink=%.2f\ndat=%s\n",
+          g_wgOn, g_wgN, g_wgEN, g_wgSessN, g_wgSessE, g_wgGap, g_wgLink,
+          gfp(g_wgDat));
+  fclose(f);
+}
+
+void wg_start(float gap, float link) {
+  char stamp[64];
+  SYSTEMTIME st;
+  if (g_wgOn) {
+    wglog("已经在采（%d 点 / %d 边）", g_wgN, g_wgEN);
+    return;
+  }
+  gf_stop("walk start");
+  g_wgGap = gap >= 0.5f ? gap : WG_GAP;
+  g_wgLink = link >= 0.5f ? link : WG_LINK;
+  g_wgSessN = 0;
+  g_wgSessE = 0;
+  g_wgNoPl = 0;
+  g_wgNoWrite = 0;
+  g_wgSec = 0;
+  g_wgStatTurn = 0;
+  g_wgPrev = -1;
+  g_wgHaveLast = 0;
+  g_wgHavePrevG = 0;
+  g_wgTrailN = 0;
+  g_wgTrailI = 0;
+  g_wgTrailVer++;
+  g_wgDirty = 1;
+  g_wgVer++;
+  g_wgFp = 0;
+  wg_paths(1);
+  wg_header();
+  wg_load();
+  g_wgFp = fopen(g_wgDat, "a");
+  if (!g_wgFp) {
+    g_wgNoWrite = 1;
+    wglog("!!! 写不进 %s（只在内存里，关掉就没了）", gfp(g_wgDat));
+  }
+  g_wgOn = 1;
+  GetLocalTime(&st);
+  snprintf(stamp, sizeof stamp, "%04d-%02d-%02d %02d:%02d:%02d",
+           st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+  wglog("==== start %s ====", stamp);
+  wglog("图=%s 读回 %d 点 / %d 边 · 间距 %.2f m 连边 %.2f m 判重 %.2f m",
+        g_wgMap[0] ? g_wgMap : "?", g_wgN, g_wgEN, g_wgGap, g_wgLink, WG_DUP);
+  wglog("输出 %s", gfp(g_wgDat));
+  wg_status();
+  toast_ok("走图采点：开（读回 %d 点 / %d 边）· 把能走的地方走一遍", g_wgN, g_wgEN);
+}
+
+void wg_stop(const char* why) {
+  if (!g_wgOn) return;
+  g_wgOn = 0;
+  if (g_wgFp) {
+    fflush(g_wgFp);
+    fclose(g_wgFp);
+    g_wgFp = 0;
+  }
+  wg_status();
+  wg_hide();
+  wg_hud(0);
+  wg_trail_clear();
+  g_wgPrev = -1;
+  wglog("==== stop(%s) 共 %d 点 / %d 边（本次 +%d/+%d）-> %s ====",
+        why ? why : "-", g_wgN, g_wgEN, g_wgSessN, g_wgSessE, gfp(g_wgDat));
+  toast_ok("走图采点：停（本次 +%d 点 / +%d 边，共 %d / %d）",
+           g_wgSessN, g_wgSessE, g_wgN, g_wgEN);
+}
+
+void wg_scene_off(void) {
+  int k;
+  if (g_wgOn) wg_stop("scene change");
+  g_wgDat[0] = 0;
+  g_wgPrev = -1;
+  g_wgHaveLast = 0;
+  g_wgHavePrevG = 0;
+  for (k = 0; k < 4; k++) {
+    g_wgObj[k] = 0;
+    g_wgMesh[k] = 0;
+    g_wgMf[k] = 0;
+    g_wgMr[k] = 0;
+    g_wgSig[k] = 0;
+    g_wgShowA[k] = 0;
+  }
+}
+
+void wg_tick(void) {
+  V3 p, g;
+  int grounded, mode, before, id, added;
+  const char* m;
+  if (!g_wgOn) {
+    if (g_wgShowA[0] || g_wgShowA[1] || g_wgShowA[2] || g_wgShowA[3]) wg_hide();
+    if (!g_gfOn) wg_hud(0);
+    return;
+  }
+  if (!wg_player_center(&p, &grounded)) {
+    if (!g_wgNoPl) {
+      g_wgNoPl = 1;
+      wglog("拿不到位置（玩家对象读不到）：先确认已经进图");
+    }
+    return;
+  }
+  if (!isfinite(p.x) || !isfinite(p.y) || !isfinite(p.z)) return;
+  if (fabsf(p.x) > 20000.0f || fabsf(p.z) > 20000.0f) return;
+
+  m = g_mapDirName[0] ? g_mapDirName : (g_packName[0] ? g_packName : "");
+  if (!g_wgDat[0] || strcmp(m, g_wgMap) != 0) {
+    if (g_wgFp) { fclose(g_wgFp); g_wgFp = 0; }
+    wg_paths(1);
+    wg_header();
+    wg_load();
+    if (!g_wgNoWrite) {
+      g_wgFp = fopen(g_wgDat, "a");
+      if (!g_wgFp) g_wgNoWrite = 1;
+    }
+    wg_break();
+    wglog("切到这张图的文件：%s", gfp(g_wgDat));
+  }
+
+  if (!grounded) { wg_break(); wg_hud(1); return; }
+  if (wg_is_teleport(&p)) { wg_break(); return; }
+  if (!wg_ground_here(&p, &g)) return;
+  g_wgP = g;
+  mode = wg_need_node(&g);
+  if (mode) {
+    const V3* pos = (mode == 2) ? &g_wgPrevG : &g;
+    before = g_wgN;
+    id = wg_node_add(pos);
+    if (id >= 0) {
+      if (g_wgN > before) g_wgSessN++;
+      if (g_wgPrev >= 0 && g_wgPrev != id &&
+          wg_walk_ok(&g_wgNode[g_wgPrev], &g_wgNode[id])) {
+        if (wg_edge_add(g_wgPrev, id, WG_WALK)) g_wgSessE++;
+      }
+      added = wg_link_new(id);
+      g_wgSessE += added;
+      g_wgPrev = id;
+      g_wgHaveLast = 1;
+      g_wgLast.x = g_wgNode[id].x;
+      g_wgLast.y = g_wgNode[id].y;
+      g_wgLast.z = g_wgNode[id].z;
+      g_wgDirty = 1;
+      g_wgVer++;
+    }
+  }
+  g_wgPrevG = g;
+  g_wgHavePrevG = 1;
+  wg_trail_push(&g);
+  if (g_wgDirty) { wg_draw(); g_wgDirty = 0; }
+  wg_hud(1);
+  if (++g_wgSec >= 4) {
+    g_wgSec = 0;
+    wg_status();
+    if ((g_wgStatTurn++ % 10) == 0)
+      wglog("采集中：%d 点 / %d 边（本次 +%d/+%d）· 间距 %.2f m 连边 %.2f m · %s",
+            g_wgN, g_wgEN, g_wgSessN, g_wgSessE, g_wgGap, g_wgLink, gfp(g_wgDat));
+  }
 }
 /* ---- 人机会话采样（10 Hz，k="b"）2026-11-26，2026-11-27 并入采样会话 ----
  * 字段只取「分析用得上」的：位置/着地/竖直速度/水平速度/行为名/闲逛目标/有没有敌人。

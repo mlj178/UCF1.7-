@@ -42,7 +42,7 @@ static const CFG_DEF g_defs[] = {
   { "bot_crouchjump", 1, "人机蹲跳：录到 ct 的跳链，人机在空中自动蹲（写 Bot.crouchEndTime）" },
   { "bot_crouchwalk", 1, "人机蹲走：路过录制里蹲着的路点（node add 第 5 列）自动蹲" },
   { "vis_compass",    1, "方向罗盘：屏幕下方汉字东南西北（独立于可视化总开关）" },
-  { "wp_menu",        1, "游戏内路点菜单（F2 / 长按 F）" },
+  { "wp_menu",        1, "游戏内路点菜单（F2 / 长按 T）" },
   { "wp_autoground",  1, "加点自动贴地（菜单加普通路点）" },
   { 0, 0, 0 }
 };
