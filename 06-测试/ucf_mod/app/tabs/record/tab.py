@@ -19,6 +19,9 @@ from ui.env import REC_RAW, ucf_rec, ucf_trace
 from ui.packs import pack_dir, pack_manifest, pack_txt, write_nav_cmd
 from ui.util import game_running, tail_log
 
+# 录制采样率：跳链起落点用 60 Hz；30 Hz 在 8 m/s 下一帧约 0.27 m
+REC_HZ = 60
+
 
 class RecordTab:
     # ---- 「录制」页：录前准备 → 录制中 → 复盘（只写 ② 开发版 · 编辑中）----
@@ -134,10 +137,12 @@ class RecordTab:
 
         # ② 采样与自动识别
         box = self.wp_card(frame, "自动识别",
-                           "插件 30 Hz 采玩家脚底坐标；节点只在采样帧里挑，坐标不插值不合并，"
+                           "插件 60 Hz 采玩家脚底坐标；节点只在采样帧里挑，坐标不插值不合并，"
                            "路点一定落在你走过的地方。跳链按插件结算的起落点写，长度不裁剪、不设上限；"
-                           "连续两跳的落点 / 下一跳起点一律合成一个节点，起跳点紧挨着的近点也并过去，"
-                           "跳点前面不再多一个小路点；起跳速度明显低于人机跑图（约 8 m/s）时，"
+                           "连续两跳的落点 / 下一跳起点只在几乎重合（≤0.35 m）时合并；"
+                           "否则保留两个节点，中间留一条普通边走/跑，人机才有助跑和转身；"
+                           "跳链起点前来路 0.4 m 会自动补一个普通点；"
+                           "起跳速度明显低于人机跑图（约 8 m/s）时，"
                            "复盘会提示人机会飞过头；"
                            "Ctrl 蹲着走的那段记在路点上，人机路过会蹲下")
         row = ctk.CTkFrame(box, fg_color="transparent")
@@ -169,6 +174,16 @@ class RecordTab:
         self.rec_who_seg.pack(side="left")
         self.rec_who_seg.set(ucf_trace.who_label(self.rec["who"]))
         ctk.CTkLabel(row2, text="人机 10 Hz（位置/动作/目标/跳跃）；人机只写日志、不进路点",
+                     font=FONT_S, text_color="#8a8f96").pack(side="left", padx=(10, 0))
+
+        row_hz = ctk.CTkFrame(box, fg_color="transparent")
+        row_hz.pack(fill="x", padx=12, pady=(6, 0))
+        ctk.CTkLabel(row_hz, text="采样率", font=FONT_S, text_color="#9aa0a6",
+                     width=64, anchor="w").pack(side="left", padx=(0, 6))
+        ctk.CTkLabel(row_hz, text="%d Hz" % REC_HZ, width=72, height=26,
+                     corner_radius=6, font=("Microsoft YaHei UI", 12, "bold"),
+                     fg_color="#1f2a1f", text_color="#9be09b").pack(side="left")
+        ctk.CTkLabel(row_hz, text="跳链用 60 Hz；30 Hz 一帧约 0.27 m，起落点会漂",
                      font=FONT_S, text_color="#8a8f96").pack(side="left", padx=(10, 0))
 
         grid = ctk.CTkFrame(box, fg_color="transparent")
@@ -237,7 +252,7 @@ class RecordTab:
         self.rec_big = ctk.CTkLabel(box, text="00:00 · 0.0 m", anchor="w",
                                     font=("Consolas", 22, "bold"), text_color="#f0f0f0")
         self.rec_big.pack(fill="x", padx=14, pady=(8, 0))
-        self.rec_sub = ctk.CTkLabel(box, text="等第一个样本…", anchor="w",
+        self.rec_sub = ctk.CTkLabel(box, text="60 Hz · 等第一个样本…", anchor="w",
                                     font=FONT_S, text_color="#9aa0a6")
         self.rec_sub.pack(fill="x", padx=14, pady=(0, 4))
         self.rec_live_cv = tk.Canvas(box, width=340, height=180, bg="#161616",
@@ -274,8 +289,8 @@ class RecordTab:
 
         row = ctk.CTkFrame(box, fg_color="transparent")
         row.pack(fill="x", padx=14, pady=(2, 4))
-        self.rec_both = tk.BooleanVar(value=bool(self.rec.get("allow_both", False)))
-        ctk.CTkCheckBox(row, text="跳链 / 落下也建反向边（同一处能走回来）",
+        self.rec_both = tk.BooleanVar(value=bool(self.rec.get("allow_both", True)))
+        ctk.CTkCheckBox(row, text="跳链默认双向（同一处能走回来）；净下落只单向",
                         variable=self.rec_both, font=FONT_S,
                         checkbox_width=18, checkbox_height=18,
                         command=self.on_rec_both).pack(side="left")
@@ -340,8 +355,8 @@ class RecordTab:
             else:
                 frame.pack_forget()
         self.rec_head.configure(text={
-            "ready": "选包 → 开始录制 → 进游戏走一遍路线",
-            "rec": "在游戏里照目标走；空格起跳（含跳上箱子/台子）会自动记下",
+            "ready": "选包 → 开始录制 → 进游戏走一遍路线 · 60 Hz",
+            "rec": "在游戏里照目标走；空格起跳（含跳上箱子/台子）会自动记下 · 60 Hz",
             "done": "确认节点 / 边 / 跳链没问题再保存；保存后回录前准备，点「开始录制」再录下一段",
         }.get(state, ""))
         style = {
@@ -549,7 +564,7 @@ class RecordTab:
             # pack / fp / map / label 只写进会话 header（cmd=rec 不改当前测试包），
             # 这样录制日志被拿去分析时知道是哪张图、哪个包
             seq = write_nav_cmd("rec", name, fp, {"act": "start", "out": self.rec_file,
-                                                  "hz": 30,
+                                                  "hz": REC_HZ,
                                                   "who": self.rec_who_active,
                                                   "map": lv or "", "label": lab or ""})
         except OSError as exc:
@@ -564,7 +579,7 @@ class RecordTab:
         self.show_rec_state("rec")
         self.rec_aux.configure(text="暂停", fg_color="#3a3f47")
         self.rec_big.configure(text="00:00 · 等待插件…")
-        self.rec_sub.configure(text="插件每 0.5 s 看一次命令；还没写文件就是还没开始")
+        self.rec_sub.configure(text="60 Hz · 插件每 0.5 s 看一次命令；还没写文件就是还没开始")
         self.rec_ev.configure(text="（还没有事件）")
         self.rec_live_cv.delete("all")
         self.after(400, self.rec_wait_start)

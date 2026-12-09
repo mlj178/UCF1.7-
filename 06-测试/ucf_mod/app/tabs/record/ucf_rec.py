@@ -6,7 +6,7 @@ r"""录制轨迹 -> 路点：抽点、连边、跳链、落盘。
 
 数据来源（ucf-trace/3，和「原始轨迹采集」同一套）：
 
-    header {"kind":"rec","schema":"ucf-trace/3","hz":30,"src":"player",
+    header {"kind":"rec","schema":"ucf-trace/3","hz":60,"src":"player",
             "fields":["t","dt","x","y","z","g","vy","sp","ct"]}
     样本   {"t":12.345,"dt":0.033,"x":..,"y":..,"z":..,"g":1,"vy":0.02,"sp":0,"ct":0}
            xyz = 玩家脚底世界坐标；g = 是否在地面；ct = 是否按着 Ctrl
@@ -85,15 +85,18 @@ JUMP_V0 = 6.0
 # (BOT_RUN - run) * 滞空 米，落点越过录下来的点。复盘里要提示这个差。
 BOT_RUN = 8.0
 # 连续跳链的接缝：上一跳落点到下一跳起点的水平 / 高差。
-# 2026-12-05：普通节点去重仍按 NODE_GAP=0.35（1.05 会把新点吸到老点上）；
-# 只有「跳链落点 -> 下一跳起点」这一种关系按这个距离合并。
-# 2026-12-06 用户要求：能跳到哪一步是录制的人自己定的，不按跳距做限制。
-# 接缝一律合并，合并后下一跳变长也照写（以前按 3.0 m 拒绝，跳链前会剩下一个小点）。
-SEAM_H = 2.5
-SEAM_V = 0.5
+# 2026-12-09：只在几乎重合时合并（SEAM_H = NODE_GAP）；否则保留两个节点，
+# 中间留一条普通边。之前 2.5 m 合并会把下一跳起点提前 0.7~1.7 m，
+# 人机落到叶片上就立刻起跳，没有助跑和转身。
+SEAM_H = NODE_GAP
+SEAM_V = 0.15
 # 跳跃起点前的小点：链上紧挨着起跳帧、比这个距离还近的普通点，直接并到起跳点上。
 # 它不是路线的一部分，只是抽点规则在起跳前落下的一个「小的小路点」。
 JUMP_STUB = 0.8
+# 跳链起点前补普通点：上一节点离起点超过 JUMP_GATE_MIN_EDGE 时，
+# 在来路 JUMP_GATE 米处补一个普通点，让「最近节点」在起跳点前 0.2 m 才切过去。
+JUMP_GATE = 0.40
+JUMP_GATE_MIN_EDGE = 1.0
 # 单帧水平位移超过这个 = 传送（换图 / 坐标跳变），那一条边不建。
 WARP_STEP = 15.0
 # 边长超过这个值在复盘里标一句：人机可能绕不过去。
@@ -117,12 +120,18 @@ NODE_LIFT = 0.14
 # 是用准星射线放的（15.22~15.47），同一块的录制落点却是 13.87。
 # 也就是「玩家采样」和「人机 transform」差一个固定高度。落盘时补上，
 # 路点才会落回人机站着的那一层，人机的「最近路点」才可能是跳链起点。
-SAMPLE_Y_FIX = 1.34
+# 2026-12-09 实验：1.34 -> 0.86，Y_FIX 1.48 -> 1.00。
+# 目的：节点整体降低 0.48 m，让人机更晚切到跳链起点，减少提前起跳。
+# 代价：方框底面会埋进地面约 0.34 m；不行就把 0.86 改回 1.34。
+SAMPLE_Y_FIX = 0.86
 Y_FIX = NODE_LIFT + SAMPLE_Y_FIX
 
 SWITCHES = (
     ("jump", "自动识别跳跃 / 跳上高台",
      "插件结算的跳事件 -> jump add。关掉就只写普通边，路线照样连着"),
+    ("jump_gate", "跳链起点前补普通点",
+     "上一节点离起跳点 >1 m 时，在来路 0.4 m 处补一个普通点，"
+     "避免人机在两点中点就切到起跳点、提前起跳"),
     ("drop", "自动识别掉落",
      "没有起跳速度的离地（走下去 / 掉下去）-> 一条 A->B 单向边。关掉按普通双向边连"),
     ("branch", "自动识别岔路",
@@ -551,6 +560,57 @@ def _prune_jump_stubs(samples, chain, ct, jumps, stub=JUMP_STUB):
     return [i for i in chain if i not in drop], len(drop)
 
 
+def _add_jump_gate_nodes(samples, walk, chain, jumps):
+    r"""在跳链起点前来路 0.4 m 补一个普通点。
+
+    人机的 near 是「最近节点」，上一节点 P 到起跳点 A 的中点就会切到 A。
+    P-A 超过 1 m 时，提前量太大（最大可到 P-A 的一半）。在 A 前来路
+    0.4 m 补 Q，near 切到 A 的位置就变成 Q-A 的中点，即 A 前 0.2 m。
+
+    只处理走路边（中间没有离地帧、没有 CLIMB_STEP 以上的台阶）；
+    跳链 A->B 不动，只加普通点/普通边。返回 (新 chain, 补点数)。
+    """
+    inserts = set()
+    for j in jumps:
+        if float((j.get("e") or {}).get("v0") or 0.0) < JUMP_V0:
+            continue          # 掉落/走下台阶，不是跳链起点
+        ka = bisect.bisect_right(chain, j["i0"]) - 1
+        if ka <= 0 or chain[ka] != j["i0"]:
+            continue
+        p, a = chain[ka - 1], chain[ka]
+        pa, aa = _pos(samples[p]), _pos(samples[a])
+        if dist2(pa, aa) <= JUMP_GATE_MIN_EDGE:
+            continue
+        # 只处理普通走路边；跳/掉/台阶边不补
+        walkable = True
+        for x in range(p + 1, a):
+            if not walk[x]:
+                walkable = False
+                break
+        if walkable:
+            for x in range(p, a):
+                if (walk[x] and walk[x + 1]
+                        and abs(samples[x + 1]["y"] - samples[x]["y"]) > CLIMB_STEP):
+                    walkable = False
+                    break
+        if not walkable:
+            continue
+        best = None
+        for x in range(p + 1, a):
+            d = dist2(_pos(samples[x]), aa)
+            if d < NODE_GAP or d > JUMP_GATE + 0.20:
+                continue
+            err = abs(d - JUMP_GATE)
+            if best is None or err < best[0]:
+                best = (err, x)
+        if best is not None:
+            inserts.add(best[1])
+    if not inserts:
+        return chain, 0
+    new = sorted(set(chain) | inserts)
+    return new, len(new) - len(chain)
+
+
 def _static_spans(samples, sw):
     r"""连续 2 s 水平没位移的段落（只提示，不加节点）。"""
     out = []
@@ -599,14 +659,12 @@ def _branches(pos, sw):
 
 
 def _merge_jump_seams(out):
-    r"""把「上一跳落点」和「下一跳起点」中间的缝合并成一个节点。
+    r"""把「上一跳落点」和「下一跳起点」中间几乎重合的缝合并成一个节点。
 
-    只要水平 <= SEAM_H、竖直 <= SEAM_V 就合并；合并后下一跳变长也照写。
-    2026-12-06 用户要求：能不能跳到那一步是录制的人自己定的，不按 3.0 m
-    跳链上限拒绝。以前一拒绝，跳链前面就多出一个「小的路点」。
-
-    为什么不在全局去重里放宽：普通节点放宽到 1.05 m 会把新录的点吸到
-    路点外的老点上（2026-12-04 的回归）。这里只认连续跳链这一种关系。
+    只在水平 <= SEAM_H（NODE_GAP 0.35 m）、竖直 <= SEAM_V 时合并；超过就
+    保留两个节点，中间那条普通边走/跑就是人机的助跑和转身距离。
+    2026-12-09 风暴实测：2.5 m 合并会把下一跳起点提前 0.7~1.7 m，人机
+    落到叶片上立刻起跳，带着上一跳的方向飞出去。
 
     返回合并次数；out 原地改：jumps / links / pieces 的坐标一起改写，
     pieces 里合并后相邻的重复点会塌掉，nodes / edges 重新按结果算。
@@ -696,7 +754,7 @@ def _merge_jump_seams(out):
     out["crouch_nodes"] = sum(1 for pc in out.get("pieces") or []
                               for c in pc.get("crouch") or [] if c)
     out["issues"].append(
-        "合并 %d 处连续跳链接缝（上一跳落点 = 下一跳起点，跳距不设上限）" % merged)
+        "合并 %d 处几乎重合的跳链接缝（≤%.2f m）" % (merged, SEAM_H))
     return merged
 
 
@@ -716,7 +774,7 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
         "crouch_spans": [], "crouch_nodes": 0, "statics": [],
         "issues": [], "nodes": 0, "edges": 0, "gaps": [],
         "long_edges": 0, "max_dev": 0.0, "warp": 0, "spikes": 0,
-        "est": False, "inferred": 0,
+        "est": False, "inferred": 0, "jump_gates": 0,
     }
     samples = [dict(s) for s in (samples or [])]
     if len(samples) < 6:
@@ -785,6 +843,10 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
     chain = _collapse(samples, _chain(samples, walk, ct, forced, step), forced)
     # 跳跃起点前的小点并到起跳点上：用户要的是「跳点前面不要多一个路点」
     chain, stubs = _prune_jump_stubs(samples, chain, ct, jumps)
+    gates = 0
+    if sw["jump_gate"] and sw["jump"]:
+        chain, gates = _add_jump_gate_nodes(samples, walk, chain, jumps)
+    out["jump_gates"] = gates
     if len(chain) < 2:
         out["why"] = "重采样后不到 2 个节点：走得太短，或采样没进来"
         return out
@@ -911,7 +973,8 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
     out["statics"] = _static_spans(samples, sw)
     out["ok"] = out["nodes"] >= 2
 
-    # ---- 7.5 连续跳链接缝：落点 = 下一跳起点，避免 Bot.JumpCheck 的指针相等条件卡死
+    # ---- 7.5 跳链接缝：只合并几乎重合的点；超过就保留落点和下一跳起点两个节点，
+    # 中间那条普通边就是人机的助跑/转身距离，避免它落到叶片上立刻起跳。
     _merge_jump_seams(out)
 
     # ---- 8. 问题清单：只说人要看的那几句 ----
@@ -921,6 +984,9 @@ def analyse(samples, step=STEP_DEFAULT, sw=None, events=None):
     if stubs:
         iss.append("跳跃起点前 %d 个近点（< %.1f m）并到起跳点上，跳点前面不再多一个路点"
                    % (stubs, JUMP_STUB))
+    if out.get("jump_gates"):
+        iss.append("在 %d 个跳链起点前来路 %.1f m 补了普通点（避免人机在中点就起跳）"
+                   % (out["jump_gates"], JUMP_GATE))
     if gaps:
         iss.append("路线有 %d 处瞬移断开（单帧水平 %.0f m 以上）：这里不连线，"
                    "重录这一段或手动补一条边" % (len(gaps), WARP_STEP))
@@ -989,8 +1055,8 @@ def _lift(p):
 def save_lines(result, allow_both=True):
     r"""复盘结果 -> 包 txt 的增量行（只增不覆盖；去重由调用方做）。
 
-    走路的边双向；跳链 = jump add + A->B（参数默认 0.0 / 0.5 = 游戏原生跳链的值）；
-    掉落只 A->B。跳链长度不裁剪（2026-11-27 用户要求），能不能跳进游戏看。
+    走路的边双向；跳链 = jump add + 双向普通边（edge add，参数默认 0.0 / 0.5 = 游戏原生跳链的值）；
+    净下落的跳 / 掉落只 A->B（edge out）。跳链长度不裁剪（2026-11-27 用户要求），能不能跳进游戏看。
 
     jump add 的列：A(3) B(3) needSpeed accuracy direction ct0 ct1 ctb
     ct0 / ct1 = 空中开始 / 结束蹲（相对起跳秒，-1 = 没蹲 / 蹲到落地）；
@@ -1050,10 +1116,14 @@ def save_lines(result, allow_both=True):
                                        float(link.get("ct1", -1.0)),
                                        1 if link.get("ctb") else 0)
             lines.append(line)
-        lines.append("edge add %s %s" % (_fmt(_lift(a)), _fmt(_lift(b))))
-        # 净下落的跳 / 掉落只留 A->B：下去能走，从低处「走」回高处不成立
-        if allow_both and link["kind"] == "jump" and not link.get("oneway"):
-            lines.append("edge add %s %s" % (_fmt(_lift(b)), _fmt(_lift(a))))
+        edge_a = _fmt(_lift(a))
+        edge_b = _fmt(_lift(b))
+        # 2026-12-09：跳链默认双向 —— edge add = A<->B，去程跳、回程走。
+        # 净下落的跳 / 掉落只留 A->B（edge out）：下去能走，从低处走回高处不成立。
+        if link["kind"] == "jump" and allow_both and not link.get("oneway"):
+            lines.append("edge add %s %s" % (edge_a, edge_b))
+        else:
+            lines.append("edge out %s %s" % (edge_a, edge_b))
     return lines
 
 

@@ -121,9 +121,11 @@ static int g_tpN;
 
 static P g_visObj[80];
 
-static P g_edgeArrowGo;      /* 单向边箭头层：只在 F2 菜单打开时显示 */
+static P g_edgeArrowGo;      /* 单向边箭头层：跟随路点层常显（橙） */
+static P g_edgeBiArrowGo;    /* 双向边箭头层（青） */
 
 static int g_edgeArrowOn = -1;
+static int g_edgeBiArrowOn = -1;
 
 static P   g_nmObj[16];           /* 可走面自己的网格对象（和可视化对象分开） */
 
@@ -2174,8 +2176,8 @@ static void vis_draw(void) {
       }
       vis_flush_mesh("vis_edges", 10, c2);
     }
-    /* 单向边箭头（橙，slot 7）：双向边不画，所以一千多条边的图也不会糊。
-     * 这一层默认关着，只在 F2 菜单打开时由 edge_dir_sync() 打开。 */
+    /* 单向边箭头（橙，slot 7）：常显，不再只在 F2 菜单打开时显示。
+     * 双向边另画一层青色（slot 6），用一对反向箭头表示。 */
     g_edgeArrowGo = 0;
     {
       int c = 0;
@@ -2195,7 +2197,27 @@ static void vis_draw(void) {
           g_edgeArrowGo = g_visObj[g_visObjN - 1];
       }
     }
+    g_edgeBiArrowGo = 0;
+    {
+      int c = 0;
+      bs_reset();
+      for (i = 0; i < g_veN; i++) {
+        V3 a, b;
+        if (g_ve[i].dir) continue;                 /* 只画双向边 */
+        a = g_vn[g_ve[i].a].p;
+        b = g_vn[g_ve[i].b].p;
+        edge_arrow(a, b);
+        edge_arrow(b, a);                          /* 两个相反箭头 = 双向 */
+        c++;
+      }
+      if (c) {
+        int before = g_visObjN;
+        if (vis_flush_mesh("vis_edge_bi", 6, c) && g_visObjN > before)
+          g_edgeBiArrowGo = g_visObj[g_visObjN - 1];
+      }
+    }
     g_edgeArrowOn = -1;
+    g_edgeBiArrowOn = -1;
   }
   if (g_visNmlink) {
     int nc;
@@ -2798,14 +2820,18 @@ void vis_show(int on) {
   for (i = 0; i < g_visObjN; i++) if (g_visObj[i]) ((set_active_t)RVA(R_SETACTIVE))(g_visObj[i], (unsigned char)on, 0);
 }
 
-/* 单向边箭头只在 F2 菜单打开时显示：关菜单就藏起来，正常游玩画面干净。
- * 状态没变就不碰 SetActive（每 tick 都会调）。 */
+/* 单向/双向边箭头跟随“路点 / 连线”图层显示，不再依赖 F2 菜单。
+ * 关掉图层或关掉可视化时一起隐藏；状态没变就不碰 SetActive（每 tick 都会调）。 */
 void edge_dir_sync(void) {
-  int want = g_wpMenuOpen ? 1 : 0;
-  if (!g_edgeArrowGo || !uobj_live(g_edgeArrowGo)) { g_edgeArrowOn = -1; return; }
-  if (want == g_edgeArrowOn) return;
-  ((set_active_t)RVA(R_SETACTIVE))(g_edgeArrowGo, (unsigned char)want, 0);
-  g_edgeArrowOn = want;
+  int want = (g_visOn && g_visNodes) ? 1 : 0;
+  if (g_edgeArrowGo && uobj_live(g_edgeArrowGo) && want != g_edgeArrowOn) {
+    ((set_active_t)RVA(R_SETACTIVE))(g_edgeArrowGo, (unsigned char)want, 0);
+    g_edgeArrowOn = want;
+  }
+  if (g_edgeBiArrowGo && uobj_live(g_edgeBiArrowGo) && want != g_edgeBiArrowOn) {
+    ((set_active_t)RVA(R_SETACTIVE))(g_edgeBiArrowGo, (unsigned char)want, 0);
+    g_edgeBiArrowOn = want;
+  }
 }
 
 static void vis_clear(void) {
@@ -2813,7 +2839,9 @@ static void vis_clear(void) {
   for (i = 0; i < g_visObjN; i++) if (g_visObj[i]) ((destroy_t)RVA(R_DESTROY))(g_visObj[i], 0);
   g_visObjN = 0;
   g_edgeArrowGo = 0;
+  g_edgeBiArrowGo = 0;
   g_edgeArrowOn = -1;
+  g_edgeBiArrowOn = -1;
   g_vnN = g_veN = g_vfN = 0;
   g_linkRoutes = 0;
   g_nN = g_eN = g_jN = g_tpN = 0;
@@ -2869,7 +2897,9 @@ void vis_scene_reset(void) {
   wpinfo_reset();          /* 悬停浮字的 Text 随旧场景销毁，指针清零后下一 tick 重建 */
   g_visObjN = 0;
   g_edgeArrowGo = 0;
+  g_edgeBiArrowGo = 0;
   g_edgeArrowOn = -1;
+  g_edgeBiArrowOn = -1;
   g_vnN = g_veN = g_vfN = 0;
   g_linkRoutes = 0;
   g_nN = g_eN = g_jN = g_tpN = 0;

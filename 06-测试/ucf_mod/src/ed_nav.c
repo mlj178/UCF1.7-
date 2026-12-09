@@ -2864,11 +2864,6 @@ void nav_link_one(void) {
     nav_conn_set(nav_node(g, i), nav_node(g, ia), 0);
     nav_push_dir(EADD, &g_nedA, &q, 1);
     elog("wpmenu: edge A->B");
-  } else if (g_wpPath == 2) {
-    nav_conn_set(nav_node(g, i), nav_node(g, ia), 1);
-    nav_conn_set(nav_node(g, ia), nav_node(g, i), 0);
-    nav_push_dir(EADD, &g_nedA, &q, 2);
-    elog("wpmenu: edge B->A");
   } else {
     nav_conn_set(nav_node(g, ia), nav_node(g, i), 1);
     nav_conn_set(nav_node(g, i), nav_node(g, ia), 1);
@@ -2878,11 +2873,11 @@ void nav_link_one(void) {
   nav_refresh(g);
   {
     float d = sqrtf(nav_d2(&g_nedA, &q));
-    const char* w = (g_wpPath == 1) ? "A→B 单向" : (g_wpPath == 2 ? "B→A 单向" : "双向");
+    const char* w = (g_wpPath == 1) ? "A→B 单向" : "双向";
     toast_ok("已连边 %s：%.1f m（A 已前进到终点）", w, d);
   }
   /* 2026-11-20 连续编辑：连完一条不退出连线模式，A 自动前进到刚落下的 B，
-   * 接着点下一个就连 B->下一个（画折线不用重复选 A）；Esc 才结束，1-3 换方向。 */
+   * 接着点下一个就连 B->下一个（画折线不用重复选 A）；Esc 才结束，1-2 换方向，3 接面网。 */
   g_nedA = q;
   g_nedHasA = 1;
   g_wpLinkStep = 2;

@@ -235,7 +235,7 @@ int g_areaMoveAid = -1;
 /* 0 normal 1 jump 2 crouch 3 guard 4 area 5 tag 6 出生点 BL 7 出生点 GR 8 出生点 中立 */
 int g_wpBrush;
 
-int g_wpPath;            /* 0 both 1 A->B 2 B->A */
+int g_wpPath;            /* 0 both 1 A->B 2 接面网 */
 
 int g_wpAutoGround = 1;  /* cfg: wp_autoground */
 

@@ -372,12 +372,22 @@ void nav_diag(void) {
           if (ga && !uobj_live(ga)) {
             P l = static_obj(g_areaCls, "SpareAreaList");
             if (l && pr_readable(l, 0x20)) {
-              int an = *(int*)((char*)l + 0xC);
-              P items = *(P*)((char*)l + 0x10);
+              int an = list_n(l);
+              P items = list_items(l);
               int ai;
-              for (ai = 0; ai < an && ai < 32; ai++) {
-                P a2 = *(P*)((char*)items + 0x10 + ai * 4);
-                if (a2 && uobj_live(a2)) { *(P*)((char*)ng + 0x10) = a2; guardFix++; break; }
+              if (an > 32) an = 32;
+              /* 2026-12-09 删守卫区闪退（ucf_mod.dll+0x49E66，读 0x18）：
+               * List<T> 的 _items 在 +0x08，+0x10 是 _version（int）。这里以前按
+               * +0x10 取数组，删完守卫区 _version 正好是 8，0x10 + 8 = 0x18
+               * 落在空页上，元素还没读到就 AV 了。和 read_nano 一样先验数组。 */
+              if (an > 0 && items && mem_ok((char*)items + 0x10, (size_t)an * 4) &&
+                  an <= *(int*)((char*)items + 0xC)) {
+                for (ai = 0; ai < an; ai++) {
+                  P a2 = *(P*)((char*)items + 0x10 + ai * 4);
+                  if (a2 && pr_readable(a2, 0x10) && uobj_live(a2)) {
+                    *(P*)((char*)ng + 0x10) = a2; guardFix++; break;
+                  }
+                }
               }
             }
           }

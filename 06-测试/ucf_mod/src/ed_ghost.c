@@ -398,7 +398,7 @@ void ghost_tick(void) {
   }
   /* 方向箭头：跳跃链接固定 A->B；建立路径按 g_wpPath（0 = 双向不画） */
   if (line) {
-    if (g_wpLinkStep == 2) arrowMode = g_wpPath;
+    if (g_wpLinkStep == 2) arrowMode = (g_wpPath == 1) ? 1 : 0;
     else if (g_wpArm && brush == 1) arrowMode = 1;
   }
 
@@ -714,11 +714,21 @@ void wp_place(void) {
       ia = nav_find(g, &g_nedA, 0.6f);
       ib = nav_find(g, &b, 0.6f);
       if (ia >= 0 && ib >= 0 && ia != ib) {
+        /* 2026-12-09：手动跳链默认双向 —— A->B 去程跳，B->A 回程走。
+         * 边用普通 Connection（edge add 双向），不引入 NodeLink。 */
+        int edge_changed = 0;
         if (!nav_conn_has(nav_node(g, ia), nav_node(g, ib))) {
           nav_conn_set(nav_node(g, ia), nav_node(g, ib), 1);
-          nav_push_dir(EADD, &g_nedA, &b, 1);   /* edge out：单向 A -> B */
+          edge_changed = 1;
+        }
+        if (!nav_conn_has(nav_node(g, ib), nav_node(g, ia))) {
+          nav_conn_set(nav_node(g, ib), nav_node(g, ia), 1);
+          edge_changed = 1;
+        }
+        if (edge_changed) {
+          nav_push(EADD, &g_nedA, &b);   /* edge add：双向 A <-> B */
           nav_refresh(g);
-          elog("wpmenu: jump edge A->B added (idx %d -> %d)", ia, ib);
+          elog("wpmenu: jump edge A<->B added (idx %d <-> %d)", ia, ib);
         }
         nav_push(JADD, &g_nedA, &b);            /* 落盘成 jump add，重进图自动重建 */
         elog("wpmenu: jump saved: node %d -> node %d (%.2f m)", ia, ib, len);

@@ -693,7 +693,7 @@ void editor_tick(void) {
   area_label_tick();          /* 守卫区头顶编号 A/B/C + 区内守卫点数（vis 关掉时自己隐藏） */
   gf_tick();                  /* 跟随式可通行性采样：采 + 画 + 状态（独立于 Ctrl+V） */
   wg_tick();                  /* 手动走图采点：和 gf 互斥，共用左上角 HUD */
-  edge_dir_sync();            /* 单向边箭头：只有菜单开着才显示 */
+  edge_dir_sync();            /* 单向/双向边箭头：跟随路点层常显 */
   if (!g_visOn) {
     if ((++ticks % 8) == 0) overlay_refresh();   /* 可视化关着也保持面板数字是活的 */
     return;

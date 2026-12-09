@@ -108,7 +108,7 @@ def build():
 
 
 def build_two_close_jumps():
-    r"""两跳只隔 0.5 m：第 2 跳的起点并到第 1 跳的落点上（跳点前不留小点）。"""
+    r"""两跳只隔 0.5 m：接缝不合并，保留两个节点和中间普通边。"""
     samples, events = [], []
     t = walk(samples, 0.0, 0.0, 10.0, 0.0)
     t = arc(samples, t, 10.0, 12.7, 0.0, 1.2, z0=0.0, z1=0.4, n=10, v0=10.0)
@@ -130,7 +130,7 @@ def build_two_close_jumps():
 
 
 def build_mergeable_seam():
-    r"""上一跳落点 -> 下一跳起点只隔 0.5 m，且合并后下一跳 <=3 m：必须合并。"""
+    r"""上一跳落点 -> 下一跳起点只隔 0.5 m：不再合并，保留两个节点。"""
     samples, events = [], []
     t = walk(samples, 0.0, 0.0, 10.0, 0.0)
     t = arc(samples, t, 10.0, 12.7, 0.0, 1.2, z0=0.0, z1=0.4, n=10, v0=10.0)
@@ -152,10 +152,10 @@ def build_mergeable_seam():
 
 
 def build_long_jump_chain():
-    r"""连续三跳 3.6 / 3.9 / 4.4 m，跳之间只走 1.1 / 1.6 m：接缝全合并（跳距不设上限）。
+    r"""连续三跳 3.6 / 3.9 / 4.4 m，跳之间走 1.1 / 1.6 m：接缝不合并，保留助跑边。
 
-    复刻风暴 2026-12-06 的现场：两跳之间落点 -> 下一跳起点 1.1 / 1.6 m，
-    合并后下一跳超过 3 m，以前会被「跳链上限」拒绝，跳点前面就多出一个小路点。
+    复刻风暴 2026-12-09 的现场：落点 -> 下一跳起点 0.7~1.7 m，
+    不合并，人机先走这段再起跳。
     """
     samples, events = [], []
     t = walk(samples, 0.0, 0.0, 2.0, 0.0)
@@ -395,6 +395,10 @@ def main():
     text = "\n".join(lines)
     assert "node add " in text and "edge add " in text
     assert text.count("jump add") == 2, "两跳两条 jump add"
+    # 2026-12-09：普通跳链默认双向（edge add 一次就同时有 A->B / B->A）
+    ja = (j["a"][0], j["a"][1] + ucf_rec.Y_FIX, j["a"][2])
+    jb = (j["b"][0], j["b"][1] + ucf_rec.Y_FIX, j["b"][2])
+    assert ("edge add %.3f %.3f %.3f %.3f %.3f %.3f" % (ja[0], ja[1], ja[2], jb[0], jb[1], jb[2])) in text
     assert text.count("node add") == res["nodes"], (text.count("node add"), res["nodes"])
     # 落盘 y = 采样 y + Y_FIX（半个方框 + 脚底与人机 transform 的差）
     p0 = res["pieces"][0]["nodes"][0]
@@ -443,21 +447,23 @@ def main():
     assert r5["ok"], r5.get("why")
     print("legacy v1 rows -> nodes=%d" % r5["nodes"])
 
-    # ---- 两跳只隔 0.5 m：接缝合并，跳点前不留小点（合并后变长也照写） ----
+    # ---- 两跳只隔 0.5 m：接缝不合并，保留两个节点和中间普通边 ----
     s2, e2 = build_two_close_jumps()
     r6 = ucf_rec.analyse(s2, step=1.5, events=e2)
     l3 = sorted(round(j["l3"], 2) for j in r6["jumps"])
     print("two close jumps -> links %d %s" % (len(r6["jumps"]), l3))
     assert len(r6["jumps"]) == 2, r6["issues"]
-    assert abs(l3[0] - 2.98) < 0.2 and abs(l3[1] - 3.16) < 0.2, l3
+    assert abs(l3[0] - 2.73) < 0.2 and abs(l3[1] - 2.98) < 0.2, l3
     first_end = tuple(round(v, 2) for v in r6["jumps"][0]["b"])
     second_start = tuple(round(v, 2) for v in r6["jumps"][1]["a"])
-    assert first_end == second_start == (12.7, 1.2, 0.4), (first_end, second_start)
-    assert r6["jumps"][1]["l3"] > 3.0, "合并后超过 3 m 也该照写：%s" % (l3,)
-    assert any("合并 1 处" in i for i in r6["issues"]), r6["issues"]
+    assert first_end == (12.7, 1.2, 0.4), first_end
+    assert second_start == (13.2, 1.2, 0.5), second_start
+    assert first_end != second_start, (first_end, second_start)
+    assert not any("合并" in i for i in r6["issues"]), r6["issues"]
+    assert r6["jump_gates"] == 0, r6["jump_gates"]   # 上一节点离起点 <=1 m，不补
     assert_connected(r6)
 
-    # ---- 落点 -> 下一跳起点 0.5 m，且合并后 <=3 m：必须合并成同一个节点 ----
+    # ---- 落点 -> 下一跳起点 0.5 m：不再合并，保留两个节点 ----
     s8, e8 = build_mergeable_seam()
     r8 = ucf_rec.analyse(s8, step=1.5, events=e8)
     print("mergeable seam -> jumps %s issues %s" % (
@@ -465,13 +471,16 @@ def main():
     assert len(r8["jumps"]) == 2, r8["issues"]
     first_end = tuple(round(v, 2) for v in r8["jumps"][0]["b"])
     second_start = tuple(round(v, 2) for v in r8["jumps"][1]["a"])
-    assert first_end == second_start == (12.7, 1.2, 0.4), (first_end, second_start)
-    assert any("合并 1 处" in i for i in r8["issues"]), r8["issues"]
+    assert first_end == (12.7, 1.2, 0.4), first_end
+    assert second_start == (13.2, 1.2, 0.5), second_start
+    assert first_end != second_start, (first_end, second_start)
+    assert not any("合并" in i for i in r8["issues"]), r8["issues"]
+    assert r8["jump_gates"] == 0, r8["jump_gates"]
     assert_connected(r8)
     assert_on_samples(r8, s8)
     lines8 = ucf_rec.save_lines(r8)
     assert sum(1 for l in lines8 if l.startswith("node add")) == r8["nodes"], (
-        "合并后落盘节点数应和结果一致")
+        "落盘节点数应和结果一致")
     assert sum(1 for l in lines8 if l.startswith("jump add")) == 2, lines8
 
     # ---- 5.9 m 长跳：照样建链，不按跳链上限提示 ----
@@ -483,23 +492,34 @@ def main():
     # run=9.0：和人机跑图速度相当，不该报「飞过头」
     assert not any("起跳速度" in i for i in r7["issues"]), r7["issues"]
 
-    # ---- 连续长跳 + 1~1.6 m 接缝：全部合并，跳点前面不留小点 ----
+    # ---- 连续长跳 + 1~1.6 m 接缝：不合并，保留助跑边 ----
     s7, e7 = build_long_jump_chain()
     r7b = ucf_rec.analyse(s7, step=4.0, events=e7)
     print("long jump chain -> jumps %s issues %s" % (
         [round(j["l3"], 2) for j in r7b["jumps"]], r7b["issues"]))
     assert len(r7b["jumps"]) == 3, r7b["issues"]
-    assert any("合并 2 处" in i for i in r7b["issues"]), r7b["issues"]
-    assert (round(r7b["jumps"][1]["a"][0], 2)
-            == round(r7b["jumps"][0]["b"][0], 2)), r7b["jumps"]
-    assert (round(r7b["jumps"][2]["a"][0], 2)
-            == round(r7b["jumps"][1]["b"][0], 2)), r7b["jumps"]
+    assert not any("合并" in i for i in r7b["issues"]), r7b["issues"]
+    starts = [round(j["a"][0], 2) for j in r7b["jumps"]]
+    assert starts == [2.0, 6.7, 12.2], starts
+    assert round(r7b["jumps"][1]["a"][0], 2) != round(r7b["jumps"][0]["b"][0], 2), r7b["jumps"]
+    assert round(r7b["jumps"][2]["a"][0], 2) != round(r7b["jumps"][1]["b"][0], 2), r7b["jumps"]
     assert all(j["l3"] > 3.0 for j in r7b["jumps"]), (
-        "合并后超过 3 m 也要照写", [round(j["l3"], 2) for j in r7b["jumps"]])
+        "长跳照写", [round(j["l3"], 2) for j in r7b["jumps"]])
     assert not any("跳链上限" in i for i in r7b["issues"]), r7b["issues"]
     assert_connected(r7b)
     assert_on_samples(r7b, s7)
     assert sum(1 for l in ucf_rec.save_lines(r7b) if l.startswith("jump add")) == 3
+    # 起跳点前补普通点：3 个起点各补 1 个，跳链端点不动
+    assert r7b["jump_gates"] == 3, r7b["jump_gates"]
+    assert any("补了普通点" in i for i in r7b["issues"]), r7b["issues"]
+    gate_nodes = [p for pc in r7b["pieces"] for p in pc["nodes"]]
+    for j in r7b["jumps"]:
+        assert any(0.30 < ucf_rec.dist2(p, j["a"]) < 0.60 for p in gate_nodes), j["a"]
+    sw_gate = dict(ucf_rec.SW_DEFAULT)
+    sw_gate["jump_gate"] = False
+    r7c = ucf_rec.analyse(s7, step=4.0, events=e7, sw=sw_gate)
+    assert r7c["jump_gates"] == 0 and r7c["nodes"] == r7b["nodes"] - 3, (
+        r7c["jump_gates"], r7c["nodes"], r7b["nodes"])
 
     # ---- 跳跃起点前 0.6 m 的小点：并到起跳点上（跳点坐标不动） ----
     S = [s(i * 0.033, i * 0.1, 0.0, 0.0) for i in range(80)]
@@ -509,7 +529,7 @@ def main():
     ch2, n2 = ucf_rec._prune_jump_stubs(S, ch, ct0, J)
     print("jump stub -> removed %d chain %s" % (n2, ch2))
     assert n2 == 1 and ch2 == [0, 40, 60], (n2, ch2)
-    # 起跳帧前面的点是上一跳落点（跳链端点）：不动，交给接缝合并
+    # 起跳帧前面的点是上一跳落点（跳链端点）：不动，接缝不合并时由普通边连接
     ch3, n3 = ucf_rec._prune_jump_stubs(
         S, ch, ct0, [{"i0": 34, "i1": 40}, {"i0": 40, "i1": 60}])
     assert n3 == 0 and ch3 == ch, (n3, ch3)
@@ -532,9 +552,11 @@ def main():
     a9, b9 = r9["drops"][0]["a"], r9["drops"][0]["b"]
     a9 = (a9[0], a9[1] + ucf_rec.Y_FIX, a9[2])
     b9 = (b9[0], b9[1] + ucf_rec.Y_FIX, b9[2])
-    one = "edge add %.3f %.3f %.3f %.3f %.3f %.3f" % (a9[0], a9[1], a9[2], b9[0], b9[1], b9[2])
-    back = "edge add %.3f %.3f %.3f %.3f %.3f %.3f" % (b9[0], b9[1], b9[2], a9[0], a9[1], a9[2])
-    assert one in txt9 and back not in txt9, "掉落只该有 A->B 单向边"
+    one = "edge out %.3f %.3f %.3f %.3f %.3f %.3f" % (a9[0], a9[1], a9[2], b9[0], b9[1], b9[2])
+    add_ab = "edge add %.3f %.3f %.3f %.3f %.3f %.3f" % (a9[0], a9[1], a9[2], b9[0], b9[1], b9[2])
+    add_ba = "edge add %.3f %.3f %.3f %.3f %.3f %.3f" % (b9[0], b9[1], b9[2], a9[0], a9[1], a9[2])
+    assert one in txt9, "掉落应写 edge out（只 A->B）"
+    assert add_ab not in txt9 and add_ba not in txt9, "掉落不该写双向 edge add"
 
     # ---- 从高台跳下去（v0=9.5）：是跳，就写跳链，只留单向 ----
     s6, e6 = build_jump_down()

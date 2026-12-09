@@ -59,7 +59,7 @@ static const char* WP_TYPES[WP_TYPE_N] = {
 /* 子菜单序号 → 实际笔刷编号（3=守卫点、4=守卫区、5=标签区 不在这里） */
 static const int WP_TYPE_BRUSH[WP_TYPE_N] = { 0, 1, 2, 6, 7, 8, 9, 10 };
 
-static const char* WP_PATHS[4] = { "双向", "单向 A -> B", "单向 B -> A",
+static const char* WP_PATHS[3] = { "双向", "单向 A -> B",
                                   "接面网（1 选路点，2 选面网）" };
 
 static const char* WP_AREAS[7] = {
@@ -248,7 +248,7 @@ static void menu_sub_title(char* out, int cap) {
 
 static int menu_sub_count(void) {
   if (g_wpMenuSub == 1) return WP_TYPE_N;
-  if (g_wpMenuSub == 2) return 4;
+  if (g_wpMenuSub == 2) return 3;
   if (g_wpMenuSub == 3) return 7;
   if (g_wpMenuSub == 10) return 5;
   if (g_wpMenuSub == 4) return 3;
@@ -264,7 +264,7 @@ static int menu_sub_count(void) {
 
 static const char* menu_sub_label(int i) {
   if (g_wpMenuSub == 1) return (i >= 0 && i < WP_TYPE_N) ? WP_TYPES[i] : "";
-  if (g_wpMenuSub == 2) return (i >= 0 && i < 4) ? WP_PATHS[i] : "";
+  if (g_wpMenuSub == 2) return (i >= 0 && i < 3) ? WP_PATHS[i] : "";
   if (g_wpMenuSub == 3) {
     static char ent[96], esc[96];
     if (i == 2 || i == 3) {
@@ -440,11 +440,11 @@ void menu_refresh(void) {
                     "连完一条 A 会自动前进到落点，接着连下一个\n");
     if (off < (int)sizeof s - 96)
       off += snprintf(s + off, sizeof s - (size_t)off,
-                      "换方向：1-3 直选或 8/2 · 结束连线：0 / Esc（菜单不会关）\n");
+                      "换方向：1-2 直选，3 接面网 · 结束连线：0 / Esc（菜单不会关）\n");
   } else if (g_wpLinkStep == 2) {
     P pg = navfix_point_graph();
     int ai = pg ? nav_find(pg, &g_nedA, 0.6f) : -1;
-    const char* mode = g_wpPath == 1 ? "单向 A->B" : (g_wpPath == 2 ? "单向 B->A" : "双向");
+    const char* mode = g_wpPath == 1 ? "单向 A->B" : "双向";
     off += snprintf(s + off, sizeof s - (size_t)off,
                     "\n起点 A #%d (%.1f %.1f %.1f)\n", ai, g_nedA.x, g_nedA.y, g_nedA.z);
     if (g_ghostPvOk && off < (int)sizeof s - 160) {
@@ -716,7 +716,7 @@ static void menu_back(void) {
     return;
   }
   /* 连续模式下的 Esc / 0：只结束"当前这种动作"，人停在类型页/方向页，
-   * 想换类型直接 1-6、想换方向直接 1-3，不用重开菜单（2026-11-20 用户需求：
+   * 想换类型直接 1-6、想换方向直接 1-2（3 接面网），不用重开菜单（2026-11-20 用户需求：
    * "保持某一种类型的编辑，除非想换种类再 Esc 回退一下"）。 */
   /* 整体移动只按了第一次 5：Esc / 0 先取消移动，人留在这一页 */
   if (g_areaMoveAid >= 0) {
@@ -771,7 +771,7 @@ static void menu_move(int delta) {
     if (g_wpMenuSub == 1 && g_wpArm) {
       set_brush(wp_type_brush(g_wpMenuSubSel));
     } else if (g_wpMenuSub == 2 && g_wpLinkStep) {
-      if (g_wpMenuSubSel < 3) {
+      if (g_wpMenuSubSel < 2) {
         g_wpPath = g_wpMenuSubSel;
         g_nedHasA = 0;
         g_wpLinkStep = 1;
@@ -792,7 +792,7 @@ static void menu_move(int delta) {
       if (g_wpMenuSubSel < 3) g_navCutR = WP_NAVCUT_R[g_wpMenuSubSel];
     }
     /* 接面网只选了路点、还没选面：挪到别的项就作废，免得下次按 5 接错 */
-    if (g_wpMenuSub == 2 && g_wpMenuSubSel != 3 && nav_link_cancel())
+    if (g_wpMenuSub == 2 && g_wpMenuSubSel != 2 && nav_link_cancel())
       elog("wpmenu: 离开接面网项，已取消待接面网");
   } else {
     g_wpMenuSel = (g_wpMenuSel + delta + n) % n;
@@ -985,11 +985,11 @@ void menu_activate(void) {
     return;
   }
   if (g_wpMenuSub == 2) {                 /* 路径方向 / 接面网 */
-    if (i == 3) {
+    if (i == 2) {
       g_wpLinkStep = 0;
       g_nedHasA = 0;
       nav_link_manual();
-      g_wpMenuSubSel = 3;
+      g_wpMenuSubSel = 2;
       menu_refresh();
       return;
     }
