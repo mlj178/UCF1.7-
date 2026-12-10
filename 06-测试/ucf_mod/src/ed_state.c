@@ -207,7 +207,8 @@ V3  g_nedA;
 
 P   g_pnodeCls, g_connCls;
 
-P g_menu;         /* UGUI Text: SyPB-style waypoint menu */
+P g_menu;         /* UGUI Text: SyPB-style waypoint menu（左列） */
+P g_menuHint;     /* UGUI Text: 菜单右列状态 / 后果（14/16px 灰） */
 
 /* 跟随式采样的状态行（屏幕左上角）：只在采样开着时显示，gf_hud() 里改字 */
 P g_gfHud, g_gfHudGo;
@@ -365,7 +366,7 @@ int g_visBotAll = 1;       /* 可视化：全员状态标签（每只人机头�
 char g_botLine[256];       /* 左上面板里那行人机信息 */
 P g_hudCanvasTr;           /* HUD 覆盖层 Canvas 的 Transform（人机头顶标签挂它） */
 
-int g_visNano   = 1;       /* SpareAreaList：守卫区 + 守卫点 */
+int g_visNano   = 1;       /* 守卫区 + 守卫点（枚举场景组件） */
 
 int g_visAreaLabel = 1;    /* 守卫区头顶编号 A/B/C + 区内守卫点数（vis_alabel） */
 

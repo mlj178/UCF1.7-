@@ -53,6 +53,9 @@ Thumbs.db
 # 3D 导出资源库（AssetRipper 工程 + 工作台数据备份，体积大，不入库）
 00-游戏逆向分析-相关信息/地图3D资源导出/
 
+# 录制原始轨迹（_inbox 派生数据、按图分夹、可删可重录，不进 git）
+**/_inbox/rec/
+
 # Runtime logs and data
 **/game_modifier/logs/
 **/game_modifier/data/*.json

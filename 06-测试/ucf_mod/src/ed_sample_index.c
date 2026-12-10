@@ -787,14 +787,14 @@ static int gf_apply(int k, int slot, unsigned sig) {
     root_put(g_gfObj[k]);
   }
   if (g_gfMf[k]) ((mf_setmesh_t)RVA(R_MF_SETMESH))(g_gfMf[k], g_gfMesh[k], 0);
-  ((set_active_t)RVA(R_SETACTIVE))(g_gfObj[k], 1, 0);
+  UCF_SET_ACTIVE(g_gfObj[k], 1, 0);
   g_gfShowA[k] = 1;
   return 1;
 }
 
 static void gf_layer_hide(int k) {
   if (g_gfShowA[k] && g_gfObj[k] && uobj_live(g_gfObj[k]))
-    ((set_active_t)RVA(R_SETACTIVE))(g_gfObj[k], 0, 0);
+    UCF_SET_ACTIVE(g_gfObj[k], 0, 0);
   g_gfShowA[k] = 0;
 }
 
@@ -863,7 +863,7 @@ static void gf_hud(int on) {
     return;
   }
   if (!on) {
-    if (g_gfHudGo && uobj_live(g_gfHudGo)) ((set_active_t)RVA(R_SETACTIVE))(g_gfHudGo, 0, 0);
+    if (g_gfHudGo && uobj_live(g_gfHudGo)) UCF_SET_ACTIVE(g_gfHudGo, 0, 0);
     return;
   }
   if (g_cjk)
@@ -875,7 +875,7 @@ static void gf_hud(int on) {
     g_gfHudText[sizeof(g_gfHudText) - 1] = 0;
     ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_gfHud, x_string_new(g_gfHudText), 0);
   }
-  if (g_gfHudGo) ((set_active_t)RVA(R_SETACTIVE))(g_gfHudGo, 1, 0);
+  if (g_gfHudGo) UCF_SET_ACTIVE(g_gfHudGo, 1, 0);
 }
 
 /* 2026-12-03：格子附近有没有竖面（墙 / 石头 / 栏杆）。

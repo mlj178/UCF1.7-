@@ -71,7 +71,7 @@ void mk_vis_apply(void) {
     if (!v || !uobj_live(v)) continue;
     if (g_mk[i].type == MT_ENTRY) on = on && g_visEntry;
     else if (g_mk[i].type == MT_ESCAPE) on = on && g_visEscape;
-    ((set_active_t)RVA(R_SETACTIVE))(v, (unsigned char)on, 0);
+    UCF_SET_ACTIVE(v, (unsigned char)on, 0);
   }
 }
 
@@ -90,7 +90,7 @@ int add_mk(int type, V3 p, int aid, int parent, int prm, P go, P comp, P vis) {
   on = g_visOn ? 1 : 0;
   if (type == MT_ENTRY) on = on && g_visEntry;
   else if (type == MT_ESCAPE) on = on && g_visEscape;
-  if (vis && !on) ((set_active_t)RVA(R_SETACTIVE))(vis, 0, 0);
+  if (vis && !on) UCF_SET_ACTIVE(vis, 0, 0);
   g_visDirty = 1;      /* 新建标记后让可视化/计数下一帧重读 */
   return 1;
 }
@@ -156,12 +156,12 @@ int make_crouch(V3 p, float yaw) {
   P go, comp;
   go = new_go("UCF_CrouchPos");
   if (!go) return 0;
-  ((set_active_t)RVA(R_SETACTIVE))(go, 0, 0);
+  UCF_SET_ACTIVE(go, 0, 0);
   comp = ((addcomp_t)RVA(R_ADDCOMP))(go, g_crouchType, 0);
   if (!comp) { elog("crouch: AddComponent failed"); return 0; }
   *(int*)((char*)comp + 0x0C) = g_team;
   ((set_pos_t)RVA(R_SET_POS))(get_tr(go), p, 0);
-  ((set_active_t)RVA(R_SETACTIVE))(go, 1, 0);
+  UCF_SET_ACTIVE(go, 1, 0);
   if (!add_mk(1, p, -1, -1, g_team, go, comp, spawn_vis(p, 0.24f, 1))) return 0;
   g_mk[g_n - 1].yaw = yaw;
   /* 2026-11-27：以前这里不写 zoomPos（null）→ 人机在这个点蹲下后「朝哪架枪」是未定义的。
@@ -250,7 +250,7 @@ int make_area_aid(int scale10, V3 p, int aid) {
   if (!go) return 0;
   /* 先不激活：Awake 会 GetComponentsInChildren 数子物体并登记 SpareAreaList。
    * 现在还没字段/没点位就 Awake，人机就会拿到一个 posList 空的守卫区。 */
-  ((set_active_t)RVA(R_SETACTIVE))(go, 0, 0);
+  UCF_SET_ACTIVE(go, 0, 0);
   sc.x = s; sc.y = s; sc.z = s;
   ((set_scale_t)RVA(R_SET_SCALE))(get_tr(go), sc, 0);
   ((set_pos_t)RVA(R_SET_POS))(get_tr(go), p, 0);
@@ -298,7 +298,7 @@ int make_nanopos(int aid, V3 p, int safety, float yaw) {
   if (!area_fields_ok(areaComp)) { elog("nanopos: 守卫区字段补不齐 aid=%d", aid); return 0; }
   go = new_go("UCF_NanoGuardPos");
   if (!go) return 0;
-  ((set_active_t)RVA(R_SETACTIVE))(go, 0, 0);
+  UCF_SET_ACTIVE(go, 0, 0);
   comp = ((addcomp_t)RVA(R_ADDCOMP))(go, g_posType, 0);
   if (!comp) { elog("nanopos: AddComponent failed"); return 0; }
   if (!mem_ok(comp, 0x20)) { elog("nanopos: 组件不可读"); return 0; }
@@ -327,13 +327,13 @@ int make_nanopos(int aid, V3 p, int safety, float yaw) {
     write_zoom(comp, &p, 0.0f);
     elog("nanopos: 区 aid=%d 没有可用入口，方向兜底正北", aid);
   }
-  ((set_active_t)RVA(R_SETACTIVE))(go, 1, 0);
+  UCF_SET_ACTIVE(go, 1, 0);
   list = *(P*)((char*)areaComp + 0x10);
   live = (aid >= 0 && aid < MAX_AID) ? g_areaLive[aid] : 0;
   if (!live) {
     /* 第一个守卫点：现在才激活守卫区。Awake 的 GetComponentsInChildren 会把刚挂上的
      * 子点收进 posList，同时把自己登记进 SpareAreaList —— 一步到位且不会重复。 */
-    ((set_active_t)RVA(R_SETACTIVE))(areaGo, 1, 0);
+    UCF_SET_ACTIVE(areaGo, 1, 0);
     if (aid < MAX_AID) g_areaLive[aid] = 1;
     /* 兜底 1：GetComponentsInChildren 没收到这个点（比如激活前子物体刚挂上、
      * 层级还没刷新）就自己挂一次，绝不让守卫区带着空 posList 注册进去。 */

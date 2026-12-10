@@ -74,7 +74,7 @@ static void freecam_kill_vcam(P cam) {
          g_freeBrainCls, brain);
     vc = freecam_find_go("CM FreeLook");
     if (vc) {
-      ((set_active_t)RVA(R_SETACTIVE))(vc, 0, 0);
+      UCF_SET_ACTIVE(vc, 0, 0);
       g_freeVcamGo = vc;
       elog("freecam: disabled CM FreeLook (%p)", vc);
     } else {
@@ -239,7 +239,7 @@ void editor_freecam_toggle(void) {
       elog("freecam: CinemachineBrain re-enabled");
     }
     if (g_freeVcamGo) {
-      ((set_active_t)RVA(R_SETACTIVE))(g_freeVcamGo, 1, 0);
+      UCF_SET_ACTIVE(g_freeVcamGo, 1, 0);
       elog("freecam: CM FreeLook re-enabled");
     }
     g_freeBrain = 0;

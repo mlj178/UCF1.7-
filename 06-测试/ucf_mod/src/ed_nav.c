@@ -2073,6 +2073,8 @@ void nav_cut_clear(void) {
   elog("navcut: cleared (will restore after re-entering the map)");
 }
 
+int nav_cut_count(void) { return g_cutN; }
+
 static P nodelink_type(void) {
   P cls;
   if (g_nlType) return g_nlType;
@@ -2087,8 +2089,8 @@ static int make_nodelink(V3 a, V3 b) {
   goA = new_go("UCF_NodeLink");
   goB = new_go("UCF_NodeLinkEnd");
   if (!goA || !goB) return 0;
-  ((set_active_t)RVA(R_SETACTIVE))(goA, 0, 0);
-  ((set_active_t)RVA(R_SETACTIVE))(goB, 0, 0);
+  UCF_SET_ACTIVE(goA, 0, 0);
+  UCF_SET_ACTIVE(goB, 0, 0);
   ta = get_tr(goA);
   tb = get_tr(goB);
   if (!ta || !tb) return 0;
@@ -2101,8 +2103,8 @@ static int make_nodelink(V3 a, V3 b) {
   *(unsigned char*)((char*)nl + 0x28) = 0;   /* oneWay */
   *(unsigned char*)((char*)nl + 0x29) = 0;   /* deleteConnection */
   ((void (*)(P, void*))RVA(R_NL_APPLY))(nl, 0);
-  ((set_active_t)RVA(R_SETACTIVE))(goA, 1, 0);
-  ((set_active_t)RVA(R_SETACTIVE))(goB, 1, 0);
+  UCF_SET_ACTIVE(goA, 1, 0);
+  UCF_SET_ACTIVE(goB, 1, 0);
   nav_nl_vis_add(a, b);
   return 1;
 }

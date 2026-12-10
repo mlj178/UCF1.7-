@@ -180,7 +180,7 @@ static unsigned pm_hash(P k);
 static void pm_reset(void);
 static void pm_put(P k, int v);
 static int pm_get(P k);
-static void read_nano(void);
+static void read_nano(int boxes_only);
 static void read_crouch(void);
 static void read_jump(void);
 static float wpi_d3(const V3* a, const V3* b);   /* 悬停信息的距离：定义在 vis_draw 后面 */
@@ -618,28 +618,52 @@ void read_nav(void) {
   }
 }
 
-static void read_nano(void) {
-  P l, items, aptr[VIS_MAXF];
+static void read_nano(int boxes_only) {
+  P l, items, arr = 0, aptr[VIS_MAXF];
   V3 apos[VIS_MAXF];
   int n, an = 0, i;
   g_nanoSeenN = 0;                 /* 每次读都重算：读不到 = 这一轮没有可信列表 */
   if ((!g_visNano && !g_visELine) || !g_areaCls) return;
-  l = static_obj(g_areaCls, "SpareAreaList");
-  if (!l) { miss("SpareAreaList"); return; }
-  n = list_n(l);
-  items = list_items(l);
-  if (!items) { miss("SpareAreaList.items"); return; }
-  if (n > 400) n = 400;
-  if (n > 0 && !mem_ok((char*)items + 0x10, (size_t)n * 4)) { miss("SpareAreaList.bad"); return; }
-  for (i = 0; i < n; i++) {
-    P a = *(P*)((char*)items + 0x10 + i * 4);
-    V3 p;
-    if (!obj_is(a, g_areaCls)) continue;
-    if (!comp_pos(a, &p)) continue;
-    apos[an] = p;
-    aptr[an] = a;
-    if (an < NANO_SEEN_MAX) g_nanoSeen[g_nanoSeenN++] = a;
-    an++;
+  /* 2026-12-10：绿框不再只认 SpareAreaList。人机把最后一个守卫点领走后，
+   * 区会退出 SpareAreaList；但 GameObject 还在，FindObjectsOfType 仍能拿到，
+   * 绿框就不会跟着“点被领光”消失。SpareAreaList 留作类型没准备好时的兜底。 */
+  if (g_areaType) {
+    arr = ((find_objs_t)RVA(R_FINDOBJS))(g_areaType, 0, 0);
+    if (arr) {
+      n = *(int*)((char*)arr + 0x0C);
+      if (n < 0) n = 0;
+      if (n > 400) n = 400;
+      if (n > 0 && !mem_ok((char*)arr + 0x10, (size_t)n * 4)) { miss("areas.bad"); return; }
+      for (i = 0; i < n; i++) {
+        P a = *(P*)((char*)arr + 0x10 + i * 4);
+        V3 p;
+        if (!obj_is(a, g_areaCls)) continue;
+        if (!comp_pos(a, &p)) continue;
+        apos[an] = p;
+        aptr[an] = a;
+        if (an < NANO_SEEN_MAX) g_nanoSeen[g_nanoSeenN++] = a;
+        an++;
+      }
+    }
+  }
+  if (!arr || an == 0) {
+    l = static_obj(g_areaCls, "SpareAreaList");
+    if (!l) { miss("SpareAreaList"); return; }
+    n = list_n(l);
+    items = list_items(l);
+    if (!items) { miss("SpareAreaList.items"); return; }
+    if (n > 400) n = 400;
+    if (n > 0 && !mem_ok((char*)items + 0x10, (size_t)n * 4)) { miss("SpareAreaList.bad"); return; }
+    for (i = 0; i < n; i++) {
+      P a = *(P*)((char*)items + 0x10 + i * 4);
+      V3 p;
+      if (!obj_is(a, g_areaCls)) continue;
+      if (!comp_pos(a, &p)) continue;
+      apos[an] = p;
+      aptr[an] = a;
+      if (an < NANO_SEEN_MAX) g_nanoSeen[g_nanoSeenN++] = a;
+      an++;
+    }
   }
   for (i = 0; i < an; i++) {
     P a = aptr[i];
@@ -647,6 +671,7 @@ static void read_nano(void) {
     int j;
     vf_add(p, K_NAREA, i, "守卫区");
     g_cArea++;
+    if (boxes_only) continue;      /* grow 空白图：只补守卫区框，不拉守卫点/入口线 */
     {
       P pl = *(P*)((char*)a + 0x10);
       int pn = (pl && mem_ok(pl, 0x10)) ? list_n(pl) : 0;
@@ -1766,13 +1791,15 @@ static void botall_hide_labels(void) {
   int i;
   for (i = 0; i < BOTALL_MAX; i++)
     if (g_baTxtGo[i] && uobj_live(g_baTxtGo[i]))
-      ((set_active_t)RVA(R_SETACTIVE))(g_baTxtGo[i], 0, 0);
+      UCF_SET_ACTIVE(g_baTxtGo[i], 0, 0);
 }
 
 static int botall_label_ensure(int i) {
   P t, tr, go;
   if (i < 0 || i >= BOTALL_MAX) return 0;
-  if (g_baTxt[i] && uobj_live(g_baTxt[i]) && g_baTxtTr[i])
+  if (g_baTxt[i] && uobj_live(g_baTxt[i]) &&
+      g_baTxtTr[i] && uobj_live(g_baTxtTr[i]) &&
+      g_baTxtGo[i] && uobj_live(g_baTxtGo[i]))
     return 1;
   g_baTxt[i] = g_baTxtGo[i] = g_baTxtTr[i] = 0;
   if (!g_hudCanvasTr || !uobj_live(g_hudCanvasTr)) {
@@ -1791,6 +1818,10 @@ static int botall_label_ensure(int i) {
   tr = comp_tr(t);
   go = ((get_go_t)RVA(R_GETGO))(t, 0);
   if (!tr || !go) return 0;
+  /* 2026-12-10：和守卫区编号同一类问题，GameObject/Transform 也要钉住，
+   * 否则退房后地址被复用，set_v2/SetActive 会崩。 */
+  root_put(tr);
+  root_put(go);
   g_baTxt[i] = t;
   g_baTxtTr[i] = tr;
   g_baTxtGo[i] = go;
@@ -1853,17 +1884,17 @@ void botall_label_tick(void) {
            g_ba[i].act, g_ba[i].trouble);
     }
     if (sp.z < 0.0f || !uobj_live(g_baTxtGo[i])) {
-      ((set_active_t)RVA(R_SETACTIVE))(g_baTxtGo[i], 0, 0);
+      UCF_SET_ACTIVE(g_baTxtGo[i], 0, 0);
       continue;
     }
     ap.x = sp.x;
     ap.y = sp.y + 10.0f;      /* 框高 46、轴心在底边：字心落在头顶上方约 33 px */
     ((set_v2_t)RVA(R_RT_APOS))(g_baTxtTr[i], ap, 0);
-    ((set_active_t)RVA(R_SETACTIVE))(g_baTxtGo[i], 1, 0);
+    UCF_SET_ACTIVE(g_baTxtGo[i], 1, 0);
   }
   for (i = g_baN; i < BOTALL_MAX; i++)
     if (g_baTxtGo[i] && uobj_live(g_baTxtGo[i]))
-      ((set_active_t)RVA(R_SETACTIVE))(g_baTxtGo[i], 0, 0);
+      UCF_SET_ACTIVE(g_baTxtGo[i], 0, 0);
 }
 
 /* 2 Hz 采样一次：先认行为，再判「该走却没走」。
@@ -1952,15 +1983,21 @@ void botall_tick(void) {
   for (i = 0; i < g_baN; i++) botall_label_set(i, &g_ba[i]);
   for (i = g_baN; i < BOTALL_MAX; i++)
     if (g_baTxtGo[i] && uobj_live(g_baTxtGo[i]))
-      ((set_active_t)RVA(R_SETACTIVE))(g_baTxtGo[i], 0, 0);
+      UCF_SET_ACTIVE(g_baTxtGo[i], 0, 0);
   botall_label_tick();   /* 4 Hz 也贴一次，别等高精度定时器 */
 }
 
 static void botall_reset(void) {
+  int i;
   g_baN = 0;
   g_baDbg3 = 0;
   g_baSnap = 0;
   if (g_baHi) { navfix_hires_release(); g_baHi = 0; }
+  for (i = 0; i < BOTALL_MAX; i++) {
+    root_drop(g_baTxt[i]);
+    root_drop(g_baTxtGo[i]);
+    root_drop(g_baTxtTr[i]);
+  }
   memset(g_baTxt, 0, sizeof g_baTxt);
   memset(g_baTxtGo, 0, sizeof g_baTxtGo);
   memset(g_baTxtTr, 0, sizeof g_baTxtTr);
@@ -1990,7 +2027,9 @@ static const COL AL_GREEN = { 0.55f, 1.00f, 0.45f, 1.0f };
 static int arealbl_ensure(int i) {
   P t, tr, go;
   if (i < 0 || i >= AREALBL_MAX) return 0;
-  if (g_al[i].txt && uobj_live(g_al[i].txt) && g_al[i].tr) return 1;
+  if (g_al[i].txt && uobj_live(g_al[i].txt) &&
+      g_al[i].tr && uobj_live(g_al[i].tr) &&
+      g_al[i].go && uobj_live(g_al[i].go)) return 1;
   g_al[i].txt = g_al[i].go = g_al[i].tr = 0;
   g_al[i].text[0] = 0;
   g_al[i].cls = -1;
@@ -2008,6 +2047,12 @@ static int arealbl_ensure(int i) {
   tr = comp_tr(t);
   go = ((get_go_t)RVA(R_GETGO))(t, 0);
   if (!tr || !go) return 0;
+  /* 2026-12-10 退房闪退：标签的 GameObject / Transform 也要钉住。
+   * 只钉 Text 时，退房销毁标签后这两个裸指针会被 GC 回收并被别的对象复用，
+   * uobj_live 误判“还活着”，arealbl_hide_from 对旧地址调 SetActive 就崩。
+   * 钉住后地址不会被复用；原生对象真被销毁时 m_CachedPtr=0，验活会跳过。 */
+  root_put(go);
+  root_put(tr);
   g_al[i].txt = t;
   g_al[i].tr = tr;
   g_al[i].go = go;
@@ -2031,12 +2076,21 @@ static void arealbl_set(int i, const char* s, int cls) {
 static void arealbl_hide_from(int first) {
   int i;
   for (i = first; i < AREALBL_MAX; i++)
-    if (g_al[i].go && uobj_live(g_al[i].go))
-      ((set_active_t)RVA(R_SETACTIVE))(g_al[i].go, 0, 0);
+    /* 先看钉住的 Text：Text 死了，GameObject 一定也死了。
+     * 只信 go 的话，go 的托管壳被回收复用后会误判成活对象。 */
+    if (g_al[i].txt && uobj_live(g_al[i].txt) &&
+        g_al[i].go && uobj_live(g_al[i].go))
+      UCF_SET_ACTIVE(g_al[i].go, 0, 0);
 }
 
 void area_label_reset(void) {
+  int i;
   arealbl_hide_from(0);
+  for (i = 0; i < AREALBL_MAX; i++) {
+    root_drop(g_al[i].txt);
+    root_drop(g_al[i].go);
+    root_drop(g_al[i].tr);
+  }
   memset(g_al, 0, sizeof g_al);
   g_alDbg = 0;
   if (g_alHi) { navfix_hires_release(); g_alHi = 0; }
@@ -2117,12 +2171,12 @@ void area_label_tick(void) {
            g_visOn, g_visNano, g_visAreaLabel);
     }
     if (sp.z < 0.0f) {
-      ((set_active_t)RVA(R_SETACTIVE))(g_al[slot].go, 0, 0);
+      UCF_SET_ACTIVE(g_al[slot].go, 0, 0);
     } else {
       ap.x = sp.x;
       ap.y = sp.y + 10.0f;
       ((set_v2_t)RVA(R_RT_APOS))(g_al[slot].tr, ap, 0);
-      ((set_active_t)RVA(R_SETACTIVE))(g_al[slot].go, 1, 0);
+      UCF_SET_ACTIVE(g_al[slot].go, 1, 0);
     }
     slot++;
   }
@@ -2298,8 +2352,9 @@ static void vis_draw(void) {
     draw_vf_aux(K_CROUCH, 1, 1,  0.18f, 0.24f, 0.18f);   /* GR：红 */
   }
   if (g_visNano) {
-    /* 绿框只画 SpareAreaList 里的区（read_nano）。新建但还没挂守卫点的区不在这里，
-     * 由 pend_area_tick() 单独用金色线框画 —— 它不受 VIS_SCENE_WAIT 的推迟影响。 */
+    /* 绿框画 read_nano 枚举到的区（FindObjectsOfType，含已满、已退出
+     * SpareAreaList 的区）。新建但还没挂守卫点的区枚举不到，由 pend_area_tick()
+     * 单独用金色线框画 —— 它不受 VIS_SCENE_WAIT 的推迟影响。 */
     draw_vf(K_NAREA, 2, 1, 2.4f, 1.7f, 2.4f);
     draw_vf(K_NPOS, 6, 0, 0.16f, 0.26f, 0.16f);
     if (g_nN) {
@@ -2640,7 +2695,10 @@ static void wpi_pick(void) {
 }
 
 static int wpi_ensure(void) {
-  if (g_wpTxt && uobj_live(g_wpTxt) && g_wpTr) return 1;
+  if (g_wpTxt && uobj_live(g_wpTxt) &&
+      g_wpTr && uobj_live(g_wpTr) &&
+      g_wpGo && uobj_live(g_wpGo)) return 1;
+  root_drop(g_wpTxt); root_drop(g_wpGo); root_drop(g_wpTr);
   g_wpTxt = g_wpGo = g_wpTr = 0;
   if (!g_hudCanvasTr || !uobj_live(g_hudCanvasTr)) {
     overlay_refresh();
@@ -2656,14 +2714,16 @@ static int wpi_ensure(void) {
   g_wpTr = comp_tr(g_wpTxt);
   g_wpGo = ((get_go_t)RVA(R_GETGO))(g_wpTxt, 0);
   if (!g_wpTr || !g_wpGo) { g_wpTxt = g_wpGo = g_wpTr = 0; return 0; }
-  ((set_active_t)RVA(R_SETACTIVE))(g_wpGo, 0, 0);
+  root_put(g_wpTr);
+  root_put(g_wpGo);
+  UCF_SET_ACTIVE(g_wpGo, 0, 0);
   g_wpLast[0] = 0;
   return 1;
 }
 
 static void wpi_hide(void) {
   if (!g_wpShown) return;
-  if (g_wpGo && uobj_live(g_wpGo)) ((set_active_t)RVA(R_SETACTIVE))(g_wpGo, 0, 0);
+  if (g_wpGo && uobj_live(g_wpGo)) UCF_SET_ACTIVE(g_wpGo, 0, 0);
   g_wpShown = 0;
 }
 
@@ -2688,14 +2748,16 @@ static void wpi_place(void) {
   if (y + WPI_TXT_H > (float)sh) y = (float)sh - WPI_TXT_H - 8.0f;
   if (y < 8.0f) y = 8.0f;
   ap.x = x; ap.y = y;
+  if (!g_wpTr || !uobj_live(g_wpTr)) { wpi_hide(); return; }
   ((set_v2_t)RVA(R_RT_APOS))(g_wpTr, ap, 0);
   if (!g_wpShown) {
-    ((set_active_t)RVA(R_SETACTIVE))(g_wpGo, 1, 0);
+    UCF_SET_ACTIVE(g_wpGo, 1, 0);
     g_wpShown = 1;
   }
 }
 
 void wpinfo_reset(void) {
+  root_drop(g_wpTxt); root_drop(g_wpGo); root_drop(g_wpTr);
   g_wpTxt = g_wpGo = g_wpTr = 0;
   g_wpLast[0] = 0;
   g_wpShown = 0;
@@ -2742,7 +2804,7 @@ static void pend_draw_set(int k, const V3* pos, int n, int slot, unsigned sig) {
   if (g_pendMesh[k] && !uobj_live(g_pendMesh[k])) g_pendMesh[k] = 0;
   if (n <= 0) {
     if (g_pendShownA[k] && g_pendGo[k] && uobj_live(g_pendGo[k]))
-      ((set_active_t)RVA(R_SETACTIVE))(g_pendGo[k], 0, 0);
+      UCF_SET_ACTIVE(g_pendGo[k], 0, 0);
     g_pendShownA[k] = 0;
     return;
   }
@@ -2778,7 +2840,7 @@ static void pend_draw_set(int k, const V3* pos, int n, int slot, unsigned sig) {
     root_put(g_pendGo[k]);
   }
   if (g_pendMf[k]) ((mf_setmesh_t)RVA(R_MF_SETMESH))(g_pendMf[k], g_pendMesh[k], 0);
-  ((set_active_t)RVA(R_SETACTIVE))(g_pendGo[k], 1, 0);
+  UCF_SET_ACTIVE(g_pendGo[k], 1, 0);
   g_pendShownA[k] = 1;
 }
 
@@ -2817,7 +2879,7 @@ void pend_area_tick(void) {
 
 void vis_show(int on) {
   int i;
-  for (i = 0; i < g_visObjN; i++) if (g_visObj[i]) ((set_active_t)RVA(R_SETACTIVE))(g_visObj[i], (unsigned char)on, 0);
+  for (i = 0; i < g_visObjN; i++) if (g_visObj[i]) UCF_SET_ACTIVE(g_visObj[i], (unsigned char)on, 0);
 }
 
 /* 单向/双向边箭头跟随“路点 / 连线”图层显示，不再依赖 F2 菜单。
@@ -2825,11 +2887,11 @@ void vis_show(int on) {
 void edge_dir_sync(void) {
   int want = (g_visOn && g_visNodes) ? 1 : 0;
   if (g_edgeArrowGo && uobj_live(g_edgeArrowGo) && want != g_edgeArrowOn) {
-    ((set_active_t)RVA(R_SETACTIVE))(g_edgeArrowGo, (unsigned char)want, 0);
+    UCF_SET_ACTIVE(g_edgeArrowGo, (unsigned char)want, 0);
     g_edgeArrowOn = want;
   }
   if (g_edgeBiArrowGo && uobj_live(g_edgeBiArrowGo) && want != g_edgeBiArrowOn) {
-    ((set_active_t)RVA(R_SETACTIVE))(g_edgeBiArrowGo, (unsigned char)want, 0);
+    UCF_SET_ACTIVE(g_edgeBiArrowGo, (unsigned char)want, 0);
     g_edgeBiArrowOn = want;
   }
 }
@@ -2854,19 +2916,26 @@ void vis_rebuild(void) {
   g_cArea = g_cPos = g_cCrouch = g_cSpawn = g_cJump = g_cTag = 0;
   g_miss[0] = 0;
   read_nav();
-  if (nav_blank_canvas()) {
-    /* 空白地图：只留用户自己加的点（read_nav 已画）。原版的可走面 / 蹲点 / 出生点 /
-     * 跳链 / 标签区一律不画 —— grow 期间它们不该出现在画面上。 */
-    miss("grow blank");
-  } else {
-    if (g_visNano || g_visELine || g_visEscape) read_nano();
+  {
+    int blank = nav_blank_canvas();
+    if (blank) {
+      /* 空白地图：只留用户自己加的点（read_nav 已画）。原版的可走面 / 蹲点 / 出生点 /
+       * 跳链 / 标签区一律不画 —— grow 期间它们不该出现在画面上。
+       * 守卫区框例外：下面 read_nano(blank) 只补框，不拉守卫点 / 入口 / 逃跑线。 */
+      miss("grow blank");
+    }
+    /* 2026-12-10：守卫区框不再依赖 SpareAreaList / grow。空白图里只补框，
+     * 不拉守卫点 / 入口 / 逃跑线；普通图读全量。 */
+    if (g_visNano || g_visELine || g_visEscape) read_nano(blank);
     else miss("vis_nano/vis_eline/vis_escape=off");
-    if (g_visCrouch) read_crouch(); else miss("vis_crouch=off");
-    if (g_visBorn || g_visSupply || g_visBox) read_spawns();
-    else miss("vis_born/supply=off");
-    /* 跳点 / 标签区走 FindObjectsOfType，不碰静态名单，各有一个自己的开关。 */
-    if (g_visJump) read_jump(); else miss("vis_jump=off");
-    if (g_visTag)  read_tags(); else miss("vis_tag=off");
+    if (!blank) {
+      if (g_visCrouch) read_crouch(); else miss("vis_crouch=off");
+      if (g_visBorn || g_visSupply || g_visBox) read_spawns();
+      else miss("vis_born/supply=off");
+      /* 跳点 / 标签区走 FindObjectsOfType，不碰静态名单，各有一个自己的开关。 */
+      if (g_visJump) read_jump(); else miss("vis_jump=off");
+      if (g_visTag)  read_tags(); else miss("vis_tag=off");
+    }
   }
   vis_draw();
   vis_show(1);

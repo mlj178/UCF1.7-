@@ -20,7 +20,7 @@ r"""工程端 / 部署端 / 地图数据 的路径解析 —— 全工具唯一�
             final\<指纹>.txt           ③ 成品（成品档读这里，只读）
         04_NY_TM胜利广场\              原生没有点图，只有 navmesh.bin（native\ 里也是）
         07_DeathRing死亡擂台\          同上
-        _inbox\                       录制轨迹 / 采集轨迹（派生，可重建）
+        _inbox\                       录制 rec\<图>\ / 采集 trace\（派生，可重建）
         _archive\                     删草稿 / 清标记 / 发布前快照 / 迁移日志（派生）
 
   文件夹名唯一来源：docs/guide/00-游戏事实与标准-ucf1.7原版地图数据标准.md（map_table.folder_name）。
@@ -124,7 +124,7 @@ if CORE not in sys.path:
 #   <图>\final\<指纹>.txt     成品（成品档读这里，只读）
 #
 # 派生目录（不属于任何一张图，可以随时重建）：
-#   data\maps\_inbox\    录制轨迹 / 采集轨迹（原来的 dev\vis）
+#   data\maps\_inbox\    录制 rec\<图>\ / 采集 trace\（原来的 dev\vis）
 #   data\maps\_archive\ 删草稿 / 清标记 / 发布前快照（原来的 dev\archive）
 MAPS = os.path.join(DATA_ROOT, "maps")
 COMMON = "00_公共"          # 公共文件（names / _index / 清单）：不属于任何一张图

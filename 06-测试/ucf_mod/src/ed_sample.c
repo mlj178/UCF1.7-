@@ -865,14 +865,14 @@ static int gf_apply(int k, int slot, unsigned sig) {
     root_put(g_gfObj[k]);
   }
   if (g_gfMf[k]) ((mf_setmesh_t)RVA(R_MF_SETMESH))(g_gfMf[k], g_gfMesh[k], 0);
-  ((set_active_t)RVA(R_SETACTIVE))(g_gfObj[k], 1, 0);
+  UCF_SET_ACTIVE(g_gfObj[k], 1, 0);
   g_gfShowA[k] = 1;
   return 1;
 }
 
 static void gf_layer_hide(int k) {
   if (g_gfShowA[k] && g_gfObj[k] && uobj_live(g_gfObj[k]))
-    ((set_active_t)RVA(R_SETACTIVE))(g_gfObj[k], 0, 0);
+    UCF_SET_ACTIVE(g_gfObj[k], 0, 0);
   g_gfShowA[k] = 0;
 }
 
@@ -941,7 +941,7 @@ static void gf_hud(int on) {
     return;
   }
   if (!on) {
-    if (g_gfHudGo && uobj_live(g_gfHudGo)) ((set_active_t)RVA(R_SETACTIVE))(g_gfHudGo, 0, 0);
+    if (g_gfHudGo && uobj_live(g_gfHudGo)) UCF_SET_ACTIVE(g_gfHudGo, 0, 0);
     return;
   }
   if (g_cjk)
@@ -953,7 +953,7 @@ static void gf_hud(int on) {
     g_gfHudText[sizeof(g_gfHudText) - 1] = 0;
     ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_gfHud, x_string_new(g_gfHudText), 0);
   }
-  if (g_gfHudGo) ((set_active_t)RVA(R_SETACTIVE))(g_gfHudGo, 1, 0);
+  if (g_gfHudGo) UCF_SET_ACTIVE(g_gfHudGo, 1, 0);
 }
 
 /* 2026-12-03：格子附近有没有竖面（墙 / 石头 / 栏杆）。
@@ -1170,10 +1170,13 @@ static WGEDGE   g_wgEdge[WG_EMAX];
 static int      g_wgN, g_wgEN;
 static int      g_wgDirty, g_wgPrev = -1;
 static int      g_wgHaveLast, g_wgHavePrevG;
+static int      g_wgHaveNy;              /* 2026-12-10：上一次接受的地面法线（判曲面） */
+static float    g_wgLastNy = 1.0f;
 static int      g_wgNextId;
 static int      g_wgSessN, g_wgSessE;
 static int      g_wgSec, g_wgStatTurn;
 static int      g_wgNoPl, g_wgNoWrite;
+static int      g_wgFull;                /* 2026-12-10：点和边撞上限，只提示一次 */
 static int      g_wgIdMap[WG_MAX];
 static int      g_wgHead[WG_HASH];
 static float    g_wgGap = WG_GAP, g_wgLink = WG_LINK;
@@ -1187,6 +1190,8 @@ static FILE*    g_wgFp;
 static P        g_wgObj[4], g_wgMesh[4], g_wgMf[4], g_wgMr[4];
 static unsigned g_wgSig[4];
 static int      g_wgShowA[4];
+
+static void wglog(const char* fmt, ...);   /* 定义在下面，补点撞上限时要提前用 */
 
 static unsigned wg_hash_cell(int ix, int iz) {
   unsigned h = ((unsigned)ix * 73856093u) ^ ((unsigned)iz * 19349663u);
@@ -1359,13 +1364,15 @@ static int wg_player_center(V3* out, int* grounded) {
   return 1;
 }
 
-static int wg_ground_here(const V3* pc, V3* out) {
+/* 2026-12-10：额外回传法线，调用方按它分平面 / 曲面。 */
+static int wg_ground_here(const V3* pc, V3* out, float* nyOut) {
   V3 hit;
   float ny = 1.0f;
   if (!ground_below_n(*pc, 0.10f, 3.0f, &hit, &ny)) return 0;
   if (pc->y - hit.y < 0.5f || pc->y - hit.y > 2.5f) return 0;
   if (ny < WG_NY) return 0;
   *out = hit;
+  if (nyOut) *nyOut = ny;
   return 1;
 }
 
@@ -1395,6 +1402,8 @@ static void wg_break(void) {
   g_wgPrev = -1;
   g_wgHaveLast = 0;
   g_wgHavePrevG = 0;
+  g_wgHaveNy = 0;
+  g_wgLastNy = 1.0f;
   wg_trail_clear();
 }
 
@@ -1412,16 +1421,20 @@ static int wg_is_teleport(const V3* p) {
   return dx * dx + dz * dz > WG_TELE * WG_TELE;
 }
 
-static int wg_need_node(const V3* g) {
+/* curved = 1：脚下是斜面 / 土丘（或者刚拐上曲面），用加密门槛。
+ * 平面还是原来的 2 m / 0.45 m，斜坡 / 土丘用 0.80 m / 0.35 m。 */
+static int wg_need_node(const V3* g, int curved) {
   float dx, dz, h, dy, dev;
   float v1x, v1z, v2x, v2z, l1, l2, dot;
+  float gap = curved ? WG_GAP_SLOPE : g_wgGap;
+  float step = curved ? WG_STEP_SLOPE : WG_STEP;
   if (g_wgPrev < 0 || !g_wgHaveLast) return 1;
   dx = g->x - g_wgLast.x;
   dz = g->z - g_wgLast.z;
   h = sqrtf(dx * dx + dz * dz);
   dy = fabsf(g->y - g_wgLast.y);
-  if (dy > WG_STEP) return 1;
-  if (h >= g_wgGap) return 1;
+  if (dy > step) return 1;
+  if (h >= gap) return 1;
   if (!g_wgHavePrevG || h < 0.20f) return 0;
 
   /* 上一帧偏离 上一点->当前点 这条弦多远：拐角 / 绕柱子要补一个点 */
@@ -1447,6 +1460,50 @@ static int wg_need_node(const V3* g) {
     if (dot < 0.5f) return 2;
   }
   return 0;
+}
+
+/* 2026-12-10 斜坡 / 土丘补点：上一个节点到当前地面点之间按 WG_FILL_STEP 的
+ * 高差切段，每段在那个 x/z 竖直打一根射线确认真地面（从弦线上方 1.5 m 往下
+ * 打 4 m，命中点必须落在弦线 ±1 m 内）。补出来的点全部串成 walk 链，当前点
+ * 再接最后一个补点。
+ * 打不到地面 / 偏离弦线太多 / 法线不够 -> 返回 0，这一段不连（宁可断，不跨墙）。
+ * 跨度 > WG_FILL_MAX 不补：一帧走这么远，补出来的点没法信。 */
+static int wg_fill(int from, const V3* to) {
+  const WGNODE* a = &g_wgNode[from];
+  float dx = to->x - a->x, dz = to->z - a->z, dy = to->y - a->y;
+  float h = sqrtf(dx * dx + dz * dz);
+  int n, i, prev = from;
+  if (g_wgN >= WG_MAX || g_wgEN >= WG_EMAX) {
+    if (!g_wgFull) {
+      g_wgFull = 1;
+      wglog("!!! 到上限（点 %d / 边 %d），后面的点不再记", g_wgN, g_wgEN);
+    }
+    return 0;
+  }
+  if (h > WG_FILL_MAX) return 1;
+  n = (int)ceilf(fabsf(dy) / WG_FILL_STEP);
+  if (n < 2) return 1;
+  if (n > WG_FILL_MAXN) n = WG_FILL_MAXN;
+  for (i = 1; i < n; i++) {
+    float t = (float)i / (float)n;
+    V3 q, hit;
+    float ny = 1.0f;
+    int id;
+    q.x = a->x + dx * t;
+    q.y = a->y + dy * t;
+    q.z = a->z + dz * t;
+    if (!ground_below_n(q, WG_FILL_UP, WG_FILL_DOWN, &hit, &ny)) return 0;
+    if (fabsf(hit.y - q.y) > WG_FILL_BAND) return 0;
+    if (ny < WG_NY) return 0;
+    id = wg_node_add(&hit);
+    if (id < 0) return 0;
+    if (id == prev) continue;
+    if (wg_walk_ok(&g_wgNode[prev], &g_wgNode[id]) &&
+        wg_edge_add(prev, id, WG_WALK)) g_wgSessE++;
+    g_wgPrev = id;
+    prev = id;
+  }
+  return 1;
 }
 
 /* ---- 画：绿边 / 青点 / 黄轨迹 / 粉十字，沿用 gf_apply 的分层做法 ---- */
@@ -1486,14 +1543,14 @@ static int wg_apply(int k, int slot, unsigned sig) {
     root_put(g_wgObj[k]);
   }
   if (g_wgMf[k]) ((mf_setmesh_t)RVA(R_MF_SETMESH))(g_wgMf[k], g_wgMesh[k], 0);
-  ((set_active_t)RVA(R_SETACTIVE))(g_wgObj[k], 1, 0);
+  UCF_SET_ACTIVE(g_wgObj[k], 1, 0);
   g_wgShowA[k] = 1;
   return 1;
 }
 
 static void wg_layer_hide(int k) {
   if (g_wgShowA[k] && g_wgObj[k] && uobj_live(g_wgObj[k]))
-    ((set_active_t)RVA(R_SETACTIVE))(g_wgObj[k], 0, 0);
+    UCF_SET_ACTIVE(g_wgObj[k], 0, 0);
   g_wgShowA[k] = 0;
 }
 
@@ -1574,7 +1631,7 @@ static void wg_hud(int on) {
   }
   if (!on) {
     if (g_gfHudGo && uobj_live(g_gfHudGo))
-      ((set_active_t)RVA(R_SETACTIVE))(g_gfHudGo, 0, 0);
+      UCF_SET_ACTIVE(g_gfHudGo, 0, 0);
     return;
   }
   if (g_cjk)
@@ -1588,7 +1645,7 @@ static void wg_hud(int on) {
     g_gfHudText[sizeof(g_gfHudText) - 1] = 0;
     ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_gfHud, x_string_new(g_gfHudText), 0);
   }
-  if (g_gfHudGo) ((set_active_t)RVA(R_SETACTIVE))(g_gfHudGo, 1, 0);
+  if (g_gfHudGo) UCF_SET_ACTIVE(g_gfHudGo, 1, 0);
 }
 
 static void wglog(const char* fmt, ...) {
@@ -1647,8 +1704,9 @@ static void wg_header(void) {
   if (sz > 0) return;
   f = fopen(g_wgDat, "w");
   if (!f) return;
-  fprintf(f, "# ucf-walk-graph v1 gap=%.2f dup=%.2f link=%.2f rise=%.2f ny=%.2f sect=%d\n",
-          g_wgGap, WG_DUP, g_wgLink, WG_RISE, WG_NY, WG_SECT);
+  fprintf(f, "# ucf-walk-graph v1 gap=%.2f slopegap=%.2f dup=%.2f link=%.2f rise=%.2f"
+             " ny=%.2f flat=%.2f sect=%d\n",
+          g_wgGap, WG_GAP_SLOPE, WG_DUP, g_wgLink, WG_RISE, WG_NY, WG_FLAT_NY, WG_SECT);
   fprintf(f, "# N <id> <x> <y> <z>   y = 地面高度（米）\n");
   fprintf(f, "# E <a> <b> <walk|ray> 无向边，a < b\n");
   fclose(f);
@@ -1724,11 +1782,14 @@ void wg_start(float gap, float link) {
   g_wgSessE = 0;
   g_wgNoPl = 0;
   g_wgNoWrite = 0;
+  g_wgFull = 0;
   g_wgSec = 0;
   g_wgStatTurn = 0;
   g_wgPrev = -1;
   g_wgHaveLast = 0;
   g_wgHavePrevG = 0;
+  g_wgHaveNy = 0;
+  g_wgLastNy = 1.0f;
   g_wgTrailN = 0;
   g_wgTrailI = 0;
   g_wgTrailVer++;
@@ -1748,8 +1809,16 @@ void wg_start(float gap, float link) {
   snprintf(stamp, sizeof stamp, "%04d-%02d-%02d %02d:%02d:%02d",
            st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
   wglog("==== start %s ====", stamp);
-  wglog("图=%s 读回 %d 点 / %d 边 · 间距 %.2f m 连边 %.2f m 判重 %.2f m",
-        g_wgMap[0] ? g_wgMap : "?", g_wgN, g_wgEN, g_wgGap, g_wgLink, WG_DUP);
+  /* 同一张图会一趟一趟往里加，数据文件里标一下这一趟的口径：
+   * 文件头只在新建时写一次，混着旧数据时靠这行认哪段是新采的。 */
+  if (g_wgFp) {
+    fprintf(g_wgFp, "# --- %s 开走：ny %.2f 平面 %.2f 间距 %.2f 坡上 %.2f 连边 %.2f\n",
+            stamp, WG_NY, WG_FLAT_NY, g_wgGap, WG_GAP_SLOPE, g_wgLink);
+    fflush(g_wgFp);
+  }
+  wglog("图=%s 读回 %d 点 / %d 边 · 间距 %.2f m（坡上 %.2f）连边 %.2f m 判重 %.2f m · 法线 >=%.2f（平面 %.2f）",
+        g_wgMap[0] ? g_wgMap : "?", g_wgN, g_wgEN, g_wgGap, WG_GAP_SLOPE,
+        g_wgLink, WG_DUP, WG_NY, WG_FLAT_NY);
   wglog("输出 %s", gfp(g_wgDat));
   wg_status();
   toast_ok("走图采点：开（读回 %d 点 / %d 边）· 把能走的地方走一遍", g_wgN, g_wgEN);
@@ -1781,6 +1850,8 @@ void wg_scene_off(void) {
   g_wgPrev = -1;
   g_wgHaveLast = 0;
   g_wgHavePrevG = 0;
+  g_wgHaveNy = 0;
+  g_wgLastNy = 1.0f;
   for (k = 0; k < 4; k++) {
     g_wgObj[k] = 0;
     g_wgMesh[k] = 0;
@@ -1793,7 +1864,8 @@ void wg_scene_off(void) {
 
 void wg_tick(void) {
   V3 p, g;
-  int grounded, mode, before, id, added;
+  int grounded, mode, id, added, curved, ok, n0;
+  float ny = 1.0f;
   const char* m;
   if (!g_wgOn) {
     if (g_wgShowA[0] || g_wgShowA[1] || g_wgShowA[2] || g_wgShowA[3]) wg_hide();
@@ -1826,21 +1898,33 @@ void wg_tick(void) {
 
   if (!grounded) { wg_break(); wg_hud(1); return; }
   if (wg_is_teleport(&p)) { wg_break(); return; }
-  if (!wg_ground_here(&p, &g)) return;
+  if (!wg_ground_here(&p, &g, &ny)) return;
   g_wgP = g;
-  mode = wg_need_node(&g);
+  /* 2026-12-10：斜面、或者两次采样之间法线跳变（土丘肩 / 顶），都按曲面加密 */
+  curved = (ny < WG_FLAT_NY) ? 1 : 0;
+  if (g_wgHaveNy && fabsf(ny - g_wgLastNy) > WG_NY_DELTA) curved = 1;
+  mode = wg_need_node(&g, curved);
   if (mode) {
     const V3* pos = (mode == 2) ? &g_wgPrevG : &g;
-    before = g_wgN;
+    ok = 1;
+    n0 = g_wgN;
+    if (g_wgPrev >= 0 && g_wgHaveLast) ok = wg_fill(g_wgPrev, pos);
     id = wg_node_add(pos);
+    if (id < 0 && !g_wgFull) {
+      g_wgFull = 1;
+      wglog("!!! 到上限（点 %d / 边 %d），后面的点不再记", g_wgN, g_wgEN);
+    }
     if (id >= 0) {
-      if (g_wgN > before) g_wgSessN++;
-      if (g_wgPrev >= 0 && g_wgPrev != id &&
+      g_wgSessN += g_wgN - n0;
+      if (ok && g_wgPrev >= 0 && g_wgPrev != id &&
           wg_walk_ok(&g_wgNode[g_wgPrev], &g_wgNode[id])) {
         if (wg_edge_add(g_wgPrev, id, WG_WALK)) g_wgSessE++;
       }
-      added = wg_link_new(id);
-      g_wgSessE += added;
+      /* 曲面上不连射线：外凸地面两点连线一定钻进土里，三根射线过不去 */
+      if (ny >= WG_FLAT_NY) {
+        added = wg_link_new(id);
+        g_wgSessE += added;
+      }
       g_wgPrev = id;
       g_wgHaveLast = 1;
       g_wgLast.x = g_wgNode[id].x;
@@ -1852,6 +1936,8 @@ void wg_tick(void) {
   }
   g_wgPrevG = g;
   g_wgHavePrevG = 1;
+  g_wgLastNy = ny;
+  g_wgHaveNy = 1;
   wg_trail_push(&g);
   if (g_wgDirty) { wg_draw(); g_wgDirty = 0; }
   wg_hud(1);

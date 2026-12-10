@@ -53,6 +53,8 @@ static const COL COL_DIR_CENT = { 0.91f, 0.95f, 1.00f, 1.0f };   /* 圈心朝向
 
 static const COL COL_DIR_RING = { 0.49f, 0.62f, 0.77f, 0.45f };   /* 细圈 ○ */
 
+static const COL COL_MENU_HINT = { 0.63f, 0.71f, 0.78f, 1.0f };  /* 路点菜单右列：灰蓝 */
+
 static P g_compRoot;        /* 罗盘根：显隐只动它一个 */
 
 static P g_compRing;        /* 旋转容器：四个方位字挂它下面，转它 = 圈在转 */
@@ -98,8 +100,8 @@ static void toast_v(const COL* col, unsigned ms, const char* fmt, va_list ap);
 
 
 static void dir_hide(void) {
-  if (g_dirShown && g_dirGo && uobj_live(g_dirGo)) ((set_active_t)RVA(R_SETACTIVE))(g_dirGo, 0, 0);
-  if (g_dirLabelGo && uobj_live(g_dirLabelGo)) ((set_active_t)RVA(R_SETACTIVE))(g_dirLabelGo, 0, 0);
+  if (g_dirShown && g_dirGo && uobj_live(g_dirGo)) UCF_SET_ACTIVE(g_dirGo, 0, 0);
+  if (g_dirLabelGo && uobj_live(g_dirLabelGo)) UCF_SET_ACTIVE(g_dirLabelGo, 0, 0);
   g_dirShown = 0;
   g_dirSrc = 0; g_dirIdx = -1;
 }
@@ -336,14 +338,14 @@ static void dir_draw(void) {
    * 只建的时候设一次材质会让后一个点用前一个的颜色。 */
   mat = mat_for(slot);
   if (mat_alive(mat)) ((set_shmat_t)RVA(R_REND_SETSM))(g_dirMr, mat, 0);
-  ((set_active_t)RVA(R_SETACTIVE))(g_dirGo, 1, 0);
+  UCF_SET_ACTIVE(g_dirGo, 1, 0);
   g_dirShown = 1;
 }
 
 /* 准星下方那行字：只在内容变了才 SetText（每帧建字符串会喂 GC） */
 static void dir_label_set(const char* s, const COL* col) {
   if (!g_dirLabel || !uobj_live(g_dirLabel)) {
-    g_dirLabel = 0; g_dirLabelGo = 0;
+    g_dirLabel = 0; root_drop(g_dirLabelGo); g_dirLabelGo = 0;
     return;
   }
   if (strcmp(g_dirText, s) != 0) {
@@ -353,7 +355,7 @@ static void dir_label_set(const char* s, const COL* col) {
     elog("dir: %s", g_dirText);
   }
   ((set_col_t)RVA(R_GRAPHIC_COL))(g_dirLabel, *col, 0);
-  if (g_dirLabelGo) ((set_active_t)RVA(R_SETACTIVE))(g_dirLabelGo, 1, 0);
+  if (g_dirLabelGo) UCF_SET_ACTIVE(g_dirLabelGo, 1, 0);
 }
 
 void dir_tick(void) {
@@ -372,7 +374,7 @@ void dir_tick(void) {
     if (guard_pick(&gs, &gi, &gp, &gsafety)) {
       char s[128];
       if (g_dirShown && g_dirGo && uobj_live(g_dirGo))
-        ((set_active_t)RVA(R_SETACTIVE))(g_dirGo, 0, 0);
+        UCF_SET_ACTIVE(g_dirGo, 0, 0);
       g_dirSrc = 3; g_dirIdx = gi; g_dirP = gp;
       g_dirYawN = 0; g_dirUnknown = 0; g_dirShown = 1;
       snprintf(s, sizeof s, "守卫点 · 安全等级 %d", gsafety);
@@ -477,7 +479,7 @@ static void compass_show(int on) {
   P go;
   if (!g_compRoot || !uobj_live(g_compRoot)) { g_compOn = 0; return; }
   go = ((get_go_t)RVA(R_GETGO))(g_compRoot, 0);
-  if (go) ((set_active_t)RVA(R_SETACTIVE))(go, (unsigned char)(on ? 1 : 0), 0);
+  if (go) UCF_SET_ACTIVE(go, (unsigned char)(on ? 1 : 0), 0);
   g_compOn = on ? 1 : 0;
 }
 
@@ -730,9 +732,16 @@ int overlay_init(void) {
   ((set_int1_t)RVA(R_CANVAS_MODE))(comp, 0, 0);            /* ScreenSpaceOverlay */
   ((set_int1_t)RVA(R_CANVAS_SORT))(comp, 32000, 0);
   dbg_init();
-  if (g_dbgInactive) ((set_active_t)RVA(R_SETACTIVE))(canvasGo, 0, 0);
+  if (g_dbgInactive) UCF_SET_ACTIVE(canvasGo, 0, 0);
   canvasTr = get_tr(canvasGo);
   g_hudCanvasTr = canvasTr;
+  /* 2026-12-10 闪退：画布自己也要钉住。以前只钉了挂在画布上的文字，
+   * 画布的 Transform 只被 g_hudCanvasTr 这个普通 C 指针引用；换图时
+   * GC 把它的托管对象回收后，地址会被下一批新建的 Text 复用，
+   * mk_text_ui 里的 SetParent(tr, canvasTr) 就变成“自己挂自己”，
+   * 崩在 UnityPlayer。root_put 只钉托管对象，不阻止场景销毁原生对象；
+   * 原生画布真被销毁时 overlay_refresh 会验活重建。 */
+  root_put(canvasTr);
 
   /* left-edge legend: three horizontal rows, stacked vertically */
   g_cat = mk_text_ui(canvasTr, "UCF_HUD_Cats", 0.0f, 0.5f, 0.0f, 0.5f, 14.0f, -140.0f, 520.0f, 132.0f, 26);
@@ -744,15 +753,23 @@ int overlay_init(void) {
     g_catGo = ((get_go_t)RVA(R_GETGO))(g_cat, 0);
     elog("ui: step cat-done");
   }
-  /* 路点菜单：左中一列，默认空；F2 / 长按 T 才填内容 */
+  /* 路点菜单：左列命令 + 右列状态/后果，默认空；F2 / 长按 T 才填内容。
+   * A 方案（2026-12-10）：两列都 16px、UpperLeft，行高一致才能对齐；
+   * 左列宽 560 可画标题/摘要，右列从 x=314 起、宽 246。 */
   g_menu = mk_text_ui(canvasTr, "UCF_HUD_Menu", 0.0f, 0.5f, 0.0f, 0.5f, 14.0f, 30.0f, 560.0f, 400.0f, 16);
   root_put(g_menu);
   if (g_menu) {
     elog("ui: step menu-align");
-    ((set_int1_t)RVA(R_TEXT_ALIGN))(g_menu, 3, 0);   /* MiddleLeft */
+    ((set_int1_t)RVA(R_TEXT_ALIGN))(g_menu, 0, 0);   /* UpperLeft */
     elog("ui: step menu-go");
     g_menuGo = ((get_go_t)RVA(R_GETGO))(g_menu, 0);
     elog("ui: step menu-done");
+  }
+  g_menuHint = mk_text_ui(canvasTr, "UCF_HUD_MenuHint", 0.0f, 0.5f, 0.0f, 0.5f, 314.0f, 30.0f, 246.0f, 400.0f, 16);
+  root_put(g_menuHint);
+  if (g_menuHint) {
+    ((set_int1_t)RVA(R_TEXT_ALIGN))(g_menuHint, 0, 0);   /* UpperLeft */
+    ((set_col_t)RVA(R_GRAPHIC_COL))(g_menuHint, COL_MENU_HINT, 0);
   }
   /* 屏幕中央提示（toast）：先建好、默认隐藏，toast_show 时才填字 */
   toast_build(canvasTr);
@@ -766,7 +783,7 @@ int overlay_init(void) {
     ((set_int1_t)RVA(R_TEXT_ALIGN))(g_gfHud, 3, 0);          /* MiddleLeft */
     ((set_col_t)RVA(R_GRAPHIC_COL))(g_gfHud, COL_GF_HUD, 0);
     g_gfHudGo = ((get_go_t)RVA(R_GETGO))(g_gfHud, 0);
-    if (g_gfHudGo) ((set_active_t)RVA(R_SETACTIVE))(g_gfHudGo, 0, 0);
+    if (g_gfHudGo) UCF_SET_ACTIVE(g_gfHudGo, 0, 0);
     g_gfHudText[0] = 0;
   }
   /* 方向罗盘（东南西北）：和出生点图例共用这张 Canvas，开关见 vis_compass */
@@ -786,7 +803,7 @@ int overlay_init(void) {
       elog("ui: transform klass=%p base=%p", g_trKlass, g_trBaseKlass);
     }
   }
-  if (g_dbgInactive) ((set_active_t)RVA(R_SETACTIVE))(canvasGo, 1, 0);
+  if (g_dbgInactive) UCF_SET_ACTIVE(canvasGo, 1, 0);
   elog("ui: ready font=%p (%s) cats=%p", g_guiFont, g_cjk ? "game/CJK" : "builtin/ASCII", g_cat);
   return 1;
 }
@@ -863,8 +880,11 @@ void overlay_refresh(void) {
   /* 大厅/房间没有 PointGraph：不建任何 UGUI 对象。 */
   if (!navfix_point_graph()) return;
   /* 换图后旧 Canvas 已被场景销毁，但 AstarPath 指针可能没变 -> editor_on_scene
-   * 不会 reset。这里先验活，避免对已销毁的 UGUI Text 调 SetText 直接崩溃。 */
-  if (g_cat && !uobj_live(g_cat)) {
+   * 不会 reset。这里先验活，避免对已销毁的 UGUI Text 调 SetText 直接崩溃。
+   * 2026-12-10：画布本身也要验。只验 g_cat 时，画布先死、文字后死的空档
+   * 里会继续拿旧画布地址去 SetParent。 */
+  if ((g_cat && !uobj_live(g_cat)) ||
+      (g_hudCanvasTr && !uobj_live(g_hudCanvasTr))) {
     elog("ui: stale objects after scene change, rebuilding");
     overlay_reset();
   }
@@ -873,10 +893,11 @@ void overlay_refresh(void) {
 }
 
 void overlay_reset(void) {
+  root_drop(g_hudCanvasTr);  /* 画布 Transform 钉过，重建/换图时把句柄还回去 */
   g_hudCanvasTr = 0;
-  g_cat = 0; g_catGo = 0; g_menu = 0; g_menuGo = 0;
+  g_cat = 0; g_catGo = 0; g_menu = 0; g_menuHint = 0; g_menuGo = 0;
   g_toast = 0; g_toastGo = 0; g_toastSh = 0; g_toastShGo = 0; g_toastUntil = 0;
-  g_dirLabel = 0; g_dirLabelGo = 0; g_dirText[0] = 0;
+  g_dirLabel = 0; root_drop(g_dirLabelGo); g_dirLabelGo = 0; g_dirText[0] = 0;
   wpinfo_reset();           /* 路点悬停浮字也挂这张 Canvas，指针一起作废 */
   g_dirGo = 0; g_dirMf = 0; g_dirMr = 0; g_dirMesh = 0; g_dirSig = 0; g_dirShown = 0;
   g_gfHud = 0; g_gfHudGo = 0; g_gfHudText[0] = 0;
@@ -898,7 +919,7 @@ static void toast_build(P canvasTr) {
     ((set_int1_t)RVA(R_TEXT_ALIGN))(g_toastSh, 4, 0);        /* MiddleCenter */
     ((set_col_t)RVA(R_GRAPHIC_COL))(g_toastSh, COL_TOAST_SH, 0);
     g_toastShGo = ((get_go_t)RVA(R_GETGO))(g_toastSh, 0);
-    if (g_toastShGo) ((set_active_t)RVA(R_SETACTIVE))(g_toastShGo, 0, 0);
+    if (g_toastShGo) UCF_SET_ACTIVE(g_toastShGo, 0, 0);
   }
   g_toast = mk_text_ui(canvasTr, "UCF_HUD_Toast", 0.5f, 0.5f, 0.5f, 0.5f,
                        0.0f, TOAST_Y, 1100.0f, 96.0f, 34);
@@ -907,7 +928,7 @@ static void toast_build(P canvasTr) {
     ((set_int1_t)RVA(R_TEXT_ALIGN))(g_toast, 4, 0);
     ((set_col_t)RVA(R_GRAPHIC_COL))(g_toast, COL_TOAST, 0);
     g_toastGo = ((get_go_t)RVA(R_GETGO))(g_toast, 0);
-    if (g_toastGo) ((set_active_t)RVA(R_SETACTIVE))(g_toastGo, 0, 0);
+    if (g_toastGo) UCF_SET_ACTIVE(g_toastGo, 0, 0);
   }
 }
 /* 方向浮字：准星下方一行（锚点屏幕中心、轴心在上边 → 字在准星下方 58 px）。
@@ -922,7 +943,9 @@ static void dir_label_build(P canvasTr) {
   ((set_int1_t)RVA(R_TEXT_ALIGN))(g_dirLabel, 4, 0);      /* MiddleCenter */
   ((set_col_t)RVA(R_GRAPHIC_COL))(g_dirLabel, COL_WHITE, 0);
   g_dirLabelGo = ((get_go_t)RVA(R_GETGO))(g_dirLabel, 0);
-  if (g_dirLabelGo) ((set_active_t)RVA(R_SETACTIVE))(g_dirLabelGo, 0, 0);
+  /* 2026-12-10：这个 GameObject 也要钉住。只钉 Text 时，退房后它的托管壳
+   * 会被回收，地址被 RectTransform 复用，dir_hide 里 SetActive 就崩。 */
+  if (g_dirLabelGo) { root_put(g_dirLabelGo); UCF_SET_ACTIVE(g_dirLabelGo, 0, 0); }
 }
 
 /* 弹一条提示：col 决定颜色，ms 决定停留时间；同一条消息 0.5 s 内只刷一次（连按不闪）。 */
@@ -947,8 +970,8 @@ static void toast_v(const COL* col, unsigned ms, const char* fmt, va_list ap) {
   ((set_col_t)RVA(R_GRAPHIC_COL))(g_toast, *col, 0);
   if (g_toastSh && uobj_live(g_toastSh))
     ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_toastSh, x_string_new(msg), 0);
-  if (g_toastGo) ((set_active_t)RVA(R_SETACTIVE))(g_toastGo, 1, 0);
-  if (g_toastShGo) ((set_active_t)RVA(R_SETACTIVE))(g_toastShGo, 1, 0);
+  if (g_toastGo) UCF_SET_ACTIVE(g_toastGo, 1, 0);
+  if (g_toastShGo) UCF_SET_ACTIVE(g_toastShGo, 1, 0);
   g_toastUntil = now + ms;
   elog("toast: %s", msg);
 }
@@ -975,8 +998,8 @@ void toast_tick(void) {
   if (!g_toastUntil) return;
   if (!g_toast || !uobj_live(g_toast)) { g_toastUntil = 0; return; }
   if ((int)(GetTickCount() - g_toastUntil) >= 0) {
-    if (g_toastGo) ((set_active_t)RVA(R_SETACTIVE))(g_toastGo, 0, 0);
-    if (g_toastShGo) ((set_active_t)RVA(R_SETACTIVE))(g_toastShGo, 0, 0);
+    if (g_toastGo) UCF_SET_ACTIVE(g_toastGo, 0, 0);
+    if (g_toastShGo) UCF_SET_ACTIVE(g_toastShGo, 0, 0);
     g_toastUntil = 0;
   }
 }

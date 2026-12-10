@@ -263,13 +263,18 @@ def report_md(files, jumps):
 
 
 def dir_paths(d):
-    r"""目录 -> 里面全部 .jsonl（按文件名排序）。不存在就返回 []。"""
-    try:
-        names = sorted(n for n in os.listdir(d)
-                       if n.endswith(".jsonl") and not ucf_trace.is_botroute_name(n))
-    except OSError:
-        return []
-    return [os.path.join(d, n) for n in names]
+    r"""目录 -> 里面全部 .jsonl（含子目录，按路径排序）。不存在就返回 []。
+
+    2026-12-10：录制按图分夹（_inbox\rec\<图>\），所以这里要走子目录；
+    采集日志仍然平铺在 _inbox\trace\，平目录的结果和以前一样。
+    """
+    out = []
+    for base, dirs, files in os.walk(d):
+        dirs.sort()
+        for n in sorted(files):
+            if n.endswith(".jsonl") and not ucf_trace.is_botroute_name(n):
+                out.append(os.path.join(base, n))
+    return out
 
 
 def default_paths():

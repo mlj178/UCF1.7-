@@ -71,6 +71,21 @@ static void cls_memo_put(P k);
 static int list_has(P l, P item);
 
 P get_tr(P go) { return go ? ((get_tr_t)RVA(R_GET_TR))(go, 0) : 0; }
+
+/* 存下来的 GameObject 指针要先确认“活着且真的是 GameObject”。
+ * 只查 m_CachedPtr(+8) 不够：托管壳被 GC 回收后地址会被别的类型复用
+ * （退房时 SetActive 收到 RectTransform 就是这么来的）。 */
+int go_alive(P o) {
+  if (!o) return 0;
+  if (!g_goCls) return uobj_live(o);
+  if (*(P*)((char*)o + 0x8) == 0) return 0;
+  return *(P*)o == g_goCls;
+}
+
+void go_set_active(P o, int on) {
+  if (!go_alive(o)) return;
+  ((set_active_t)RVA(R_SETACTIVE))(o, (unsigned char)(on ? 1 : 0), 0);
+}
 P new_go(const char* name) {
   P go = x_object_new(g_goCls);
   if (!go) return 0;

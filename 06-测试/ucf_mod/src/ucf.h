@@ -557,9 +557,9 @@ typedef struct { P k[8192]; int v[8192]; } PMAP;
 
 int nav_conn_get(P nd, P* out);    /* 定义在后面（跨边表校验） */
 
-/* read_nano 这一轮真正从 SpareAreaList 里读到的守卫区组件。
- * pend_area_tick 用它判重：已经在列表里的区，可视化层会画绿框，我们不必再补一份
- * （否则两个网格重叠、闪 z-fighting）；没读到的才由我们顶上。 */
+/* read_nano 这一轮真正枚举到的守卫区组件（FindObjectsOfType，列表为空时回退 SpareAreaList）。
+ * pend_area_tick 用它判重：已经枚举到的区，可视化层会画绿框，我们不必再补一份
+ * （否则两个网格重叠、闪 z-fighting）；没枚举到的才由我们顶上。 */
 #define NANO_SEEN_MAX 128
 
 /* ---- 守卫区自己的线框：待激活=金色，已挂点但可视化层还没重建=绿色 ----------
@@ -572,7 +572,7 @@ int nav_conn_get(P nd, P* out);    /* 定义在后面（跨边表校验） */
  *   金框 = 还没挂守卫点（未激活，人机不认）；
  *   绿框 = 已经挂上第一个守卫点，但这一轮 read_nano 还没把它读出来（重建被推迟 / 刚好
  *          没轮到）—— 先由我们顶上，否则「一点下去框就没了」，等 22 秒才冒出来更慌。
- * read_nano 一旦把这个区读进 SpareAreaList（g_nanoSeen），我们就让位给可视化层。 */
+ * read_nano 一旦枚举到这个区（g_nanoSeen），我们就让位给可视化层。 */
 #define PEND_MAXA 8
 
 /* ================= 方向层：蹲守点 / 守卫点「朝哪看」 =========================
@@ -829,16 +829,34 @@ typedef struct { int kx, kz; float x, z, y; unsigned long long t; } GFCELL;
  * 1 m 格高度表；两者都从玩家脚下取地面，产物和用途不同。
  * 游戏内：绿线 = 边，青点 = 节点，黄线 = 本次轨迹，粉十字 = 最新点；
  * 共用跟随采样那行左上角 HUD（两个采样互斥）。
+ *
+ * 2026-12-10：斜坡 / 土丘也收（ny 0.96 -> 0.70，约 45°，和角色控制器上限一致）。
+ *   平面（ny >= WG_FLAT_NY）：还是 2 m 落点、8 扇区三条射线连边。
+ *   曲面（ny < WG_FLAT_NY，或相邻两次采样的法线跳变 > WG_NY_DELTA）：
+ *   0.80 m / 0.35 m 加密；上一个节点到当前点之间按 0.30 m 高差补点，
+ *   每个补点在那个 x/z 竖直打一根射线确认地面；只连 walk 链，不连射线。
+ *   理由：外凸地面两点之间的直线一定钻进土里，脚踝那根 0.35 m 射线必挡，
+ *   ray 边在坡和土丘上根本连不出来；走出来的点串成链才连得通。
  * ================================================================= */
-#define WG_GAP       2.00f     /* 相邻节点间距（米） */
+#define WG_GAP       2.00f     /* 平面：相邻节点间距（米） */
 #define WG_DEV       0.35f     /* 偏离走线多少米补点 */
-#define WG_STEP      0.45f     /* 竖直变化多少米补点 */
+#define WG_STEP      0.45f     /* 平面：竖直变化多少米补点 */
+#define WG_STEP_SLOPE 0.35f    /* 曲面：竖直变化多少米补点 */
+#define WG_GAP_SLOPE 0.80f     /* 曲面：相邻节点的水平间距（米） */
 #define WG_DUP       0.35f     /* 三维判重半径（和 nav_find 吸附半径一致） */
 #define WG_RISE      0.60f     /* 边两端最大高差；再大按断层处理 */
 #define WG_LINK      6.00f     /* 射线连边最大长度 */
 #define WG_MIN       1.00f     /* 射线连边最小长度 */
 #define WG_SECT      8         /* 水平方向扇区数，每个扇区最多一条 ray 边 */
-#define WG_NY        0.96f     /* 只收水平面（和跟随采样同一口径） */
+#define WG_NY        0.70f     /* 只收站得住的面：0.70 = 45° */
+#define WG_FLAT_NY   0.96f     /* 平面 / 曲面分界；平面上才连射线 */
+#define WG_NY_DELTA  0.08f     /* 相邻两次采样法线变化超过它，按曲面处理（土丘肩、顶） */
+#define WG_FILL_STEP 0.30f     /* 补点：每段允许的高度差（米） */
+#define WG_FILL_UP   1.50f     /* 补点射线起点 = 弦线 + 这个高度 */
+#define WG_FILL_DOWN 4.00f     /* 补点射线长度（米） */
+#define WG_FILL_BAND 1.00f     /* 补点命中的地面允许偏离弦线多少米 */
+#define WG_FILL_MAX  3.00f     /* 跨度超过它不补（走太快 / 传送，宁可断） */
+#define WG_FILL_MAXN 16        /* 一次最多补几个点 */
 #define WG_MAX       8192      /* 节点上限（内存表；导出还受 NAV_ED_MAX 限制） */
 #define WG_EMAX      32768     /* 边上限 */
 #define WG_DRAW_R    40.0f     /* 画多远 */
@@ -851,8 +869,9 @@ typedef struct { int kx, kz; float x, z, y; unsigned long long t; } GFCELL;
  * Bot.Update 每帧空指针（实测只加 1 个点也刷）。把 Bot 上那几个节点引用清空，
  * 让它们下一帧重新找路；开局时这些字段本来就是 null，Bot.Update 能处理。 */
 P bot_type_get(void);
-/* 主菜单项数。WP_MENU 定义在 ed_state.c：跨文件 sizeof 算不了未定长数组，这里写常量 */
-#define WP_MENU_N 13
+/* 主菜单项数（A 方案：点图 / 路线 / 标记 / 守卫区 / 可走面 / 编辑 / 关闭）。
+ * 2026-12-10 A 方案迁移：页面表在 ed_menu.c，g_wpMenuSub 用 PG_*。 */
+#define WP_MENU_N 7
 /* 添加点位子菜单只放点位型标记；守卫点/守卫区走「守卫区工具」，
  * 标签区不再从菜单提供（控制台 brush tag 仍可用）。
  * 2026-11-25：加出生点 BL/GR；2026-11-27 加中立（SP_Netural）并把新增点排到数组最前。 */
@@ -865,6 +884,22 @@ P bot_type_get(void);
  * 2026-11-25 用户要求：原来的「删除标记」拆成「删除点位 / 删除区域」两页；
  * 区域单独一页，点位页的"任意"也不含守卫区，避免手滑删掉整片守卫区。 */
 #define WP_DELPT_N 10
+
+/* A 方案页面 ID（2026-12-10）。g_wpMenuSub 直接用这些常量；
+ * ed_ghost.c 的守卫区预览也按 PG_GUARD 判断，不再用 0-12 魔数。 */
+enum {
+  PG_MAIN = 0,
+  PG_POINT,
+  PG_ROUTE,
+  PG_MARKS,
+  PG_GUARD,
+  PG_NAV,
+  PG_EDIT,
+  PG_CROUCHDIR,
+  PG_DELROUTE,
+  PG_DELMARK,
+  PG_COUNT
+};
 
 /* 小键盘键码：mingw 的 winuser.h 一般都有；老头文件缺失时兜底。 */
 #ifndef VK_NUMPAD0
@@ -907,6 +942,13 @@ int autotest_in_map(void);
 
 /* ======================= 跨文件函数原型（按定义自动生成） ======================= */
 int uobj_live(P o);
+/* 只在确认是“活的 GameObject”时才调 SetActive。2026-12-10：存下来的
+ * GameObject 托管壳在换图/退房后可能被 GC 回收，地址被 RectTransform 等
+ * 别的对象复用；uobj_live 只看 m_CachedPtr 会误判，SetActive 当 GameObject
+ * 用就直接崩。go_alive 再核对一次类指针。 */
+int go_alive(P o);
+void go_set_active(P o, int on);
+#define UCF_SET_ACTIVE(o, on, m) go_set_active((o), (on))
 int mem_ok(const void* p, size_t n);
 int  editor_unsaved(void);
 void editor_dirty_mk(void);
@@ -1072,6 +1114,7 @@ int  nav_move_key(unsigned vk); /* 移动模式按键：8/2/4/6 平移，7/9 升
 void nav_cut_tick(void);      /* 删除可走面：面网就绪后套用 navcut.txt */
 void nav_cut_here(float r);   /* 准星处删除半径 r 内的可走面 */
 void nav_cut_clear(void);     /* 清空本图删除区（重进图恢复） */
+int  nav_cut_count(void);     /* 本图删除区块数（菜单摘要用） */
 int  nav_cut_blocks(const V3* p); /* 点是否在删除区里（可视化跳过三角面） */
 void editor_save_all(void);
 int nav_conn_apply(P g, const NAVED* e, int on);
@@ -1209,6 +1252,7 @@ extern int g_nedHasA;
 extern V3 g_nedA;
 extern P g_pnodeCls, g_connCls;
 extern P g_menu;
+extern P g_menuHint;
 extern P g_gfHud, g_gfHudGo;
 extern char g_gfHudText[160];
 extern P g_toast, g_toastGo, g_toastSh, g_toastShGo;

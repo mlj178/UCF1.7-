@@ -75,7 +75,19 @@ BUILD_DLL = os.path.join(UCF_ROOT, "run", "build", "ucf_mod.dll")
 PAYLOAD_DLL = os.path.join(UCF_ROOT, "run", "payload", "ucf_mod", "ucf_mod.dll")
 #: 编辑标记根目录 = data\maps（标记在 <图>\edit\markers.txt）；启动时用 UCF_MARKERS_DIR 注入插件
 MARKERS = P.MARKERS
-REC_RAW = os.path.join(TEST_VIS, "rec")        # 录制原始轨迹：_inbox\rec\*.jsonl
+REC_RAW = os.path.join(TEST_VIS, "rec")        # 录制原始轨迹根：_inbox\rec\<图>\*.jsonl
+
+
+def rec_dir(pack=""):
+    r"""录制轨迹目录：_inbox\rec\<图文件夹名>\；图名给空就退回 rec\ 根。
+
+    pack 可以传图文件夹名（10_Nano30_Storm飓风危城），也可以传 <图>\edit，
+    只取第一段。文件名照旧是 <图>_<包>_<时间>.jsonl，不跟目录名重复。
+    """
+    seg = str(pack or "").replace("\\", "/").strip("/").split("/")[0]
+    return os.path.join(REC_RAW, seg) if seg else REC_RAW
+
+
 FINAL_ROOT = P.MAPS                            # 成品：每张图一份 <图>\final\<指纹>.txt（没有版本）
 FINAL_NAV = os.path.join(P.ARCHIVE, "nav")     # 旧成品目录（历史遗留，不再写入）
 NAVCMD = P.NAVCMD                             # 运行中命令：插件每 ~0.5 s 查一次 seq

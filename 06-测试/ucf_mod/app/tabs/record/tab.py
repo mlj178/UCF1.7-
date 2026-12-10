@@ -15,7 +15,7 @@ import tkinter as tk
 import customtkinter as ctk
 
 from ui.consts import FONT, FONT_S
-from ui.env import REC_RAW, ucf_rec, ucf_trace
+from ui.env import rec_dir, ucf_rec, ucf_trace
 from ui.packs import pack_dir, pack_manifest, pack_txt, write_nav_cmd
 from ui.util import game_running, tail_log
 
@@ -228,8 +228,8 @@ class RecordTab:
                       command=self.refresh_rec_ready).pack(anchor="w", padx=12, pady=(0, 2))
         ctk.CTkLabel(
             box,
-            text="写 ② 开发版 · 编辑中：data\\maps\\_inbox\\rec\\*.jsonl（原始轨迹）"
-                 "→ 复盘后追加进 data\\maps\\<图>\\<指纹>.txt；成品 / ③ 不动。",
+            text="写 ② 开发版 · 编辑中：data\\maps\\_inbox\\rec\\<图>\\*.jsonl（原始轨迹）"
+                 "→ 复盘后追加进 data\\maps\\<图>\\edit\\<指纹>.txt；成品 / ③ 不动。",
             font=("Consolas", 11), text_color="#8a8f96", anchor="w",
             justify="left", wraplength=600).pack(fill="x", padx=12, pady=(2, 10))
 
@@ -544,13 +544,15 @@ class RecordTab:
         fp = self.selected_fp()
         lv, lab = self.map_disp.get(self.opt_map.get(), ("", "", ""))[:2]
         tail = re.sub(r"[^0-9A-Za-z_-]+", "_", name.split("/")[-1])[:32] or "pack"
+        # 一张图一夹（2026-12-10）：_inbox\rec\<图文件夹名>\*.jsonl，删一张图的录制就删一个文件夹
+        out_dir = rec_dir(name)
         try:
-            os.makedirs(REC_RAW, exist_ok=True)
+            os.makedirs(out_dir, exist_ok=True)
         except OSError as exc:
             self.set_status("建不了录制目录：%s" % exc)
             return
         self.rec_file = os.path.join(
-            REC_RAW, "%s_%s_%s.jsonl" % (lv or "map", tail,
+            out_dir, "%s_%s_%s.jsonl" % (lv or "map", tail,
                                          time.strftime("%Y%m%d-%H%M%S")))
         self.rec_samples = []
         self.rec_events = []

@@ -50,10 +50,10 @@ static void ghost_hide(void);
  * 只在这两项的**选中行**上预览：挪到「入口 / 逃跑点」（还没接）就收起来，
  * 免得让人以为那一项也会建东西。 */
 int wp_guard_preview(void) {
-  if (g_wpMenuSub == 10) return 1;       /* 加守卫点子页：一直预览落点 */
-  /* 整体移动守卫区：选中第 7 项时也画框（框 = 新区中心；没选原区时先当落点指示） */
-  if (g_wpMenuSub == 3 && g_wpMenuSubSel == 6) return 1;
-  return g_wpMenuSub == 3 && (g_wpMenuSubSel == 0 || g_wpMenuSubSel == 1);
+  /* A 方案：守卫区页是 PG_GUARD；0 新建区、1 加守卫点、7 整体移动。
+   * 加守卫点的安全等级在 1 上按 ←/→ 调，不再有 sub 10 子页。 */
+  if (g_wpMenuSub == PG_GUARD && g_wpMenuSubSel == 7) return 1;
+  return g_wpMenuSub == PG_GUARD && (g_wpMenuSubSel == 0 || g_wpMenuSubSel == 1);
 }
 
 /* 一段虚线：从 a 到 b，按 dash/gap 切开，每小段一个薄方块 */
@@ -194,7 +194,7 @@ static P a_mark_mesh(void) {
 }
 static void a_mark_hide(void) {
   if (g_aMarkGo && uobj_live(g_aMarkGo))
-    ((set_active_t)RVA(R_SETACTIVE))(g_aMarkGo, 0, 0);
+    UCF_SET_ACTIVE(g_aMarkGo, 0, 0);
 }
 static void a_mark_tick(void) {
   P mesh;
@@ -210,7 +210,7 @@ static void a_mark_tick(void) {
   q = g_nedA;
   q.y += 0.02f;
   ((set_pos_t)RVA(R_SET_POS))(get_tr(g_aMarkGo), q, 0);
-  ((set_active_t)RVA(R_SETACTIVE))(g_aMarkGo, 1, 0);
+  UCF_SET_ACTIVE(g_aMarkGo, 1, 0);
 }
 
 /* 方向箭头网格：本地 +Z 指向箭头前方（用 euler Y 转到实际方向，不用四元数） */
@@ -231,7 +231,7 @@ static P ghost_arrow_mesh(void) {
 }
 static void ghost_arrow_hide(void) {
   if (g_ghostArrowGo && uobj_live(g_ghostArrowGo))
-    ((set_active_t)RVA(R_SETACTIVE))(g_ghostArrowGo, 0, 0);
+    UCF_SET_ACTIVE(g_ghostArrowGo, 0, 0);
 }
 /* dirMode: 1 = A->B，2 = B->A（单向才有）。pos/hint 都按「箭头指向哪边」来摆。 */
 static void ghost_arrow_tick(int dirMode, V3 from, V3 to) {
@@ -260,10 +260,10 @@ static void ghost_arrow_tick(int dirMode, V3 from, V3 to) {
   q.y += 0.12f;
   ((set_pos_t)RVA(R_SET_POS))(get_tr(g_ghostArrowGo), q, 0);
   ((set_pos_t)RVA(R_SET_EULER))(get_tr(g_ghostArrowGo), e, 0);
-  ((set_active_t)RVA(R_SETACTIVE))(g_ghostArrowGo, 1, 0);
+  UCF_SET_ACTIVE(g_ghostArrowGo, 1, 0);
 }
 static void ghost_dir_arrow_hide(void) {
-  if (g_dirGhostGo && uobj_live(g_dirGhostGo)) ((set_active_t)RVA(R_SETACTIVE))(g_dirGhostGo, 0, 0);
+  if (g_dirGhostGo && uobj_live(g_dirGhostGo)) UCF_SET_ACTIVE(g_dirGhostGo, 0, 0);
 }
 static void ghost_dir_arrow_tick(V3 p, float yaw) {
   P mesh;
@@ -285,7 +285,7 @@ static void ghost_dir_arrow_tick(V3 p, float yaw) {
   e.z = 0.0f;
   ((set_pos_t)RVA(R_SET_POS))(get_tr(g_dirGhostGo), q, 0);
   ((set_pos_t)RVA(R_SET_EULER))(get_tr(g_dirGhostGo), e, 0);
-  ((set_active_t)RVA(R_SETACTIVE))(g_dirGhostGo, 1, 0);
+  UCF_SET_ACTIVE(g_dirGhostGo, 1, 0);
 }
 /* 换图 / 退出时把预览全部丢掉（对象已经随场景销毁，网格缓存也要重来） */
 void ghost_reset(void) {
@@ -307,10 +307,10 @@ static void ghost_hide(void) {
   int i;
   if (g_ghostShown) {
     if (g_ghostGo && uobj_live(g_ghostGo))
-      ((set_active_t)RVA(R_SETACTIVE))(g_ghostGo, 0, 0);
+      UCF_SET_ACTIVE(g_ghostGo, 0, 0);
     for (i = 0; i < GHOST_MAXDOT; i++)
       if (g_ghostDots[i] && uobj_live(g_ghostDots[i]))
-        ((set_active_t)RVA(R_SETACTIVE))(g_ghostDots[i], 0, 0);
+        UCF_SET_ACTIVE(g_ghostDots[i], 0, 0);
   }
   g_ghostShown = 0;
   g_ghostPvOk = 0;
@@ -340,10 +340,10 @@ void ghost_tick(void) {
   if (!cam_point_ray(&p, &ro, &rd)) { ghost_hide(); return; }
   /* 没开笔刷却走到这里 = 「守卫区工具」的落点预览：尺寸/颜色按真会建的东西取 */
   preview = (!g_wpArm && !g_wpLinkStep);
-  brush = preview ? ((g_wpMenuSub == 3 && g_wpMenuSubSel == 0) ? 4 : 3)
+  brush = preview ? ((g_wpMenuSub == PG_GUARD && g_wpMenuSubSel == 0) ? 4 : 3)
                   : (g_wpArm ? g_wpBrush : 0);
   /* 整体移动守卫区：预览框 = 3 m 区的落点（和真会移动的区同尺寸） */
-  if (preview && g_wpMenuSub == 3 && g_wpMenuSubSel == 6) brush = 4;
+  if (preview && g_wpMenuSub == PG_GUARD && g_wpMenuSubSel == 7) brush = 4;
   if (brush < 0 || brush >= WP_BRUSH_N) brush = 0;
 
   /* 预置点必须和真正落点的规则一致，否则预览就是在骗人：
@@ -375,7 +375,7 @@ void ghost_tick(void) {
    * 预览框就照这个规则变灰（slot 13），别让虚线框看起来「按下去就能建」。 */
   if (ok && brush == 3 && area_at(&p) < 0) ok = 0;
   /* 整体移动：还没选中原区时，准星不在任何 3 m 框里 -> 灰框（按 5 会被拒绝） */
-  if (ok && brush == 4 && g_wpMenuSub == 3 && g_wpMenuSubSel == 6 && g_areaMoveAid < 0
+  if (ok && brush == 4 && g_wpMenuSub == PG_GUARD && g_wpMenuSubSel == 7 && g_areaMoveAid < 0
       && area_at(&p) < 0) ok = 0;
   /* 颜色语义：这一步会变成「起点」就绿，会变成「终点」就红，其余按类型色。
    * （跳跃点两次点击也是先起点后落点，规则一样） */
@@ -439,7 +439,7 @@ void ghost_tick(void) {
     if (preview && brush == 4) q.y -= ghost_size(4) * 0.5f;
     ((set_pos_t)RVA(R_SET_POS))(get_tr(g_ghostGo), q, 0);
   }
-  ((set_active_t)RVA(R_SETACTIVE))(g_ghostGo, 1, 0);
+  UCF_SET_ACTIVE(g_ghostGo, 1, 0);
   g_ghostShown = 1;
 
   /* 终点方向箭头：只有单向（A->B / B->A）才画；位置不合法时也收起来 */
@@ -472,7 +472,7 @@ void ghost_tick(void) {
           if (!g_ghostDots[used]) break;
         }
         ((set_pos_t)RVA(R_SET_POS))(get_tr(g_ghostDots[used]), q, 0);
-        ((set_active_t)RVA(R_SETACTIVE))(g_ghostDots[used], 1, 0);
+        UCF_SET_ACTIVE(g_ghostDots[used], 1, 0);
         used++;
       }
     }
@@ -487,7 +487,7 @@ void ghost_tick(void) {
   }
   for (i = used; i < GHOST_MAXDOT; i++)
     if (g_ghostDots[i] && uobj_live(g_ghostDots[i]))
-      ((set_active_t)RVA(R_SETACTIVE))(g_ghostDots[i], 0, 0);
+      UCF_SET_ACTIVE(g_ghostDots[i], 0, 0);
 
   /* 菜单里那行「预置点 (x y z)」要跟着准星走：文字是 UGUI，只在 ~5 Hz 刷 */
   if ((++uiTick % 12) == 0) menu_refresh();
@@ -509,7 +509,7 @@ int make_jump_link_ex(V3 a, V3 b, float jspeed, float jacc, int jdir) {
   if (!endGo) return 0;
   endTr = get_tr(endGo);
   if (endTr) ((set_pos_t)RVA(R_SET_POS))(endTr, b, 0);
-  ((set_active_t)RVA(R_SETACTIVE))(endGo, 1, 0);
+  UCF_SET_ACTIVE(endGo, 1, 0);
 
   startGo = new_go("UCF_JumpLink");
   if (!startGo) return 0;
@@ -551,7 +551,7 @@ int make_jump_link_ex(V3 a, V3 b, float jspeed, float jacc, int jdir) {
     *(float*)((char*)links + 0x28) = dz / len;
   }
   *(P*)((char*)comp + 0x24) = links;               /* links */
-  ((set_active_t)RVA(R_SETACTIVE))(startGo, 1, 0);
+  UCF_SET_ACTIVE(startGo, 1, 0);
 
   method = x_class_get_method_from_name ? x_class_get_method_from_name(g_jumpCls, "OnLatePostScan", 0) : 0;
   if (method && x_runtime_invoke) {

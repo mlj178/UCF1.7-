@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""自检：守卫区工具里 1-7 只是「切换选中」，不能一按就建东西（2026-11-26 用户要求）。
-
-跑法：python app/tests/test_menu_select.py
-
-用户原话：「按1切换到新建守卫区，应该是切换过去，而不是直接就设立了守卫区，
-应该是先选择，第一步是先选择，那个2也是的……3，4也是」。
+r"""自检：F2 路点菜单 A 方案（2026-12-10）。
 
 查这几件事：
-  1) 守卫区工具（sub 3）的数字键只改选中项，不调 menu_activate；
-  2) 真正执行仍然走 5 / 左键 / 回车（menu_confirm -> menu_activate）；
-  3) 入口 / 逃跑点 / 删除入口 / 删除逃跑点 / 整体移动（3-7）按 5 才生效；
-     安全等级在「加守卫点」子页（sub 10）按 1-4 直接切；
-  4) 菜单里写明「1-7 / 8/2 只切换选中」；
-  5) 其它子页（添加点位 / 建立路径）的数字键行为没被误改。
+  1) 页面表：6 个主页 + 3 个子页，主菜单 6 项 + 0 关闭；
+  2) 点图 / 路线分开，编辑只剩撤销 / 恢复 / 保存；
+  3) F2 里没有视图 / 显示图层，图层开关只在控制台「可视化」；
+  4) 数字只选，小键盘 5 / Enter 执行；Delete 只在删除页生效；
+  5) 右列 g_menuHint 已建、两列都 UpperLeft；
+  6) 守卫区预览用 PG_GUARD，不再用 sub 3 / 10 魔数。
+
+跑法：python app/tests/test_menu_select.py
 """
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 UCF_ROOT = HERE
@@ -40,75 +38,90 @@ def read(rel):
 
 def section(src, start, end):
     i = src.find(start)
+    if i < 0:
+        return ""
     j = src.find(end, i + 1)
-    return src[i:j] if i >= 0 and j > i else ""
+    return src[i:j] if j > i else ""
+
+
+def items(src, name):
+    i = src.find("static const WMI %s[] = {" % name)
+    if i < 0:
+        return ""
+    j = src.find("\n};", i)
+    return src[i:j] if j > i else ""
+
+
+def count_items(block):
+    return len(re.findall(r"^\s*\{ \"", block, re.M))
 
 
 def main():
-    ed = read(os.path.join("src", "editor.c"))
+    ed = read(os.path.join("src", "ed_menu.c"))
+    hud = read(os.path.join("src", "ed_hud.c"))
+    ucf = read(os.path.join("src", "ucf.h"))
+    ghost = read(os.path.join("src", "ed_ghost.c"))
+    nav = read(os.path.join("src", "ed_nav.c"))
+    consts = read(os.path.join("app", "ui", "consts.py"))
 
-    print("[1] 数字键：sub 3 只选中")
+    print("[1] 页面 ID")
+    for name in ("PG_MAIN", "PG_POINT", "PG_ROUTE", "PG_MARKS", "PG_GUARD",
+                 "PG_NAV", "PG_EDIT", "PG_CROUCHDIR", "PG_DELROUTE",
+                 "PG_DELMARK", "PG_COUNT"):
+        check(name in ucf, "ucf.h 有 " + name)
+    check("PG_COUNT\n};" in ucf or "PG_COUNT" in ucf, "PG_COUNT 在枚举里")
+
+    print("[2] 页面表 / 主菜单")
+    check("static const WMP PAGES[PG_COUNT]" in ed, "PAGES 页面表存在")
+    check("static const WMI MAIN_ITEMS[]" in ed, "MAIN_ITEMS 存在")
+    check(count_items(items(ed, "MAIN_ITEMS")) == 7, "主菜单 7 项（6 + 关闭）")
+    for label in ("点图", "路线", "标记", "守卫区", "可走面", "编辑", "关闭菜单"):
+        check(('"%s"' % label) in items(ed, "MAIN_ITEMS"), "主菜单有「%s」" % label)
+    check(count_items(items(ed, "POINT_ITEMS")) == 5, "点图 5 项（4 + 返回）")
+    check(count_items(items(ed, "ROUTE_ITEMS")) == 6, "路线 6 项（5 + 返回）")
+    check(count_items(items(ed, "MARKS_ITEMS")) == 9, "标记 9 项（8 + 返回）")
+    check(count_items(items(ed, "GUARD_ITEMS")) == 10, "守卫区 10 项（9 + 返回）")
+    check(count_items(items(ed, "NAV_ITEMS")) == 6, "可走面 6 项（5 + 返回）")
+    check(count_items(items(ed, "EDIT_ITEMS")) == 4, "编辑 4 项（3 + 返回）")
+    check(count_items(items(ed, "DIR_ITEMS")) == 6, "蹲守朝向 6 项（5 + 返回）")
+    check(count_items(items(ed, "DELROUTE_ITEMS")) == 3, "删除连线 / 跳链 3 项")
+    check(count_items(items(ed, "DELMARK_ITEMS")) == 9, "删除标记 9 项")
+    check('"移动点位"' in items(ed, "POINT_ITEMS") and '"贴地"' in items(ed, "POINT_ITEMS"),
+          "点图有移动 / 贴地")
+    check('"双向连线 A↔B"' in items(ed, "ROUTE_ITEMS") and '"跳跃链"' in items(ed, "ROUTE_ITEMS"),
+          "路线有双向 / 跳跃链")
+
+    print("[3] 视图 / 显示移出 F2")
+    check("WP_LAYERS" not in ed, "菜单里没有旧 WP_LAYERS")
+    check("vis_toggle_nodes" not in ed, "菜单里不直接调 vis_toggle_nodes")
+    check("g_wpMenuSub == 5" not in ed, "菜单里没有旧 sub 5（显示页）")
+    check("PG_VIEW" not in ucf and "PG_VIEW" not in ed, "没有 PG_VIEW 页面")
+    check('"显示图层"' not in items(ed, "MAIN_ITEMS"), "主菜单没有「显示图层」")
+    check("显示图层只在控制台" in consts, "控制台帮助写明显示只在可视化")
+
+    print("[4] 两列 Text")
+    check("UCF_HUD_MenuHint" in hud, "ed_hud 建了 UCF_HUD_MenuHint")
+    check("g_menuHint" in hud and "g_menuHint" in ed, "g_menuHint 已建且被菜单使用")
+    check("R_TEXT_ALIGN))(g_menu, 0, 0)" in hud, "左列 UpperLeft")
+    check("R_TEXT_ALIGN))(g_menuHint, 0, 0)" in hud, "右列 UpperLeft")
+    check("g_menuHint, x_string_new(s2)" in ed, "menu_refresh 写右列 s2")
+    check("add_pair(s, s2" in ed, "左右列逐行成对追加")
+
+    print("[5] 按键")
     keys = section(ed, "int editor_menu_key(unsigned vk, int ext) {", "void editor_on_key_plain")
-    check("if (g_wpMenuSub == 3 || g_wpMenuSub == 4 || g_wpMenuSub == 6) {" in keys,
-          "数字键里先判断是不是「只选中」的那三页")
-    pick = section(ed, "if (g_wpMenuSub) {\n      if (i < menu_sub_count()) {",
-                   "} else if (i >= 0 && i < WP_MENU_N) {")
-    check("menu_refresh();" in pick, "只刷新菜单（高亮变了）")
-    check("menu_activate();" in pick, "其它子页分支里仍有 menu_activate（守卫区工具分支不调）")
-    check("g_wpMenuSub == 3 || g_wpMenuSub == 4 || g_wpMenuSub == 6" in pick,
-          "守卫区工具(3) / 撤销保存(4) / 删除连线·路点(6) 三页都只选中")
-    sub3 = section(pick, "if (g_wpMenuSub == 3 ||", "} else {")
-    check("menu_activate();" not in sub3, "**不**在这三页分支里调用 menu_activate")
-    check("按 5 / 左键 才执行" in pick, "日志写清楚要按 5")
-    check(keys.count("menu_activate();") >= 1, "其它子页仍然保留 menu_activate 的老行为")
-    main_digits = section(ed, "} else if (i >= 0 && i < WP_MENU_N) {", "return 1;\n  }")
-    check("if (i == 6) {" in main_digits, "主菜单第 6 项（落地/贴地）也要先选中")
-    check("选中 6（落地 / 贴地）—— 按 5 / 左键 才执行" in main_digits,
-          "按 6 只是选中，日志说明按 5 才执行")
-    m6 = section(main_digits, "if (i == 6) {", "} else {")
-    check("menu_activate();" not in m6, "按 6 不执行 nav_ground_here")
+    check("if (vk >= '0' && vk <= '9')" in keys, "数字分支存在")
+    digit = section(keys, "if (vk >= '0' && vk <= '9')", "if (vk == 'W'")
+    check("menu_select(i)" in digit, "数字键只选中")
+    check("menu_activate" not in digit, "数字键不执行 menu_activate")
+    check("VK_NUMPAD5" in keys and "VK_RETURN" in keys, "小键盘 5 / Enter 执行")
+    check("VK_DELETE" in keys and "menu_delete_selected" in keys, "Delete 走删除页判断")
+    check('toast_bad("Delete 只在删除页生效")' in keys, "非删除页 Delete 给提示")
 
-    print("[2] 执行路径没变")
-    confirm = section(ed, "static void menu_confirm(void) {", "/* 菜单打开时：菜单键")
-    check("menu_activate();" in confirm, "5 / 左键 / 回车 仍然走 menu_activate")
-    check("if (g_wpArm)" in confirm, "连续放置（添加点位）仍然直接放")
-
-    print("[3] 加守卫点子页：1-4 换等级，5 放点")
-    act = section(ed, "if (g_wpMenuSub == 3) {                 /* 守卫区 */", "if (g_wpMenuSub == 4)")
-    sub = section(ed, "static int guard_add_place(void) {", "/* 菜单确认")
-    keys = section(ed, "int editor_menu_key(unsigned vk, int ext) {", "void editor_on_key_plain")
-    confirm = section(ed, "static void menu_confirm(void) {", "/* 菜单打开时：菜单键")
-    check("if (i == 1)" in act and "g_wpMenuSub = 10" in act, "守卫区第 2 项进入加点子页")
-    check("if (i == 2)" in act and "make_entrance" in act, "入口按 5 才落盘")
-    check("if (i == 3)" in act and "make_escape" in act, "逃跑点按 5 才落盘")
-    check("area_at(&p)" in sub and "make_nanopos(g_mk[ai].aid, p, g_nanoSafety" in sub,
-          "子页放点按准星归区、用当前安全等级")
-    check("ed_step();" in sub and "mke_note_add(n0);" in sub, "放点仍进撤销栈")
-    check("g_wpMenuSub == 10 && vk >= '1' && vk <= '5'" in keys, "子页数字键 1-4 直接换、5 放")
-    check("g_nanoSafety = gi" in keys, "1-4 立即设置 g_nanoSafety")
-    check("if (g_wpMenuSub == 10)" in confirm and "guard_add_place();" in confirm,
-          "回车 / 小键盘 5 / 左键在子页也直接放点")
-
-    print("[4] 菜单提示")
-    block = section(ed, "if (g_wpMenuSub == 3 && off < (int)sizeof s - 460)", "/* 准星处那个虚线框的坐标")
-    check("1-7 / 8/2 只切换选中 · 5 / 左键 / 回车 才真正执行" in block,
-          "守卫区工具底部写明「先选后执行」")
-    check("1-%d / 8/2 只切换选中 · 5 / 左键 / 回车 才执行" in ed,
-          "撤销保存页 / 删除连线路点页也写明「先选后执行」")
-    check("落地 / 贴地：按 6 只是选中，按 5 / 左键 才执行" in ed,
-          "主菜单停在 6 时提示「按 6 只是选中」")
-
-    print("[5] 选中项高亮（黄色）")
-    check('#define MENU_HI_ON  "<color=#FFD24A>"' in ed, "定义高亮起始标签（金色 #FFD24A）")
-    check('#define MENU_HI_OFF "</color>"' in ed, "定义高亮结束标签")
-    main_loop = section(ed, "if (g_wpMenuSub == 0) {", "} else {")
-    sub_loop = section(ed, "    n = menu_sub_count();", "  }\n  if (g_wpMenuSub == 4")
-    check("on ? MENU_HI_ON : \"\"" in main_loop and "on ? MENU_HI_OFF : \"\"" in main_loop,
-          "主菜单：选中行套上颜色标签")
-    check("on ? MENU_HI_ON : \"\"" in sub_loop and "on ? MENU_HI_OFF : \"\"" in sub_loop,
-          "子菜单：选中行套上颜色标签")
-    check("int on = (i == g_wpMenuSel);" in main_loop, "主菜单按 g_wpMenuSel 判定选中")
-    check("int on = (i == g_wpMenuSubSel);" in sub_loop, "子菜单按 g_wpMenuSubSel 判定选中")
+    print("[6] 守卫区预览 / 删除")
+    check("PG_GUARD" in ghost, "ed_ghost 用 PG_GUARD")
+    check("g_wpMenuSubSel == 7" in ghost, "整体移动按新下标 7 预览")
+    check("g_wpMenuSub == 10" not in ghost, "不再引用旧守卫点 sub 10")
+    check("nav_cut_count" in nav and "nav_cut_count" in ucf, "nav_cut_count 已加")
 
     print("")
     if FAIL:
