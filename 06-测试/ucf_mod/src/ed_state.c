@@ -252,6 +252,10 @@ int g_cjk;        /* 1 = chosen font really has 中, hint text in Chinese */
 
 
 MK g_mk[MAXM];
+CLIMB g_climb[CLIMB_MAX];
+int g_climbN;
+int g_climbSel = -1;
+int g_visClimb = 1;
 
 /* 1 = 这个 aid 的守卫区已经激活过（Awake 已跑、SpareAreaList 已登记）。
  * 守卫区建好先不激活：等第一个守卫点挂上去再激活，避免游戏拿到一个

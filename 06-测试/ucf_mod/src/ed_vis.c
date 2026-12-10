@@ -2910,6 +2910,51 @@ static void vis_clear(void) {
   g_escN = 0;
 }
 
+/* ---- 梯子可视化 ---------------------------------------------------------
+ * 线框 + 节点 + 竖直边 + 接地点边。颜色：普通青色，选中金色。
+ * 不画原生 ClimbArea；它有自己的 tag，第一版只读不碰。 */
+static void draw_climb_vis(void) {
+  int i;
+  if (!g_visClimb || !g_climbN) return;
+  for (i = 0; i < CLIMB_MAX; i++) {
+    CLIMB* c = &g_climb[i];
+    V3 p, right, fwd, q[8];
+    float rad = 0.01745329252f;
+    float s, co;
+    int k;
+    static const int eg[12][2] = {
+      {0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7}
+    };
+    if (!c->refGo) continue;
+    s = sinf(c->yaw * rad); co = cosf(c->yaw * rad);
+    right.x = co; right.y = 0.0f; right.z = s;
+    fwd.x = s; fwd.y = 0.0f; fwd.z = -co;
+    p = c->p;
+    /* 顺序和 bs_wbox 一致：0-3 底面，4-7 顶面 */
+    q[0] = p; q[0].x += right.x * (c->w * -0.5f) + fwd.x * (c->d * -0.5f);
+    q[0].y += right.y * (c->w * -0.5f) + fwd.y * (c->d * -0.5f);
+    q[0].z += right.z * (c->w * -0.5f) + fwd.z * (c->d * -0.5f);
+    q[1] = q[0]; q[1].x += right.x * c->w; q[1].y += right.y * c->w; q[1].z += right.z * c->w;
+    q[2] = q[1]; q[2].y += c->h;
+    q[3] = q[0]; q[3].y += c->h;
+    q[4] = q[0]; q[4].x += fwd.x * c->d; q[4].y += fwd.y * c->d; q[4].z += fwd.z * c->d;
+    q[5] = q[4]; q[5].x += right.x * c->w; q[5].y += right.y * c->w; q[5].z += right.z * c->w;
+    q[6] = q[5]; q[6].y += c->h;
+    q[7] = q[4]; q[7].y += c->h;
+    bs_reset();
+    for (k = 0; k < 12; k++) bs_line(q[eg[k][0]], q[eg[k][1]], 0.04f);
+    for (k = 0; k < c->nodeN; k++) {
+      V3 h = { 0.12f, 0.12f, 0.12f };
+      bs_wbox(c->nodePos[k], h, 0.025f);
+      if (k + 1 < c->nodeN) bs_line(c->nodePos[k], c->nodePos[k + 1], 0.04f);
+    }
+    if (c->anchorBot >= 0) bs_line(c->p, c->anchorBotP, 0.03f);
+    if (c->anchorTop >= 0) bs_line(c->nodePos[c->nodeN ? c->nodeN - 1 : 0], c->anchorTopP, 0.03f);
+    vis_flush_mesh((i == g_climbSel) ? "vis_climb_sel" : "vis_climb",
+                   (i == g_climbSel) ? 14 : 6, 1);
+  }
+}
+
 void vis_rebuild(void) {
   if (ucf_user_mode()) return;
   vis_clear();
@@ -2937,6 +2982,7 @@ void vis_rebuild(void) {
       if (g_visTag)  read_tags(); else miss("vis_tag=off");
     }
   }
+  draw_climb_vis();
   vis_draw();
   vis_show(1);
   edge_dir_sync();          /* 刚重建的对象默认是 show 的，按菜单状态立刻纠正 */

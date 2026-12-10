@@ -675,6 +675,7 @@ void editor_tick(void) {
   toast_tick();               /* 屏幕中央提示：到点隐藏 */
   ss_tick();                  /* 采样会话（录制 / 采集同一套）：控制台开了才写文件，与可视化无关 */
   nav_edit_tick();            /* 等图稳定后自动套用本图的编辑（不看 vis 开关） */
+  climb_tick();               /* 梯子：待建节点 + 玩家/人机攀爬状态 */
   { static int bt; if ((++bt & 1) == 0) { botinfo_tick(); botall_tick(); } }   /* 人机路径/目标/行为：~2 Hz */
   botroute_tick();            /* 人机路线查看（F9）：只画选中那只的路径 + 轨迹 */
   { static int pr; if ((++pr % 20) == 0) bot_probe(); }   /* 人机状态探针：~5 s 一次 */

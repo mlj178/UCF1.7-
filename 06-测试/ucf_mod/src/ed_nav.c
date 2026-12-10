@@ -2463,6 +2463,114 @@ int nav_add_live(P g, const V3* p) {
                nav_count(g));
   return -1;
 }
+/* ---- 梯子节点链 ---------------------------------------------------------
+ * 生成 N 个竖直节点，相邻双向连；底/顶各接最近可走节点。
+ * 生成节点不写 node add / edge add，删除也不写 node del；climb 行是唯一记录。 */
+static int climb_is_our_node(const CLIMB* c, int idx) {
+  int i;
+  for (i = 0; i < c->nodeN; i++) if (c->nodeIdx[i] == idx) return 1;
+  return 0;
+}
+
+static int climb_find_anchor(P g, CLIMB* c, const V3* pos, int* out, V3* outp) {
+  int i, best = -1, any = -1;
+  V3 anyP;
+  float bd = 2.5f * 2.5f, bdAny = 1.5f * 1.5f;
+  for (i = 0; i < nav_count(g); i++) {
+    P nd = nav_node(g, i);
+    V3 q;
+    float d2;
+    if (!nd || !nav_walk(nd)) continue;
+    if (climb_is_our_node(c, i)) continue;
+    nav_pos(nd, &q);
+    d2 = nav_d2(pos, &q);
+    if (d2 < bdAny) { bdAny = d2; any = i; anyP = q; }
+    if (d2 >= bd) continue;
+    if (edge_blocked(*pos, q)) continue;
+    bd = d2;
+    best = i;
+    if (outp) *outp = q;
+  }
+  if (best < 0 && any >= 0) {
+    best = any;
+    if (outp) *outp = anyP;
+    elog("climb: anchor fallback to nearest node within 1.5 m (wall ray blocked)");
+  }
+  if (out) *out = best;
+  return best >= 0;
+}
+
+void climb_drop_nodes(CLIMB* c) {
+  P g;
+  int i;
+  if (!c) return;
+  g = navfix_point_graph();
+  if (g && c->nodeN > 0) elog("climb: #%d drop %d node(s)", c->id, c->nodeN);
+  if (g) {
+    for (i = 0; i < c->nodeN; i++) {
+      P nd = nav_node(g, c->nodeIdx[i]);
+      if (!nd) {
+        int j = nav_find_any(g, &c->nodePos[i], 0.5f);
+        if (j >= 0) nd = nav_node(g, j);
+      }
+      if (nd) nav_kill_node(g, nd);
+    }
+    nav_refresh(g);
+  }
+  c->nodeN = 0;
+  c->live = 0;
+  c->anchorBot = c->anchorTop = -1;
+}
+
+int climb_build_nodes(CLIMB* c) {
+  P g;
+  int i, n, idx, made[CLIMB_MAX_NODE], nm = 0;
+  V3 p;
+  if (!c) return 0;
+  g = navfix_point_graph();
+  if (!g || nav_count(g) <= 0) return 0;
+  climb_drop_nodes(c);
+  n = (int)floorf(c->h / c->step) + 1;
+  if (c->h - (float)(n - 1) * c->step > 0.25f) n++;
+  if (n < 2) n = 2;
+  if (n > CLIMB_MAX_NODE) n = CLIMB_MAX_NODE;
+  for (i = 0; i < n; i++) {
+    p = c->p;
+    p.y += (float)i * c->step;
+    if (p.y > c->p.y + c->h) p.y = c->p.y + c->h;
+    idx = nav_add_live(g, &p);
+    if (idx < 0) {
+      int j;
+      for (j = 0; j < nm; j++) {
+        P nd = nav_node(g, made[j]);
+        if (nd) nav_kill_node(g, nd);
+      }
+      nav_refresh(g);
+      c->nodeN = 0;
+      c->live = 0;
+      elog("climb: #%d build failed: no free node slot", c->id);
+      return 0;
+    }
+    made[nm++] = idx;
+    c->nodeIdx[i] = idx;
+    c->nodePos[i] = p;
+    c->nodeN = nm;
+  }
+  for (i = 0; i + 1 < n; i++)
+    nav_edge(g, nav_node(g, made[i]), nav_node(g, made[i + 1]), 1);
+  c->anchorBot = c->anchorTop = -1;
+  if (climb_find_anchor(g, c, &c->p, &c->anchorBot, &c->anchorBotP))
+    nav_edge(g, nav_node(g, made[0]), nav_node(g, c->anchorBot), 1);
+  if (climb_find_anchor(g, c, &c->nodePos[n - 1], &c->anchorTop, &c->anchorTopP))
+    nav_edge(g, nav_node(g, made[n - 1]), nav_node(g, c->anchorTop), 1);
+  nav_refresh(g);
+  c->live = 1;
+  c->pending = 0;
+  c->tried = 0;
+  elog("climb: #%d nodes=%d anchors=%d/%d", c->id, n, c->anchorBot, c->anchorTop);
+  return 1;
+}
+
 static int nav_apply_core(P g) {
   int i, n, kill = 0, revived = 0, skipped = 0, moved = 0, ok = 0;
   if (!g) return 0;

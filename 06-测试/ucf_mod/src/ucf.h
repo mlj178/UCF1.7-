@@ -89,6 +89,8 @@ typedef struct { int step; int n; NAVED e[NAVDROP_SLOTS]; } NAVDROP;
 #define R_SET_POS     0x3F4840
 #define R_GET_POS_INJ 0x3F4280
 #define R_SET_EULER   0x3F44F0   /* Transform.set_eulerAngles(Vector3)     */
+#define R_PL_SETCLIMB 0xB56700   /* Player.set_climbStair(Transform)       */
+#define R_PV_CLEARGRAV 0xB153F0  /* PlayerVelocity.ClearGravity()          */
 #define R_TDIR_INJ    0x3F3B70
 #define R_SET_SCALE   0x3F4730
 #define R_SET_PARENT  0x3F3AB0
@@ -212,6 +214,31 @@ typedef struct {
   P   vis;
 } MK;
 
+#define CLIMB_MAX      16
+#define CLIMB_MAX_NODE 48
+
+/* 梯子：插件托管的攀爬体积。p = 底部中心，refTr 在顶部中心。
+ * nodeIdx/nodePos 是运行时生成的点图节点；不写进点图草稿。
+ * anchorBot/Top = 接地点节点下标，-1 = 没接上。 */
+typedef struct {
+  int   live;          /* 节点已生成 */
+  int   pending;       /* 等点图就绪 */
+  int   tried;         /* 已经试过，别每 tick 刷日志 */
+  int   id;            /* 1..CLIMB_MAX，显示用 */
+  V3    p;             /* 底部中心 */
+  float yaw;           /* 正面朝向（从梯子指向玩家），0=北 90=东 */
+  float w, h, d;       /* 宽 / 高 / 厚 */
+  float step;          /* 路点间距 */
+  int   flags;         /* bit0 人机 / bit1 本地玩家 / bit2 自动接地点 */
+  P     refGo;
+  P     refTr;         /* 顶部中心参考 Transform */
+  int   nodeIdx[CLIMB_MAX_NODE];
+  V3    nodePos[CLIMB_MAX_NODE];
+  int   nodeN;
+  int   anchorBot, anchorTop;
+  V3    anchorBotP, anchorTopP;
+} CLIMB;
+
 /* 标记类型（g_mk[].type）。删除标记按这些值分支出 1-5 项：
  * 守卫点就在守卫区那个 3 m 框里，只按"准星最近"挑很容易删错对象。 */
 #define MT_CROUCH  1
@@ -226,6 +253,19 @@ typedef struct {
 #define MT_ESCAPE  10   /* 守卫区逃跑点：Bot_NanoGuardArea.escapePos（被压时跑的落点） */
 #define MT_REDBOX  11   /* 升级箱点位：MapManager.SP_RedBox（幽灵方，62 s 掉） */
 #define MT_BLUEBOX 12   /* 升级箱点位：MapManager.SP_BlueBox（人类方，91 s 掉） */
+#define MT_CLIMB   13   /* 梯子：插件托管攀爬体积（不是原生 ClimbArea tag） */
+
+/* 梯子页动作（ed_menu.c -> climb_menu_action） */
+#define C_NEW   0
+#define C_W     1
+#define C_H     2
+#define C_D     3
+#define C_YAW   4
+#define C_MOVE  5
+#define C_LINK  6
+#define C_WHO   7
+#define C_DEL   8
+
 #define WP_BRUSH_N 11   /* 笔刷总数（0 普通 / 1-5 点位类 / 6-8 三种出生点 / 9-10 红蓝箱） */
 /* 删除「点位」页最后一项"任意"：只扫点位型标记，不含守卫区（区域单独一页）。
  * 老的无类型删除（游戏内 Delete / delete_nearest()）仍是 0 = 任意含区域。 */
@@ -898,6 +938,7 @@ enum {
   PG_CROUCHDIR,
   PG_DELROUTE,
   PG_DELMARK,
+  PG_CLIMB,
   PG_COUNT
 };
 
@@ -1051,6 +1092,15 @@ int list_count(P l);
 int list_add_via(P madd, P l, P item, const char* tag);
 int make_area_aid(int scale10, V3 p, int aid);
 int make_area(int scale10, V3 p);
+int  make_climb(V3 p, float yaw, float w, float h, float d, float step, int flags);
+void climb_reset(void);
+void climb_cancel_modes(void);
+void climb_tick(void);
+int  climb_menu_action(int act);
+void climb_adjust(int what, float delta);
+CLIMB* climb_sel_get(void);
+int  climb_build_nodes(CLIMB* c);
+void climb_drop_nodes(CLIMB* c);
 int make_nanopos(int aid, V3 p, int safety, float yaw);
 int area_marker_of_aid(int aid);
 int area_move_whole(int ai, const V3* to);
@@ -1270,6 +1320,8 @@ extern char g_wpBrushName[16];
 extern P g_guiFont;
 extern int g_cjk;
 extern MK g_mk[MAXM];
+extern CLIMB g_climb[CLIMB_MAX];
+extern int g_climbN, g_climbSel, g_visClimb;
 extern unsigned char g_areaLive[MAX_AID];
 extern int g_spawnOrigN[SPAWN_TEAMS];
 extern int g_spawnOrigOk[SPAWN_TEAMS];

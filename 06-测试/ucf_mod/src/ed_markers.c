@@ -895,9 +895,382 @@ void mk_set_path(void) {
   snprintf(g_file, sizeof g_file, "%s\\markers.txt", dir);
 }
 
+/* ---- 梯子（插件托管攀爬体积）-------------------------------------------
+ * 原生 ClimbArea 是 tag + 触发盒；这个版本没有运行时打 tag 的接口，所以
+ * 直接写 Player.climbStair。climbStair 非空 = isClimbing 为真，和原生触发器
+ * 进入后写入的是同一个字段。路点由 ed_nav.c 的 climb_build_nodes 生成，
+ * 不写进点图草稿；markers.txt 只存一条 climb 记录。 */
+static int g_climbMoveArmed;
+static int g_climbDelArm;
+static P g_climbBots[64];
+static P g_climbLocal;
+static int g_climbBotN;
+static DWORD g_climbScanAt;
+
+static void climb_update_ref(CLIMB* c) {
+  V3 top, e;
+  if (!c || !c->refGo || !c->refTr) return;
+  if (!uobj_live(c->refGo) || !uobj_live(c->refTr)) return;
+  top = c->p;
+  top.y += c->h;
+  e.x = 0.0f;
+  e.y = 180.0f - c->yaw;   /* 项目约定 0=北(-Z)，Unity Euler 0=+Z */
+  e.z = 0.0f;
+  ((set_pos_t)RVA(R_SET_POS))(c->refTr, top, 0);
+  ((set_pos_t)RVA(R_SET_EULER))(c->refTr, e, 0);
+}
+
+CLIMB* climb_sel_get(void) {
+  if (g_climbSel < 0 || g_climbSel >= CLIMB_MAX) return 0;
+  if (!g_climb[g_climbSel].refGo) return 0;
+  return &g_climb[g_climbSel];
+}
+
+void climb_cancel_modes(void) {
+  g_climbMoveArmed = 0;
+  g_climbDelArm = 0;
+}
+
+void climb_reset(void) {
+  g_climbN = 0;
+  g_climbSel = -1;
+  g_climbMoveArmed = 0;
+  g_climbDelArm = 0;
+  g_climbBotN = 0;
+  g_climbLocal = 0;
+  g_climbScanAt = 0;
+  memset(g_climbBots, 0, sizeof g_climbBots);
+  memset(g_climb, 0, sizeof g_climb);
+}
+
+static int climb_pick_nearest(void) {
+  V3 hit;
+  int i, best = -1;
+  float bestd = 25.0f;   /* 5 m 内才算选中 */
+  if (!cam_point(&hit) && !editor_player_feet(&hit)) return -1;
+  for (i = 0; i < CLIMB_MAX; i++) {
+    CLIMB* c = &g_climb[i];
+    V3 top;
+    float dx, dz, d2;
+    if (!c->refGo) continue;
+    top = c->p; top.y += c->h;
+    dx = hit.x - c->p.x; dz = hit.z - c->p.z;
+    d2 = dx * dx + dz * dz;
+    dx = hit.x - top.x; dz = hit.z - top.z;
+    if (dx * dx + dz * dz < d2) d2 = dx * dx + dz * dz;
+    if (d2 < bestd) { bestd = d2; best = i; }
+  }
+  if (best >= 0 && best != g_climbSel) {
+    g_climbSel = best;
+    elog("climb: select #%d", g_climb[best].id);
+  }
+  return best;
+}
+
+static CLIMB* climb_ensure_sel(void) {
+  /* 先按准星选；准星附近没有梯子时才退回上一次选中的那个。
+   * 以前先看 g_climbSel，导致新建之后一直操作最后一个，移动/删除都不跟准星。 */
+  if (climb_pick_nearest() >= 0) return climb_sel_get();
+  return climb_sel_get();
+}
+
+int make_climb(V3 p, float yaw, float w, float h, float d, float step, int flags) {
+  int i;
+  CLIMB* c = 0;
+  for (i = 0; i < CLIMB_MAX; i++) {
+    if (!g_climb[i].refGo) { c = &g_climb[i]; break; }
+    if (!uobj_live(g_climb[i].refGo)) { c = &g_climb[i]; break; }
+  }
+  if (!c) { toast_bad("梯子数量到上限 %d 个", CLIMB_MAX); return -1; }
+  memset(c, 0, sizeof *c);
+  c->p = p;
+  c->yaw = yaw_norm(yaw);
+  c->w = (w < 0.6f) ? 0.6f : (w > 6.0f ? 6.0f : w);
+  c->h = (h < 2.0f) ? 2.0f : (h > 20.0f ? 20.0f : h);
+  c->d = (d < 0.2f) ? 0.2f : (d > 2.0f ? 2.0f : d);
+  c->step = (step < 0.5f) ? 0.5f : (step > 4.0f ? 4.0f : step);
+  c->flags = flags;
+  c->id = i + 1;
+  c->pending = 1;
+  c->tried = 0;
+  c->anchorBot = c->anchorTop = -1;
+  c->refGo = new_go("UCF_ClimbRef");
+  if (!c->refGo) { memset(c, 0, sizeof *c); toast_bad("建梯子失败：new_go 失败"); return -1; }
+  c->refTr = get_tr(c->refGo);
+  if (!c->refTr) {
+    ((destroy_t)RVA(R_DESTROY))(c->refGo, 0);
+    memset(c, 0, sizeof *c);
+    toast_bad("建梯子失败：Transform 取不到");
+    return -1;
+  }
+  UCF_SET_ACTIVE(c->refGo, 1, 0);
+  g_climbSel = i;
+  if (i >= g_climbN) g_climbN = i + 1;
+  climb_update_ref(c);
+  return i;
+}
+
+static int climb_inside(const CLIMB* c, const V3* pos) {
+  float rad = 0.01745329252f;
+  float s = sinf(c->yaw * rad), co = cosf(c->yaw * rad);
+  float dx = pos->x - c->p.x;
+  float dz = pos->z - c->p.z;
+  float dy = pos->y - c->p.y;
+  float lx = dx * co + dz * s;
+  float lz = dx * s - dz * co;
+  float mh = 0.35f;
+  float my = 1.0f;   /* 角色 Transform 可能不在脚底：竖直方向放宽 1 m */
+  if (dy < -my || dy > c->h + my) return 0;
+  if (fabsf(lx) > c->w * 0.5f + mh) return 0;
+  if (fabsf(lz) > c->d * 0.5f + mh) return 0;
+  return 1;
+}
+
+static P climb_stair(P pl) {
+  return *(P*)((char*)pl + 0x114);
+}
+
+static void climb_set_stair(P pl, P tr) {
+  ((void (*)(P, P, void*))RVA(R_PL_SETCLIMB))(pl, tr, 0);
+}
+
+static void climb_clear_gravity(P pl) {
+  P vel = *(P*)((char*)pl + 0x90);
+  if (vel) ((void (*)(P, void*))RVA(R_PV_CLEARGRAV))(vel, 0);
+}
+
+static void climb_process_one(P pl, int bot) {
+  P tr, cs;
+  V3 pos;
+  CLIMB* cur = 0;
+  int i;
+  if (!pl || !uobj_live(pl)) return;
+  tr = ((get_tr_t)RVA(R_COMP_TR))(pl, 0);
+  if (!tr) return;
+  ((get_pos_t)RVA(R_GET_POS_INJ))(tr, &pos, 0);
+  for (i = 0; i < CLIMB_MAX; i++) {
+    CLIMB* c = &g_climb[i];
+    if (!c->refGo || !c->live) continue;
+    if (climb_inside(c, &pos)) { cur = c; break; }
+  }
+  cs = climb_stair(pl);
+  if (!cur) {
+    for (i = 0; i < CLIMB_MAX; i++) {
+      if (cs && cs == g_climb[i].refTr) {
+        climb_set_stair(pl, 0);
+        elog("climb: #%d exit (%s)", g_climb[i].id, bot ? "bot" : "player");
+        break;
+      }
+    }
+    return;
+  }
+  if (!(cur->flags & (bot ? 1 : 2))) {
+    if (cs == cur->refTr) climb_set_stair(pl, 0);
+    return;
+  }
+  if (cs && cs != cur->refTr) return;   /* 原生/别人的触发器优先 */
+  if (!cs) {
+    climb_set_stair(pl, cur->refTr);
+    climb_clear_gravity(pl);
+    elog("climb: #%d enter (%s) at %.2f %.2f %.2f", cur->id, bot ? "bot" : "player",
+         pos.x, pos.y, pos.z);
+  }
+}
+
+void climb_tick(void) {
+  P g;
+  DWORD now;
+  int i;
+  if (ucf_user_mode()) return;
+  g = navfix_point_graph();
+  if (!g || nav_count(g) <= 0) return;
+  if (!g_prBotType) {
+    if (!g_prBotCls) g_prBotCls = find_cls("", "Bot");
+    if (g_prBotCls && x_type_get_object && x_class_get_type)
+      g_prBotType = x_type_get_object(x_class_get_type(g_prBotCls));
+  }
+  if (!g_plType) {
+    if (!g_plCls) g_plCls = find_cls("", "Player");
+    if (g_plCls && x_type_get_object && x_class_get_type)
+      g_plType = x_type_get_object(x_class_get_type(g_plCls));
+  }
+  for (i = 0; i < CLIMB_MAX; i++) {
+    CLIMB* c = &g_climb[i];
+    if (!c->refGo || !c->pending || c->tried) continue;
+    if (climb_build_nodes(c)) c->pending = 0;
+    else c->tried = 1;
+  }
+  if (!g_climbN) return;
+  now = GetTickCount();
+  if (!g_climbScanAt || now - g_climbScanAt >= 500) {
+    P arr;
+    int n;
+    g_climbScanAt = now;
+    g_climbBotN = 0;
+    g_climbLocal = 0;
+    if (g_prBotType) {
+      arr = ((find_objs_t)RVA(R_FINDOBJS))(g_prBotType, 1, 0);
+      if (arr) {
+        n = *(int*)((char*)arr + 0x0C);
+        if (n > 64) n = 64;
+        for (i = 0; i < n; i++) {
+          P b = *(P*)((char*)arr + 0x10 + i * 4);
+          P pl;
+          if (!b || !uobj_live(b)) continue;
+          pl = *(P*)((char*)b + 0x24);   /* Bot.thisPlayer */
+          if (pl && uobj_live(pl) && g_climbBotN < 64) g_climbBots[g_climbBotN++] = pl;
+        }
+      }
+    }
+    if (g_plType) {
+      arr = ((find_objs_t)RVA(R_FINDOBJS))(g_plType, 1, 0);
+      if (arr) {
+        n = *(int*)((char*)arr + 0x0C);
+        if (n > 256) n = 256;
+        for (i = 0; i < n; i++) {
+          P pl = *(P*)((char*)arr + 0x10 + i * 4);
+          if (!pl || !uobj_live(pl)) continue;
+          if ((unsigned char)((unsigned char (*)(P))RVA(R_PL_ISMY))(pl)) { g_climbLocal = pl; break; }
+        }
+      }
+    }
+  }
+  for (i = 0; i < g_climbBotN; i++) climb_process_one(g_climbBots[i], 1);
+  if (g_climbLocal) climb_process_one(g_climbLocal, 0);
+}
+
+static void climb_destroy_one(CLIMB* c) {
+  if (!c) return;
+  climb_drop_nodes(c);
+  if (c->refGo && uobj_live(c->refGo)) ((destroy_t)RVA(R_DESTROY))(c->refGo, 0);
+  memset(c, 0, sizeof *c);
+}
+
+void climb_adjust(int what, float delta) {
+  CLIMB* c = climb_ensure_sel();
+  if (!c) { toast_bad("先对准一个梯子，或先新建"); return; }
+  if (what == 0) {
+    c->w += delta;
+    if (c->w < 0.6f) c->w = 0.6f;
+    if (c->w > 6.0f) c->w = 6.0f;
+  } else if (what == 1) {
+    c->h += delta;
+    if (c->h < 2.0f) c->h = 2.0f;
+    if (c->h > 20.0f) c->h = 20.0f;
+    climb_update_ref(c);
+    climb_drop_nodes(c);
+    c->pending = 1;
+    c->tried = 0;
+  } else {
+    c->d += delta;
+    if (c->d < 0.2f) c->d = 0.2f;
+    if (c->d > 2.0f) c->d = 2.0f;
+  }
+  editor_dirty_mk();
+  g_visDirty = 1;
+  toast_ok("梯子 #%d：%.1f×%.1f×%.1f", c->id, c->w, c->h, c->d);
+}
+
+int climb_menu_action(int act) {
+  CLIMB* c;
+  V3 p;
+  if (act == C_NEW) {
+    V3 feet;
+    if (!cam_point(&p)) { toast_bad("准星没打到地面/墙面，先对准梯子底部"); return 0; }
+    /* 准星打在梯子墙面时，落点常在眼睛高度；人站在底部时，把底面压到脚底。 */
+    if (editor_player_feet(&feet) &&
+        fabsf(p.x - feet.x) < 2.0f && fabsf(p.z - feet.z) < 2.0f &&
+        p.y > feet.y + 0.8f) p.y = feet.y;
+    if (make_climb(p, yaw_norm(cam_dir_yaw() + 180.0f), 1.5f, 6.0f, 0.6f, 2.0f, 7) < 0) return 0;
+    c = climb_sel_get();
+    if (c && navfix_point_graph() && nav_count(navfix_point_graph()) > 0) {
+      if (climb_build_nodes(c)) c->pending = 0;
+      else c->tried = 1;
+    }
+    editor_dirty_mk();
+    g_visDirty = 1;
+    toast_ok("已建梯子 #%d：1.5×6.0×0.6 · 底/顶自动接路点 · Ctrl+S 保存", c ? c->id : 0);
+    return 1;
+  }
+  if (act == C_YAW) {
+    c = climb_ensure_sel();
+    if (!c) { toast_bad("先对准一个梯子"); return 0; }
+    c->yaw = yaw_norm(cam_dir_yaw() + 180.0f);
+    climb_update_ref(c);
+    editor_dirty_mk();
+    g_visDirty = 1;
+    toast_ok("梯子 #%d 朝向 %.0f°", c->id, c->yaw);
+    return 1;
+  }
+  if (act == C_MOVE) {
+    if (!g_climbMoveArmed) {
+      c = climb_ensure_sel();
+      if (!c) { toast_bad("先对准要移动的梯子"); return 0; }
+      g_climbMoveArmed = 1;
+      toast_ok("已选梯子 #%d：走到新位置再按 5 确认", c->id);
+      return 1;
+    }
+    c = climb_sel_get();
+    if (!c) { g_climbMoveArmed = 0; toast_bad("梯子没了，取消移动"); return 0; }
+    if (!cam_point(&p)) { toast_bad("准星没打到地面/墙面"); return 0; }
+    c->p = p;
+    climb_update_ref(c);
+    climb_drop_nodes(c);
+    c->pending = 1;
+    c->tried = 0;
+    g_climbMoveArmed = 0;
+    editor_dirty_mk();
+    g_visDirty = 1;
+    toast_ok("梯子 #%d 已移动；Ctrl+S 保存", c->id);
+    return 1;
+  }
+  if (act == C_LINK) {
+    c = climb_ensure_sel();
+    if (!c) { toast_bad("先对准一个梯子"); return 0; }
+    climb_drop_nodes(c);
+    c->pending = 1;
+    c->tried = 0;
+    if (climb_build_nodes(c)) c->pending = 0; else c->tried = 1;
+    editor_dirty_mk();
+    toast_ok("梯子 #%d 路点已重建：%d 点 / 底接点 %d / 顶接点 %d",
+             c->id, c->nodeN, c->anchorBot, c->anchorTop);
+    return 1;
+  }
+  if (act == C_WHO) {
+    c = climb_ensure_sel();
+    if (!c) { toast_bad("先对准一个梯子"); return 0; }
+    c->flags ^= 2;
+    editor_dirty_mk();
+    toast_ok("梯子 #%d：%s", c->id, (c->flags & 2) ? "人机+玩家" : "仅人机");
+    return 1;
+  }
+  if (act == C_DEL) {
+    if (!g_climbDelArm) {
+      c = climb_ensure_sel();
+      if (!c) { toast_bad("先对准要删的梯子"); return 0; }
+      g_climbDelArm = 1;
+      toast_bad("再按一次 5 删除梯子 #%d", c->id);
+      return 1;
+    }
+    c = climb_sel_get();
+    g_climbDelArm = 0;
+    if (!c) return 0;
+    elog("climb: delete #%d at %.2f %.2f %.2f", c->id, c->p.x, c->p.y, c->p.z);
+    climb_destroy_one(c);
+    g_climbSel = -1;
+    while (g_climbN > 0 && !g_climb[g_climbN - 1].refGo) g_climbN--;
+    editor_dirty_mk();
+    g_visDirty = 1;
+    toast_ok("梯子已删；Ctrl+S 保存");
+    return 1;
+  }
+  toast_bad("宽度/高度/厚度用 ←/→、Shift+←/→、Ctrl+←/→ 调");
+  return 0;
+}
+
 int save_file(void) {
   FILE* f;
-  int i, t, c1 = 0, c2 = 0, c3 = 0, c5 = 0, c6 = 0, c7 = 0, sa = 0, sd = 0, c8 = 0, c9 = 0;
+  int i, t, c1 = 0, c2 = 0, c3 = 0, c5 = 0, c6 = 0, c7 = 0, sa = 0, sd = 0, c8 = 0, c9 = 0, c10 = 0;
   if (!g_file[0]) return 0;
   if (g_navReadOnly) {          /* 成品档：守卫点 / 区 / 蹲守 / 标签一律不许游戏内落盘 */
     if (!g_saveWarned) {
@@ -926,8 +1299,9 @@ int save_file(void) {
     else if (g_mk[i].type == MT_BLUEBOX) c9++;
   }
   for (t = 0; t < SPAWN_TEAMS; t++) { sa += g_spawnAddN[t]; sd += g_spawnDelN[t]; }
-  fprintf(f, "# ucf_mod markers v1  crouch=%d nanopos=%d area=%d tag=%d entrance=%d escape=%d spawnadd=%d spawndel=%d redbox=%d bluebox=%d\n",
-          c1, c2, c3, c5, c6, c7, sa, sd, c8, c9);
+  for (i = 0; i < CLIMB_MAX; i++) if (g_climb[i].refGo) c10++;
+  fprintf(f, "# ucf_mod markers v1  crouch=%d nanopos=%d area=%d tag=%d entrance=%d escape=%d spawnadd=%d spawndel=%d redbox=%d bluebox=%d climb=%d\n",
+          c1, c2, c3, c5, c6, c7, sa, sd, c8, c9, c10);
   fprintf(f, "# crouch <team> <x> <y> <z> [yaw]        yaw = 朝向(度,0=北,90=东)，未知则省略\n");
   fprintf(f, "# area <scale*10> <x> <y> <z> [aid]\n");
   fprintf(f, "# nanopos <areaId> <x> <y> <z> <safety>   守卫点不再写 yaw（方向由 entrance 决定）\n");
@@ -937,6 +1311,7 @@ int save_file(void) {
   fprintf(f, "# spawn <team 0BL/1GR/2中立> <x> <y> <z> <yaw>   / spawndel <team> <x> <y> <z>\n");
   fprintf(f, "# redbox <x> <y> <z>    升级箱点位：红箱给幽灵方（62 s 掉），蓝箱给人类方（91 s 掉）\n");
   fprintf(f, "# bluebox <x> <y> <z>\n");
+  fprintf(f, "# climb <x> <y> <z> <yaw> <width> <height> <depth> <step> <flags>\n");
   fprintf(f, "# nano_safety %d   新建守卫点的默认安全等级（0~3，菜单里选）\n", g_nanoSafety);
   for (i = 0; i < g_n; i++) {
     MK* m = &g_mk[i];
@@ -962,6 +1337,12 @@ int save_file(void) {
     else if (m->type == MT_BLUEBOX)
       fprintf(f, "bluebox %.3f %.3f %.3f\n", m->p.x, m->p.y, m->p.z);
   }
+  for (i = 0; i < CLIMB_MAX; i++) {
+    CLIMB* c = &g_climb[i];
+    if (!c->refGo) continue;
+    fprintf(f, "climb %.3f %.3f %.3f %.1f %.2f %.2f %.2f %.2f %d\n",
+            c->p.x, c->p.y, c->p.z, c->yaw, c->w, c->h, c->d, c->step, c->flags);
+  }
   for (t = 0; t < SPAWN_TEAMS; t++) {
     for (i = 0; i < g_spawnAddN[t]; i++)
       fprintf(f, "spawn %d %.3f %.3f %.3f %.1f\n", t,
@@ -972,8 +1353,8 @@ int save_file(void) {
               g_spawnDel[t][i].p.x, g_spawnDel[t][i].p.y, g_spawnDel[t][i].p.z);
   }
   fclose(f);
-  elog("saved %d markers (crouch=%d nanopos=%d area=%d tag=%d entrance=%d escape=%d spawnadd=%d spawndel=%d) -> %s",
-       g_n, c1, c2, c3, c5, c6, c7, sa, sd, g_file);
+  elog("saved %d markers (crouch=%d nanopos=%d area=%d tag=%d entrance=%d escape=%d spawnadd=%d spawndel=%d climb=%d) -> %s",
+       g_n, c1, c2, c3, c5, c6, c7, sa, sd, c10, g_file);
   overlay_refresh();
   return 1;
 }
@@ -996,6 +1377,7 @@ void reset_markers(void) {
   memset(g_spawnCaptured, 0, sizeof(g_spawnCaptured));
   /* 红蓝箱：换图后 MapManager 是新的，原生快照同样作废 */
   memset(g_box, 0, sizeof g_box);
+  climb_reset();
   g_spawnGap = 0.0f;
   g_spawnGapOk = 0;
   g_spawnHeightsFixed = 0;
@@ -1035,14 +1417,19 @@ int load_file(void) {
   if (!f) { elog("load: no markers file yet (%s)", g_file); return 0; }
   while (fgets(line, sizeof(line), f)) {
     float x, y, z, yaw = YAW_NONE;      /* yaw：crouch / nanopos 的可选朝向列 */
-    int a, b;
+    float cw, ch, cd, cstep;
+    int a, b, cflags;
     if (sscanf(line, "# nano_safety %d", &a) == 1) {
       g_nanoSafety = (a >= 0 && a <= 3) ? a : 3;
       continue;
     }
     if (line[0] == '#' || line[0] == '\n' || line[0] == '\r') continue;
     if (spawn_parse_line(line)) continue;   /* spawn / spawndel */
-    if (sscanf(line, "area %d %f %f %f %d", &a, &x, &y, &z, &b) == 5) {
+    if (sscanf(line, "climb %f %f %f %f %f %f %f %f %d",
+               &x, &y, &z, &yaw, &cw, &ch, &cd, &cstep, &cflags) == 9) {
+      V3 p; p.x = x; p.y = y; p.z = z;
+      if (make_climb(p, yaw, cw, ch, cd, cstep, cflags) >= 0) made++;
+    } else if (sscanf(line, "area %d %f %f %f %d", &a, &x, &y, &z, &b) == 5) {
       V3 p; p.x = x; p.y = y; p.z = z;
       if (make_area_aid(a, p, b)) made++;
     } else if (sscanf(line, "area %d %f %f %f", &a, &x, &y, &z) == 4) {

@@ -33,7 +33,7 @@ enum {
   OP_LINK, OP_MESH, OP_JUMP, OP_UNLINK,
   OP_MARK, OP_GUARD, OP_NAVCUT,
   OP_UNDO, OP_REDO, OP_SAVE,
-  OP_DIR, OP_DELTYPE
+  OP_DIR, OP_DELTYPE, OP_CLIMB
 };
 
 /* 守卫区动作 */
@@ -91,8 +91,22 @@ static const WMI MARKS_ITEMS[] = {
   { "出生点 中立", "5 放置", OP_MARK, 8 },
   { "红色升级箱", "5 放置", OP_MARK, 9 },
   { "蓝色升级箱", "5 放置", OP_MARK, 10 },
+  { "梯子", "5 进入 · 新建/调/删", OP_NAV, PG_CLIMB },
   { "蹲守朝向", "按类型选", OP_NAV, PG_CROUCHDIR },
   { "删除标记", "按类型选", OP_NAV, PG_DELMARK },
+  { "返回", "", OP_BACK, 0 }
+};
+
+static const WMI CLIMB_ITEMS[] = {
+  { "新建梯子", "5 在准星处建 1.5×6×0.6", OP_CLIMB, C_NEW },
+  { "宽度", "←/→ 调 0.1", OP_CLIMB, C_W },
+  { "高度", "Shift+←/→ 调 0.5", OP_CLIMB, C_H },
+  { "厚度", "Ctrl+←/→ 调 0.1", OP_CLIMB, C_D },
+  { "朝向", "5 设为相机+180°", OP_CLIMB, C_YAW },
+  { "移动梯子", "5 选中 · 5 确认", OP_CLIMB, C_MOVE },
+  { "重新接地点", "5 执行", OP_CLIMB, C_LINK },
+  { "影响对象", "5 切换 人机+玩家 / 仅人机", OP_CLIMB, C_WHO },
+  { "删除梯子", "5 两次确认", OP_CLIMB, C_DEL },
   { "返回", "", OP_BACK, 0 }
 };
 
@@ -156,18 +170,19 @@ static const WMP PAGES[PG_COUNT] = {
   { MAIN_ITEMS, NITEMS(MAIN_ITEMS), "选中一项，按 5 进入；0 关闭菜单。数字键只移动选中项，不会改数据。" },
   { POINT_ITEMS, NITEMS(POINT_ITEMS), "点图只管点：放点、移点、贴地、删点。连边、接面网、跳链在「路线」页。" },
   { ROUTE_ITEMS, NITEMS(ROUTE_ITEMS), "路线只管线：双向、单向、接面网、跳链、删线。点、移动、贴地在「点图」页。" },
-  { MARKS_ITEMS, NITEMS(MARKS_ITEMS), "蹲守点、出生点、升级箱都属于标记；标签只删不建。" },
+  { MARKS_ITEMS, NITEMS(MARKS_ITEMS), "蹲守点、出生点、升级箱、梯子都属于标记；标签只删不建。" },
   { GUARD_ITEMS, NITEMS(GUARD_ITEMS), "守卫区连同守卫点、入口、逃跑点在这一页处理。" },
   { NAV_ITEMS, NITEMS(NAV_ITEMS), "删除可走面按半径；清空是全图操作，第一次 5 提示，第二次 5 执行。" },
   { EDIT_ITEMS, NITEMS(EDIT_ITEMS), "保存是唯一入口，点图 + 标记一起写；不保存就退房间，改动丢弃。" },
   { DIR_ITEMS, NITEMS(DIR_ITEMS), "← / → 直接转（Shift 1°）；只改自己放的蹲守点，原生点只读。" },
   { DELROUTE_ITEMS, NITEMS(DELROUTE_ITEMS), "准星对准对象；删完留在这页，可连续。跳跃点 / 跳链是 Bot_JumpLink。" },
-  { DELMARK_ITEMS, NITEMS(DELMARK_ITEMS), "准星对准对象；出生点至少保留 1 个。任意点位是现状菜单的兜底。" }
+  { DELMARK_ITEMS, NITEMS(DELMARK_ITEMS), "准星对准对象；出生点至少保留 1 个。任意点位是现状菜单的兜底。" },
+  { CLIMB_ITEMS, NITEMS(CLIMB_ITEMS), "梯子：新建后自动生成路点。←/→ 宽，Shift+←/→ 高，Ctrl+←/→ 厚；Ctrl+S 保存。" }
 };
 
 static const int PAGE_PARENT[PG_COUNT] = {
   PG_MAIN, PG_MAIN, PG_MAIN, PG_MAIN, PG_MAIN,
-  PG_MAIN, PG_MAIN, PG_MARKS, PG_ROUTE, PG_MARKS
+  PG_MAIN, PG_MAIN, PG_MARKS, PG_ROUTE, PG_MARKS, PG_MARKS
 };
 
 static const float WP_NAVCUT_R[3] = { 1.0f, 2.0f, 4.0f };
@@ -248,6 +263,7 @@ static void menu_select(int i) {
     elog("wpmenu: 离开「整体移动」项，取消待移动");
   }
   if (g_wpMenuSub == PG_NAV) g_navClearArm = 0;
+  if (g_wpMenuSub == PG_CLIMB) climb_cancel_modes();
 }
 
 /* ---- 取消当前模式 ---- */
@@ -257,6 +273,7 @@ static void menu_cancel_modes(void) {
   if (g_wpLinkStep) { g_wpLinkStep = 0; g_nedHasA = 0; }
   nav_link_cancel();
   if (nav_move_active()) nav_move_key(VK_ESCAPE);
+  climb_cancel_modes();
   g_navClearArm = 0;
 }
 
@@ -287,6 +304,7 @@ static void menu_title(char* out, int cap) {
     case PG_CROUCHDIR: s = "蹲守朝向 › 选动作"; break;
     case PG_DELROUTE: s = "删除连线 / 跳链 › 选类型"; break;
     case PG_DELMARK: s = "删除标记 › 选类型"; break;
+    case PG_CLIMB: s = "梯子 › 选动作"; break;
     default: break;
   }
   snprintf(out, (size_t)cap, "%s", s);
@@ -383,6 +401,17 @@ static void menu_hint(int page, int i, char* out, int cap) {
   } else if (page == PG_CROUCHDIR && i == 4) {
     snprintf(out, (size_t)cap, "%s（当前）",
              g_dirStyle == 0 ? "关" : (g_dirStyle == 2 ? "扇形" : "射线"));
+  } else if (page == PG_CLIMB) {
+    CLIMB* c = climb_sel_get();
+    if (!c) { snprintf(out, (size_t)cap, "先新建或对准一个梯子"); return; }
+    if (i == 1) snprintf(out, (size_t)cap, "%.1f m · ←/→", c->w);
+    else if (i == 2) snprintf(out, (size_t)cap, "%.1f m · Shift+←/→", c->h);
+    else if (i == 3) snprintf(out, (size_t)cap, "%.1f m · Ctrl+←/→", c->d);
+    else if (i == 4) snprintf(out, (size_t)cap, "%.0f° · 5 相机+180°", c->yaw);
+    else if (i == 5) snprintf(out, (size_t)cap, "5 选中；再按 5 确认");
+    else if (i == 6) snprintf(out, (size_t)cap, "%d 点 · 接点 %d/%d", c->nodeN, c->anchorBot, c->anchorTop);
+    else if (i == 7) snprintf(out, (size_t)cap, "%s", (c->flags & 2) ? "人机+玩家" : "仅人机");
+    else if (i == 8) snprintf(out, (size_t)cap, "5 两次确认");
   }
 }
 
@@ -406,8 +435,8 @@ static void menu_summary(int page, char* out, int cap) {
                menu_edge_count(), nav_nodelink_vis_count(), menu_jump_count());
       break;
     case PG_MARKS:
-      snprintf(out, (size_t)cap, "蹲守 %d · 出生 %d · 箱 %d · 标签 %d",
-               mt_count(MT_CROUCH), menu_birth_count(), menu_redblue_count(), mt_count(MT_TAG));
+      snprintf(out, (size_t)cap, "蹲守 %d · 出生 %d · 箱 %d · 标签 %d · 梯子 %d",
+               mt_count(MT_CROUCH), menu_birth_count(), menu_redblue_count(), mt_count(MT_TAG), g_climbN);
       break;
     case PG_GUARD:
       snprintf(out, (size_t)cap, "守卫区 %d 个 · %s", mt_count(MT_AREA), areas);
@@ -443,6 +472,16 @@ static void menu_summary(int page, char* out, int cap) {
       snprintf(out, (size_t)cap, "蹲守 %d · 出生 %d · 箱 %d · 标签 %d",
                mt_count(MT_CROUCH), menu_birth_count(), menu_redblue_count(), mt_count(MT_TAG));
       break;
+    case PG_CLIMB: {
+      CLIMB* c = climb_sel_get();
+      if (c)
+        snprintf(out, (size_t)cap, "梯子 #%d · %.1f×%.1f×%.1f · %d 点 · 底/顶接点 %d/%d · %s",
+                 c->id, c->w, c->h, c->d, c->nodeN, c->anchorBot, c->anchorTop,
+                 (c->flags & 2) ? "人机+玩家" : "仅人机");
+      else
+        snprintf(out, (size_t)cap, "还没有梯子；5 在准星处新建");
+      break;
+    }
     default:
       out[0] = 0;
       break;
@@ -824,6 +863,9 @@ static void menu_do(const WMI* it, int clear_arm) {
     case OP_GUARD:
       guard_do(it->arg);
       break;
+    case OP_CLIMB:
+      climb_menu_action(it->arg);
+      break;
     case OP_NAVCUT:
       if (it->arg >= 0 && it->arg < 3) {
         g_navCutR = WP_NAVCUT_R[it->arg];
@@ -900,6 +942,9 @@ static int menu_delete_selected(void) {
         return 1;
       }
       return 0;
+    case OP_CLIMB:
+      if (it->arg == C_DEL) { climb_menu_action(C_DEL); return 1; }
+      return 0;
     default:
       return 0;
   }
@@ -918,6 +963,7 @@ void menu_open(void) {
   g_wpLinkStep = 0;
   g_areaMoveAid = -1;
   g_navClearArm = 0;
+  climb_cancel_modes();
   elog("wpmenu: open");
 
   {
@@ -950,6 +996,7 @@ void menu_close(void) {
   g_wpMenuSubSel = 0;
   g_areaMoveAid = -1;
   g_navClearArm = 0;
+  climb_cancel_modes();
   elog("wpmenu: close");
   menu_refresh();
 }
@@ -1087,6 +1134,14 @@ int editor_menu_key(unsigned vk, int ext) {
     else g_nanoSafety = (g_nanoSafety < 3) ? g_nanoSafety + 1 : 3;
     editor_dirty_mk();
     elog("wpmenu: 守卫点安全等级 -> %d", g_nanoSafety);
+    menu_refresh();
+    return 1;
+  }
+  if (g_wpMenuSub == PG_CLIMB && (vk == VK_LEFT || vk == VK_RIGHT)) {
+    float d = (vk == VK_RIGHT) ? 1.0f : -1.0f;
+    if (GetAsyncKeyState(VK_CONTROL) & 0x8000) climb_adjust(2, d * 0.1f);
+    else if (GetAsyncKeyState(VK_SHIFT) & 0x8000) climb_adjust(1, d * 0.5f);
+    else climb_adjust(0, d * 0.1f);
     menu_refresh();
     return 1;
   }
