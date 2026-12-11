@@ -177,7 +177,7 @@ static const WMP PAGES[PG_COUNT] = {
   { DIR_ITEMS, NITEMS(DIR_ITEMS), "← / → 直接转（Shift 1°）；只改自己放的蹲守点，原生点只读。" },
   { DELROUTE_ITEMS, NITEMS(DELROUTE_ITEMS), "准星对准对象；删完留在这页，可连续。跳跃点 / 跳链是 Bot_JumpLink。" },
   { DELMARK_ITEMS, NITEMS(DELMARK_ITEMS), "准星对准对象；出生点至少保留 1 个。任意点位是现状菜单的兜底。" },
-  { CLIMB_ITEMS, NITEMS(CLIMB_ITEMS), "梯子：新建后自动生成路点。←/→ 宽，Shift+←/→ 高，Ctrl+←/→ 厚；Ctrl+S 保存。" }
+  { CLIMB_ITEMS, NITEMS(CLIMB_ITEMS), "梯子：新建后自动生成路点。选中「新建梯子」时准星处画青色虚线框，框里就是按 5 会建出来的体积；准星对准已有梯子的顶端时，新梯子直接接在它上面（同一根竖线，朝向和宽高厚跟下面那根）。←/→ 宽，Shift+←/→ 高，Ctrl+←/→ 厚；Ctrl+S 保存。" }
 };
 
 static const int PAGE_PARENT[PG_COUNT] = {
@@ -304,7 +304,12 @@ static void menu_title(char* out, int cap) {
     case PG_CROUCHDIR: s = "蹲守朝向 › 选动作"; break;
     case PG_DELROUTE: s = "删除连线 / 跳链 › 选类型"; break;
     case PG_DELMARK: s = "删除标记 › 选类型"; break;
-    case PG_CLIMB: s = "梯子 › 选动作"; break;
+    case PG_CLIMB:
+      /* 2026-12-11：选中「新建梯子 / 移动梯子」时准星处有青色虚线框，标题直说，别让人找 */
+      if (g_wpMenuSubSel == 0) s = "梯子 › 新建（虚线框 = 落点）";
+      else if (g_wpMenuSubSel == 5 && climb_move_armed()) s = "梯子 › 移动（虚线框 = 新位置）";
+      else s = "梯子 › 选动作";
+      break;
     default: break;
   }
   snprintf(out, (size_t)cap, "%s", s);
@@ -408,7 +413,8 @@ static void menu_hint(int page, int i, char* out, int cap) {
     else if (i == 2) snprintf(out, (size_t)cap, "%.1f m · Shift+←/→", c->h);
     else if (i == 3) snprintf(out, (size_t)cap, "%.1f m · Ctrl+←/→", c->d);
     else if (i == 4) snprintf(out, (size_t)cap, "%.0f° · 5 相机+180°", c->yaw);
-    else if (i == 5) snprintf(out, (size_t)cap, "5 选中；再按 5 确认");
+    else if (i == 5) snprintf(out, (size_t)cap, "%s",
+                              climb_move_armed() ? "已选中 · 再按 5 确认" : "5 选中；再按 5 确认");
     else if (i == 6) snprintf(out, (size_t)cap, "%d 点 · 接点 %d/%d", c->nodeN, c->anchorBot, c->anchorTop);
     else if (i == 7) snprintf(out, (size_t)cap, "%s", (c->flags & 2) ? "人机+玩家" : "仅人机");
     else if (i == 8) snprintf(out, (size_t)cap, "5 两次确认");
@@ -474,7 +480,34 @@ static void menu_summary(int page, char* out, int cap) {
       break;
     case PG_CLIMB: {
       CLIMB* c = climb_sel_get();
-      if (c)
+      int pv = wp_climb_preview();
+      if (pv && !g_ghostPvOk)
+        snprintf(out, (size_t)cap,
+                 "准星没打到地面 / 墙面：虚线框不显示\n%s：对准梯子底部再按 5",
+                 (pv == 2) ? "移动梯子" : "新建梯子");
+      else if (pv) {
+        /* 新建永远按默认 1.5×6.0×0.6；移动跟那个梯子自己的尺寸走（框就是这么画的） */
+        float pw = (pv == 2 && c) ? c->w : 1.5f;
+        float ph = (pv == 2 && c) ? c->h : 6.0f;
+        float pd = (pv == 2 && c) ? c->d : 0.6f;
+        V3 sp;
+        float syaw = 0.0f;
+        CLIMB* base = (pv == 1) ? climb_stack_target(&g_ghostPv, &sp, &syaw) : 0;
+        if (base) {
+          /* 连铺：准星在某根梯子顶端，新梯子接上去，x/z 和朝向都跟下面那根走 */
+          pw = base->w; ph = base->h; pd = base->d;
+          snprintf(out, (size_t)cap,
+                   "预置 (%.2f %.2f %.2f) · %.1f×%.1f×%.1f · 接在梯子 #%d 顶端\n"
+                   "同一根竖线：x/z 和朝向跟下面那根，按 5 接上去",
+                   g_ghostPv.x, g_ghostPv.y, g_ghostPv.z, pw, ph, pd, base->id);
+        } else {
+          snprintf(out, (size_t)cap,
+                   "预置 (%.2f %.2f %.2f) · %.1f×%.1f×%.1f · %s\n"
+                   "青色虚线框 = 梯子体积，底边贴这个点，朝向取相机+180°",
+                   g_ghostPv.x, g_ghostPv.y, g_ghostPv.z, pw, ph, pd,
+                   (pv == 2) ? "再按 5 确认移动" : "按 5 建在这里");
+        }
+      } else if (c)
         snprintf(out, (size_t)cap, "梯子 #%d · %.1f×%.1f×%.1f · %d 点 · 底/顶接点 %d/%d · %s",
                  c->id, c->w, c->h, c->d, c->nodeN, c->anchorBot, c->anchorTop,
                  (c->flags & 2) ? "人机+玩家" : "仅人机");

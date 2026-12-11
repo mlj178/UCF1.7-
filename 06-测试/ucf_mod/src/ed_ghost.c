@@ -24,6 +24,15 @@ static int g_ghostShown;
  * 复用 A->B 那个橙色箭头网格（本地 +Z 指向前方），另开一个对象免得互相抢显隐。 */
 static P g_dirGhostGo = 0;
 
+/* 梯子预置框（2026-12-11）：1.5 × 6.0 × 0.6 的虚线体积，底面在本地 y = 0。
+ * 梯子有朝向和长宽高，不是正方体，所以不复用 g_ghostMesh 那套按笔刷缓存的框。 */
+static P g_climbGhostMesh = 0;
+
+/* 虚线框上一次设过的姿态：位置每帧都写，旋转 / 缩放只在变化时写。 */
+static P g_ghostPoseGo = 0;
+static float g_ghostYaw = 0.0f;
+static V3 g_ghostScl = { 1.0f, 1.0f, 1.0f };
+
 /* ---- 本文件内部用的前置声明 ---- */
 static void bs_dash_line(V3 a, V3 b, float dash, float gap, float w);
 static void bs_dash_box(V3 c, V3 h, float dash, float gap, float w);
@@ -33,6 +42,8 @@ static int ghost_mesh_key(int brush);
 static P ghost_box_mesh(int brush);
 static P ghost_dot_mesh(void);
 static P ghost_go_new(const char* name, P mesh, int slot, P* mrOut);
+static void ghost_pose(P go, V3 pos, float yaw, const V3* scl);
+static P climb_ghost_mesh(void);
 static P a_mark_mesh(void);
 static void a_mark_hide(void);
 static void a_mark_tick(void);
@@ -54,6 +65,17 @@ int wp_guard_preview(void) {
    * 加守卫点的安全等级在 1 上按 ←/→ 调，不再有 sub 10 子页。 */
   if (g_wpMenuSub == PG_GUARD && g_wpMenuSubSel == 7) return 1;
   return g_wpMenuSub == PG_GUARD && (g_wpMenuSubSel == 0 || g_wpMenuSubSel == 1);
+}
+
+/* 2026-12-11 用户要求：梯子页的「新建梯子」也要先给虚线预置，不能一按 5 就冒出来。
+ * 和守卫区工具同一个思路：菜单停在那一项就画框，只画不建，按 5 才实体化。
+ *   1 = 新建梯子：框 = 1.5 × 6.0 × 0.6，朝向 = 相机 + 180°（和按 5 建出来的一致）
+ *   2 = 移动梯子已选中：框 = 那个梯子自己的长宽高和朝向，挪过去就是它 */
+int wp_climb_preview(void) {
+  if (g_wpMenuSub != PG_CLIMB) return 0;
+  if (g_wpMenuSubSel == 0) return 1;
+  if (g_wpMenuSubSel == 5 && climb_move_armed()) return 2;
+  return 0;
 }
 
 /* 一段虚线：从 a 到 b，按 dash/gap 切开，每小段一个薄方块 */
@@ -174,6 +196,55 @@ static P ghost_go_new(const char* name, P mesh, int slot, P* mrOut) {
   root_put(go);
   if (mrOut) *mrOut = mr;
   return go;
+}
+
+/* 梯子预置框：尺寸就是 make_climb 的默认 1.5 × 6.0 × 0.6，底面在本地 y = 0，
+ * 本地 X = 宽、Z = 厚。摆放时放到底部中心再按 yaw 转，转出来的体积和
+ * draw_climb_vis 画的线框是同一个（euler Y = 180 - yaw）。
+ * 网格只建一次；移动梯子时用 transform 的 scale 拉到实际长宽高，不重建网格。 */
+static P climb_ghost_mesh(void) {
+  V3 c, h;
+  if (g_climbGhostMesh && uobj_live(g_climbGhostMesh)) return g_climbGhostMesh;
+  g_climbGhostMesh = 0;
+  if (!g_meshCls || !g_vec3Cls || !g_i32Cls || !x_array_new) return 0;
+  bs_reset();
+  h.x = 1.5f * 0.5f;
+  h.y = 6.0f * 0.5f;
+  h.z = 0.6f * 0.5f;
+  c.x = 0.0f; c.y = h.y; c.z = 0.0f;   /* 底面贴地：框底正好落在梯子底部 */
+  bs_dash_box(c, h, 0.30f, 0.20f, 0.030f);
+  g_climbGhostMesh = build_mesh();
+  if (g_climbGhostMesh) {
+    root_put(g_climbGhostMesh);
+    elog("ghost: climb mesh 1.5x6.0x0.6 verts=%d tris=%d", g_bNV, g_bNI / 3);
+  }
+  return g_climbGhostMesh;
+}
+
+/* 摆虚线框：位置每帧写；旋转 / 缩放只在真的变了才调，省掉每帧两次跨语言调用。
+ * 梯子预览会转、会缩放，切回点位预览时必须复位成 0 和 1，否则框会带着
+ * 上一手的角度和拉伸，看起来像"框歪了"。 */
+static void ghost_pose(P go, V3 pos, float yaw, const V3* scl) {
+  P tr;
+  V3 e;
+  if (!go) return;
+  tr = get_tr(go);
+  if (!tr) return;
+  ((set_pos_t)RVA(R_SET_POS))(tr, pos, 0);
+  if (g_ghostPoseGo != go) {   /* 新对象本来就是单位姿态，只把缓存对齐 */
+    g_ghostPoseGo = go;
+    g_ghostYaw = 0.0f;
+    g_ghostScl.x = g_ghostScl.y = g_ghostScl.z = 1.0f;
+  }
+  if (g_ghostYaw != yaw) {
+    g_ghostYaw = yaw;
+    e.x = 0.0f; e.y = yaw; e.z = 0.0f;
+    ((set_pos_t)RVA(R_SET_EULER))(tr, e, 0);
+  }
+  if (scl && (g_ghostScl.x != scl->x || g_ghostScl.y != scl->y || g_ghostScl.z != scl->z)) {
+    g_ghostScl = *scl;
+    ((set_scale_t)RVA(R_SET_SCALE))(tr, *scl, 0);
+  }
 }
 
 /* 起点 A 的立体标记：绿色方块 + 一根细竖条（远处也看得见）。
@@ -302,6 +373,10 @@ void ghost_reset(void) {
   g_aMarkGo = g_aMarkMesh = 0;
   g_ghostArrowGo = g_ghostArrowMesh = 0;
   g_dirGhostGo = 0;
+  g_climbGhostMesh = 0;
+  g_ghostPoseGo = 0;
+  g_ghostYaw = 0.0f;
+  g_ghostScl.x = g_ghostScl.y = g_ghostScl.z = 1.0f;
 }
 static void ghost_hide(void) {
   int i;
@@ -328,16 +403,81 @@ void ghost_tick(void) {
   int used = 0, preview = 0;
   static int uiTick;
 
-  /* 除了「已开笔刷 / 正在连线」，菜单停在「守卫区工具」的选中行时也要画框（只预览） */
-  if (!g_wpMenuOpen || (!g_wpArm && !g_wpLinkStep && !wp_guard_preview())) {
+  /* 除了「已开笔刷 / 正在连线」，菜单停在「守卫区工具」的选中行时也要画框（只预览）；
+   * 梯子页选中「新建梯子」（或移动已选中）时同理，画的是梯子体积。 */
+  if (!g_wpMenuOpen || (!g_wpArm && !g_wpLinkStep &&
+                        !wp_guard_preview() && !wp_climb_preview())) {
     ghost_hide();
     a_mark_hide();          /* A 标记只在编菜单里出现，关掉菜单就收起来 */
     return;
   }
   /* A 起点的绿标记先摆好：后面就算准星没打到地面（抬头看天）也留着 */
   a_mark_tick();
-  if (!g_ghostGo || !uobj_live(g_ghostGo)) { g_ghostGo = g_ghostMf = g_ghostMr = 0; }
+  if (!g_ghostGo || !uobj_live(g_ghostGo)) {
+    /* 对象没了：姿态缓存一起作废，下一手重建时从单位姿态重新写 */
+    g_ghostGo = g_ghostMf = g_ghostMr = 0;
+    g_ghostPoseGo = 0;
+    g_ghostYaw = 0.0f;
+    g_ghostScl.x = g_ghostScl.y = g_ghostScl.z = 1.0f;
+  }
   if (!cam_point_ray(&p, &ro, &rd)) { ghost_hide(); return; }
+
+  /* 2026-12-11 用户要求：梯子页选中「新建梯子」时先给虚线预置，说明按 5 会放到哪，
+   * 不要一按 5 就冒出来。梯子有 yaw 和长宽高，框要转、要能拉伸，和下面按笔刷
+   * 缓存正方体那一套不同，所以单独一条分支，画完就结束。 */
+  {
+    int cmode = wp_climb_preview();
+    if (cmode) {
+      P cm = climb_ghost_mesh();
+      CLIMB* c = (cmode == 2) ? climb_sel_get() : 0;
+      float yaw = yaw_norm(cam_dir_yaw() + 180.0f);
+      float w = 1.5f, h = 6.0f, d = 0.6f;
+      V3 q, sc;
+      if (c) { w = c->w; h = c->h; d = c->d; yaw = c->yaw; }
+      /* 新建：和按 5 建梯子同一套落点（近墙打点压到脚底）；准星落在某根梯子顶端时
+       * 直接画成接在它上面（同一根竖线），和 C_NEW 里的 climb_stack_target 同一份规则。
+       * 移动：C_MOVE 一直没做脚底修正，这里也不做 —— 预览看到哪，按 5 就挪到哪。 */
+      if (cmode == 1) {
+        V3 sp;
+        CLIMB* base;
+        climb_place_point(&p);
+        base = climb_stack_target(&p, &sp, &yaw);
+        if (base) { p = sp; w = base->w; h = base->h; d = base->d; }
+      }
+      q = p;
+      q.y += 0.02f;               /* 底面离地 2 cm：贴着地面画会闪 */
+      sc.x = (w > 0.01f) ? w / 1.5f : 1.0f;
+      sc.y = (h > 0.01f) ? h / 6.0f : 1.0f;
+      sc.z = (d > 0.01f) ? d / 0.6f : 1.0f;
+      if (!cm) { ghost_hide(); return; }
+      if (!g_ghostGo) {
+        g_ghostGo = ghost_go_new("UCF_Ghost", cm, 6, &g_ghostMr);
+        if (!g_ghostGo) { ghost_hide(); return; }
+        g_ghostMf = ((getcomp_t)RVA(R_GETCOMP))(g_ghostGo, g_mfType, 0);
+      }
+      if (g_ghostMf) ((mf_setmesh_t)RVA(R_MF_SETMESH))(g_ghostMf, cm, 0);
+      if (g_ghostMr) {
+        P mat = mat_for(6);       /* 青：和真正建出来的梯子线框同色 */
+        if (mat_alive(mat)) ((set_shmat_t)RVA(R_REND_SETSM))(g_ghostMr, mat, 0);
+      }
+      /* 本地 X 是宽、Z 是厚，euler Y = 180 - yaw 和 climb_update_ref 同一个换算 */
+      ghost_pose(g_ghostGo, q, 180.0f - yaw, &sc);
+      UCF_SET_ACTIVE(g_ghostGo, 1, 0);
+      g_ghostShown = 1;
+      /* 梯子预览不画 A→准星 的虚线点，也不画方向箭头 */
+      for (i = 0; i < GHOST_MAXDOT; i++)
+        if (g_ghostDots[i] && uobj_live(g_ghostDots[i]))
+          UCF_SET_ACTIVE(g_ghostDots[i], 0, 0);
+      ghost_arrow_hide();
+      ghost_dir_arrow_hide();
+      g_ghostPv = p;              /* 菜单显示的坐标 = 梯子底面的真实落点（不含 2 cm） */
+      g_ghostPvOk = 1;
+      g_ghostValid = 1;
+      g_ghostPrev = 1;
+      if ((++uiTick % 12) == 0) menu_refresh();
+      return;
+    }
+  }
   /* 没开笔刷却走到这里 = 「守卫区工具」的落点预览：尺寸/颜色按真会建的东西取 */
   preview = (!g_wpArm && !g_wpLinkStep);
   brush = preview ? ((g_wpMenuSub == PG_GUARD && g_wpMenuSubSel == 0) ? 4 : 3)
@@ -436,8 +576,10 @@ void ghost_tick(void) {
    * 和蹲守点 / 普通路点的预览一致。 */
   {
     V3 q = p;
+    V3 one = { 1.0f, 1.0f, 1.0f };
     if (preview && brush == 4) q.y -= ghost_size(4) * 0.5f;
-    ((set_pos_t)RVA(R_SET_POS))(get_tr(g_ghostGo), q, 0);
+    /* 点位 / 守卫区的框永远不转不缩放；从梯子预览切回来时这里顺便把姿态复位 */
+    ghost_pose(g_ghostGo, q, 0.0f, &one);
   }
   UCF_SET_ACTIVE(g_ghostGo, 1, 0);
   g_ghostShown = 1;

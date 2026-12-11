@@ -1101,6 +1101,13 @@ void climb_adjust(int what, float delta);
 CLIMB* climb_sel_get(void);
 int  climb_build_nodes(CLIMB* c);
 void climb_drop_nodes(CLIMB* c);
+/* 梯子底部落点修正：准星打在近处墙面上时，点常在眼睛高度；人站在底部就把底面
+ * 压到脚底，否则梯子会悬在半空。按 5 建梯子和虚线预置框共用这一份，别写两处。 */
+void climb_place_point(V3* p);
+int  climb_move_armed(void);      /* 1 = 「移动梯子」已选中，等第二次 5 确认 */
+/* 连铺：准星落在某个梯子顶端附近时返回那根梯子，并带出「接上去之后的底面中心」
+ * 和沿用的朝向；返回 0 = 按普通规则放在准星处。用户要求连铺的梯子必须一条竖直线。 */
+CLIMB* climb_stack_target(const V3* hit, V3* outP, float* outYaw);
 int make_nanopos(int aid, V3 p, int safety, float yaw);
 int area_marker_of_aid(int aid);
 int area_move_whole(int ai, const V3* to);
@@ -1196,6 +1203,9 @@ void nav_add_here(void);
 void nav_del_here(void);
 void nav_set_tag(P nd, int tag);
 int wp_guard_preview(void);
+/* 梯子页的落点预览（2026-12-11）：0 = 不预览；1 = 「新建梯子」；
+ * 2 = 「移动梯子」已选中等确认。返回非 0 时 ghost_tick 按梯子体积画虚线框。 */
+int wp_climb_preview(void);
 void ghost_tick(void);
 void pack_stat(void);
 void pack_init(void);

@@ -931,6 +931,53 @@ void climb_cancel_modes(void) {
   g_climbDelArm = 0;
 }
 
+int climb_move_armed(void) { return g_climbMoveArmed; }
+
+/* 梯子底部落点：准星打在梯子墙面时，落点常在眼睛高度；人站在底部时，把底面压到
+ * 脚底。以前这段只在按 5 建的时候跑，虚线预置框看不见这个修正，框会浮在半空；
+ * 现在两边共用一份，框在哪、按 5 就建在哪。 */
+void climb_place_point(V3* p) {
+  V3 feet;
+  if (!p) return;
+  if (editor_player_feet(&feet) &&
+      fabsf(p->x - feet.x) < 2.0f && fabsf(p->z - feet.z) < 2.0f &&
+      p->y > feet.y + 0.8f) p->y = feet.y;
+}
+
+/* 连铺：准星落在某个梯子顶端附近时，新梯子接在它上面。
+ * 用户要的「叠着放的梯子必须是一条竖直直线」：x/z、朝向、宽高厚全跟下面那根走，
+ * 底面就是下面那根的顶端。以前每根都按相机重新摆，叠 4 个就歪出去 0.2 m、
+ * 朝向差 30°，看着是一摞斜的。
+ * 命中窗口：顶端下方 1.0 m ~ 上方 0.6 m、水平 1.0 m 内，取最近的那根。
+ * outP 是接上去之后的底面中心，outYaw 是沿用的朝向（都是可选的）。 */
+CLIMB* climb_stack_target(const V3* hit, V3* outP, float* outYaw) {
+  CLIMB* best = 0;
+  float bd = 1.0f * 1.0f;
+  int i;
+  if (!hit) return 0;
+  for (i = 0; i < CLIMB_MAX; i++) {
+    CLIMB* c = &g_climb[i];
+    float dx, dz, d2, top;
+    if (!c->refGo) continue;
+    top = c->p.y + c->h;
+    if (hit->y < top - 1.0f || hit->y > top + 0.6f) continue;
+    dx = hit->x - c->p.x;
+    dz = hit->z - c->p.z;
+    d2 = dx * dx + dz * dz;
+    if (d2 > bd) continue;
+    bd = d2;
+    best = c;
+  }
+  if (!best) return 0;
+  if (outP) {
+    outP->x = best->p.x;
+    outP->y = best->p.y + best->h;   /* 接在顶端：两根梯子严丝合缝 */
+    outP->z = best->p.z;
+  }
+  if (outYaw) *outYaw = best->yaw;
+  return best;
+}
+
 void climb_reset(void) {
   g_climbN = 0;
   g_climbSel = -1;
@@ -1175,13 +1222,23 @@ int climb_menu_action(int act) {
   CLIMB* c;
   V3 p;
   if (act == C_NEW) {
-    V3 feet;
+    V3 sp;
+    float yaw = yaw_norm(cam_dir_yaw() + 180.0f);
+    float w = 1.5f, h = 6.0f, d = 0.6f, step = 2.0f;
+    int flags = 7;
+    CLIMB* base;
     if (!cam_point(&p)) { toast_bad("准星没打到地面/墙面，先对准梯子底部"); return 0; }
-    /* 准星打在梯子墙面时，落点常在眼睛高度；人站在底部时，把底面压到脚底。 */
-    if (editor_player_feet(&feet) &&
-        fabsf(p.x - feet.x) < 2.0f && fabsf(p.z - feet.z) < 2.0f &&
-        p.y > feet.y + 0.8f) p.y = feet.y;
-    if (make_climb(p, yaw_norm(cam_dir_yaw() + 180.0f), 1.5f, 6.0f, 0.6f, 2.0f, 7) < 0) return 0;
+    climb_place_point(&p);   /* 和虚线预置框同一套落点规则 */
+    /* 2026-12-11 用户要求：连铺的梯子必须在同一根竖线上。
+     * 准星落在某个梯子顶端时，直接接在它上面：同一个 x/z、同一个朝向、同样的宽高厚。
+     * 以前每个都按相机重新摆，叠 4 个就歪出去 0.2 m、朝向差 30°。 */
+    base = climb_stack_target(&p, &sp, &yaw);
+    if (base) {
+      p = sp;
+      w = base->w; h = base->h; d = base->d;
+      step = base->step; flags = base->flags;
+    }
+    if (make_climb(p, yaw, w, h, d, step, flags) < 0) return 0;
     c = climb_sel_get();
     if (c && navfix_point_graph() && nav_count(navfix_point_graph()) > 0) {
       if (climb_build_nodes(c)) c->pending = 0;
@@ -1189,7 +1246,12 @@ int climb_menu_action(int act) {
     }
     editor_dirty_mk();
     g_visDirty = 1;
-    toast_ok("已建梯子 #%d：1.5×6.0×0.6 · 底/顶自动接路点 · Ctrl+S 保存", c ? c->id : 0);
+    if (base)
+      toast_ok("已接在梯子 #%d 顶端：同一根竖线 %.1f×%.1f×%.1f · Ctrl+S 保存",
+               base->id, w, h, d);
+    else
+      toast_ok("已建梯子 #%d：%.1f×%.1f×%.1f · 底/顶自动接路点 · Ctrl+S 保存",
+               c ? c->id : 0, w, h, d);
     return 1;
   }
   if (act == C_YAW) {

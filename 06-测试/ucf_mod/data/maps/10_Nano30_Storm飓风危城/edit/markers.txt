@@ -1,4 +1,4 @@
-# ucf_mod markers v1  crouch=0 nanopos=37 area=7 tag=0 entrance=20 escape=0 spawnadd=0 spawndel=0 redbox=8 bluebox=8 climb=0
+# ucf_mod markers v1  crouch=0 nanopos=30 area=7 tag=0 entrance=20 escape=0 spawnadd=0 spawndel=0 redbox=8 bluebox=8 climb=4
 # crouch <team> <x> <y> <z> [yaw]        yaw = 朝向(度,0=北,90=东)，未知则省略
 # area <scale*10> <x> <y> <z> [aid]
 # nanopos <areaId> <x> <y> <z> <safety>   守卫点不再写 yaw（方向由 entrance 决定）
@@ -44,17 +44,6 @@ nanopos 14 15.593 15.470 3.424 3
 nanopos 14 14.273 15.470 3.919 3
 nanopos 14 14.941 15.470 5.708 3
 nanopos 14 16.134 15.345 5.399 3
-area 30 14.438 6.920 -0.509 15
-entrance 15 14.438 6.920 -0.509
-nanopos 15 14.339 6.920 -1.546 3
-nanopos 15 14.479 8.470 0.520 3
-nanopos 15 14.325 8.470 0.815 3
-nanopos 15 13.606 8.470 0.631 3
-nanopos 15 13.454 8.470 -0.415 3
-nanopos 15 13.447 8.470 -1.253 3
-nanopos 15 15.171 8.470 -0.987 3
-nanopos 15 15.486 8.470 -0.409 3
-nanopos 15 15.221 8.470 0.549 3
 area 30 -12.307 9.583 -23.347 16
 entrance 16 -12.307 9.583 -23.347
 nanopos 16 -12.517 9.583 -24.655 3
@@ -90,3 +79,11 @@ entrance 13 28.244 -0.080 -15.247
 entrance 13 43.025 2.332 0.231
 entrance 12 43.527 2.692 -6.301
 entrance 12 42.413 2.020 -0.621
+area 30 -8.709 25.120 -14.663 17
+entrance 17 -8.709 25.120 -14.663
+nanopos 17 -8.637 25.120 -14.073 3
+nanopos 17 -8.783 26.670 -15.564 3
+climb -10.534 -0.050 -11.124 345.4 1.50 6.00 0.60 2.00 7
+climb -10.582 6.050 -11.060 352.4 1.50 6.00 0.60 2.00 7
+climb -10.661 12.193 -10.986 18.1 1.50 6.00 0.60 2.00 7
+climb -10.711 18.222 -11.089 359.0 1.50 6.90 0.60 2.00 7

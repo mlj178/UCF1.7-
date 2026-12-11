@@ -2451,7 +2451,25 @@ int nav_add_live(P g, const V3* p) {
     ((void (*)(P, int, void*))RVA(R_PP_UNLOCK))(pp, lockId, 0);
     if (!nd) { toast_bad("加点失败：AddNode 没成功（看游戏日志）"); return -1; }
     if (g == g_growGraph) g_growMade++;   /* 让「同一张图只新建一次」的判据继续成立 */
-    return *(int*)((char*)nd + 0x8);
+    /* 2026-12-11：AddNode 追加在 nodes 数组末尾，真实下标就是 nodeCount-1。
+     * 不能返回 PointNode.nodeIndex（节点 +0x8）：这一版 A* 给它的是全图计数器，
+     * 实测 blank 图第 204 个点 AddNode 之后读回来是 1497（日志「node added idx=1497」）。
+     * 拿它当数组下标会越界取到空，连边全落到 0 号点上 —— 梯子的竖直链和上下接地点
+     * 就是这么一条都没建成的（日志「climb: #1 nodes=4 anchors=187/190」，两个 anchor
+     * 都是它自己的节点）。这里改成从数组末尾取，再按指针核对一次。 */
+    idx = nav_count(g) - 1;
+    if (idx < 0 || nav_node(g, idx) != nd) {
+      int k, nn = nav_count(g);
+      idx = -1;
+      for (k = 0; k < nn; k++) {
+        if (nav_node(g, k) == nd) { idx = k; break; }
+      }
+      if (idx < 0) {
+        elog("naved: AddNode 之后在 nodes 里找不到这个点（count=%d）：后面的连边会失败", nn);
+        return -1;
+      }
+    }
+    return idx;
   }
   idx = nav_add_node(g, p);
   if (idx >= 0) return idx;
@@ -2548,7 +2566,7 @@ int climb_build_nodes(CLIMB* c) {
       nav_refresh(g);
       c->nodeN = 0;
       c->live = 0;
-      elog("climb: #%d build failed: no free node slot", c->id);
+      elog("climb: #%d build failed: 空槽位用完，或 AddNode 没落进 nodes 数组", c->id);
       return 0;
     }
     made[nm++] = idx;
@@ -2564,10 +2582,16 @@ int climb_build_nodes(CLIMB* c) {
   if (climb_find_anchor(g, c, &c->nodePos[n - 1], &c->anchorTop, &c->anchorTopP))
     nav_edge(g, nav_node(g, made[n - 1]), nav_node(g, c->anchorTop), 1);
   nav_refresh(g);
+  /* 2026-12-11：新节点和新边挂上去之后必须重算分量表（HierarchicalGraph）。
+   * A* 的终点约束按 GraphNode.Area 只认起点所在的分量：分量表还是加边之前那份时，
+   * 梯子顶上的点会被判成「另一个分量」，F8 直接报
+   * Couldn't find a node close to the end point（就是「没连通」）。 */
+  nav_floodfill("climb");
   c->live = 1;
   c->pending = 0;
   c->tried = 0;
-  elog("climb: #%d nodes=%d anchors=%d/%d", c->id, n, c->anchorBot, c->anchorTop);
+  elog("climb: #%d nodes=%d idx=%d..%d anchors=%d/%d", c->id, n,
+       made[0], made[n - 1], c->anchorBot, c->anchorTop);
   return 1;
 }
 
@@ -2833,6 +2857,7 @@ void nav_add_here(void) {
     }
   }
   nav_refresh(g);
+  nav_floodfill("node add");   /* 分量表跟上：新点是单独一块，不重算 A* 会把它当成别的块 */
   elog("naved: node added idx=%d at %.2f %.2f %.2f", idx, p.x, p.y, p.z);
   if (g_nedHasA && ia >= 0) toast_ok("已放路点 #%d (%.1f %.1f %.1f)，并连到 A", idx, p.x, p.y, p.z);
   else toast_ok("已放路点 #%d (%.1f %.1f %.1f)", idx, p.x, p.y, p.z);
@@ -2862,6 +2887,7 @@ void nav_del_here(void) {
     elog("naved: 删掉的是自己加的点：%d 条记录已从清单摘掉（撤销可原样放回）", g_lastDrop.n);
   }
   nav_refresh(g);
+  nav_floodfill("node del");   /* 删点会断掉一整块，分量表不重算 F8 还是按旧连通块判 */
   wp_hint("删点 (%.1f %.1f %.1f)：可撤销", q.x, q.y, q.z);
   toast_ok("已删路点 (%.1f %.1f %.1f)：可撤销", q.x, q.y, q.z);
   elog("naved: node disabled idx=%d at %.2f %.2f %.2f 未保存（Ctrl+S）", i, q.x, q.y, q.z);
@@ -2981,6 +3007,9 @@ void nav_link_one(void) {
     elog("wpmenu: edge A<->B");
   }
   nav_refresh(g);
+  /* 2026-12-11：手动加的边也要重算分量表，否则紧接着按 F8 还是按旧分量判，
+   * 终点会被当成「另一个连通块」（Couldn't find a node close to the end point）。 */
+  nav_floodfill("link");
   {
     float d = sqrtf(nav_d2(&g_nedA, &q));
     const char* w = (g_wpPath == 1) ? "A→B 单向" : "双向";
