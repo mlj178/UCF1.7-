@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-# 控制台 0.1 onedir 打包脚本。
+# 控制台 0.2 onedir 打包脚本。
 # 用法：$env:UCF_CONSOLE_STAGE=...; pyinstaller --workpath ... --distpath ... app\packaging\console_onedir.spec
 # 数据分拣在 stage_console.py，spec 只收集 stage 和 Tcl/Tk。
 import os

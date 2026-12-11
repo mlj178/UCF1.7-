@@ -1,13 +1,13 @@
-﻿# UCF 控制台 0.1 一键构建（PyInstaller onedir + Inno Setup）
+﻿# UCF 控制台 0.2 一键构建（PyInstaller onedir + Inno Setup）
 # 用法：powershell -NoProfile -ExecutionPolicy Bypass -File app\packaging\build_console.ps1
-# 产物：release\UCF控制台0.1.exe（安装器）+ release\SHA256.txt
+# 产物：release\UCF控制台0.2.exe（安装器）+ release\SHA256.txt
 $ErrorActionPreference = 'Stop'
 
 $root = $PSScriptRoot
 while (-not (Test-Path -LiteralPath (Join-Path $root '.ucfroot')) -and (Split-Path -Parent $root) -ne $root) {
     $root = Split-Path -Parent $root
 }
-$version = '0.1'
+$version = '0.2'
 $appExeName = 'UCF控制台' + $version
 $buildRoot = Join-Path $root 'build_console'
 $stage = Join-Path $buildRoot 'stage'

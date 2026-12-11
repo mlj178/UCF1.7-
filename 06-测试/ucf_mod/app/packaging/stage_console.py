@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""控制台 0.1 安装包数据分拣：只把用户运行需要的文件放进 stage。
+r"""控制台 0.2 安装包数据分拣：把用户 + 开发者运行需要的文件放进 stage。
 
 用法：
     python app\packaging\stage_console.py
 
 输出：
     build_console\stage\
-        data\maps\...       只读地图 / 成品
+        data\maps\...       地图 / 编辑中草稿 / 成品
         run\payload\...     加载器 + 插件
         run\gamepatch\...   所有启用补丁（跳过 _archive）
         .ucfroot
 
-不复制草稿、_inbox、_archive、native、workbench-data、tests、tools。
+0.2 起开发者身份可直接在 exe 里编辑 / 发布，所以 edit\ 整个目录都带
+（导出证据、_inbox、_archive、native、workbench-data、tests、tools 仍不带）。
 """
 import os
 import shutil
@@ -68,7 +69,7 @@ def use_edit_as_final(name, route_name):
     final_dir = os.path.join(STAGE, "data", "maps", name, "final")
     os.makedirs(final_dir, exist_ok=True)
     n = 0
-    for fn in (route_name, "navmesh.bin"):
+    for fn in (route_name, "navmesh.bin", "markers.txt"):
         src = os.path.join(edit_dir, fn)
         if not os.path.isfile(src):
             continue
@@ -126,11 +127,9 @@ def main():
         src = os.path.join(MAPS, name)
         if not os.path.isdir(src):
             continue
-        for fn in ("map.json", "navmesh.bin", "markers.txt"):
-            p = os.path.join(src, "edit", fn)
-            if os.path.isfile(p):
-                copy_file(p, os.path.join(maps_stage, name, "edit", fn))
-                n_maps += 1
+        # 开发者身份要能直接改草稿 / 发布，edit\ 整目录都带；导出证据不带。
+        n_maps += copy_tree(os.path.join(src, "edit"), os.path.join(maps_stage, name, "edit"),
+                            skip={"导出"})
         final = os.path.join(src, "final")
         if os.path.isdir(final):
             n_final += copy_tree(final, os.path.join(maps_stage, name, "final"))
@@ -145,7 +144,7 @@ def main():
                         skip={"_archive"})
 
     print("控制台 %s 数据分拣完成：%s" % (APP_VERSION, STAGE))
-    print("  公共文件 %d / 地图文件 %d / 成品文件 %d / 编辑中覆盖成品 %d / payload %d / gamepatch %d"
+    print("  公共文件 %d / 编辑中文件 %d / 成品文件 %d / 编辑中覆盖成品 %d / payload %d / gamepatch %d"
           % (n_common, n_maps, n_final, n_override, n_payload, n_patch))
     print("  地图目录：%s" % maps_stage)
     print("  部署目录：%s" % os.path.join(STAGE, "run"))

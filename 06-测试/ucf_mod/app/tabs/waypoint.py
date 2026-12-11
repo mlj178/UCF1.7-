@@ -348,7 +348,7 @@ class WaypointTab:
         box = self.wp_card(frames["发布到成品"], "发布这张图", "编辑中 → 成品（只读）")
         ctk.CTkLabel(
             box,
-            text="发布 = 把本图草稿的 <指纹>.txt 覆盖到 final\\<指纹>.txt，可走面 edit\\navmesh.bin 一起复制成 final\\navmesh.bin。\n"
+            text="发布 = 把本图草稿的 <指纹>.txt、可走面 edit\\navmesh.bin、标记 edit\\markers.txt 一起复制到 final\\。\n"
                  "成品里同图那份会被覆盖；覆盖前旧文件自动进 archive\\final_prev\\（每图最近 5 份，界面不出现）。\n"
                  "成品文件自动只读；发完切到「成品」页，开始游戏就是它。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",

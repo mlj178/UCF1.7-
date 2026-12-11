@@ -1,9 +1,9 @@
-; UCF 控制台 0.1 Inno Setup 安装器脚本
-; 编译：iscc /DAppVersion=0.1 /DReleaseOutputDir=... /DExtraDir=... installer.iss
+; UCF 控制台 0.2 Inno Setup 安装器脚本
+; 编译：iscc /DAppVersion=0.2 /DReleaseOutputDir=... /DExtraDir=... installer.iss
 ; 默认安装路径：D→Z 第一个非系统盘 + Program Files；没有非系统盘回退 {autopf}
 
 #ifndef AppVersion
-  #define AppVersion "0.1"
+  #define AppVersion "0.2"
 #endif
 #ifndef BuildDistDir
   #define BuildDistDir "..\..\build_console\dist"
@@ -21,7 +21,7 @@
 #define InstallFolder "UCF-Console-" + AppVersion
 
 [Setup]
-AppId=UCF.Console.0.1
+AppId=UCF.Console.{#AppVersion}
 AppName={#AppName}
 AppVersion={#AppVersion}
 DefaultDirName={code:GetDefaultInstallDir}
@@ -62,7 +62,7 @@ Name: "{commondesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}.exe"; Tasks: 
 ; 安装结束不自动启动；主 exe 自带 admin manifest，启动时按需弹 UAC。
 
 [UninstallDelete]
-; 安装目录固定清理；控制台用户数据是否删除由卸载选项决定，默认保留。
+; 安装目录固定清理；控制台用户数据由卸载选项决定，默认删除（2026-12-11 用户要求）。
 Type: filesandordirs; Name: "{app}"
 
 
@@ -130,7 +130,7 @@ begin
     if UninstallSilent then
       Exit;
 
-    ConsoleDir := ExpandConstant('{localappdata}\UCFConsole\0.1');
+    ConsoleDir := ExpandConstant('{localappdata}\UCFConsole\{#AppVersion}');
     ConsoleRoot := ExpandConstant('{localappdata}\UCFConsole');
     ModDir := ExpandConstant('{localappdata}\UCFMod');
     TempRoot := GetEnv('TEMP');
@@ -156,7 +156,7 @@ begin
 
     Form := CreateCustomForm(ScaleX(560), ScaleY(350), False, True);
     try
-      Form.Caption := 'UCF 控制台 0.1 · 卸载选项';
+      Form.Caption := 'UCF 控制台 {#AppVersion} · 卸载选项';
 
       Info := TNewStaticText.Create(Form);
       Info.Parent := Form;
@@ -168,10 +168,10 @@ begin
       Info.WordWrap := True;
       Info.Caption :=
         '卸载会删除安装目录中的程序文件。'#13#10 +
-        '下面的控制台用户数据默认保留：'#13#10 +
+        '下面的控制台用户数据默认删除（已默认勾选）：'#13#10 +
         DataLines +
-        '勾选后会全部删除，包括游戏位置、历史记录、'#13#10 +
-        '部署备份和缓存，且不可恢复。';
+        '删除后不可恢复，包括游戏位置、历史记录、'#13#10 +
+        '部署备份和缓存。取消勾选则保留这些数据。';
 
       Check := TNewCheckBox.Create(Form);
       Check.Parent := Form;
@@ -179,8 +179,8 @@ begin
       Check.Top := Info.Top + Info.Height + ScaleY(6);
       Check.Width := Form.ClientWidth - ScaleX(36);
       Check.Height := ScaleY(30);
-      Check.Caption := '同时删除上述用户数据（不可恢复）';
-      Check.Checked := False;
+      Check.Caption := '同时删除上述用户数据（不可恢复，默认勾选）';
+      Check.Checked := True;
 
       OkBtn := TNewButton.Create(Form);
       OkBtn.Parent := Form;
@@ -215,7 +215,7 @@ begin
   begin
     if DeleteUserData then
     begin
-      ConsoleDir := ExpandConstant('{localappdata}\UCFConsole\0.1');
+      ConsoleDir := ExpandConstant('{localappdata}\UCFConsole\{#AppVersion}');
       ConsoleRoot := ExpandConstant('{localappdata}\UCFConsole');
       ModDir := ExpandConstant('{localappdata}\UCFMod');
       TempRoot := GetEnv('TEMP');

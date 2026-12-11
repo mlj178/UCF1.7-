@@ -180,7 +180,7 @@ static unsigned pm_hash(P k);
 static void pm_reset(void);
 static void pm_put(P k, int v);
 static int pm_get(P k);
-static void read_nano(int boxes_only);
+static void read_nano(int blank_map);
 static void read_crouch(void);
 static void read_jump(void);
 static float wpi_d3(const V3* a, const V3* b);   /* 悬停信息的距离：定义在 vis_draw 后面 */
@@ -618,7 +618,16 @@ void read_nav(void) {
   }
 }
 
-static void read_nano(int boxes_only) {
+/* 这个守卫区是不是插件自己建的（g_mk 里有 MT_AREA 指向同一个组件）。
+ * 空白图里只给自己建的区读入口 / 逃跑点，原生区仍然只画框。 */
+static int area_is_ours(P comp) {
+  int i;
+  for (i = 0; i < g_n; i++)
+    if (g_mk[i].type == MT_AREA && g_mk[i].comp == comp) return 1;
+  return 0;
+}
+
+static void read_nano(int blank_map) {
   P l, items, arr = 0, aptr[VIS_MAXF];
   V3 apos[VIS_MAXF];
   int n, an = 0, i;
@@ -669,10 +678,13 @@ static void read_nano(int boxes_only) {
     P a = aptr[i];
     V3 p = apos[i];
     int j;
+    int ours = area_is_ours(a);
     vf_add(p, K_NAREA, i, "守卫区");
     g_cArea++;
-    if (boxes_only) continue;      /* grow 空白图：只补守卫区框，不拉守卫点/入口线 */
-    {
+    /* 2026-12-11：空白图里原生区只补框；自己建的区还要读入口 / 逃跑点 ——
+     * 空白图上摆的就是这些区，入口连线是判断“张望方向摆对没摆对”的唯一办法。 */
+    if (blank_map && !ours) continue;
+    if (!blank_map) {
       P pl = *(P*)((char*)a + 0x10);
       int pn = (pl && mem_ok(pl, 0x10)) ? list_n(pl) : 0;
       P pit = (pl && mem_ok(pl, 0x10)) ? list_items(pl) : 0;
@@ -692,6 +704,8 @@ static void read_nano(int boxes_only) {
         g_cPos++;
       }
     }
+    /* 入口：自己建的区在空白图里也要读，否则按了「3 加入口」画面上没有任何反馈；
+     * 普通图照旧读全量。逃跑点同理。 */
     {
       P arr = *(P*)((char*)a + 0x0C);            /* entrancePos */
       int en = arr ? *(int*)((char*)arr + 0x0C) : 0;
@@ -709,7 +723,7 @@ static void read_nano(int boxes_only) {
         if (g_escN < VIS_NBMAX) g_escP[g_escN++] = ep;   /* 逃跑点只画白方块，不拉线 */
       }
     }
-    {
+    if (!blank_map) {
       P arr = *(P*)((char*)a + 0x14);            /* neighborAreas */
       int nn = arr ? *(int*)((char*)arr + 0x0C) : 0;
       for (j = 0; j < nn && j < 6 && g_nN < VIS_NBMAX; j++) {
@@ -2966,11 +2980,12 @@ void vis_rebuild(void) {
     if (blank) {
       /* 空白地图：只留用户自己加的点（read_nav 已画）。原版的可走面 / 蹲点 / 出生点 /
        * 跳链 / 标签区一律不画 —— grow 期间它们不该出现在画面上。
-       * 守卫区框例外：下面 read_nano(blank) 只补框，不拉守卫点 / 入口 / 逃跑线。 */
+       * 守卫区例外：下面 read_nano(blank) 给原生区只补框；自己建的区（g_mk 的 MT_AREA）
+       * 连入口 / 逃跑点一起读，否则空白图上摆入口没有任何视觉反馈（2026-12-11）。 */
       miss("grow blank");
     }
-    /* 2026-12-10：守卫区框不再依赖 SpareAreaList / grow。空白图里只补框，
-     * 不拉守卫点 / 入口 / 逃跑线；普通图读全量。 */
+    /* 2026-12-10：守卫区框不再依赖 SpareAreaList / grow。
+     * 2026-12-11：空白图里原生区只补框，自己建的区连入口 / 逃跑点一起读；普通图读全量。 */
     if (g_visNano || g_visELine || g_visEscape) read_nano(blank);
     else miss("vis_nano/vis_eline/vis_escape=off");
     if (!blank) {

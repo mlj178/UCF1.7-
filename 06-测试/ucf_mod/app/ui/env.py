@@ -59,7 +59,7 @@ CFG_PATH = P.CFG_PATH
 # navdata.log / publish.log。
 LOG_DIR = P.LOG_DIR                            # 主：HOME\log（安装版在 %LOCALAPPDATA%）
 GAME_LOG_DIR = os.path.join(DEPLOY, "log")     # 备：没走控制台的落点
-NO_LOG = os.environ.get("UCF_NO_LOG") == "1"   # 0.1 用户包：不建日志目录、不写日志文件
+NO_LOG = os.environ.get("UCF_NO_LOG") == "1"   # 安装版用户身份：不建日志目录、不写日志文件
 LOG_PATH = os.path.join(LOG_DIR, "ucf_mod.log")
 AUTOTEST_TXT = os.path.join(LOG_DIR, "autotest.txt")   # 车测：每张图 OK + 最后 RESULT 写这里
 MAP_MD = doc("00-游戏事实与标准-ucf1.7原版地图数据标准.md")

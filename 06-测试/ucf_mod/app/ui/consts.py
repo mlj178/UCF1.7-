@@ -7,7 +7,7 @@ r"""开关表与界面常量：GROUPS / DEV_ITEMS / 颜色 / 热键速查 / 车�
 """
 
 #: 控制台对外版本号（窗口标题、安装器、关于信息共用）
-APP_VERSION = "0.1"
+APP_VERSION = "0.2"
 
 #: 窗口标题与安装器显示名
 APP_TITLE = "UCF 控制台"

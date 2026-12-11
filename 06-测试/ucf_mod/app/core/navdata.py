@@ -18,7 +18,7 @@ r"""navdata.py —— 地图数据「一图一夹」管理：① 备份  ② 编
 
   三档启动（控制台底部按钮，不往游戏目录搬数据）：
       成品    按指纹找 <图>/final/<指纹>.txt（UCF_PACK_DIR=data/maps + UCF_NAV_SEARCH=1
-              + UCF_NAV_SUB=final），markers 读 <图>/edit/markers.txt；只读靠文件属性
+              + UCF_NAV_SUB=final），markers 优先读 <图>/final/markers.txt，没有才退回 edit；只读靠文件属性
       编辑中  UCF_PACK=<图> + UCF_NAV_SUB=edit，读写 <图>/edit/<指纹>.txt（可写）
               调图、试路线、游戏内存回草稿
       原版    插件待机，什么都不读                        对照原生行为
@@ -654,14 +654,29 @@ def final_store_files():
     return out
 
 
-def final_store_map(fp):
+def final_store_map(fp, folder=""):
+    r"""成品文件路径。普通图按指纹找；0 点图（n0-）按图文件夹解析。
+
+    0 点图的指纹是 n0-0000000000000000，Storm / 胜利广场 / 死亡擂台共用。
+    只按指纹查会落到最后一张图上，所以这里必须带 folder，缺 folder 时用
+    final_index.json 里记录的 from（上次发布来源）兜底。
+    """
     fp = str(fp or "").strip()
+    if not fp:
+        return ""
+    if fp.startswith("n0-"):
+        name = str(folder or "").strip()
+        if not name:
+            idx = _store_index_read()
+            name = str(((idx.get("maps") or {}).get(fp) or {}).get("from") or "")
+        d = P.final_dir(name) if name else ""
+        return os.path.join(d, fp + ".txt") if d else ""
     d = final_dir_of(fp)
     return os.path.join(d, fp + ".txt") if (d and fp) else ""
 
 
-def final_store_has(fp):
-    p = final_store_map(fp)
+def final_store_has(fp, folder=""):
+    p = final_store_map(fp, folder)
     return bool(p) and os.path.isfile(p)
 
 
@@ -713,22 +728,42 @@ def _store_prune_prev(d, keep=5):
             pass
 
 
-def final_store_publish(pid, note=""):
-    r"""草稿 -> 成品：覆盖同指纹的那一份，返回 (fp, 路径, 点数, 边数, sha256)。
+def _pack_map_dir(pdir):
+    r"""草稿目录 -> 图文件夹。新布局是 <图>\edit，旧布局草稿就在 <图> 下。"""
+    return os.path.dirname(pdir) if os.path.basename(pdir) == P.EDIT_SUB else pdir
 
-    可走面（edit\navmesh.bin）也一起进成品：final\navmesh.bin（只读）。
-    原版没有 NavMeshGraph 的图没有这个文件，跳过即可。
+
+def _final_target(pdir, fp):
+    r"""发布目标：永远写到草稿所在的那张图的 final\，不按全局指纹猜图。
+
+    0 点图的指纹是共用的；按 final_store_map(fp) 找会落到别的 0 点图目录。
+    """
+    map_dir = _pack_map_dir(pdir)
+    return os.path.join(P.final_dir(os.path.basename(map_dir)), fp + ".txt")
+
+
+def final_store_publish(pid, note=""):
+    r"""草稿 -> 成品：覆盖同图那份，返回 (fp, 路径, 点数, 边数, sha256)。
+
+    路线 / 可走面 / 标记三样一起进成品：final\<指纹>.txt、final\navmesh.bin、
+    final\markers.txt（只读）。成品不再靠 edit\markers.txt 兜底。
     """
     pdir, man, fp = find_pack(pid)
     src = os.path.join(pdir, fp + ".txt")
     if not os.path.isfile(src):
         sys.exit("草稿里没有 %s（先在里面写路线）" % (fp + ".txt"))
-    dst = final_store_map(fp)
+    level = str(man.get("level") or "")
+    if fp.startswith("n0-") and level != "level9":
+        sys.exit("0 点图只有飓风危城（level9）可以发布；胜利广场 / 死亡擂台请留在编辑中")
+    dst = _final_target(pdir, fp)
     if not dst:
-        sys.exit("认不出 %s 是哪张图（map.json 里没有这个指纹）" % fp)
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
+        sys.exit("认不出 %s 是哪张图（manifest 里没有 level）" % fp)
+    map_dir = os.path.dirname(dst)
+    os.makedirs(map_dir, exist_ok=True)
     nb = os.path.join(pdir, P.NAVMESH)
-    ndst = os.path.join(os.path.dirname(dst), P.NAVMESH)
+    ndst = os.path.join(map_dir, P.NAVMESH)
+    mk = os.path.join(pdir, "markers.txt")
+    mdst = os.path.join(map_dir, "markers.txt")
     stamp = time.strftime("%Y%m%d_%H%M%S")
     if os.path.isfile(dst):
         bdir = os.path.join(FINAL_PREV, fp)
@@ -739,6 +774,9 @@ def final_store_publish(pid, note=""):
             if os.path.isfile(ndst):
                 make_writable(ndst)
                 shutil.copy2(ndst, os.path.join(bdir, stamp + ".navmesh.bin"))
+            if os.path.isfile(mdst):
+                make_writable(mdst)
+                shutil.copy2(mdst, os.path.join(bdir, stamp + ".markers.txt"))
             _store_prune_prev(bdir, 5)
         except OSError:
             pass
@@ -752,7 +790,17 @@ def final_store_publish(pid, note=""):
         shutil.copyfile(nb, ntmp)
         os.replace(ntmp, ndst)
         make_readonly(ndst)
-    final_ensure_nogen(os.path.dirname(dst))
+    if os.path.isfile(mk):                 # 标记跟着进成品：成品不依赖 edit
+        mtmp = mdst + ".tmp"
+        shutil.copyfile(mk, mtmp)
+        if os.path.isfile(mdst):
+            make_writable(mdst)
+        os.replace(mtmp, mdst)
+        make_readonly(mdst)
+    elif os.path.isfile(mdst):
+        make_writable(mdst)
+        os.remove(mdst)
+    final_ensure_nogen(map_dir)
     now = time.strftime("%Y-%m-%d %H:%M:%S")
     nd, ed = edit_counts(dst)
     sha = sha256(dst)
@@ -780,7 +828,8 @@ def final_store_remove(fp):
     p = final_store_map(fp)
     if not p or not os.path.isfile(p):
         return False
-    for target in (p, os.path.join(os.path.dirname(p), P.NAVMESH)):
+    for target in (p, os.path.join(os.path.dirname(p), P.NAVMESH),
+                   os.path.join(os.path.dirname(p), "markers.txt")):
         if os.path.isfile(target):
             make_writable(target)
             os.remove(target)
@@ -1974,10 +2023,12 @@ def cmd_pack_promote(args):
     src = os.path.join(pdir, fp + ".txt")
     if not os.path.isfile(src):
         sys.exit("草稿里没有 %s（先在里面写改动）" % (fp + ".txt"))
+    if fp.startswith("n0-") and str(man.get("level") or "") != "level9":
+        sys.exit("0 点图只有飓风危城（level9）可以发布；胜利广场 / 死亡擂台请留在编辑中")
     if getattr(args, "into", "") or getattr(args, "as_name", ""):
         print("  提示：--into / --as 已废弃（成品不再有版本），本次忽略。")
     if args.dry:
-        print("  [dry] 会覆盖成品 %s" % final_store_map(fp))
+        print("  [dry] 会覆盖成品 %s" % _final_target(pdir, fp))
         print("  [dry] 不写盘")
         return 0
     fp, dst, nd, ed, sha = final_store_publish(args.name, (getattr(args, "note", "") or "").strip())

@@ -14,12 +14,8 @@ import time
 import tkinter as tk
 from tkinter import messagebox
 
-# 2026-12-05：0.1 用户包不落日志。必须在 import ui.env / tabs 之前设置，
-# 这些模块在 import 时就会算日志路径。
-if getattr(sys, "frozen", False):
-    os.environ.setdefault("UCF_NO_LOG", "1")
-    os.environ.setdefault("UCF_NO_LOG_TEE", "1")
-    os.environ.setdefault("UCF_READONLY_DATA", "1")
+# 安装版的日志 / 只读开关按身份决定，等 main() 解析出用户 / 开发者后再设置；
+# 不能在这里一刀切，否则开发者身份也不写日志、不能改成品只读位。
 
 import customtkinter as ctk
 
@@ -35,7 +31,7 @@ from ui.consts import (APP_TITLE, APP_VERSION, FONT, FONT_B, FONT_S, GROUPS, LIV
 from ui.env import (BUILD_DLL, CFG_PATH, DEPLOY, DEV, FINAL_ROOT, GAME_EXE, HERE, LOG_DIR,
                     MARKERS, NAVSERVER, P, PACKS, PAYLOAD_DLL, RUNTIME)
 from ui.kit import Kit
-from ui.role import (ROLE_DEV, ROLE_LABEL, ROLE_SWITCH_OPEN, ROLE_USER, ask_role, env_role,
+from ui.role import (ROLE_DEV, ROLE_LABEL, ROLE_SWITCH_OPEN, ROLE_USER, env_role,
                      normalize_role, role_from_cfg, save_role)
 from ui.packs import (
     PackMixin, final_stats, pack_manifest, pack_summary, pack_target_fp,
@@ -48,7 +44,7 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
           RecordTab, DataTab, AutotestTab, DevTab, ctk.CTk):
     def __init__(self, role=None):
         super().__init__()
-        # 2026-11-24 用户要求：身份决定建哪些页（0.1 用户=地图/成品/部署，开发者=8 个顶层页）
+        # 2026-11-24 用户要求：身份决定建哪些页（用户=地图/成品/部署，开发者=8 个顶层页）
         self.role = normalize_role(role) or ROLE_USER
         self.title("%s %s" % (APP_TITLE, APP_VERSION))
         # 高分屏 125% 缩放时 900 逻辑高会把底部按钮顶到任务栏外：
@@ -563,7 +559,7 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
         """
         if not ROLE_SWITCH_OPEN:
             messagebox.showinfo("切换身份",
-                                "0.1 只开放用户身份，开发者入口暂未开放。",
+                                "当前版本只开放用户身份，开发者入口暂未开放。",
                                 parent=self)
             return
         fixed = env_role()
@@ -1097,7 +1093,7 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
                 pass
         env["UCF_PACK_DIR"] = PACKS
         # 2026-11-23：日志写到 HOME\log，游戏目录不再生成；插件建不出目录才落回游戏端。
-        # 2026-12-05：0.1 用户包设 UCF_NO_LOG=1，不注入可写日志目录，插件也不写。
+        # 用户身份设 UCF_NO_LOG=1，不注入可写日志目录，插件也不写；开发者身份照常写。
         if os.environ.get("UCF_NO_LOG") == "1":
             env["UCF_NO_LOG"] = "1"
             env.pop("UCF_LOG_DIR", None)
@@ -1215,6 +1211,21 @@ def _restart_after_setup():
         sys.exit(0)
 
 
+def _apply_frozen_role_env(role):
+    r"""安装版按身份决定日志 / 只读开关：用户身份不落日志，开发者身份照常写。
+
+    源码运行不动这些变量（开发机一直写日志）。
+    """
+    if not getattr(sys, "frozen", False):
+        return
+    for key in ("UCF_NO_LOG", "UCF_NO_LOG_TEE", "UCF_READONLY_DATA"):
+        os.environ.pop(key, None)
+    if role == ROLE_USER:
+        os.environ["UCF_NO_LOG"] = "1"
+        os.environ["UCF_NO_LOG_TEE"] = "1"
+        os.environ["UCF_READONLY_DATA"] = "1"
+
+
 def main():
     ctk.set_appearance_mode("dark")
     ctk.set_default_color_theme("blue")
@@ -1231,18 +1242,15 @@ def main():
             return 1
         _restart_after_setup()
         return 0
-    # 2026-11-24 用户要求：别人拿到自己选身份。UCF_ROLE 环境变量 > 配置 ui.role > 首次弹窗。
-    # 2026-12-05：身份切换已重新开放；UCF_ROLE=dev 仍可强制开发者启动。
-    if ROLE_SWITCH_OPEN:
-        role = env_role() or role_from_cfg()
-        if not role:
-            role = ask_role()
-            try:
-                save_role(role)
-            except OSError:
-                pass
-    else:
-        role = env_role() or ROLE_USER
+    # 2026-11-24 用户要求：别人拿到自己选身份。UCF_ROLE 环境变量 > 配置 ui.role。
+    # 0.2：首次启动默认用户，不弹选择窗；右上角「切换身份」随时切开发者。
+    role = env_role() or role_from_cfg() or ROLE_USER
+    _apply_frozen_role_env(role)
+    if not env_role() and not role_from_cfg():
+        try:
+            save_role(role)
+        except OSError:
+            pass
     App(role=role).mainloop()
     return 0
 

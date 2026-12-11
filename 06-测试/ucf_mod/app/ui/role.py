@@ -9,6 +9,7 @@ r"""身份（用户 / 开发者）——谁能看到哪些页。
 
 存哪：ucf_mod.json 的 ui.role；UCF_ROLE 环境变量优先（脚本 / 快捷方式用）。
 2026-12-05：重新开放身份切换，右上角按钮可用；UCF_ROLE=dev 仍可强制开发者启动。
+2026-12-11（0.2）：首次启动默认用户，不再弹选择窗；开发者身份随时可切，8 页全开。
 """
 
 import os
@@ -24,6 +25,7 @@ ROLE_LABEL = {ROLE_USER: "用户", ROLE_DEV: "开发者"}
 
 #: True = 允许在用户 / 开发者之间切换：没有 ui.role 时首次启动弹身份选择，右上角按钮可用。
 #: 2026-12-05 用户要求重新开放（此前 0.1 用户包曾关闭该入口）。
+#: 0.2 起默认用户启动，开发者不再禁止。
 ROLE_SWITCH_OPEN = True
 ROLE_ALIAS = {
     "user": ROLE_USER, "player": ROLE_USER, "用户": ROLE_USER, "玩家": ROLE_USER, "1": ROLE_USER,

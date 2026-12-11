@@ -8,10 +8,12 @@ r"""测试包 / 成品版本：台账、选择、启动、发布、还原、校�
 
 import json
 from tkinter import messagebox
+import io
 import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import tkinter as tk
@@ -421,6 +423,39 @@ def migrate_flat_packs():
     return moved
 
 
+def _navdata_inproc(args):
+    r"""安装版（PyInstaller）没有独立的 python.exe，navdata.py 也不再以文件形式躺在盘上。
+
+    直接调已打包进来的 navdata.main()，把 stdout 收成字符串贴回「数据」页；
+    只用于控制台点按钮的这几条命令，命令行仍走子进程。
+    """
+    import contextlib
+    import traceback
+
+    buf = io.StringIO()
+    old_argv = sys.argv
+    code = -1
+    try:
+        sys.argv = ["navdata.py"] + [str(a) for a in args]
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            try:
+                code = ND.main()
+            except SystemExit as exc:
+                if isinstance(exc.code, str):
+                    buf.write(exc.code + "\n")
+                    code = 1
+                elif isinstance(exc.code, int):
+                    code = exc.code
+                else:
+                    code = 0
+    except Exception:                       # noqa: BLE001
+        buf.write("\n" + traceback.format_exc())
+        code = -1
+    finally:
+        sys.argv = old_argv
+    return (0 if code is None else code), buf.getvalue()
+
+
 class PackMixin:
     # ---- 原来三个 .bat 的按钮：后台跑 navdata.py，输出贴回本页 ----
     def run_navdata(self, args, title):
@@ -439,12 +474,15 @@ class PackMixin:
 
         def work():
             try:
-                cp = subprocess.run([_python(), NAVDATA] + list(args), cwd=HERE, env=env,
-                                    capture_output=True, timeout=300,
-                                    creationflags=CREATE_NO_WINDOW)
-                text = ((cp.stdout or b"").decode("utf-8", "replace")
-                        + (cp.stderr or b"").decode("utf-8", "replace"))
-                code = cp.returncode
+                if getattr(sys, "frozen", False):
+                    code, text = _navdata_inproc(args)
+                else:
+                    cp = subprocess.run([_python(), NAVDATA] + list(args), cwd=HERE, env=env,
+                                        capture_output=True, timeout=300,
+                                        creationflags=CREATE_NO_WINDOW)
+                    text = ((cp.stdout or b"").decode("utf-8", "replace")
+                            + (cp.stderr or b"").decode("utf-8", "replace"))
+                    code = cp.returncode
             except Exception as exc:                       # noqa: BLE001
                 text, code = "执行失败：%s" % exc, -1
             self._q.put((title, code, text))
@@ -495,7 +533,7 @@ class PackMixin:
             head = "把「%s」的草稿发布到成品？\n\n草稿：%d 点 / %d 边" % (lab or lv, nd, ed)
         else:
             return False
-        if ND.final_store_has(fp):
+        if ND.final_store_has(fp, folder):
             head += "\n成品里已有这张图的一份，会被覆盖；旧文件自动留 1 份快照。"
         else:
             head += "\n成品里还没有这张图，这是第一次发布。"
@@ -511,9 +549,12 @@ class PackMixin:
         if not folder:
             self.set_status("先在「编辑中」页选一张图")
             return
-        if not self.current_map()[2]:
-            self.set_status("纯面图只能停在「编辑中」：成品档按指纹找文件，"
-                            "飓风危城 / 胜利广场 / 死亡擂台 三张 0 点图指纹都是 n0-…，会互相覆盖")
+        lv, _lab, fp = self.current_map()
+        if not fp:
+            self.set_status("先在「编辑中」页选一张图")
+            return
+        if fp.startswith("n0-") and lv != "level9":
+            self.set_status("0 点图只有飓风危城可以发布；胜利广场 / 死亡擂台请留在编辑中")
             return
         if not self.draft_exists():
             self.set_status("这张图还没有草稿：先点「开始编辑这张图」")
@@ -1475,7 +1516,7 @@ class PackMixin:
             self.set_status("这张图已经有草稿：%s" % folder)
             self.open_packs_dir()
             return
-        has_final = ND.final_store_has(fp)
+        has_final = ND.final_store_has(fp, folder)
         choices = (["从成品继续改（推荐）"] if has_final else []) + [
             "空白地图（新建节点 · grow）", "原版基础 + 新增（keep）"]
         out = {"mode": choices[0] if choices else "", "go": False}
@@ -1557,7 +1598,7 @@ class PackMixin:
         try:
             os.makedirs(pdir, exist_ok=True)
             if mode.startswith("从成品"):
-                shutil.copyfile(ND.final_store_map(fp), tpath)
+                shutil.copyfile(ND.final_store_map(fp, folder), tpath)
             elif keep:
                 with open(tpath, "w", encoding="utf-8", newline="\n") as f:
                     f.write("# ucf-navedit v1 fp=%s\n# keep: 原生点默认保留，可删点 / 移点 / 加点\nkeep\n" % fp)
@@ -1633,7 +1674,8 @@ class PackMixin:
         if btn is not None:
             lv, _lab, fp = self.current_map() if hasattr(self, "opt_map") else ("", "", "")
             try:
-                btn.configure(state="normal" if (fp and ND.final_store_has(fp)) else "disabled")
+                btn.configure(state="normal" if (fp and ND.final_store_has(
+                    fp, self.current_folder())) else "disabled")
             except Exception:                 # noqa: BLE001
                 pass
         if hasattr(self, "lbl_final_all"):
@@ -1670,7 +1712,7 @@ class PackMixin:
     def revoke_final(self):
         r"""撤销当前地图的发布：真删 final\<指纹>.txt（草稿不动）。"""
         lv, lab, fp = self.current_map() if hasattr(self, "opt_map") else ("", "", "")
-        if not fp or not ND.final_store_has(fp):
+        if not fp or not ND.final_store_has(fp, self.current_folder()):
             self.set_status("这张图还没发布")
             return
         if not messagebox.askyesno(

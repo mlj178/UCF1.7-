@@ -1,0 +1,72 @@
+# ucf_mod markers v1  crouch=0 nanopos=42 area=7 tag=0 entrance=11 escape=0 spawnadd=0 spawndel=0 redbox=0 bluebox=0 climb=0
+# crouch <team> <x> <y> <z> [yaw]        yaw = 朝向(度,0=北,90=东)，未知则省略
+# area <scale*10> <x> <y> <z> [aid]
+# nanopos <areaId> <x> <y> <z> <safety>   守卫点不再写 yaw（方向由 entrance 决定）
+# entrance <areaId> <x> <y> <z>   守卫区观察方向（并进每个守卫点的 zoomPos）
+# escape <areaId> <x> <y> <z>     守卫区被压时的逃跑落点
+# tag <tag> <x> <y> <z>
+# spawn <team 0BL/1GR/2中立> <x> <y> <z> <yaw>   / spawndel <team> <x> <y> <z>
+# redbox <x> <y> <z>    升级箱点位：红箱给幽灵方（62 s 掉），蓝箱给人类方（91 s 掉）
+# bluebox <x> <y> <z>
+# climb <x> <y> <z> <yaw> <width> <height> <depth> <step> <flags>
+# nano_safety 3   新建守卫点的默认安全等级（0~3，菜单里选）
+area 30 -31.834 13.220 8.547 7
+entrance 7 -31.834 13.220 8.547
+nanopos 7 -31.885 13.220 8.758 3
+nanopos 7 -30.334 14.125 8.725 3
+nanopos 7 -30.334 13.907 8.334 3
+nanopos 7 -30.421 14.770 8.284 3
+nanopos 7 -30.884 14.770 8.162 3
+nanopos 7 -32.044 14.770 8.165 3
+nanopos 7 -32.378 14.770 7.905 3
+nanopos 7 -31.768 14.770 8.249 3
+area 30 18.982 8.600 -36.283 11
+entrance 11 18.982 8.600 -36.283
+nanopos 11 19.358 8.600 -35.383 3
+nanopos 11 19.569 9.884 -37.783 3
+nanopos 11 18.412 9.971 -37.783 3
+nanopos 11 18.159 10.150 -37.644 3
+nanopos 11 17.869 10.150 -36.440 3
+nanopos 11 18.174 10.150 -35.984 3
+nanopos 11 19.759 10.150 -35.731 3
+nanopos 11 20.074 10.150 -36.490 3
+nanopos 11 18.966 10.150 -35.985 3
+area 30 36.584 5.525 -6.253 12
+entrance 12 36.584 5.525 -6.253
+nanopos 12 37.455 5.525 -6.210 3
+nanopos 12 36.867 6.569 -4.753 3
+nanopos 12 35.566 7.075 -5.953 3
+area 30 45.736 -0.080 -10.110 13
+entrance 13 45.736 -0.080 -10.110
+nanopos 13 46.564 -0.080 -9.673 3
+nanopos 13 46.625 1.470 -9.879 3
+nanopos 13 46.401 1.470 -10.583 3
+area 30 14.634 13.920 4.358 14
+entrance 14 14.634 13.920 4.358
+nanopos 14 14.205 13.920 4.960 3
+nanopos 14 16.134 15.075 4.291 3
+nanopos 14 15.593 15.470 3.424 3
+nanopos 14 14.273 15.470 3.919 3
+nanopos 14 14.941 15.470 5.708 3
+nanopos 14 16.134 15.345 5.399 3
+area 30 14.438 6.920 -0.509 15
+entrance 15 14.438 6.920 -0.509
+nanopos 15 14.339 6.920 -1.546 3
+nanopos 15 14.479 8.470 0.520 3
+nanopos 15 14.325 8.470 0.815 3
+nanopos 15 13.606 8.470 0.631 3
+nanopos 15 13.454 8.470 -0.415 3
+nanopos 15 13.447 8.470 -1.253 3
+nanopos 15 15.171 8.470 -0.987 3
+nanopos 15 15.486 8.470 -0.409 3
+nanopos 15 15.221 8.470 0.549 3
+area 30 -12.307 9.583 -23.347 16
+entrance 16 -12.307 9.583 -23.347
+nanopos 16 -12.517 9.583 -24.655 3
+nanopos 16 -13.623 11.133 -24.405 3
+nanopos 16 -12.910 11.133 -22.255 3
+nanopos 16 -10.807 10.829 -22.508 3
+entrance 14 23.154 3.420 32.003
+entrance 14 21.470 4.806 36.844
+entrance 14 19.724 3.420 33.009
+entrance 14 -0.458 -0.224 -27.568

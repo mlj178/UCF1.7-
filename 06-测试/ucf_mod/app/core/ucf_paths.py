@@ -86,12 +86,12 @@ else:
     while not os.path.isfile(os.path.join(PROJ, ".ucfroot")) and os.path.dirname(PROJ) != PROJ:
         PROJ = os.path.dirname(PROJ)
 
-#: 可写运行根。源码运行 = 工程根；安装版 = %LOCALAPPDATA%\UCFConsole\0.1。
+#: 可写运行根。源码运行 = 工程根；安装版 = %LOCALAPPDATA%\UCFConsole\0.2。
 #: 地图 / 成品 / payload 仍只读放在 PROJ 下，只有配置、命令、部署备份写 HOME。
 _LOCALAPPDATA = os.environ.get("LOCALAPPDATA") or os.path.expanduser(r"~\AppData\Local")
 HOME = os.path.abspath(
     os.environ.get("UCF_CONSOLE_HOME", "").strip()
-    or (os.path.join(_LOCALAPPDATA, "UCFConsole", "0.1") if FROZEN else PROJ)
+    or (os.path.join(_LOCALAPPDATA, "UCFConsole", "0.2") if FROZEN else PROJ)
 )
 CORE = os.path.join(PROJ, "app", "core")
 TOOLS = os.path.join(PROJ, "app", "tools")
@@ -101,7 +101,7 @@ CONSOLE = os.path.join(PROJ, "app")
 WEB = os.path.join(CONSOLE, "workbench", "web")
 #: 日志主位置：控制台用 UCF_LOG_DIR 指给插件，控制台/工具自己那份也写这里
 #: （ucf_mod.log / autotest.txt / navdata.log / publish.log）。
-#: 0.1 用户包设置 UCF_NO_LOG=1 后不创建、不写入。
+#: 安装版按身份决定：用户身份设 UCF_NO_LOG=1，不创建、不写入；开发者身份照常写。
 LOG_DIR = os.path.join(HOME, "log")
 DOCS = os.path.join(PROJ, "docs")
 DATA_ROOT = os.path.join(PROJ, "data")    # 2026-11-24：数据统一进 data（geo + navdata）

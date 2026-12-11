@@ -9,7 +9,7 @@ r"""自检：身份（用户 / 开发者）与页表的对应关系。
   2) UCF_ROLE 环境变量优先
   3) USER_PAGES = 地图 / 成品 / 部署，成品是用户只读页
   4) 开发页 8 个、一组一个不重不漏；TAB_OLD_MAP 覆盖全部页名
-  5) 控制台入口有 on_flat_tab / switch_role / App(role=...)；ui/role.py 有 ask_role
+  5) 控制台入口有 on_flat_tab / switch_role / App(role=...)；0.2 启动默认用户、不弹选择
   6) 用户页里没有开发页（防止手滑把「人机路点」塞进用户身份）
   7) 身份切换已开放（ROLE_SWITCH_OPEN=True）
 """
@@ -98,8 +98,11 @@ def main():
     check(R.ROLE_SWITCH_OPEN is True, "ROLE_SWITCH_OPEN=True（用户 / 开发者可切换）")
     check("state=(\"normal\" if ROLE_SWITCH_OPEN else \"disabled\")" in con,
           "切换身份按钮按 ROLE_SWITCH_OPEN 启用")
-    check("role = env_role() or role_from_cfg()" in con and "role = ask_role()" in con,
-          "开放身份切换后读环境变量 / 配置，首次启动弹身份选择")
+    check("role = env_role() or role_from_cfg() or ROLE_USER" in con
+          and "role = ask_role()" not in con,
+          "0.2 首次启动默认用户，不再弹身份选择")
+    check("def _apply_frozen_role_env(role)" in con,
+          "安装版按身份设置日志 / 只读开关（用户不写日志，开发者照常写）")
     check('elif page == "成品"' in con and "build_user_final_tab(frame)" in con,
           "控制台把「成品」分派到用户只读页")
     way = read(os.path.join("app", "tabs", "waypoint.py"))

@@ -1,4 +1,4 @@
-# ucf_mod markers v1  crouch=0 nanopos=42 area=7 tag=0 entrance=7 escape=0 spawnadd=0 spawndel=0 redbox=0 bluebox=0 climb=0
+# ucf_mod markers v1  crouch=0 nanopos=37 area=7 tag=0 entrance=20 escape=0 spawnadd=0 spawndel=0 redbox=8 bluebox=8 climb=0
 # crouch <team> <x> <y> <z> [yaw]        yaw = 朝向(度,0=北,90=东)，未知则省略
 # area <scale*10> <x> <y> <z> [aid]
 # nanopos <areaId> <x> <y> <z> <safety>   守卫点不再写 yaw（方向由 entrance 决定）
@@ -16,16 +16,11 @@ nanopos 7 -31.885 13.220 8.758 3
 nanopos 7 -30.334 14.125 8.725 3
 nanopos 7 -30.334 13.907 8.334 3
 nanopos 7 -30.421 14.770 8.284 3
-nanopos 7 -30.884 14.770 8.162 3
 nanopos 7 -32.044 14.770 8.165 3
-nanopos 7 -32.378 14.770 7.905 3
 nanopos 7 -31.768 14.770 8.249 3
 area 30 18.982 8.600 -36.283 11
 entrance 11 18.982 8.600 -36.283
 nanopos 11 19.358 8.600 -35.383 3
-nanopos 11 19.569 9.884 -37.783 3
-nanopos 11 18.412 9.971 -37.783 3
-nanopos 11 18.159 10.150 -37.644 3
 nanopos 11 17.869 10.150 -36.440 3
 nanopos 11 18.174 10.150 -35.984 3
 nanopos 11 19.759 10.150 -35.731 3
@@ -66,3 +61,32 @@ nanopos 16 -12.517 9.583 -24.655 3
 nanopos 16 -13.623 11.133 -24.405 3
 nanopos 16 -12.910 11.133 -22.255 3
 nanopos 16 -10.807 10.829 -22.508 3
+entrance 14 19.724 3.420 33.009
+entrance 14 -0.458 -0.224 -27.568
+redbox -12.025 7.020 34.865
+redbox 11.373 5.280 29.717
+redbox 22.097 8.310 4.987
+redbox 7.645 2.550 -24.085
+redbox -18.832 2.720 -41.420
+redbox -24.533 2.550 -21.806
+redbox -34.510 4.470 -6.390
+redbox -20.330 5.750 9.510
+bluebox -4.755 5.240 26.875
+bluebox 12.290 8.960 16.160
+bluebox -4.430 2.550 -5.280
+bluebox -0.185 11.850 -16.015
+bluebox -4.115 2.560 -29.775
+bluebox -21.927 2.560 -31.974
+bluebox -19.560 2.230 -4.250
+bluebox -12.988 4.920 16.740
+entrance 7 -12.386 3.420 28.694
+entrance 7 -9.027 -0.050 -7.112
+entrance 7 -26.125 -0.080 -25.810
+entrance 16 6.792 -0.080 -31.260
+entrance 16 -19.434 -0.080 -42.847
+entrance 11 -4.504 -0.080 -32.816
+entrance 11 5.301 8.534 -38.818
+entrance 13 28.244 -0.080 -15.247
+entrance 13 43.025 2.332 0.231
+entrance 12 43.527 2.692 -6.301
+entrance 12 42.413 2.020 -0.621
