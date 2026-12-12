@@ -923,9 +923,15 @@ static LRESULT CALLBACK NavProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
       int botroute_key(void);
       if (botroute_key()) return 0;
     } else if (w == 'R') {
-      /* 寻路测试已点好 A/B 时，R = 按当前图重算；没进测试模式就留给游戏 */
+      /* 寻路测试已点好 A/B 时，R = 按当前图重算；没进测试模式就留给游戏。
+       * Shift+R = 同一条 A→B 的自检：算完先强制一次 GC 再 Release（2026-12-12 闪退回归）。 */
       int pathtest_recheck_key(void);
-      if (pathtest_recheck_key()) return 0;
+      int pathtest_gcstress_key(void);
+      if (GetAsyncKeyState(VK_SHIFT) & 0x8000) {
+        if (pathtest_gcstress_key()) return 0;
+      } else if (pathtest_recheck_key()) {
+        return 0;
+      }
     } else if (w == VK_F7) {
       void editor_freecam_toggle(void);
       editor_freecam_toggle();

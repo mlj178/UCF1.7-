@@ -116,6 +116,13 @@ int nav_nodelink_vis_get(int i, V3* a, V3* b) {
   return 1;
 }
 
+/* 2026-12-12：插件建的 NodeLink 场景对象。删接面网时只摘连接不够——场景里
+ * 那条绿线还在（可视化扫的就是组件），必须把 UCF_NodeLink / UCF_NodeLinkEnd
+ * 一起销毁。p/q = 起点（路点）/ 终点（面网），建的时候记一笔。 */
+typedef struct { V3 p, q; P go, end, nl; } NLGO;
+static NLGO g_nlGo[NLSEEN_MAX];
+static int g_nlGoN;
+
 /* ---- 本文件内部用的前置声明 ---- */
 static P nav_arr(P g);
 static int nav_exp_add(int a, int b, int on);
@@ -147,8 +154,11 @@ static void area_report(const char* tag);
 static int nav_floodfill(const char* tag);
 static int nav_manual_seen(const V3* p);
 static void nav_manual_seen_add(const V3* p);
+static void nav_manual_seen_drop(const V3* p);
 static int nav_manual_line_has(const V3* p);
 static int nav_manual_line_drop(const V3* p);
+static int nav_manual_line_drop_target(const V3* p, const V3* q);
+static int nav_pick_nodelink(V3* outP, V3* outQ, const char* who, const char* failMsg);
 static int nav_point_has_foreign_link(P pn);
 static void nav_move_edits(const V3* oldp, const V3* newp);
 static int nav_apply_nodelinks(P g);
@@ -1683,6 +1693,255 @@ int nav_link_cancel(void) {
   return 1;
 }
 
+/* ---- 删除接面网（2026-12-12 用户要求）-----------------------------------
+ * 用户原话：「路点菜单中没有删除接面网的菜单，nodelink 有的时候也需要删除，给一个删除入口。」
+ * 入口放在「路线 → 删除连线 / 跳链 / 接面网」。准星对准绿线或线的起点路点都行：
+ *   1) 先按绿线采样找最近的一条（和选路点同一个垂直距离判据）；
+ *   2) 线没压中再退回按路点方块选；
+ *   3) 只摘这条线对应的「点↔面」连接，同一点上的其它接面网不动；
+ *   4) 插件建的连 UCF_NodeLink / UCF_NodeLinkEnd 一起销毁，草稿里的 nodelink add 行
+ *      按「起点 + 目标」精确删掉；
+ *   5) 地图原生的 NodeLink 没有草稿行，只把 deleteConnection 打开并 Apply，本次会话
+ *      断开，重进图会恢复（toast 里写明）。 */
+static int nav_pick_nodelink(V3* outP, V3* outQ, const char* who, const char* failMsg) {
+  P g = navfix_point_graph();
+  V3 o, d;
+  int i, best = -1;
+  float bestPerp = 1.0e9f, bestT = 1.0e9f;
+  if (!g) { toast_bad("这里没有点图（不在房间里？）"); return 0; }
+  if (!cam_xray(&o, &d)) {
+    elog("%s: no camera / no crosshair ray", who);
+    toast_bad("取不到准星射线（相机没就绪）");
+    return 0;
+  }
+  nav_nodelink_vis_refresh();          /* 先按场景里的 NodeLink 重建端点表 */
+  for (i = 0; i < g_nlVisN; i++) {
+    V3 a = g_nlVisA[i], b = g_nlVisB[i];
+    float len = sqrtf(nav_d2(&a, &b));
+    int steps, s;
+    if (len < 0.05f) continue;
+    steps = (int)(len / 0.5f);
+    if (steps < 1) steps = 1;
+    if (steps > 40) steps = 40;
+    for (s = 0; s <= steps; s++) {
+      float f = (float)s / (float)steps;
+      V3 q;
+      float vx, vy, vz, t, perp2, perp, tol;
+      q.x = a.x + (b.x - a.x) * f;
+      q.y = a.y + (b.y - a.y) * f;
+      q.z = a.z + (b.z - a.z) * f;
+      vx = q.x - o.x; vy = q.y - o.y; vz = q.z - o.z;
+      t = vx * d.x + vy * d.y + vz * d.z;
+      if (t < 0.25f) continue;
+      perp2 = vx * vx + vy * vy + vz * vz - t * t;
+      if (perp2 < 0.0f) perp2 = 0.0f;
+      perp = sqrtf(perp2);
+      tol = 0.45f + 0.02f * t;
+      if (tol > 3.0f) tol = 3.0f;
+      if (perp > tol) continue;
+      if (perp < bestPerp - 1.0e-4f || (perp <= bestPerp + 1.0e-4f && t < bestT)) {
+        bestPerp = perp;
+        bestT = t;
+        best = i;
+      }
+    }
+  }
+  if (best >= 0) {
+    V3 a = g_nlVisA[best], b = g_nlVisB[best];
+    int ia = nav_find_any(g, &a, 0.35f);   /* 死点上的旧接面网也要能删 */
+    int ib = nav_find_any(g, &b, 0.35f);
+    if (ia >= 0 && ib < 0) { *outP = a; *outQ = b; return 1; }
+    if (ib >= 0 && ia < 0) { *outP = b; *outQ = a; return 1; }
+    if (ia >= 0 && ib >= 0) {
+      toast_bad("这条接面网两端都是路点（点图连线），用「点图连线（A-B）」那项删");
+      elog("%s: nodelink both ends are point nodes", who);
+      return 0;
+    }
+    toast_bad("这条接面网两端都不在点图上，这个入口只删「路点→面网」");
+    elog("%s: nodelink neither end is a point node", who);
+    return 0;
+  }
+  /* 绿线没压中：退回按起点路点选（线太细 / 被墙挡时也能删） */
+  i = nav_pick_menu(who, failMsg);
+  if (i < 0) return 0;
+  {
+    V3 p, op;
+    P pn = nav_node(g, i), cons;
+    int n, k;
+    nav_pos(pn, &p);
+    n = nav_conn_get(pn, &cons);
+    for (k = 0; k < n; k++) {
+      P on = *(P*)((char*)cons + 0x10 + k * 12);
+      if (!on || !mem_ok(on, 0x10)) continue;
+      if (*(P*)on == *(P*)pn) continue;
+      nav_pos(on, &op);
+      *outP = p;
+      *outQ = op;
+      return 1;
+    }
+    toast_bad("这个点没有接到面网（紫线才是连上的）");
+    elog("%s: point has no foreign connection", who);
+  }
+  return 0;
+}
+
+/* 面网节点那边不能用 nav_conn_set：它按 +0x8 的 nodeIndex 把新数组记进
+ * g_connRoot[NAV_MAXN]，面网节点的索引可能超出这个表，句柄会被当场释放，
+ * 连接数组失去强根。这里走游戏自己的 GraphNode.RemoveConnection。 */
+static int nav_remove_conn_via_api(P nd, P other) {
+  P cls, m = 0;
+  void* exc = 0;
+  void* args[1];
+  int depth = 0;
+  if (!nd || !other || !x_class_get_method_from_name || !x_runtime_invoke) return 0;
+  cls = *(P*)nd;
+  while (cls && depth++ < 8) {
+    m = x_class_get_method_from_name(cls, "RemoveConnection", 1);
+    if (m) break;
+    cls = x_class_get_parent ? x_class_get_parent(cls) : 0;
+  }
+  if (!m) {
+    elog("nodelink-del: GraphNode.RemoveConnection 没找到（类 %p）", (void*)cls);
+    return 0;
+  }
+  args[0] = other;
+  x_runtime_invoke(m, nd, args, &exc);
+  if (exc) {
+    elog("nodelink-del: GraphNode.RemoveConnection 抛异常");
+    return 0;
+  }
+  return 1;
+}
+
+void nav_nodelink_delete_here(void) {
+  P g = navfix_point_graph();
+  V3 p, q;
+  P pn, cons;
+  int ia, n, i, j, removed = 0, lines = 0, ngo = 0, native = 0;
+  if (!g) { toast_bad("这里没有点图（不在房间里？）"); return; }
+  if (!nav_pick_nodelink(&p, &q, "nodelink-del",
+                         "准星对准接面网绿线（或它的起点路点）再按 5")) return;
+  ia = nav_find_any(g, &p, 0.35f);
+  if (ia < 0) { toast_bad("这条接面网的起点不在点图上"); return; }
+  pn = nav_node(g, ia);
+
+  /* 只摘「这个点 → q 最近那颗面网点」这一条。q 对不上时，如果这个点只有
+   * 一条跨图连接，也认它（老线 / 面网点重烘后坐标会差一点）。 */
+  {
+    P found = 0;
+    float bestd = 1.0f;                 /* 1.0 m 内取最近，不把旁边那条也删掉 */
+    n = nav_conn_get(pn, &cons);
+    for (i = 0; i < n; i++) {
+      P on = *(P*)((char*)cons + 0x10 + i * 12);
+      V3 op;
+      float d2;
+      if (!on || !mem_ok(on, 0x10)) continue;
+      if (*(P*)on == *(P*)pn) continue;
+      nav_pos(on, &op);
+      d2 = nav_d2(&op, &q);
+      if (d2 <= bestd) { bestd = d2; found = on; }
+    }
+    if (found) {
+      int a = nav_conn_set(pn, found, 0);
+      int b = nav_remove_conn_via_api(found, pn);   /* 双向线两边都要摘；面网侧走游戏 API */
+      if (a || b) removed++;
+      else elog("nodelink-del: 连接表里两边都没有这条边（可能已经断过）");
+      if (a && !b) elog("nodelink-del: 点侧已断，面网侧没断开（可能留一条单向边）");
+    }
+  }
+  if (!removed) {
+    int foreign = 0, last = -1;
+    n = nav_conn_get(pn, &cons);
+    for (i = 0; i < n; i++) {
+      P on = *(P*)((char*)cons + 0x10 + i * 12);
+      if (!on || !mem_ok(on, 0x10)) continue;
+      if (*(P*)on == *(P*)pn) continue;
+      foreign++;
+      last = i;
+    }
+    if (foreign == 1) {
+      P on = *(P*)((char*)cons + 0x10 + last * 12);
+      int a = nav_conn_set(pn, on, 0);
+      int b = nav_remove_conn_via_api(on, pn);
+      if (a || b) removed++;
+      elog("nodelink-del: target mismatch, removed the only foreign link on the point");
+    }
+  }
+
+  lines = nav_manual_line_drop_target(&p, &q);
+  /* 这个点如果还有别的接面网行，别把「已建过」标记摘掉：图重扫时会把剩下那条
+   * 再建一遍，变成重复绿线。 */
+  if (!nav_manual_line_has(&p)) nav_manual_seen_drop(&p);
+
+  /* 地图原生的：没有草稿行可摘。打开 deleteConnection 再 Apply，本会话不会再被
+   * OnPostScan 加回来；没写 nodelink del 行，重进图仍是原样。
+   * 插件建的那些也在场景里，按 g_nlGo.nl 认出来跳过，留到下一步销毁。 */
+  {
+    P t = nodelink_type(), arr;
+    arr = t ? ((find_objs_t)RVA(R_FINDOBJS))(t, 1, 0) : 0;
+    if (arr) {
+      int n2 = *(int*)((char*)arr + 0x0C);
+      if (n2 < 0) n2 = 0;
+      if (n2 > 4096) n2 = 4096;
+      for (i = 0; i < n2; i++) {
+        P c = *(P*)((char*)arr + 0x10 + i * 4), end;
+        V3 a, b;
+        int k, ours = 0;
+        if (!c || !mem_ok(c, 0x28) || !uobj_live(c)) continue;
+        if (*(unsigned char*)((char*)c + 0x29)) continue;
+        for (k = 0; k < g_nlGoN; k++)
+          if (g_nlGo[k].nl == c) { ours = 1; break; }
+        if (ours) continue;                 /* 插件建的：下一步销毁，不走原生标记 */
+        end = *(P*)((char*)c + 0x20);
+        if (!end || !mem_ok(end, 0x10) || !uobj_live(end)) continue;
+        if (!comp_pos(c, &a)) continue;
+        ((get_pos_t)RVA(R_GET_POS_INJ))(end, &b, 0);
+        /* 原生的起止方向不固定：组件在哪头都认，别只认 start = 路点 */
+        if (!((nav_d2(&a, &p) <= 0.1225f && nav_d2(&b, &q) <= 2.25f) ||
+              (nav_d2(&b, &p) <= 0.1225f && nav_d2(&a, &q) <= 2.25f))) continue;
+        *(unsigned char*)((char*)c + 0x29) = 1;    /* deleteConnection */
+        ((void (*)(P, void*))RVA(R_NL_APPLY))(c, 0);
+        native++;
+      }
+    }
+  }
+
+  /* 插件建的：连场景对象一起销毁（只摘连接的话绿线还在） */
+  for (i = 0, j = 0; i < g_nlGoN; i++) {
+    int match = (nav_d2(&g_nlGo[i].p, &p) <= 0.1225f && nav_d2(&g_nlGo[i].q, &q) <= 2.25f) ||
+                (nav_d2(&g_nlGo[i].q, &p) <= 0.1225f && nav_d2(&g_nlGo[i].p, &q) <= 2.25f);
+    if (match) {
+      if (g_nlGo[i].go && uobj_live(g_nlGo[i].go))
+        ((destroy_t)RVA(R_DESTROY))(g_nlGo[i].go, 0);
+      if (g_nlGo[i].end && uobj_live(g_nlGo[i].end))
+        ((destroy_t)RVA(R_DESTROY))(g_nlGo[i].end, 0);
+      ngo++;
+      continue;
+    }
+    if (j != i) g_nlGo[j] = g_nlGo[i];
+    j++;
+  }
+  g_nlGoN = j;
+
+  if (!removed && !lines && !ngo && !native) {
+    toast_bad("这条接面网已经断了：没有可删的连接、草稿行或场景对象");
+    elog("nodelink-del: nothing removed at (%.2f %.2f %.2f) -> (%.2f %.2f %.2f)",
+         p.x, p.y, p.z, q.x, q.y, q.z);
+    return;
+  }
+  nav_refresh(g);                           /* 点的连接表换了：重建最近点索引 */
+  nav_floodfill("nodelink del");
+  nav_nodelink_vis_refresh();
+  if (lines || ngo) editor_dirty_nav();     /* 只有原生删除不改草稿，不点亮未保存 */
+  g_visDirty = 1;
+  elog("nodelink-del: point (%.2f %.2f %.2f) -> target (%.2f %.2f %.2f) "
+       "removed=%d lines=%d plugin=%d native=%d",
+       p.x, p.y, p.z, q.x, q.y, q.z, removed, lines, ngo, native);
+  toast_ok("已删接面网：点 (%.1f %.1f %.1f) ↔ 面 (%.1f %.1f %.1f) · 断 %d 边 · 删 %d 行%s · Ctrl+S 保存",
+           p.x, p.y, p.z, q.x, q.y, q.z, removed, lines,
+           (native && !ngo) ? "（原生：本次会话断开，重进图恢复）" : "");
+}
+
 /* ---- 移动点位（2026-12-04 用户要求）-------------------------------------
  * F2「移动点位」：准星选一个点图节点，之后 8/2/4/6 水平、7/9 升降，每步 0.1 m。
  * 同一位置 0.35 m 内的节点一起动（普通路点 + 跳跃点端点常常是同一个位置）。
@@ -1804,6 +2063,12 @@ static void nav_move_nodelink_gos(const V3* oldp, const V3* newp) {
   for (i = 0; i < g_nlVisN; i++) {
     if (nav_d2(&g_nlVisA[i], oldp) < 0.1225f) g_nlVisA[i] = *newp;
     if (nav_d2(&g_nlVisB[i], oldp) < 0.1225f) g_nlVisB[i] = *newp;
+  }
+  /* 删除入口按 g_nlGo 的起点 / 目标找场景对象；点挪了这里也要跟着挪，
+   * 否则挪完再删接面网就找不到那个 UCF_NodeLink。 */
+  for (i = 0; i < g_nlGoN; i++) {
+    if (nav_d2(&g_nlGo[i].p, oldp) < 0.1225f) g_nlGo[i].p = *newp;
+    if (nav_d2(&g_nlGo[i].q, oldp) < 0.1225f) g_nlGo[i].q = *newp;
   }
 }
 
@@ -2106,6 +2371,14 @@ static int make_nodelink(V3 a, V3 b) {
   UCF_SET_ACTIVE(goA, 1, 0);
   UCF_SET_ACTIVE(goB, 1, 0);
   nav_nl_vis_add(a, b);
+  if (g_nlGoN < NLSEEN_MAX) {
+    g_nlGo[g_nlGoN].p = a;
+    g_nlGo[g_nlGoN].q = b;
+    g_nlGo[g_nlGoN].go = goA;
+    g_nlGo[g_nlGoN].end = goB;
+    g_nlGo[g_nlGoN].nl = nl;
+    g_nlGoN++;
+  }
   return 1;
 }
 /* 场景里所有 NodeLink（原生 + 插件补的）都扫一遍，填可视化端点表。
@@ -2122,7 +2395,8 @@ int nav_nodelink_vis_refresh(void) {
   for (i = 0; i < n && g_nlVisN < NL_VIS_MAX; i++) {
     P c = *(P*)((char*)arr + 0x10 + i * 4), end;
     V3 a, b;
-    if (!c || !mem_ok(c, 0x28)) continue;
+    if (!c || !mem_ok(c, 0x28) || !uobj_live(c)) continue;
+    if (*(unsigned char*)((char*)c + 0x29)) continue;   /* deleteConnection：已标记删除（原生，本次会话） */
     end = *(P*)((char*)c + 0x20);          /* NodeLink.end (Transform) */
     if (!end || !mem_ok(end, 0x10) || !uobj_live(end)) continue;
     if (!comp_pos(c, &a)) continue;
@@ -2213,6 +2487,17 @@ static int nav_manual_seen(const V3* p) {
 static void nav_manual_seen_add(const V3* p) {
   if (g_nlSeenN < NLSEEN_MAX) g_nlSeenP[g_nlSeenN++] = *p;
 }
+/* 删掉接面网后把「这条已经建过」的标记一起摘掉：否则图重扫时
+ * nav_apply_nodelinks 会以为还建着，不再补这条线。 */
+static void nav_manual_seen_drop(const V3* p) {
+  int i, j = 0;
+  for (i = 0; i < g_nlSeenN; i++) {
+    if (nav_d2(&g_nlSeenP[i], p) < 0.1225f) continue;
+    if (j != i) g_nlSeenP[j] = g_nlSeenP[i];
+    j++;
+  }
+  g_nlSeenN = j;
+}
 /* 清单里有没有这个点的 nodelink 行（防重复加）。 */
 static int nav_manual_line_has(const V3* p) {
   int i;
@@ -2227,6 +2512,34 @@ static int nav_manual_line_drop(const V3* p) {
   int i, j = 0, n = 0;
   for (i = 0; i < g_manualN; i++) {
     if (nav_d2(&g_manual[i], p) < 0.1225f) { n++; continue; }
+    if (j != i) {
+      g_manual[j] = g_manual[i];
+      g_manualT[j] = g_manualT[i];
+      g_manualTOn[j] = g_manualTOn[i];
+    }
+    j++;
+  }
+  g_manualN = j;
+  return n;
+}
+/* 按「起点 + 目标」删草稿行：一个点可能有多条接面网（连到不同楼层 / 面片），
+ * 删除入口对准哪条就只删哪条。没有目标列的老行按起点删。 */
+static int nav_manual_line_drop_target(const V3* p, const V3* q) {
+  int i, j = 0, n = 0, match = 0;
+  if (!p) return 0;
+  if (q) {
+    for (i = 0; i < g_manualN; i++) {
+      if (nav_d2(&g_manual[i], p) > 0.1225f) continue;
+      if (g_manualTOn[i] && nav_d2(&g_manualT[i], q) <= 2.25f) { match = 1; break; }
+    }
+  }
+  for (i = 0; i < g_manualN; i++) {
+    int drop = 0;
+    if (nav_d2(&g_manual[i], p) <= 0.1225f) {
+      if (match) drop = g_manualTOn[i] && nav_d2(&g_manualT[i], q) <= 2.25f;
+      else drop = !g_manualTOn[i];
+    }
+    if (drop) { n++; continue; }
     if (j != i) {
       g_manual[j] = g_manual[i];
       g_manualT[j] = g_manualT[i];
@@ -3105,6 +3418,7 @@ void nav_edit_tick(void) {
     g_growMade = 0;
     g_nlVisN = 0;        /* 换图：可视化端点表也清空 */
     g_nlSeenN = 0;       /* 换图：手动接面网随旧场景销毁，重新建 */
+    g_nlGoN = 0;         /* 换图：插件建的 NodeLink 场景对象跟着旧场景销毁 */
     g_manualN = 0;       /* 换图：手动行从新图文件重新读 */
     g_jumpSeenN = 0;     /* 换图：跳链只对旧图建过一次，新图要重来 */
   g_nativeJumpLogged = 0;

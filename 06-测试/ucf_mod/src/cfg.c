@@ -38,6 +38,7 @@ static const CFG_DEF g_defs[] = {
   { "vis_bot",        1, "可视化：准星选中人机的路径 / 目标 / 行为（Ctrl+B 钉住 / 切换）" },
   { "vis_bot_all",    1, "可视化：全员状态标签（第一行=在干什么，第二行=顶墙 / 没路）" },
   { "vis_pathtest",   1, "现场寻路测试：F8 准星点 A/B，用游戏自己的 A* 算真实路径并画出来" },
+  { "vis_pathtest_gc", 0, "寻路测试自检：每次算完、Release 之前强拉一次 GC，验证 Path 生命周期（默认关）" },
   { "vis_tag",        1, "PointNodeTagModifier：标签区（不走名单）" },
   { "bot_crouchjump", 1, "人机蹲跳：录到 ct 的跳链，人机在空中自动蹲（写 Bot.crouchEndTime）" },
   { "bot_crouchwalk", 1, "人机蹲走：路过录制里蹲着的路点（node add 第 5 列）自动蹲" },

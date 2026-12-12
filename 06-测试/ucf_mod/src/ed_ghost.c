@@ -436,14 +436,19 @@ void ghost_tick(void) {
       if (c) { w = c->w; h = c->h; d = c->d; yaw = c->yaw; }
       /* 新建：和按 5 建梯子同一套落点（近墙打点压到脚底）；准星落在某根梯子顶端时
        * 直接画成接在它上面（同一根竖线），和 C_NEW 里的 climb_stack_target 同一份规则。
-       * 移动：C_MOVE 一直没做脚底修正，这里也不做 —— 预览看到哪，按 5 就挪到哪。 */
+       * 移动：和按 5 确认同一份磁吸（靠近别的梯子顶面就贴上去），不做脚底修正。 */
       if (cmode == 1) {
-        V3 sp;
+        V3 sp, nrm, p2;
         CLIMB* base;
+        nrm.x = nrm.y = nrm.z = 0.0f;
+        /* 同一个准星再要一次法线：贴墙要看命中的是不是竖面 */
+        if (cam_point_normal(&p2, &nrm)) p = p2;
         climb_place_point(&p);
         base = climb_stack_target(&p, &sp, &yaw);
         if (base) { p = sp; w = base->w; h = base->h; d = base->d; }
+        else climb_wall_fit(&nrm, &p, d, &yaw);   /* 和 C_NEW 同一份贴墙规则 */
       }
+      if (cmode == 2 && c) climb_move_snap(c, &p, &yaw);
       q = p;
       q.y += 0.02f;               /* 底面离地 2 cm：贴着地面画会闪 */
       sc.x = (w > 0.01f) ? w / 1.5f : 1.0f;

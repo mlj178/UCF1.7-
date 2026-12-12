@@ -902,10 +902,26 @@ void mk_set_path(void) {
  * 不写进点图草稿；markers.txt 只存一条 climb 记录。 */
 static int g_climbMoveArmed;
 static int g_climbDelArm;
+/* 连续按 ←/→ 调宽 / 高 / 厚：同一根、同一个量、间隔 < 800 ms 并进上一步撤销，
+ * 否则按住一秒就是几十条撤销记录，把「撤销一步」变成「撤销 0.1 m」。 */
+static DWORD g_climbAdjAt;
+static int g_climbAdjTop = -1, g_climbAdjStep = -1, g_climbAdjSlot = -1, g_climbAdjWhat = -1;
+/* 移动梯子：选中一根时把它上面连续叠着的一列记下来，确认时整列按同一个位移走。
+ * 不记的话只挪下面那根，上面那根留在原地，接缝就裂开了。 */
+#define CLIMB_MOVE_MAX (CLIMB_MAX - 1)
+static int g_climbMoveN;
+static int g_climbMoveSlot[CLIMB_MOVE_MAX];
+static V3  g_climbMoveFrom[CLIMB_MOVE_MAX];
 static P g_climbBots[64];
 static P g_climbLocal;
 static int g_climbBotN;
 static DWORD g_climbScanAt;
+
+/* 到顶送出去之后的宽限表（见 climb_top_landing）：换图要一起清。 */
+#define CLIMB_GRACE_MS 1500
+#define CLIMB_GRACE_MAX 8
+static P g_climbGraceP[CLIMB_GRACE_MAX];
+static DWORD g_climbGraceAt[CLIMB_GRACE_MAX];
 
 static void climb_update_ref(CLIMB* c) {
   V3 top, e;
@@ -929,6 +945,7 @@ CLIMB* climb_sel_get(void) {
 void climb_cancel_modes(void) {
   g_climbMoveArmed = 0;
   g_climbDelArm = 0;
+  g_climbMoveN = 0;          /* 取消移动：上面那列也不再记着一起走 */
 }
 
 int climb_move_armed(void) { return g_climbMoveArmed; }
@@ -942,6 +959,29 @@ void climb_place_point(V3* p) {
   if (editor_player_feet(&feet) &&
       fabsf(p->x - feet.x) < 2.0f && fabsf(p->z - feet.z) < 2.0f &&
       p->y > feet.y + 0.8f) p->y = feet.y;
+}
+
+/* 贴墙：准星打在竖面上时，梯子的正面沿墙面法线（朝玩家），背面贴在墙上。
+ * 2026-12-12 用户要求：玩家站位不可能正好垂直于墙，按相机朝向摆出来的梯子会斜着
+ * 卡进墙面、和墙留一条缝。改成用命中面的法线定朝向，底面再从墙面往外让半个厚度，
+ * 这样人站歪了也还是和墙平行、背面贴墙。
+ * 打地面 / 屋顶（法线偏竖直）不动，仍按相机朝向。返回 1 = 按墙面对齐了。
+ * depth 传 0 表示只要朝向、不动位置（菜单「朝向」那一项用）。 */
+int climb_wall_fit(const V3* nrm, V3* p, float depth, float* yaw) {
+  V3 h;
+  float len;
+  if (!nrm || !p) return 0;
+  if (fabsf(nrm->y) > 0.6f) return 0;        /* 地面 / 屋顶：没有可贴的竖面 */
+  h.x = nrm->x; h.y = 0.0f; h.z = nrm->z;
+  len = sqrtf(h.x * h.x + h.z * h.z);
+  if (len < 0.2f) return 0;                  /* 法线几乎竖着：同样是地面 */
+  h.x /= len; h.z /= len;
+  if (yaw) *yaw = yaw_of_dir(&h);            /* 正面朝法线 = 朝玩家 */
+  if (depth > 0.0f) {
+    p->x += h.x * (depth * 0.5f);            /* 背面贴墙：中心从墙面往外让半个厚度 */
+    p->z += h.z * (depth * 0.5f);
+  }
+  return 1;
 }
 
 /* 连铺：准星落在某个梯子顶端附近时，新梯子接在它上面。
@@ -978,55 +1018,250 @@ CLIMB* climb_stack_target(const V3* hit, V3* outP, float* outYaw) {
   return best;
 }
 
+/* ---- 移动梯子的磁吸 / 整列移动（2026-12-12）---------------------------
+ * 新建时 climb_stack_target 会把新梯子吸到下面那根顶面；移动时以前直接
+ * c->p = 准星落点，不吸附，也不管上面叠着的几根，原来贴合的上下两根就错开了。
+ * 现在移动确认也走同一套窗口；选中一根时把上面连续叠着的一列记下来，
+ * 确认时整列按同一个位移走，接缝不会因为只挪下面那根而裂开。 */
+static int climb_move_is_carried(int slot) {
+  int i;
+  for (i = 0; i < g_climbMoveN; i++)
+    if (g_climbMoveSlot[i] == slot) return 1;
+  return 0;
+}
+
+/* 从选中的那根往上找叠着的一列：底面离这根顶面 1 m 内、x/z 0.75 m 内、
+ * 朝向差不超过 10°，再继续往上一层一层找。窗口比接缝判定宽，是为了把
+ * 以前移动后已经错开 / 留缝的上下两根也收进来，确认时重新贴成一条竖线。 */
+static void climb_move_collect(int slot) {
+  int seen[CLIMB_MAX];
+  int queue[CLIMB_MAX];
+  int qn = 0, qh = 0, i;
+  g_climbMoveN = 0;
+  if (slot < 0 || slot >= CLIMB_MAX) return;
+  memset(seen, 0, sizeof seen);
+  seen[slot] = 1;
+  queue[qn++] = slot;
+  while (qh < qn) {
+    int cur = queue[qh++];
+    CLIMB* base = &g_climb[cur];
+    float top = base->p.y + base->h;
+    for (i = 0; i < CLIMB_MAX; i++) {
+      CLIMB* u = &g_climb[i];
+      float dx, dz;
+      if (i == cur || seen[i] || !u->refGo || !uobj_live(u->refGo)) continue;
+      if (fabsf(u->p.y - top) > 1.0f) continue;
+      dx = u->p.x - base->p.x; dz = u->p.z - base->p.z;
+      if (dx * dx + dz * dz > 0.5625f) continue;   /* 0.75 m */
+      if (fabsf(yaw_norm(u->yaw - base->yaw)) > 10.0f) continue;
+      seen[i] = 1;
+      queue[qn++] = i;
+      if (g_climbMoveN < CLIMB_MOVE_MAX) {
+        g_climbMoveSlot[g_climbMoveN] = i;
+        g_climbMoveFrom[g_climbMoveN] = u->p;
+        g_climbMoveN++;
+      }
+    }
+  }
+  /* 从低到高排：确认时按这个顺序往上贴，每根的底面正好接在前一根顶面。 */
+  for (i = 1; i < g_climbMoveN; i++) {
+    int j2 = i;
+    int s = g_climbMoveSlot[i];
+    V3 f = g_climbMoveFrom[i];
+    while (j2 > 0 && f.y < g_climbMoveFrom[j2 - 1].y) {
+      g_climbMoveSlot[j2] = g_climbMoveSlot[j2 - 1];
+      g_climbMoveFrom[j2] = g_climbMoveFrom[j2 - 1];
+      j2--;
+    }
+    g_climbMoveSlot[j2] = s;
+    g_climbMoveFrom[j2] = f;
+  }
+}
+
+/* 移动确认：把底面对到附近梯子的顶面。返回吸附到的梯子 id，0 = 没吸附。
+ * 和新建 climb_stack_target 用同一个窗口；self 和这次跟着走的整列成员不参与，
+ * 否则会把移动中的梯子吸到自己或自己上面那根上。 */
+int climb_move_snap(const CLIMB* self, V3* p, float* yaw) {
+  int i, best = -1;
+  float bestScore = 1.0e9f, bestTop = 0.0f;
+  if (!self || !p) return 0;
+  for (i = 0; i < CLIMB_MAX; i++) {
+    CLIMB* b = &g_climb[i];
+    float dx, dz, hd, top, dy, score;
+    if (b == self || !b->refGo || !uobj_live(b->refGo)) continue;
+    if (climb_move_is_carried(i)) continue;
+    dx = p->x - b->p.x;
+    dz = p->z - b->p.z;
+    hd = sqrtf(dx * dx + dz * dz);
+    if (hd > 1.0f) continue;
+    top = b->p.y + b->h;
+    dy = p->y - top;
+    if (dy < -1.0f || dy > 0.6f) continue;
+    score = hd + fabsf(dy) * 0.5f;
+    if (score < bestScore) {
+      bestScore = score;
+      best = i;
+      bestTop = top;
+    }
+  }
+  if (best < 0) return 0;
+  p->x = g_climb[best].p.x;
+  p->z = g_climb[best].p.z;
+  p->y = bestTop;                       /* 底面贴下面那根的顶面，严丝合缝 */
+  if (yaw) *yaw = g_climb[best].yaw;    /* 整列同一朝向 */
+  return g_climb[best].id;
+}
+
 void climb_reset(void) {
   g_climbN = 0;
   g_climbSel = -1;
   g_climbMoveArmed = 0;
   g_climbDelArm = 0;
+  g_climbAdjAt = 0;
+  g_climbAdjTop = g_climbAdjStep = g_climbAdjSlot = g_climbAdjWhat = -1;
+  g_climbMoveN = 0;
   g_climbBotN = 0;
   g_climbLocal = 0;
   g_climbScanAt = 0;
   memset(g_climbBots, 0, sizeof g_climbBots);
   memset(g_climb, 0, sizeof g_climb);
+  memset(g_climbGraceP, 0, sizeof g_climbGraceP);   /* 换图后旧 Player 指针作废 */
+  memset(g_climbGraceAt, 0, sizeof g_climbGraceAt);
+  /* 换图 / 重读 markers：梯子槽位整个换掉，撤销记录里的 slot 不再可信 */
+  g_climbEdN = 0;
+  g_climbRedoN = 0;
 }
 
-static int climb_pick_nearest(void) {
-  V3 hit;
+/* 2026-12-12 用户要求：宽 / 高 / 厚 / 移动 / 删除都要针对**准星对准的那根**梯子。
+ * 以前 climb_pick_nearest 拿准星落点比「底部 / 顶部中心的水平距离」，5 m 内取最近：
+ *   - 梯子没有碰撞体，准星射线会穿过去打到后面的墙或地面，落点根本不是梯子；
+ *   - 只比水平距离，不看竖直和体积，旁边一根更近就会被选中；
+ *   - 5 m 内没找到就退回上一次选中的那根，于是一直在操作旧梯子。
+ * 现在直接用准星射线和梯子体积（OBB）求交：射线真正穿过谁，就选谁。 */
+
+/* 局部坐标轴（和 draw_climb_vis 的 right / fwd 同一套）：
+ *   right = (cos yaw, 0, sin yaw)  -> 宽
+ *   fwd   = (sin yaw, 0, -cos yaw) -> 厚
+ *   p 是底面中心，竖直范围 0..h。 */
+static int climb_ray_box(const CLIMB* c, const V3* o, const V3* d, float* outT) {
+  float rad = 0.01745329252f;
+  float s = sinf(c->yaw * rad), co = cosf(c->yaw * rad);
+  float vx = o->x - c->p.x, vy = o->y - c->p.y, vz = o->z - c->p.z;
+  float ox = vx * co + vz * s;
+  float oz = vx * s - vz * co;
+  float dx = d->x * co + d->z * s;
+  float dz = d->x * s - d->z * co;
+  float dy = d->y;
+  float tmin = -1.0e9f, tmax = 1.0e9f;
+  float a, b, t;
+  if (c->w <= 0.0f || c->h <= 0.0f || c->d <= 0.0f) return 0;
+  /* X：宽 */
+  if (fabsf(dx) < 1.0e-6f) {
+    if (ox < -c->w * 0.5f || ox > c->w * 0.5f) return 0;
+  } else {
+    a = (-c->w * 0.5f - ox) / dx;
+    b = ( c->w * 0.5f - ox) / dx;
+    if (a > b) { t = a; a = b; b = t; }
+    if (a > tmin) tmin = a;
+    if (b < tmax) tmax = b;
+    if (tmin > tmax) return 0;
+  }
+  /* Y：高（底面 0，顶面 h） */
+  if (fabsf(dy) < 1.0e-6f) {
+    if (vy < 0.0f || vy > c->h) return 0;
+  } else {
+    a = (0.0f - vy) / dy;
+    b = (c->h - vy) / dy;
+    if (a > b) { t = a; a = b; b = t; }
+    if (a > tmin) tmin = a;
+    if (b < tmax) tmax = b;
+    if (tmin > tmax) return 0;
+  }
+  /* Z：厚 */
+  if (fabsf(dz) < 1.0e-6f) {
+    if (oz < -c->d * 0.5f || oz > c->d * 0.5f) return 0;
+  } else {
+    a = (-c->d * 0.5f - oz) / dz;
+    b = ( c->d * 0.5f - oz) / dz;
+    if (a > b) { t = a; a = b; b = t; }
+    if (a > tmin) tmin = a;
+    if (b < tmax) tmax = b;
+    if (tmin > tmax) return 0;
+  }
+  if (tmax < 0.05f) return 0;               /* 在相机背后 / 贴脸 */
+  if (outT) *outT = (tmin > 0.05f) ? tmin : 0.05f;
+  return 1;
+}
+
+int climb_pick_crosshair(void) {
+  V3 o, d, wallP;
+  float wallT = -1.0f;
   int i, best = -1;
-  float bestd = 25.0f;   /* 5 m 内才算选中 */
-  if (!cam_point(&hit) && !editor_player_feet(&hit)) return -1;
+  float bestT = 1.0e9f;
+  if (!cam_xray(&o, &d)) return -1;
+  if (cam_point_ray(&wallP, 0, 0)) {
+    float x = wallP.x - o.x, y = wallP.y - o.y, z = wallP.z - o.z;
+    float t = x * d.x + y * d.y + z * d.z;
+    float perp2 = x * x + y * y + z * z - t * t;
+    /* 准星射线打空时 cam_point_ray 会改打一条竖直向下的兜底射线，那个落点不在
+     * 准星射线上。拿它当墙会把「梯子后面是天空」全挡掉（偏 10 m 也算墙后）。
+     * 只认落在射线上的命中点（垂直距离 0.5 m 内）。 */
+    if (perp2 <= 0.25f) wallT = t;
+  }
   for (i = 0; i < CLIMB_MAX; i++) {
     CLIMB* c = &g_climb[i];
-    V3 top;
-    float dx, dz, d2;
+    float t;
     if (!c->refGo) continue;
-    top = c->p; top.y += c->h;
-    dx = hit.x - c->p.x; dz = hit.z - c->p.z;
-    d2 = dx * dx + dz * dz;
-    dx = hit.x - top.x; dz = hit.z - top.z;
-    if (dx * dx + dz * dz < d2) d2 = dx * dx + dz * dz;
-    if (d2 < bestd) { bestd = d2; best = i; }
-  }
-  if (best >= 0 && best != g_climbSel) {
-    g_climbSel = best;
-    elog("climb: select #%d", g_climb[best].id);
+    if (!uobj_live(c->refGo)) continue;
+    if (!climb_ray_box(c, &o, &d, &t)) continue;
+    if (t > 80.0f) continue;                /* 80 m 外屏幕上一个点，不选 */
+    /* 被墙挡在后面的梯子不算：射线先打到墙，体积交点在墙后 1 m 以上。
+     * 体积背面本来就贴在墙上，正常瞄准时 t 比墙近半个厚度，不会被这条挡掉。 */
+    if (wallT > 0.0f && t > wallT + 1.0f) continue;
+    /* 连铺的梯子首尾相接，准星停在接缝上时两根的交点几乎同距：取上面那根，
+     * 和「刚接上去就想调新那根」的顺序一致；瞄中段时只有一根会中，不受影响。 */
+    if (t < bestT - 0.15f ||
+        (fabsf(t - bestT) <= 0.15f && best >= 0 && c->p.y > g_climb[best].p.y)) {
+      bestT = t;
+      best = i;
+    }
   }
   return best;
 }
 
-static CLIMB* climb_ensure_sel(void) {
-  /* 先按准星选；准星附近没有梯子时才退回上一次选中的那个。
-   * 以前先看 g_climbSel，导致新建之后一直操作最后一个，移动/删除都不跟准星。 */
-  if (climb_pick_nearest() >= 0) return climb_sel_get();
-  return climb_sel_get();
+void climb_hover_tick(void) {
+  int i;
+  if (!g_wpMenuOpen || g_wpMenuSub != PG_CLIMB) return;
+  if (g_climbMoveArmed || g_climbDelArm) return;   /* 等第二次 5：锁定第一次选中的那根 */
+  i = climb_pick_crosshair();
+  if (i == g_climbSel) return;
+  g_climbSel = i;
+  if (i >= 0) elog("climb: hover select #%d", g_climb[i].id);
+  g_visDirty = 1;                           /* 金色高亮跟着准星走 */
 }
 
-int make_climb(V3 p, float yaw, float w, float h, float d, float step, int flags) {
+static CLIMB* climb_ensure_sel(void) {
+  /* 只认准星压住的那根；压不住就返回 0，让调用者提示「对准要操作的梯子」。
+   * 不再退回上一次选中：那正是「宽 / 高 / 移动 / 删除不跟准星」的来源。 */
+  int i = climb_pick_crosshair();
+  if (i < 0) return 0;
+  g_climbSel = i;
+  return &g_climb[i];
+}
+
+/* 建一个梯子。want >= 0 时优先用那个槽位（撤销「删梯子」要放回原槽，id 别乱跳），
+ * 槽位被占就退到第一个空槽。 */
+static int climb_make_at(int want, V3 p, float yaw, float w, float h, float d, float step, int flags) {
   int i;
   CLIMB* c = 0;
-  for (i = 0; i < CLIMB_MAX; i++) {
-    if (!g_climb[i].refGo) { c = &g_climb[i]; break; }
-    if (!uobj_live(g_climb[i].refGo)) { c = &g_climb[i]; break; }
+  if (want >= 0 && want < CLIMB_MAX &&
+      (!g_climb[want].refGo || !uobj_live(g_climb[want].refGo))) {
+    c = &g_climb[want];
+  } else {
+    for (i = 0; i < CLIMB_MAX; i++) {
+      if (!g_climb[i].refGo) { c = &g_climb[i]; break; }
+      if (!uobj_live(g_climb[i].refGo)) { c = &g_climb[i]; break; }
+    }
   }
   if (!c) { toast_bad("梯子数量到上限 %d 个", CLIMB_MAX); return -1; }
   memset(c, 0, sizeof *c);
@@ -1037,6 +1272,7 @@ int make_climb(V3 p, float yaw, float w, float h, float d, float step, int flags
   c->d = (d < 0.2f) ? 0.2f : (d > 2.0f ? 2.0f : d);
   c->step = (step < 0.5f) ? 0.5f : (step > 4.0f ? 4.0f : step);
   c->flags = flags;
+  i = climb_slot_of(c);
   c->id = i + 1;
   c->pending = 1;
   c->tried = 0;
@@ -1057,6 +1293,128 @@ int make_climb(V3 p, float yaw, float w, float h, float d, float step, int flags
   return i;
 }
 
+int make_climb(V3 p, float yaw, float w, float h, float d, float step, int flags) {
+  return climb_make_at(-1, p, yaw, w, h, d, step, flags);
+}
+
+/* ---- 梯子快照 / 撤销恢复（2026-12-12）----------------------------------
+ * 快照只抄能落盘的字段；refGo / refTr / 节点链是运行时产物，恢复时重建成
+ * 和「重进图读 markers.txt」一样的状态。 */
+void climb_snap(CLIMB_SNAP* out, const CLIMB* c) {
+  if (!out || !c) return;
+  out->p = c->p;
+  out->yaw = c->yaw;
+  out->w = c->w;
+  out->h = c->h;
+  out->d = c->d;
+  out->step = c->step;
+  out->flags = c->flags;
+}
+
+int climb_slot_of(const CLIMB* c) {
+  if (!c) return -1;
+  if (c < g_climb || c >= g_climb + CLIMB_MAX) return -1;
+  return (int)(c - g_climb);
+}
+
+CLIMB* climb_at(int slot) {
+  if (slot < 0 || slot >= CLIMB_MAX) return 0;
+  if (!g_climb[slot].refGo) return 0;
+  return &g_climb[slot];
+}
+
+/* 把快照套到已有梯子上：位置 / 高 / 间距变了才重建节点（宽、厚、朝向只改体积）。 */
+void climb_apply_snap(CLIMB* c, const CLIMB_SNAP* s) {
+  int need;
+  if (!c || !s) return;
+  need = (fabsf(c->p.x - s->p.x) > 0.001f ||
+          fabsf(c->p.y - s->p.y) > 0.001f ||
+          fabsf(c->p.z - s->p.z) > 0.001f ||
+          fabsf(c->h - s->h) > 0.001f ||
+          fabsf(c->step - s->step) > 0.001f);
+  c->p = s->p;
+  c->yaw = yaw_norm(s->yaw);
+  c->w = (s->w < 0.6f) ? 0.6f : (s->w > 6.0f ? 6.0f : s->w);
+  c->h = (s->h < 2.0f) ? 2.0f : (s->h > 20.0f ? 20.0f : s->h);
+  c->d = (s->d < 0.2f) ? 0.2f : (s->d > 2.0f ? 2.0f : s->d);
+  c->step = (s->step < 0.5f) ? 0.5f : (s->step > 4.0f ? 4.0f : s->step);
+  c->flags = s->flags;
+  climb_update_ref(c);
+  if (need) {
+    if (navfix_point_graph() && nav_count(navfix_point_graph()) > 0) {
+      climb_rebuild_all();          /* 位置 / 高度变了：叠着的梯子接点一起重算 */
+    } else {
+      climb_drop_nodes(c);
+      c->pending = 1;
+      c->tried = 0;
+    }
+  }
+  g_climbSel = climb_slot_of(c);
+}
+
+/* 按快照重建一根被撤销掉的梯子；返回实际槽位，-1 = 建不出来。 */
+int climb_restore_snap(const CLIMB_SNAP* s, int slot) {
+  int i;
+  CLIMB* c;
+  if (!s) return -1;
+  i = climb_make_at(slot, s->p, s->yaw, s->w, s->h, s->d, s->step, s->flags);
+  if (i < 0) return -1;
+  c = &g_climb[i];
+  if (navfix_point_graph() && nav_count(navfix_point_graph()) > 0)
+    climb_rebuild_all();            /* 连同上下叠着的梯子一起重接 */
+  g_climbSel = i;
+  return i;
+}
+
+/* 重算所有梯子的节点链：叠着的梯子拿对方的节点当接点，增删 / 移动后只重建
+ * 一根会把其它根留成断线。撤销 / 重做和整列移动用。 */
+void climb_rebuild_all(void) {
+  P g = navfix_point_graph();
+  int i;
+  if (!g || nav_count(g) <= 0) return;
+  for (i = 0; i < CLIMB_MAX; i++) {
+    CLIMB* c = &g_climb[i];
+    if (!c->refGo || !uobj_live(c->refGo)) continue;
+    climb_drop_nodes(c);
+    c->pending = 1;
+    c->tried = 0;
+  }
+  /* 从低到高建：上面那根要拿下面那根的节点当接点。按槽位顺序建的话，
+   * 撤销「删下面那根」时下层可能被放到更大的槽位，先建上层就接回地面了。 */
+  {
+    int done[CLIMB_MAX];
+    memset(done, 0, sizeof done);
+    for (;;) {
+      int best = -1;
+      float by = 0.0f;
+      for (i = 0; i < CLIMB_MAX; i++) {
+        CLIMB* c = &g_climb[i];
+        if (done[i] || !c->refGo || !uobj_live(c->refGo)) continue;
+        if (best < 0 || c->p.y < by) { best = i; by = c->p.y; }
+      }
+      if (best < 0) break;
+      done[best] = 1;
+      if (climb_build_nodes(&g_climb[best])) g_climb[best].pending = 0;
+      else g_climb[best].tried = 1;
+    }
+  }
+  elog("climb: rebuilt all ladder node chains (structural change)");
+}
+
+/* 删掉一个槽位的梯子（撤销「加梯子」、重做「删梯子」都走这里）。 */
+int climb_remove_slot(int slot) {
+  CLIMB* c;
+  if (slot < 0 || slot >= CLIMB_MAX) return 0;
+  c = &g_climb[slot];
+  if (!c->refGo) return 0;
+  climb_drop_nodes(c);
+  if (uobj_live(c->refGo)) ((destroy_t)RVA(R_DESTROY))(c->refGo, 0);
+  memset(c, 0, sizeof *c);
+  if (g_climbSel == slot) g_climbSel = -1;
+  while (g_climbN > 0 && !g_climb[g_climbN - 1].refGo) g_climbN--;
+  return 1;
+}
+
 static int climb_inside(const CLIMB* c, const V3* pos) {
   float rad = 0.01745329252f;
   float s = sinf(c->yaw * rad), co = cosf(c->yaw * rad);
@@ -1066,7 +1424,7 @@ static int climb_inside(const CLIMB* c, const V3* pos) {
   float lx = dx * co + dz * s;
   float lz = dx * s - dz * co;
   float mh = 0.35f;
-  float my = 1.0f;   /* 角色 Transform 可能不在脚底：竖直方向放宽 1 m */
+  float my = 0.35f;  /* 传进来的是脚底，竖直只留一点余量；以前用根 Transform 才要放宽 1 m */
   if (dy < -my || dy > c->h + my) return 0;
   if (fabsf(lx) > c->w * 0.5f + mh) return 0;
   if (fabsf(lz) > c->d * 0.5f + mh) return 0;
@@ -1086,41 +1444,130 @@ static void climb_clear_gravity(P pl) {
   if (vel) ((void (*)(P, void*))RVA(R_PV_CLEARGRAV))(vel, 0);
 }
 
+/* 2026-12-12：到顶那一下要"跨上平台"。人机爬到顶后位置在平台开口里、
+ * 比台面低十几厘米，攀爬状态又清不掉（它还在体积里），于是不落、不走、没路径。
+ * 做法：到顶但上不去时松手，朝顶上的接地点推一把（水平 + 一点抬升），
+ * 再给 1.5 秒宽限，别让它掉回体积里又被挂住。 */
+static int climb_grace_on(P pl) {
+  int i;
+  DWORD now = GetTickCount();
+  for (i = 0; i < CLIMB_GRACE_MAX; i++)
+    if (g_climbGraceP[i] == pl) return (now - g_climbGraceAt[i]) < CLIMB_GRACE_MS;
+  return 0;
+}
+static void climb_grace_set(P pl) {
+  int i, slot = 0;
+  DWORD now = GetTickCount();
+  for (i = 0; i < CLIMB_GRACE_MAX; i++) {
+    if (g_climbGraceP[i] == pl) { g_climbGraceAt[i] = now; return; }
+    if (!g_climbGraceP[i]) { slot = i; break; }
+    if (now - g_climbGraceAt[i] > CLIMB_GRACE_MS) { slot = i; break; }
+  }
+  g_climbGraceP[slot] = pl;
+  g_climbGraceAt[slot] = now;
+}
+/* 给速度朝 (dx,dz) 推一下：水平 speed，另外抬一点，帮它跨过平台边沿。 */
+static void climb_push(P pl, float dx, float dz, float speed, float up) {
+  P vel = *(P*)((char*)pl + PL_VELDATA);
+  float len;
+  if (!vel || !pr_readable((char*)vel + PV_VELOCITY, 12)) return;
+  len = sqrtf(dx * dx + dz * dz);
+  if (len < 1e-4f) return;
+  *(float*)((char*)vel + PV_VELOCITY) = dx / len * speed;
+  *(float*)((char*)vel + PV_VELOCITY + 4) = up;
+  *(float*)((char*)vel + PV_VELOCITY + 8) = dz / len * speed;
+}
+
+/* 到顶但上不去：离顶端不到 0.55 m、竖直速度几乎为 0、顶上有接地点。
+ * 返回 1 = 已经把人从攀爬状态里送出去。 */
+static int climb_top_landing(P pl, CLIMB* c, const V3* pos, int bot) {
+  float top, dy, dx, dz, d;
+  P vel;
+  if (!c || !pos) return 0;
+  if (c->anchorTop < 0) return 0;
+  top = c->p.y + c->h;
+  dy = top - pos->y;
+  if (dy > 0.55f || dy < -0.50f) return 0;          /* 不在顶端附近 */
+  vel = *(P*)((char*)pl + PL_VELDATA);
+  if (vel && pr_readable((char*)vel + PV_VELOCITY, 12)) {
+    float vy = *(float*)((char*)vel + PV_VELOCITY + 4);
+    if (vy > 0.6f || vy < -1.2f) return 0;          /* 还在往上冲 / 正在掉：先别插手 */
+  }
+  dx = c->anchorTopP.x - pos->x;
+  dz = c->anchorTopP.z - pos->z;
+  d = sqrtf(dx * dx + dz * dz);
+  if (d < 0.10f || d > 2.50f) return 0;             /* 接点太远：推也推不过去 */
+  climb_push(pl, dx, dz, 2.4f, 2.4f);
+  climb_set_stair(pl, 0);
+  climb_grace_set(pl);
+  elog("climb: #%d top exit (%s) at %.2f %.2f %.2f -> 朝接点 (%.2f %.2f %.2f) 推 %.2f m",
+       c->id, bot ? "bot" : "player", pos->x, pos->y, pos->z,
+       c->anchorTopP.x, c->anchorTopP.y, c->anchorTopP.z, d);
+  return 1;
+}
+
+/* 判定位置用脚底，不用 Player 根 Transform：根 Transform 在胶囊中心，比脚高约 0.9 m。
+ * 以前拿根 Transform 去比，竖直方向只能放宽 1 m 去凑；结果人机爬到一根梯子顶上
+ * 还留在"体积里"，状态交不上去，就悬在接缝上（2026-12-12 的 trace：
+ * 12.23 / 12.46 悬停 24~29 秒，反复第一次进图都卡在这）。 */
+static int climb_pos(P pl, V3* out) {
+  P tr;
+  if (!pl || !out) return 0;
+  if (player_feet_any(pl, out)) return 1;
+  tr = ((get_tr_t)RVA(R_COMP_TR))(pl, 0);
+  if (!tr) return 0;
+  ((get_pos_t)RVA(R_GET_POS_INJ))(tr, out, 0);
+  return 1;
+}
+
+/* 2026-12-12 用户要求：上下叠着的梯子当"一列"，爬到顶把状态交给上面那根。
+ * 三条规则：
+ *   1. 取包含脚底、顶最高的那一根（同一列里就是最上面那根），一路交接上去；
+ *   2. 顶已经低于脚底的那根不再挂状态（等于"这根据说爬完了"），避免人机到了
+ *      一根的顶端又被按钮回攀爬、悬在半空；
+ *   3. 原生的 climbStair（不是我们设的）永远优先，绝不抢。 */
 static void climb_process_one(P pl, int bot) {
-  P tr, cs;
+  P cs;
   V3 pos;
   CLIMB* cur = 0;
-  int i;
+  CLIMB* on = 0;
+  int i, ours = 0;
   if (!pl || !uobj_live(pl)) return;
-  tr = ((get_tr_t)RVA(R_COMP_TR))(pl, 0);
-  if (!tr) return;
-  ((get_pos_t)RVA(R_GET_POS_INJ))(tr, &pos, 0);
+  if (!climb_pos(pl, &pos)) return;
+  if (climb_grace_on(pl)) return;          /* 刚从顶上送出去：给它落地 + 重新寻路的时间 */
+  cs = climb_stair(pl);
+  for (i = 0; i < CLIMB_MAX; i++) {
+    if (cs && cs == g_climb[i].refTr) { on = &g_climb[i]; ours = 1; break; }
+  }
+  /* 到顶但上不去（人机卡在平台开口里）：送一把，朝顶上的接地点跨上去 */
+  if (on && climb_top_landing(pl, on, &pos, bot)) return;
   for (i = 0; i < CLIMB_MAX; i++) {
     CLIMB* c = &g_climb[i];
+    float top;
     if (!c->refGo || !c->live) continue;
-    if (climb_inside(c, &pos)) { cur = c; break; }
+    if (!(c->flags & (bot ? 1 : 2))) continue;
+    if (!climb_inside(c, &pos)) continue;
+    top = c->p.y + c->h;
+    if (top <= pos.y) continue;            /* 这根的顶已经在脚下了 */
+    if (!cur || top > (cur->p.y + cur->h)) cur = c;
   }
-  cs = climb_stair(pl);
   if (!cur) {
-    for (i = 0; i < CLIMB_MAX; i++) {
-      if (cs && cs == g_climb[i].refTr) {
-        climb_set_stair(pl, 0);
-        elog("climb: #%d exit (%s)", g_climb[i].id, bot ? "bot" : "player");
-        break;
-      }
+    if (ours) {
+      climb_set_stair(pl, 0);
+      elog("climb: #%d exit (%s)", on->id, bot ? "bot" : "player");
     }
     return;
   }
-  if (!(cur->flags & (bot ? 1 : 2))) {
-    if (cs == cur->refTr) climb_set_stair(pl, 0);
-    return;
-  }
-  if (cs && cs != cur->refTr) return;   /* 原生/别人的触发器优先 */
-  if (!cs) {
-    climb_set_stair(pl, cur->refTr);
+  if (cs && !ours) return;                 /* 原生 / 别人的触发器优先 */
+  if (on == cur) return;                   /* 已经挂在正确的那根上 */
+  climb_set_stair(pl, cur->refTr);
+  if (!ours) {
     climb_clear_gravity(pl);
     elog("climb: #%d enter (%s) at %.2f %.2f %.2f", cur->id, bot ? "bot" : "player",
          pos.x, pos.y, pos.z);
+  } else {
+    elog("climb: #%d -> #%d handoff (%s) at %.2f %.2f %.2f",
+         on ? on->id : 0, cur->id, bot ? "bot" : "player", pos.x, pos.y, pos.z);
   }
 }
 
@@ -1186,48 +1633,77 @@ void climb_tick(void) {
   if (g_climbLocal) climb_process_one(g_climbLocal, 0);
 }
 
-static void climb_destroy_one(CLIMB* c) {
-  if (!c) return;
-  climb_drop_nodes(c);
-  if (c->refGo && uobj_live(c->refGo)) ((destroy_t)RVA(R_DESTROY))(c->refGo, 0);
-  memset(c, 0, sizeof *c);
-}
-
 void climb_adjust(int what, float delta) {
+  CLIMB_SNAP before;
   CLIMB* c = climb_ensure_sel();
-  if (!c) { toast_bad("先对准一个梯子，或先新建"); return; }
+  float old, nv;
+  int slot;
+  if (!c) { toast_bad("准星对准要调的梯子，或先新建一根"); return; }
+  slot = climb_slot_of(c);
+  climb_snap(&before, c);
+  old = (what == 0) ? c->w : ((what == 1) ? c->h : c->d);
+  nv = old + delta;
   if (what == 0) {
-    c->w += delta;
-    if (c->w < 0.6f) c->w = 0.6f;
-    if (c->w > 6.0f) c->w = 6.0f;
+    if (nv < 0.6f) nv = 0.6f;
+    if (nv > 6.0f) nv = 6.0f;
   } else if (what == 1) {
-    c->h += delta;
-    if (c->h < 2.0f) c->h = 2.0f;
-    if (c->h > 20.0f) c->h = 20.0f;
+    if (nv < 2.0f) nv = 2.0f;
+    if (nv > 20.0f) nv = 20.0f;
+  } else {
+    if (nv < 0.2f) nv = 0.2f;
+    if (nv > 2.0f) nv = 2.0f;
+  }
+  if (fabsf(nv - old) < 1.0e-5f) {
+    toast_ok("梯子 #%d：%.1f×%.1f×%.1f（已到上下限）", c->id, c->w, c->h, c->d);
+    return;
+  }
+  if (what == 0) {
+    c->w = nv;
+  } else if (what == 1) {
+    c->h = nv;
     climb_update_ref(c);
     climb_drop_nodes(c);
     c->pending = 1;
     c->tried = 0;
   } else {
-    c->d += delta;
-    if (c->d < 0.2f) c->d = 0.2f;
-    if (c->d > 2.0f) c->d = 2.0f;
+    c->d = nv;
+  }
+  {
+    DWORD now = GetTickCount();
+    int join = (g_climbEdN > 0 && g_climbAdjTop == g_climbEdN &&
+                g_climbAdjSlot == slot && g_climbAdjWhat == what &&
+                g_climbEd[g_climbEdN - 1].step == g_climbAdjStep &&
+                g_climbEd[g_climbEdN - 1].kind == CED_CHG &&
+                (DWORD)(now - g_climbAdjAt) < 800);
+    if (join) {
+      climb_ed_refresh(slot);             /* 还是这一次连续调整：只更新改后值 */
+    } else {
+      ed_step();                          /* 一次按键 / 一次连续调整 = 一步撤销 */
+      climb_ed_note(CED_CHG, slot, &before);
+      g_climbAdjTop = g_climbEdN;
+      g_climbAdjStep = g_climbEd[g_climbEdN - 1].step;
+      g_climbAdjSlot = slot;
+      g_climbAdjWhat = what;
+    }
+    g_climbAdjAt = now;
   }
   editor_dirty_mk();
   g_visDirty = 1;
-  toast_ok("梯子 #%d：%.1f×%.1f×%.1f", c->id, c->w, c->h, c->d);
+  toast_ok("梯子 #%d：%.1f×%.1f×%.1f · 可撤销", c->id, c->w, c->h, c->d);
 }
 
 int climb_menu_action(int act) {
   CLIMB* c;
   V3 p;
   if (act == C_NEW) {
-    V3 sp;
+    V3 sp, nrm;
     float yaw = yaw_norm(cam_dir_yaw() + 180.0f);
     float w = 1.5f, h = 6.0f, d = 0.6f, step = 2.0f;
     int flags = 7;
+    int wall = 0;
     CLIMB* base;
-    if (!cam_point(&p)) { toast_bad("准星没打到地面/墙面，先对准梯子底部"); return 0; }
+    nrm.x = nrm.y = nrm.z = 0.0f;
+    if (!cam_point_normal(&p, &nrm)) { toast_bad("准星没打到地面/墙面，先对准梯子底部"); return 0; }
     climb_place_point(&p);   /* 和虚线预置框同一套落点规则 */
     /* 2026-12-11 用户要求：连铺的梯子必须在同一根竖线上。
      * 准星落在某个梯子顶端时，直接接在它上面：同一个 x/z、同一个朝向、同样的宽高厚。
@@ -1237,54 +1713,133 @@ int climb_menu_action(int act) {
       p = sp;
       w = base->w; h = base->h; d = base->d;
       step = base->step; flags = base->flags;
+    } else {
+      /* 2026-12-12 用户要求：贴墙。人站得再歪，梯子也按墙面法线摆，背面贴在墙上。 */
+      wall = climb_wall_fit(&nrm, &p, d, &yaw);
     }
     if (make_climb(p, yaw, w, h, d, step, flags) < 0) return 0;
+    ed_step();                            /* 新建一根 = 一步撤销 */
     c = climb_sel_get();
     if (c && navfix_point_graph() && nav_count(navfix_point_graph()) > 0) {
       if (climb_build_nodes(c)) c->pending = 0;
       else c->tried = 1;
     }
+    if (c) climb_ed_note(CED_ADD, climb_slot_of(c), 0);
     editor_dirty_mk();
     g_visDirty = 1;
     if (base)
-      toast_ok("已接在梯子 #%d 顶端：同一根竖线 %.1f×%.1f×%.1f · Ctrl+S 保存",
+      toast_ok("已接在梯子 #%d 顶端：同一根竖线 %.1f×%.1f×%.1f · 可撤销 · Ctrl+S 保存",
                base->id, w, h, d);
+    else if (wall)
+      toast_ok("已建梯子 #%d：贴墙 %.1f×%.1f×%.1f（朝向 %.0f°）· 可撤销 · Ctrl+S 保存",
+               c ? c->id : 0, w, h, d, yaw);
     else
-      toast_ok("已建梯子 #%d：%.1f×%.1f×%.1f · 底/顶自动接路点 · Ctrl+S 保存",
+      toast_ok("已建梯子 #%d：%.1f×%.1f×%.1f · 底/顶自动接路点 · 可撤销 · Ctrl+S 保存",
                c ? c->id : 0, w, h, d);
     return 1;
   }
   if (act == C_YAW) {
+    CLIMB_SNAP before;
+    V3 hp, nrm;
+    int wall = 0, slot;
+    float ny = yaw_norm(cam_dir_yaw() + 180.0f);
     c = climb_ensure_sel();
-    if (!c) { toast_bad("先对准一个梯子"); return 0; }
-    c->yaw = yaw_norm(cam_dir_yaw() + 180.0f);
+    if (!c) { toast_bad("准星对准要摆朝向的梯子"); return 0; }
+    slot = climb_slot_of(c);
+    climb_snap(&before, c);
+    /* 准星对着墙时按墙面法线摆正（人站歪了也能把已有梯子贴回去）；对着地面就按相机。 */
+    nrm.x = nrm.y = nrm.z = 0.0f;
+    if (cam_point_normal(&hp, &nrm)) wall = climb_wall_fit(&nrm, &hp, 0.0f, &ny);
+    if (fabsf(yaw_norm(before.yaw - ny)) < 0.01f) {
+      toast_ok("梯子 #%d 朝向没变：%.0f°", c->id, c->yaw);
+      return 1;
+    }
+    ed_step();
+    c->yaw = ny;
     climb_update_ref(c);
+    climb_ed_note(CED_CHG, slot, &before);
     editor_dirty_mk();
     g_visDirty = 1;
-    toast_ok("梯子 #%d 朝向 %.0f°", c->id, c->yaw);
+    toast_ok("梯子 #%d 朝向 %.0f°（%s）· 可撤销", c->id, c->yaw, wall ? "贴墙对齐" : "相机 +180°");
     return 1;
   }
   if (act == C_MOVE) {
     if (!g_climbMoveArmed) {
       c = climb_ensure_sel();
-      if (!c) { toast_bad("先对准要移动的梯子"); return 0; }
+      if (!c) { toast_bad("准星对准要移动的梯子"); return 0; }
       g_climbMoveArmed = 1;
-      toast_ok("已选梯子 #%d：走到新位置再按 5 确认", c->id);
+      climb_move_collect(climb_slot_of(c));
+      toast_ok("已选梯子 #%d%s：准星挪到新位置，再按 5 确认", c->id,
+               g_climbMoveN ? "（上面连着的梯子会一起移动）" : "");
       return 1;
     }
     c = climb_sel_get();
-    if (!c) { g_climbMoveArmed = 0; toast_bad("梯子没了，取消移动"); return 0; }
+    if (!c) {
+      g_climbMoveArmed = 0;
+      g_climbMoveN = 0;
+      toast_bad("梯子没了，取消移动");
+      return 0;
+    }
     if (!cam_point(&p)) { toast_bad("准星没打到地面/墙面"); return 0; }
-    c->p = p;
-    climb_update_ref(c);
-    climb_drop_nodes(c);
-    c->pending = 1;
-    c->tried = 0;
-    g_climbMoveArmed = 0;
-    editor_dirty_mk();
-    g_visDirty = 1;
-    toast_ok("梯子 #%d 已移动；Ctrl+S 保存", c->id);
-    return 1;
+    {
+      float ny = c->yaw;
+      int snapId = climb_move_snap(c, &p, &ny);
+      int slot = climb_slot_of(c);
+      int carried = g_climbMoveN;
+      int i;
+      float stackTop = p.y + c->h;
+      char note[96] = "";
+      CLIMB_SNAP before;
+      if (fabsf(c->p.x - p.x) < 0.001f && fabsf(c->p.y - p.y) < 0.001f &&
+          fabsf(c->p.z - p.z) < 0.001f && fabsf(yaw_norm(c->yaw - ny)) < 0.01f &&
+          carried == 0) {
+        g_climbMoveArmed = 0;
+        g_climbMoveN = 0;
+        toast_ok("梯子 #%d 位置没变%s", c->id,
+                 snapId ? "（已吸附在下面那根顶面）" : "");
+        return 1;
+      }
+      climb_snap(&before, c);
+      climb_ed_reserve(carried + 1);      /* 整列一次压下 N 条，先腾位置 */
+      ed_step();                          /* 整列移动算一步撤销 */
+      c->p = p;
+      c->yaw = ny;
+      climb_update_ref(c);
+      climb_drop_nodes(c);
+      c->pending = 1;
+      c->tried = 0;
+      climb_ed_note(CED_CHG, slot, &before);
+      for (i = 0; i < g_climbMoveN; i++) {
+        CLIMB* u = climb_at(g_climbMoveSlot[i]);
+        CLIMB_SNAP bu;
+        if (!u) continue;
+        climb_snap(&bu, u);
+        /* 按从低到高的顺序重新贴成一条竖线：底面对上一根的顶面，
+         * 原来错开 / 留缝的也在这里合上。 */
+        u->p.x = p.x;
+        u->p.y = stackTop;
+        u->p.z = p.z;
+        u->yaw = ny;
+        stackTop += u->h;
+        climb_update_ref(u);
+        climb_drop_nodes(u);
+        u->pending = 1;
+        u->tried = 0;
+        climb_ed_note(CED_CHG, g_climbMoveSlot[i], &bu);
+      }
+      g_climbMoveN = 0;
+      g_climbMoveArmed = 0;
+      climb_rebuild_all();                /* 整列按低到高重接，接缝不留断线 */
+      if (carried) snprintf(note, sizeof note, "，上面 %d 根一起移动", carried);
+      if (snapId) {
+        int n = (int)strlen(note);
+        snprintf(note + n, sizeof note - (size_t)n, "，吸附在梯子 #%d 顶面", snapId);
+      }
+      editor_dirty_mk();
+      g_visDirty = 1;
+      toast_ok("梯子 #%d 已移动%s · 可撤销 · Ctrl+S 保存", c->id, note);
+      return 1;
+    }
   }
   if (act == C_LINK) {
     c = climb_ensure_sel();
@@ -1299,17 +1854,23 @@ int climb_menu_action(int act) {
     return 1;
   }
   if (act == C_WHO) {
+    CLIMB_SNAP before;
+    int slot;
     c = climb_ensure_sel();
-    if (!c) { toast_bad("先对准一个梯子"); return 0; }
+    if (!c) { toast_bad("准星对准要切换的梯子"); return 0; }
+    slot = climb_slot_of(c);
+    climb_snap(&before, c);
+    ed_step();
     c->flags ^= 2;
+    climb_ed_note(CED_CHG, slot, &before);
     editor_dirty_mk();
-    toast_ok("梯子 #%d：%s", c->id, (c->flags & 2) ? "人机+玩家" : "仅人机");
+    toast_ok("梯子 #%d：%s · 可撤销", c->id, (c->flags & 2) ? "人机+玩家" : "仅人机");
     return 1;
   }
   if (act == C_DEL) {
     if (!g_climbDelArm) {
       c = climb_ensure_sel();
-      if (!c) { toast_bad("先对准要删的梯子"); return 0; }
+      if (!c) { toast_bad("准星对准要删的梯子"); return 0; }
       g_climbDelArm = 1;
       toast_bad("再按一次 5 删除梯子 #%d", c->id);
       return 1;
@@ -1317,13 +1878,20 @@ int climb_menu_action(int act) {
     c = climb_sel_get();
     g_climbDelArm = 0;
     if (!c) return 0;
-    elog("climb: delete #%d at %.2f %.2f %.2f", c->id, c->p.x, c->p.y, c->p.z);
-    climb_destroy_one(c);
-    g_climbSel = -1;
-    while (g_climbN > 0 && !g_climb[g_climbN - 1].refGo) g_climbN--;
-    editor_dirty_mk();
-    g_visDirty = 1;
-    toast_ok("梯子已删；Ctrl+S 保存");
+    {
+      CLIMB_SNAP before;
+      int slot = climb_slot_of(c);
+      int id = c->id;
+      climb_snap(&before, c);
+      ed_step();                          /* 一次删除 = 一步撤销 */
+      climb_ed_note(CED_DEL, slot, &before);
+      elog("climb: delete #%d at %.2f %.2f %.2f (undoable)", id, c->p.x, c->p.y, c->p.z);
+      climb_remove_slot(slot);
+      g_climbSel = -1;
+      editor_dirty_mk();
+      g_visDirty = 1;
+      toast_ok("梯子 #%d 已删 · 可撤销 · Ctrl+S 保存", id);
+    }
     return 1;
   }
   toast_bad("宽度/高度/厚度用 ←/→、Shift+←/→、Ctrl+←/→ 调");

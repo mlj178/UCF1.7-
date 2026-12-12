@@ -33,6 +33,11 @@ static int mke_undo_one(const MKE* e);
 static int mke_redo_one(const MKE* e);
 static void mke_undo(void);
 static void mke_redo(void);
+static int climb_undo_one(CED* e);
+static int climb_redo_one(CED* e);
+static void climb_undo(void);
+static void climb_redo(void);
+static CLIMB* climb_match(int slot, const CLIMB_SNAP* s);
 
 void ed_step(void) { g_edStep++; }
 /* 换图 / 换包 / 图被重扫：编辑清单整个换掉，撤销 + 重做历史必须一起作废。
@@ -41,6 +46,8 @@ void ed_history_reset(void) {
   g_redoN = 0;
   g_mkeN = 0;
   g_mkeRedoN = 0;
+  g_climbEdN = 0;          /* 换图：梯子撤销记录指向的槽位也一起作废 */
+  g_climbRedoN = 0;
   g_dropNext = 0;
 }
 
@@ -278,7 +285,8 @@ static void mke_push(const MKE* src) {
   *m = *src;
   m->step = g_edStep;
   g_mkeRedoN = 0;
-  g_redoN = 0;                          /* 新动作：两套重做栈一起作废 */
+  g_redoN = 0;                          /* 新动作：三套重做栈一起作废 */
+  g_climbRedoN = 0;
 }
 /* 【first, g_n) 是这次动作新建出来的标记（守卫点没现成区时会一次建 2 个） */
 void mke_note_add(int first) {
@@ -583,29 +591,237 @@ static void mke_redo(void) {
   else toast_bad("重做了 %d 个标记动作，但没有变化（%s）", n, desc);
   elog("mkredo: %d action(s), %d applied -> markers=%d 未保存（Ctrl+S）", n, changed, g_n);
 }
-/* ---- 统一入口：点图和标记共用一个步号，撤销永远反做「最近那一步」-------- */
+/* ======================= 梯子撤销（2026-12-12）=============================
+ * 梯子以前只 editor_dirty_mk()，没有撤销记录：按「撤销一步」撤的是更早的点图 /
+ * 标记动作，梯子本身不动（用户原话「梯子的相关操作不在撤销的范围」）。
+ * 现在每次改 g_climb 都记一条 CED，和 NAVED / MKE 共用 g_edStep：
+ *   CED_ADD：撤销 = 删掉那根；重做 = 按快照重建
+ *   CED_DEL：撤销 = 按快照重建；重做 = 删掉
+ *   CED_CHG：撤销 / 重做 = 把快照套回去（尺寸 / 朝向 / 位置 / 影响对象）
+ * 恢复走 climb_restore_snap / climb_apply_snap，和读 markers.txt 一样重建节点链。 */
+void climb_ed_note(int kind, int slot, const CLIMB_SNAP* before) {
+  CLIMB* c = climb_at(slot);
+  CED* e;
+  if (!c) return;
+  if (kind == CED_CHG && !before) {
+    elog("climbundo: note kind=CHG 但没有改前快照，跳过");
+    return;
+  }
+  if (g_climbEdN >= CLIMB_ED_MAX) {       /* 满了丢最老的：最近的动作要能撤 */
+    memmove(g_climbEd, g_climbEd + 1, sizeof(CED) * (CLIMB_ED_MAX - 1));
+    g_climbEdN = CLIMB_ED_MAX - 1;
+  }
+  e = &g_climbEd[g_climbEdN++];
+  memset(e, 0, sizeof *e);
+  e->step = g_edStep;
+  e->kind = kind;
+  e->slot = slot;
+  e->id = c->id;
+  if (before) e->a = *before;
+  if (kind != CED_DEL) climb_snap(&e->b, c);
+  g_climbRedoN = 0;
+  g_redoN = 0;                            /* 新动作：三套重做栈一起作废 */
+  g_mkeRedoN = 0;
+  elog("climbundo: note kind=%d slot=%d id=%d step=%d (undo=%d)",
+       kind, slot, e->id, e->step, g_climbEdN);
+}
+
+void climb_ed_reserve(int n) {
+  int drop;
+  if (n <= 0 || !g_climbEdN) return;
+  if (n > CLIMB_ED_MAX) n = CLIMB_ED_MAX;
+  drop = g_climbEdN + n - CLIMB_ED_MAX;
+  if (drop <= 0) return;
+  if (drop > g_climbEdN) drop = g_climbEdN;
+  memmove(g_climbEd, g_climbEd + drop, sizeof(CED) * (size_t)(g_climbEdN - drop));
+  g_climbEdN -= drop;
+  elog("climbundo: reserve %d slot(s): dropped %d oldest record(s), left %d", n, drop, g_climbEdN);
+}
+
+void climb_ed_refresh(int slot) {
+  CLIMB* c = climb_at(slot);
+  if (!c || !g_climbEdN) return;
+  if (g_climbEd[g_climbEdN - 1].slot != slot) return;
+  climb_snap(&g_climbEd[g_climbEdN - 1].b, c);
+}
+
+void climb_ed_desc(const CED* e, char* out, int cap) {
+  if (!out || cap <= 0) return;
+  if (!e) { snprintf(out, (size_t)cap, "（没有可撤销的梯子编辑）"); return; }
+  if (e->kind == CED_ADD) {
+    snprintf(out, (size_t)cap, "加梯子 #%d (%.1f %.1f %.1f)", e->id, e->b.p.x, e->b.p.y, e->b.p.z);
+    return;
+  }
+  if (e->kind == CED_DEL) {
+    snprintf(out, (size_t)cap, "删梯子 #%d (%.1f %.1f %.1f)", e->id, e->a.p.x, e->a.p.y, e->a.p.z);
+    return;
+  }
+  if (fabsf(e->a.p.x - e->b.p.x) > 0.001f || fabsf(e->a.p.y - e->b.p.y) > 0.001f ||
+      fabsf(e->a.p.z - e->b.p.z) > 0.001f) {
+    snprintf(out, (size_t)cap, "移梯子 #%d (%.1f %.1f %.1f -> %.1f %.1f %.1f)",
+             e->id, e->a.p.x, e->a.p.y, e->a.p.z, e->b.p.x, e->b.p.y, e->b.p.z);
+  } else if (fabsf(yaw_norm(e->a.yaw - e->b.yaw)) > 0.01f) {
+    snprintf(out, (size_t)cap, "转梯子 #%d 朝向 %.0f° -> %.0f°", e->id, e->a.yaw, e->b.yaw);
+  } else if (e->a.flags != e->b.flags) {
+    snprintf(out, (size_t)cap, "梯子 #%d 影响对象：%s -> %s", e->id,
+             (e->a.flags & 2) ? "人机+玩家" : "仅人机",
+             (e->b.flags & 2) ? "人机+玩家" : "仅人机");
+  } else {
+    snprintf(out, (size_t)cap, "改梯子 #%d 尺寸 %.1f×%.1f×%.1f -> %.1f×%.1f×%.1f",
+             e->id, e->a.w, e->a.h, e->a.d, e->b.w, e->b.h, e->b.d);
+  }
+}
+
+/* 按槽位找同一根梯子；槽位被换过就按坐标找（0.2 m 内）。 */
+static CLIMB* climb_match(int slot, const CLIMB_SNAP* s) {
+  CLIMB* c;
+  int i;
+  if (!s) return 0;
+  c = climb_at(slot);
+  if (c && nav_d2(&c->p, &s->p) <= 0.04f) return c;
+  for (i = 0; i < CLIMB_MAX; i++) {
+    c = &g_climb[i];
+    if (!c->refGo || !uobj_live(c->refGo)) continue;
+    if (nav_d2(&c->p, &s->p) <= 0.04f) return c;
+  }
+  return 0;
+}
+
+static int climb_undo_one(CED* e) {
+  CLIMB* c;
+  int slot;
+  switch (e->kind) {
+    case CED_ADD:
+      c = climb_match(e->slot, &e->b);
+      if (!c) { elog("climbundo: undo add: 找不到梯子 #%d（可能已经删过）", e->id); return 0; }
+      slot = climb_slot_of(c);
+      e->slot = slot;
+      if (!climb_remove_slot(slot)) return 0;
+      climb_rebuild_all();              /* 上面叠着的梯子重新找接点 */
+      return 1;
+    case CED_DEL:
+      slot = climb_restore_snap(&e->a, e->slot);
+      if (slot < 0) { elog("climbundo: undo del: 没有空槽位，梯子 #%d 放不回来", e->id); return 0; }
+      e->slot = slot;
+      e->id = g_climb[slot].id;
+      return 1;
+    case CED_CHG:
+      c = climb_match(e->slot, &e->b);
+      if (!c) { elog("climbundo: undo change: 找不到梯子 #%d", e->id); return 0; }
+      e->slot = climb_slot_of(c);
+      climb_apply_snap(c, &e->a);
+      e->id = c->id;
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+static int climb_redo_one(CED* e) {
+  CLIMB* c;
+  int slot;
+  switch (e->kind) {
+    case CED_ADD:
+      slot = climb_restore_snap(&e->b, e->slot);
+      if (slot < 0) { elog("climbundo: redo add: 没有空槽位"); return 0; }
+      e->slot = slot;
+      e->id = g_climb[slot].id;
+      return 1;
+    case CED_DEL:
+      c = climb_match(e->slot, &e->a);
+      if (!c) { elog("climbundo: redo del: 找不到梯子 #%d", e->id); return 0; }
+      slot = climb_slot_of(c);
+      e->slot = slot;
+      if (!climb_remove_slot(slot)) return 0;
+      climb_rebuild_all();
+      return 1;
+    case CED_CHG:
+      c = climb_match(e->slot, &e->a);
+      if (!c) { elog("climbundo: redo change: 找不到梯子 #%d", e->id); return 0; }
+      e->slot = climb_slot_of(c);
+      climb_apply_snap(c, &e->b);
+      e->id = c->id;
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+/* 撤销一组梯子动作（同 step）。 */
+static void climb_undo(void) {
+  int n = 0, changed = 0, step;
+  char desc[128];
+  CED e;
+  if (!g_climbEdN) return;
+  climb_cancel_modes();             /* 撤销会改对象：先退出移动 / 删除的二次确认 */
+  step = g_climbEd[g_climbEdN - 1].step;
+  climb_ed_desc(&g_climbEd[g_climbEdN - 1], desc, sizeof desc);
+  while (g_climbEdN > 0 && n < 64 && g_climbEd[g_climbEdN - 1].step == step) {
+    e = g_climbEd[--g_climbEdN];
+    if (climb_undo_one(&e)) changed++;
+    if (g_climbRedoN < CLIMB_ED_MAX) g_climbRedo[g_climbRedoN++] = e;
+    n++;
+  }
+  if (changed) { editor_dirty_mk(); g_visDirty = 1; overlay_refresh(); }
+  wp_hint("撤销 %d 个梯子动作（%s）：%s", n, desc, changed ? "已生效" : "没有变化");
+  if (changed) toast_ok("已撤销 %d 个梯子动作：%s", n, desc);
+  else toast_bad("撤销了 %d 个梯子动作，但没有变化（%s）", n, desc);
+  elog("climbundo: undo %d action(s), %d applied, %d left (redo=%d)",
+       n, changed, g_climbEdN, g_climbRedoN);
+}
+
+static void climb_redo(void) {
+  int n = 0, changed = 0, step;
+  char desc[128];
+  CED e;
+  if (!g_climbRedoN) return;
+  climb_cancel_modes();
+  step = g_climbRedo[g_climbRedoN - 1].step;
+  climb_ed_desc(&g_climbRedo[g_climbRedoN - 1], desc, sizeof desc);
+  while (g_climbRedoN > 0 && n < 64 && g_climbRedo[g_climbRedoN - 1].step == step) {
+    e = g_climbRedo[--g_climbRedoN];
+    if (climb_redo_one(&e)) changed++;
+    if (g_climbEdN < CLIMB_ED_MAX) g_climbEd[g_climbEdN++] = e;
+    n++;
+  }
+  if (changed) { editor_dirty_mk(); g_visDirty = 1; overlay_refresh(); }
+  wp_hint("恢复 %d 个梯子动作（%s）：%s", n, desc, changed ? "已生效" : "没有变化");
+  if (changed) toast_ok("已重做 %d 个梯子动作：%s", n, desc);
+  else toast_bad("重做了 %d 个梯子动作，但没有变化（%s）", n, desc);
+  elog("climbundo: redo %d action(s), %d applied, %d left (redo=%d)",
+       n, changed, g_climbEdN, g_climbRedoN);
+}
+/* ---- 统一入口：点图 / 标记 / 梯子共用一个步号，撤销永远反做「最近那一步」---- */
 int ed_top_nav(void) { return g_nedN > 0 ? g_ned[g_nedN - 1].grp : -1; }
 int ed_top_mke(void) { return g_mkeN > 0 ? g_mke[g_mkeN - 1].step : -1; }
 void ed_undo(void) {
-  if (!g_nedN && !g_mkeN) {
+  int cn = g_nedN > 0 ? g_ned[g_nedN - 1].grp : -1;
+  int cm = g_mkeN > 0 ? g_mke[g_mkeN - 1].step : -1;
+  int cc = g_climbEdN > 0 ? g_climbEd[g_climbEdN - 1].step : -1;
+  if (cn < 0 && cm < 0 && cc < 0) {
     wp_hint("撤销：没有可撤销的编辑");
     toast_bad("没有可撤销的编辑");
     elog("naved: nothing to undo");
     return;
   }
-  if (ed_top_mke() > ed_top_nav()) mke_undo();
+  /* 三套栈里取步号最大的 = 最近那一步；同一步号时点图优先（老行为）。 */
+  if (cc >= cm && cc >= cn) climb_undo();
+  else if (cm > cn) mke_undo();
   else nav_undo();
 }
 void ed_redo(void) {
   int a = g_redoN > 0 ? (g_redo[g_redoN - 1].grp > 0 ? g_redo[g_redoN - 1].grp : 0) : 0x7fffffff;
   int b = g_mkeRedoN > 0 ? g_mkeRedo[g_mkeRedoN - 1].step : 0x7fffffff;
-  if (a == 0x7fffffff && b == 0x7fffffff) {
+  int c = g_climbRedoN > 0 ? g_climbRedo[g_climbRedoN - 1].step : 0x7fffffff;
+  if (a == 0x7fffffff && b == 0x7fffffff && c == 0x7fffffff) {
     wp_hint("恢复：没有可恢复的编辑");
     toast_bad("没有可重做的编辑");
     elog("naved: nothing to redo");
     return;
   }
-  if (b < a) mke_redo();
+  /* 重做从最早被撤销的那一步开始：三套重做栈里取步号最小的。 */
+  if (c < a && c < b) climb_redo();
+  else if (b < a) mke_redo();
   else nav_redo();
 }
 
@@ -669,7 +885,8 @@ void nav_push(int kind, const V3* a, const V3* b) {
   if (b) e->b = *b; else memset(&e->b, 0, sizeof(e->b));
   e->grp = g_edStep;
   g_redoN = 0;
-  g_mkeRedoN = 0;             /* 有新的编辑动作：两套重做栈一起作废 */
+  g_mkeRedoN = 0;             /* 有新的编辑动作：三套重做栈一起作废 */
+  g_climbRedoN = 0;
   editor_dirty_nav();
 }
 void nav_push_dir(int kind, const V3* a, const V3* b, int dir) {

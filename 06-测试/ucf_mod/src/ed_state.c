@@ -257,6 +257,13 @@ int g_climbN;
 int g_climbSel = -1;
 int g_visClimb = 1;
 
+/* 2026-12-12：梯子和点图 / 标记共用撤销步号，撤销永远反做最近那一步。
+ * 栈放这里（不放 ed_undo.c）是因为编辑页要显示条数。 */
+CED g_climbEd[CLIMB_ED_MAX];
+int g_climbEdN;
+CED g_climbRedo[CLIMB_ED_MAX];
+int g_climbRedoN;
+
 /* 1 = 这个 aid 的守卫区已经激活过（Awake 已跑、SpareAreaList 已登记）。
  * 守卫区建好先不激活：等第一个守卫点挂上去再激活，避免游戏拿到一个
  * "已登记但 posList 空"的守卫区（GetPos 返回 null，人机拿到后空转）。 */

@@ -149,8 +149,10 @@ int cam_xray(V3* o, V3* d) {
 }
 
 /* 准星落点：屏幕中心射线打到地面/墙上的那个点（放置类功能用它）。
- * ro/rd 可选：把这条准星射线本身带出去，选点的人就不用再算一遍。 */
-int cam_point_ray(V3* out, V3* ro, V3* rd) {
+ * ro/rd 可选：把这条准星射线本身带出去，选点的人就不用再算一遍。
+ * nrm 可选：把命中面的法线带出去（RaycastHit.normal @ +0x0C，ed_spawn.c 读 +0x10 的
+ * normal.y 是同一套布局）。梯子贴墙要靠它定朝向。 */
+static int cam_point_core(V3* out, V3* ro, V3* rd, V3* nrm) {
   V3 pos, dir, fw;
   char hit[128];
   raycast_t rc = (raycast_t)RVA(R_RAYCAST);
@@ -158,13 +160,25 @@ int cam_point_ray(V3* out, V3* ro, V3* rd) {
   if (ro) *ro = pos;
   if (rd) *rd = fw;
   pos.x += fw.x * 0.4f; pos.y += fw.y * 0.4f; pos.z += fw.z * 0.4f;
-  if (rc(pos, fw, hit, 300.0f, 1, 0)) { *out = *(V3*)hit; return 1; }
+  if (rc(pos, fw, hit, 300.0f, 1, 0)) {
+    *out = *(V3*)hit;
+    if (nrm) *nrm = *(V3*)(hit + 0x0C);
+    return 1;
+  }
   dir.x = 0.0f; dir.y = -1.0f; dir.z = 0.0f;
-  if (rc(pos, dir, hit, 120.0f, 1, 0)) { *out = *(V3*)hit; return 1; }
+  if (rc(pos, dir, hit, 120.0f, 1, 0)) {
+    *out = *(V3*)hit;
+    if (nrm) *nrm = *(V3*)(hit + 0x0C);
+    return 1;
+  }
   return 0;
 }
 
-int cam_point(V3* out) { return cam_point_ray(out, 0, 0); }
+int cam_point_ray(V3* out, V3* ro, V3* rd) { return cam_point_core(out, ro, rd, 0); }
+
+int cam_point(V3* out) { return cam_point_core(out, 0, 0, 0); }
+
+int cam_point_normal(V3* out, V3* nrm) { return cam_point_core(out, 0, 0, nrm); }
 
 static const COL* col_of(int slot) {
   switch (slot) {

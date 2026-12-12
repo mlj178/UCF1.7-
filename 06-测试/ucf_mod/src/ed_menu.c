@@ -33,7 +33,7 @@ enum {
   OP_LINK, OP_MESH, OP_JUMP, OP_UNLINK,
   OP_MARK, OP_GUARD, OP_NAVCUT,
   OP_UNDO, OP_REDO, OP_SAVE,
-  OP_DIR, OP_DELTYPE, OP_CLIMB
+  OP_DIR, OP_DELTYPE, OP_CLIMB, OP_DEL_NODELINK
 };
 
 /* 守卫区动作 */
@@ -80,7 +80,7 @@ static const WMI ROUTE_ITEMS[] = {
   { "单向连线 A→B", "5 选 A → 5 选 B", OP_LINK, 1 },
   { "接面网", "5 选点 → 5 选面", OP_MESH, 0 },
   { "跳跃链", "5 选起跳 → 5 选落点", OP_JUMP, 0 },
-  { "删除连线 / 跳链", "按类型选", OP_NAV, PG_DELROUTE },
+  { "删除连线 / 跳链 / 接面网", "按类型选", OP_NAV, PG_DELROUTE },
   { "返回", "", OP_BACK, 0 }
 };
 
@@ -102,7 +102,7 @@ static const WMI CLIMB_ITEMS[] = {
   { "宽度", "←/→ 调 0.1", OP_CLIMB, C_W },
   { "高度", "Shift+←/→ 调 0.5", OP_CLIMB, C_H },
   { "厚度", "Ctrl+←/→ 调 0.1", OP_CLIMB, C_D },
-  { "朝向", "5 设为相机+180°", OP_CLIMB, C_YAW },
+  { "朝向", "5 贴墙 / 相机+180°", OP_CLIMB, C_YAW },
   { "移动梯子", "5 选中 · 5 确认", OP_CLIMB, C_MOVE },
   { "重新接地点", "5 执行", OP_CLIMB, C_LINK },
   { "影响对象", "5 切换 人机+玩家 / 仅人机", OP_CLIMB, C_WHO },
@@ -151,6 +151,7 @@ static const WMI DIR_ITEMS[] = {
 static const WMI DELROUTE_ITEMS[] = {
   { "点图连线（A-B）", "5 / Delete 删", OP_UNLINK, 0 },
   { "跳跃点 / 跳链", "5 / Delete 删", OP_DELTYPE, MT_JUMP },
+  { "接面网（点→面）", "准星对绿线 / 路点 · 5 / Delete 删", OP_DEL_NODELINK, 0 },
   { "返回", "", OP_BACK, 0 }
 };
 
@@ -175,9 +176,9 @@ static const WMP PAGES[PG_COUNT] = {
   { NAV_ITEMS, NITEMS(NAV_ITEMS), "删除可走面按半径；清空是全图操作，第一次 5 提示，第二次 5 执行。" },
   { EDIT_ITEMS, NITEMS(EDIT_ITEMS), "保存是唯一入口，点图 + 标记一起写；不保存就退房间，改动丢弃。" },
   { DIR_ITEMS, NITEMS(DIR_ITEMS), "← / → 直接转（Shift 1°）；只改自己放的蹲守点，原生点只读。" },
-  { DELROUTE_ITEMS, NITEMS(DELROUTE_ITEMS), "准星对准对象；删完留在这页，可连续。跳跃点 / 跳链是 Bot_JumpLink。" },
+  { DELROUTE_ITEMS, NITEMS(DELROUTE_ITEMS), "准星对准对象；删完留在这页，可连续。跳跃点 / 跳链是 Bot_JumpLink；接面网是点→面的绿线，准星对绿线或起点路点都行。" },
   { DELMARK_ITEMS, NITEMS(DELMARK_ITEMS), "准星对准对象；出生点至少保留 1 个。任意点位是现状菜单的兜底。" },
-  { CLIMB_ITEMS, NITEMS(CLIMB_ITEMS), "梯子：新建后自动生成路点。选中「新建梯子」时准星处画青色虚线框，框里就是按 5 会建出来的体积；准星对准已有梯子的顶端时，新梯子直接接在它上面（同一根竖线，朝向和宽高厚跟下面那根）。←/→ 宽，Shift+←/→ 高，Ctrl+←/→ 厚；Ctrl+S 保存。" }
+  { CLIMB_ITEMS, NITEMS(CLIMB_ITEMS), "梯子：新建后自动生成路点。选中「新建梯子」时准星处画青色虚线框，框里就是按 5 会建出来的体积；准星对着墙时按墙面法线贴墙（人站歪也会和墙平行），准星对准已有梯子顶端时直接接在它上面（同一根竖线）。←/→ 宽，Shift+←/→ 高，Ctrl+←/→ 厚；宽 / 高 / 厚 / 移动 / 删除都以准星压住的那根为准。移动时靠近别的梯子顶面会磁吸，选下面那根时上面连着的整列一起走。改错了到「编辑」页撤销一步（梯子也进撤销栈）；Ctrl+S 保存。" }
 };
 
 static const int PAGE_PARENT[PG_COUNT] = {
@@ -302,13 +303,13 @@ static void menu_title(char* out, int cap) {
     case PG_NAV: s = "可走面 › 选动作"; break;
     case PG_EDIT: s = "编辑 › 撤销 / 保存"; break;
     case PG_CROUCHDIR: s = "蹲守朝向 › 选动作"; break;
-    case PG_DELROUTE: s = "删除连线 / 跳链 › 选类型"; break;
+    case PG_DELROUTE: s = "删除连线 / 跳链 / 接面网 › 选类型"; break;
     case PG_DELMARK: s = "删除标记 › 选类型"; break;
     case PG_CLIMB:
       /* 2026-12-11：选中「新建梯子 / 移动梯子」时准星处有青色虚线框，标题直说，别让人找 */
       if (g_wpMenuSubSel == 0) s = "梯子 › 新建（虚线框 = 落点）";
       else if (g_wpMenuSubSel == 5 && climb_move_armed()) s = "梯子 › 移动（虚线框 = 新位置）";
-      else s = "梯子 › 选动作";
+      else s = "梯子 › 准星对准哪根改哪根";
       break;
     default: break;
   }
@@ -386,7 +387,7 @@ static void menu_hint(int page, int i, char* out, int cap) {
                        mt_count(MT_CROUCH), menu_birth_count(), menu_redblue_count()); break;
       case 3: area_letter_list(out, cap); break;
       case 4: snprintf(out, (size_t)cap, "删除区 %d 块", nav_cut_count()); break;
-      case 5: snprintf(out, (size_t)cap, "撤销 %d 步 · %s", g_nedN + g_mkeN,
+      case 5: snprintf(out, (size_t)cap, "撤销 %d 步 · %s", g_nedN + g_mkeN + g_climbEdN,
                        editor_unsaved() ? "未保存" : "已保存"); break;
       default: out[0] = 0; break;
     }
@@ -400,8 +401,8 @@ static void menu_hint(int page, int i, char* out, int cap) {
     else if (i == 4)
       snprintf(out, (size_t)cap, "%s", g_navClearArm ? "再按 5 确认" : "5 两次确认");
   } else if (page == PG_EDIT) {
-    if (i == 0) snprintf(out, (size_t)cap, "点图 %d · 标记 %d", g_nedN, g_mkeN);
-    else if (i == 1) snprintf(out, (size_t)cap, "可恢复 %d 步", g_redoN + g_mkeRedoN);
+    if (i == 0) snprintf(out, (size_t)cap, "点图 %d · 标记 %d · 梯子 %d", g_nedN, g_mkeN, g_climbEdN);
+    else if (i == 1) snprintf(out, (size_t)cap, "可恢复 %d 步", g_redoN + g_mkeRedoN + g_climbRedoN);
     else if (i == 2) snprintf(out, (size_t)cap, "%s", editor_unsaved() ? "● 未保存" : "已保存");
   } else if (page == PG_CROUCHDIR && i == 4) {
     snprintf(out, (size_t)cap, "%s（当前）",
@@ -412,7 +413,7 @@ static void menu_hint(int page, int i, char* out, int cap) {
     if (i == 1) snprintf(out, (size_t)cap, "%.1f m · ←/→", c->w);
     else if (i == 2) snprintf(out, (size_t)cap, "%.1f m · Shift+←/→", c->h);
     else if (i == 3) snprintf(out, (size_t)cap, "%.1f m · Ctrl+←/→", c->d);
-    else if (i == 4) snprintf(out, (size_t)cap, "%.0f° · 5 相机+180°", c->yaw);
+    else if (i == 4) snprintf(out, (size_t)cap, "%.0f° · 5 贴墙 / 相机", c->yaw);
     else if (i == 5) snprintf(out, (size_t)cap, "%s",
                               climb_move_armed() ? "已选中 · 再按 5 确认" : "5 选中；再按 5 确认");
     else if (i == 6) snprintf(out, (size_t)cap, "%d 点 · 接点 %d/%d", c->nodeN, c->anchorBot, c->anchorTop);
@@ -451,8 +452,8 @@ static void menu_summary(int page, char* out, int cap) {
       snprintf(out, (size_t)cap, "可走面删除区 %d 块 · 当前半径 %.1f m", nav_cut_count(), g_navCutR);
       break;
     case PG_EDIT:
-      snprintf(out, (size_t)cap, "撤销栈 点图 %d · 标记 %d · 可恢复 %d",
-               g_nedN, g_mkeN, g_redoN + g_mkeRedoN);
+      snprintf(out, (size_t)cap, "撤销栈 点图 %d · 标记 %d · 梯子 %d · 可恢复 %d",
+               g_nedN, g_mkeN, g_climbEdN, g_redoN + g_mkeRedoN + g_climbRedoN);
       break;
     case PG_CROUCHDIR:
       if (g_dirSrc == 1 && g_dirIdx >= 0 && g_dirIdx < g_n) {
@@ -472,7 +473,8 @@ static void menu_summary(int page, char* out, int cap) {
       }
       break;
     case PG_DELROUTE:
-      snprintf(out, (size_t)cap, "%d 边 · 命中后 5 / Delete 删", menu_edge_count());
+      snprintf(out, (size_t)cap, "%d 边 · 接面网 %d · 命中后 5 / Delete 删",
+               menu_edge_count(), nav_nodelink_vis_count());
       break;
     case PG_DELMARK:
       snprintf(out, (size_t)cap, "蹲守 %d · 出生 %d · 箱 %d · 标签 %d",
@@ -511,6 +513,8 @@ static void menu_summary(int page, char* out, int cap) {
         snprintf(out, (size_t)cap, "梯子 #%d · %.1f×%.1f×%.1f · %d 点 · 底/顶接点 %d/%d · %s",
                  c->id, c->w, c->h, c->d, c->nodeN, c->anchorBot, c->anchorTop,
                  (c->flags & 2) ? "人机+玩家" : "仅人机");
+      else if (g_climbN > 0)
+        snprintf(out, (size_t)cap, "准星没对准梯子：移到要操作的那根上（金色框）");
       else
         snprintf(out, (size_t)cap, "还没有梯子；5 在准星处新建");
       break;
@@ -893,6 +897,9 @@ static void menu_do(const WMI* it, int clear_arm) {
     case OP_DELTYPE:
       delete_nearest_of(it->arg);
       break;
+    case OP_DEL_NODELINK:
+      nav_nodelink_delete_here();
+      break;
     case OP_GUARD:
       guard_do(it->arg);
       break;
@@ -965,6 +972,7 @@ static int menu_delete_selected(void) {
     case OP_DEL_POINT: nav_del_here(); return 1;
     case OP_UNLINK: nav_unlink_here(); return 1;
     case OP_DELTYPE: delete_nearest_of(it->arg); return 1;
+    case OP_DEL_NODELINK: nav_nodelink_delete_here(); return 1;
     case OP_NAVCUT:
       if (it->arg == 3) { nav_cut_here(g_navCutR); return 1; }
       return 0;
@@ -1234,5 +1242,9 @@ void menu_tick(void) {
       menu_toggle();
     }
   }
-  if (g_wpMenuOpen && (tick % 3) == 0) menu_refresh();
+  if (g_wpMenuOpen && (tick % 3) == 0) {
+    /* 梯子页：先让 g_climbSel 跟着准星走，再刷菜单（右列尺寸 / 金色高亮才对得上） */
+    if (g_wpMenuSub == PG_CLIMB) climb_hover_tick();
+    menu_refresh();
+  }
 }

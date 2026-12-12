@@ -194,6 +194,16 @@ static int tr_read_player(P pl, PlSt* st) {
   return 1;
 }
 
+/* 任意 Player 的脚底坐标（人机也走这个）。梯子的攀爬体积判定用它：
+ * 用 Player 根 Transform 的话，那个点在胶囊中心，比脚高约 0.9 m，
+ * 判定就得靠"竖直放宽 1 m"去凑，接缝处会挂住状态（2026-12-12 的坑）。 */
+int player_feet_any(P pl, V3* out) {
+  PlSt st;
+  if (!pl || !out) return 0;
+  if (tr_read_player(pl, &st)) { *out = st.pos; return 1; }
+  return 0;
+}
+
 /* 菜单归区用：本地玩家脚底。和 gf_player_feet 同一套取法，但不写跟随采样的
  * grounded 状态（菜单每 0.2 s 刷一次，不该改采样开关）。
  * 1 = 真的读到玩家；2 = 退回「相机 - 眼高」（同一套口径）；0 = 取不到。 */

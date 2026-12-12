@@ -6,6 +6,14 @@
  *     同一个 owner 重复 Claim 会抛 ArgumentException，进程直接退出。
  *   - StartPath 返回后用自己的 owner（AstarData）再占一个 claim，
  *     这样 ReturnQueue 释放它那份之后，vectorPath 还能安全读。
+ *   - Path 是托管对象：光有 claim 不够，C 里的指针不是 GC 根。Path 算完后
+ *     A* 的 ReturnQueue 把队列里那份引用丢掉了，只剩我们这个 claim，托管侧
+ *     没有任何引用，GC 随时可以回收它 —— 之后再读字段 / 调 Release 就是
+ *     use-after-free（2026-12-12 10:03 闪退：Release 扫 claimed 列表读到
+ *     0x4af2a000，日志里 crash 紧跟在 pathtest: result 后面）。
+ *     所以 Construct 之后立刻 il2cpp_gchandle_new 钉住，Release / 丢弃 / 换图
+ *     三条出口都必须 gchandle_free。人机的 path 没有这个问题：Seeker 自己
+ *     持有 currentPath，托管侧一直有引用。
  *   - 读到的 vectorPath 是 ABPath 的原样折线：起点/终点停在最近图节点，
  *     不跑 Seeker 的平滑。用户看到的“吸附距离”就是人机实际会走的落点偏差。
  */
@@ -32,6 +40,9 @@ typedef struct {
   V3 A, B;
   int pending, requeue, cancel;
   P path, owner;
+  unsigned rootH;       /* gchandle：Path 的 GC 根，跨帧持有期间不能没有它 */
+  int gcCfg;            /* 自检开关 vis_pathtest_gc：每次都强拉 GC */
+  int gcOnce;           /* Shift+R 的一次性自检：这一次算完先 GC 再 Release */
   DWORD startMs;
   int state;            /* 0 无 / 1 计算中 / 2 通 / 3 不通 / 4 部分 / 5 超时 */
   V3 pts[PT_MAX];
@@ -70,11 +81,15 @@ static void pt_u16(char* out, int cap, P s) {
 /* 找一只活人机的 Seeker：只读 graphMask / traversableTags，保证和游戏里的
  * 人机用同一组图。找不到就返回 0（路径按默认全图）。 */
 static P pt_bot_seeker(void) {
-  P bt = bot_type_get(), arr;
+  P bt = bot_type_get(), arr, found = 0;
+  unsigned h;
   int n, i;
   if (!bt) return 0;
   arr = ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0);
   if (!arr || !pt_reading(arr, 0x10)) return 0;
+  /* FindObjectsOfType 每次都是新数组，托管侧除了这个局部指针没人引用；
+   * 别的线程随时可能触发 GC，扫的时候先钉住（和 ed_markers.c 一样）。 */
+  h = x_gchandle_new ? (unsigned)x_gchandle_new(arr, 0) : 0;
   n = *(int*)((char*)arr + 0xC);
   if (n < 0) n = 0;
   if (n > 64) n = 64;
@@ -83,16 +98,27 @@ static P pt_bot_seeker(void) {
     P sk;
     if (!b || !uobj_live(b) || !pt_reading(b, 0xC8)) continue;
     sk = *(P*)((char*)b + 0x78);
-    if (sk && pt_reading(sk, 0x30)) return sk;
+    if (sk && pt_reading(sk, 0x30)) { found = sk; break; }
   }
-  return 0;
+  if (h && x_gchandle_free) x_gchandle_free((P)h);
+  return found;
 }
 
+/* 正常收尾：先还 claim（这一步同时把 Path 送回池），再松 GC 根。
+ * 顺序不能反：Release 还要读 Path 的字段。 */
 static void pt_release(void) {
-  if (g_pt.path && g_pt.owner)
+  if (g_pt.path && g_pt.owner) {
+    elog("pathtest: release path=%p rootH=%u", g_pt.path, g_pt.rootH);
     ((path_release_t)RVA(R_PATH_RELEASE))(g_pt.path, g_pt.owner, 0, 0);
+  } else if (g_pt.path) {
+    elog("pathtest: no owner claim - drop path without release");
+  }
   g_pt.path = 0;
   g_pt.owner = 0;
+  if (g_pt.rootH) {
+    if (x_gchandle_free) x_gchandle_free((P)g_pt.rootH);
+    g_pt.rootH = 0;
+  }
 }
 
 static void pt_clear_objs(void) {
@@ -313,9 +339,26 @@ static void pt_request(void) {
   if (!g_pt.enabled || !g_pt.hasA || !g_pt.hasB) return;
   if (!a || !pt_reading(a, 0x20)) { elog("pathtest: no AstarPath"); return; }
   if (g_pt.pending) { g_pt.requeue = 1; return; }
+  if (!x_gchandle_new) {
+    elog("pathtest: no il2cpp_gchandle_new - refuse (path would be GC'd mid-flight)");
+    g_pt.state = 3;
+    g_pt.dirty = 1;
+    pt_update_hud();
+    return;
+  }
   g_pt.cancel = 0;
   path = ((abpath_construct_t)RVA(R_ABPATH_CONSTRUCT))(g_pt.A, g_pt.B, 0, 0);
   if (!path) { elog("pathtest: ABPath.Construct returned null"); g_pt.state = 3; g_pt.dirty = 1; return; }
+  /* 立刻钉住。后面 pt_bot_seeker() 会调 FindObjectsOfType 分配一个数组，
+   * 这期间一次 GC 就能把这个还没入队、托管侧没人引用的 Path 收走。 */
+  g_pt.rootH = (unsigned)x_gchandle_new(path, 0);
+  if (!g_pt.rootH) {
+    elog("pathtest: gchandle_new failed - abort request");
+    g_pt.state = 3;
+    g_pt.dirty = 1;
+    pt_update_hud();
+    return;
+  }
   sk = pt_bot_seeker();
   if (sk) {
     mask = *(int*)((char*)sk + 0x20);
@@ -325,13 +368,24 @@ static void pt_request(void) {
   if (nn && pt_reading((char*)nn + 0x8, 4)) *(int*)((char*)nn + 0x8) = mask;
   if (tags >= 0 && pt_reading((char*)path + 0x64, 4)) *(int*)((char*)path + 0x64) = tags;
 
-  elog("pathtest: request A=(%.2f,%.2f,%.2f) B=(%.2f,%.2f,%.2f) path=%p seeker=%p mask=%d tags=%d nn=%p",
-       g_pt.A.x,g_pt.A.y,g_pt.A.z, g_pt.B.x,g_pt.B.y,g_pt.B.z, path, sk, mask, tags, (void*)nn);
-  /* StartPath 内部 Claim(AstarPath.active)；调用前不能 Claim（重复 owner 会抛异常）。 */
-  ((astar_start_t)RVA(R_ASTAR_STARTPATH))(path, 0, 0);
+  elog("pathtest: request A=(%.2f,%.2f,%.2f) B=(%.2f,%.2f,%.2f) path=%p seeker=%p mask=%d tags=%d nn=%p rootH=%u",
+       g_pt.A.x,g_pt.A.y,g_pt.A.z, g_pt.B.x,g_pt.B.y,g_pt.B.z, path, sk, mask, tags, (void*)nn, g_pt.rootH);
   data = pt_reading((char*)a + 0x10, 4) ? *(P*)((char*)a + 0x10) : 0;
-  if (data) ((path_claim_t)RVA(R_PATH_CLAIM))(path, data, 0);
-  else elog("pathtest: AstarData missing - path may be pooled before read");
+  if (!data) {
+    /* 没有 owner 就没法在算完后占住它，读的会是已经被别人拿走的对象 */
+    elog("pathtest: AstarData missing - abort request");
+    if (x_gchandle_free) x_gchandle_free((P)g_pt.rootH);
+    g_pt.rootH = 0;
+    g_pt.state = 3;
+    g_pt.dirty = 1;
+    pt_update_hud();
+    return;
+  }
+  /* 先占自己那份 claim 再入队。StartPath 内部那份 owner 是 A* 自己的对象，
+   * 两个 claim 互不冲突；这样 ReturnQueue 释放它那份之后 claimed 不会归零，
+   * Path 不会在我们读之前被别人拿走。 */
+  ((path_claim_t)RVA(R_PATH_CLAIM))(path, data, 0);
+  ((astar_start_t)RVA(R_ASTAR_STARTPATH))(path, 0, 0);
   g_pt.path = path;
   g_pt.owner = data;
   g_pt.pending = 1;
@@ -368,6 +422,24 @@ int pathtest_key(void) {
   }
   g_pt.dirty = 1;
   pt_update_hud();
+  return 1;
+}
+
+/* Shift+R 自检：同一条 A→B，但算完先强拉一次 GC 再 Release。
+ * 2026-12-12 的闪退就是 Path 缺 GC 根（use-after-free）：旧代码走到这里必崩，
+ * 有根就该一路通过，日志里能看到 "gc stress - forced collect" 后面紧跟 release。 */
+int pathtest_gcstress_key(void) {
+  if (ucf_user_mode()) return 0;
+  if (!g_pt.enabled || !g_pt.armed || !g_pt.hasA || !g_pt.hasB) return 0;
+  g_pt.gcOnce = 1;
+  if (g_pt.pending) {
+    g_pt.cancel = 1;
+    g_pt.requeue = 1;
+  } else {
+    pt_request();
+  }
+  elog("pathtest: gc stress request (Shift+R)");
+  toast_ok("自检：重算 A -> B，Release 前强制 GC");
   return 1;
 }
 
@@ -431,6 +503,8 @@ void pathtest_set_enabled(int on) {
 
 void pathtest_init(void) {
   g_pt.enabled = cfg_bool("vis_pathtest", 1) ? 1 : 0;
+  g_pt.gcCfg = cfg_bool("vis_pathtest_gc", 0) ? 1 : 0;
+  if (g_pt.gcCfg) elog("pathtest: gc stress ON (vis_pathtest_gc) - forced GC before release");
   g_pt.armed = 0;
   g_pathLine[0] = 0;
   elog("pathtest: enabled=%d (F8: A/B real A* path; console 插件开关 → 可视化)", g_pt.enabled);
@@ -443,6 +517,8 @@ static void pt_poll(void) {
     g_pt.pending = 0;
     g_pt.path = 0;
     g_pt.owner = 0;
+    if (g_pt.rootH && x_gchandle_free) x_gchandle_free((P)g_pt.rootH);
+    g_pt.rootH = 0;
     g_pt.state = 3;
     g_pt.dirty = 1;
     pt_update_hud();
@@ -453,6 +529,16 @@ static void pt_poll(void) {
     DWORD now = GetTickCount();
     if (cs != 0) {
       pt_read_result();
+      /* 自检：把 GC 拉到最难看的那一刻（Path 已算完、我们还没 Release）。
+       * 没有 gchandle 根时这里必崩；有根就该毫发无伤。 */
+      if (g_pt.gcCfg || g_pt.gcOnce) {
+        g_pt.gcOnce = 0;
+        if (!x_gc_collect && g_ga) *(void**)&x_gc_collect = GetProcAddress(g_ga, "il2cpp_gc_collect");
+        if (x_gc_collect) {
+          x_gc_collect();
+          elog("pathtest: gc stress - forced collect before release");
+        }
+      }
       g_pt.pending = 0;
       pt_release();
       if (g_pt.requeue && g_pt.hasA && g_pt.hasB) {
@@ -484,6 +570,8 @@ void pathtest_scene_reset(void) {
   g_pt.cancel = 0;
   g_pt.path = 0;
   g_pt.owner = 0;
+  if (g_pt.rootH && x_gchandle_free) x_gchandle_free((P)g_pt.rootH);
+  g_pt.rootH = 0;
   g_pt.hasA = g_pt.hasB = 0;
   g_pt.npts = 0;
   g_pt.state = 0;

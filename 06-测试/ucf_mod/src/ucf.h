@@ -239,6 +239,29 @@ typedef struct {
   V3    anchorBotP, anchorTopP;
 } CLIMB;
 
+/* 梯子撤销记录（2026-12-12）：和点图 / 标记共用步号 g_edStep，按步号比较先后。
+ * 只存能落盘的那几个字段；refGo / refTr / 节点链不进快照，撤销时按快照重建。
+ *   CED_ADD：a 为空，b = 新建后的状态
+ *   CED_DEL：a = 删除前的状态，b 为空
+ *   CED_CHG：a = 改前，b = 改后（宽 / 高 / 厚 / 朝向 / 移动 / 影响对象）
+ * 梯子节点不写点图草稿，所以撤销梯子只动 g_climb 的一个槽位，不生成 node add/del。 */
+#define CLIMB_ED_MAX 64
+#define CED_ADD 1
+#define CED_DEL 2
+#define CED_CHG 3
+typedef struct {
+  V3    p;                 /* 底面中心 */
+  float yaw, w, h, d, step;
+  int   flags;
+} CLIMB_SNAP;
+typedef struct {
+  int step;                /* g_edStep */
+  int kind;                /* CED_ADD / CED_DEL / CED_CHG */
+  int slot;                /* g_climb 槽位（0..CLIMB_MAX-1） */
+  int id;                  /* 提示用；恢复时换了槽，id 跟着变 */
+  CLIMB_SNAP a, b;
+} CED;
+
 /* 标记类型（g_mk[].type）。删除标记按这些值分支出 1-5 项：
  * 守卫点就在守卫区那个 3 m 框里，只按"准星最近"挑很容易删错对象。 */
 #define MT_CROUCH  1
@@ -1017,8 +1040,13 @@ int cam_ray(V3* cpos, V3* fwd);
 int cam_xray(V3* o, V3* d);
 int cam_point_ray(V3* out, V3* ro, V3* rd);
 int cam_point(V3* out);
+/* 准星落点 + 命中面法线：梯子贴墙要用法线定朝向和离墙距离。 */
+int cam_point_normal(V3* out, V3* nrm);
 /* 本地玩家脚底（菜单判「站在哪个守卫区」用）：1 = 玩家，2 = 相机 - 眼高，0 = 取不到 */
 int editor_player_feet(V3* out);
+/* 任意 Player（含人机）的脚底坐标：characterContainer 的 Transform，
+ * 比 Player 根 Transform 低约 0.9 m。梯子体积判定用它。 */
+int player_feet_any(P pl, V3* out);
 void hz_warn(const char* who, unsigned n, double dur, int hz, long ticks);
 double ss_now(void);
 const char* ss_kind_name(void);
@@ -1108,6 +1136,40 @@ int  climb_move_armed(void);      /* 1 = 「移动梯子」已选中，等第二
 /* 连铺：准星落在某个梯子顶端附近时返回那根梯子，并带出「接上去之后的底面中心」
  * 和沿用的朝向；返回 0 = 按普通规则放在准星处。用户要求连铺的梯子必须一条竖直线。 */
 CLIMB* climb_stack_target(const V3* hit, V3* outP, float* outYaw);
+/* 贴墙：命中面是竖面时按它的法线定朝向，并把底面从墙面往外让半个厚度（背面贴墙）。
+ * depth 传 0 = 只改朝向不动位置。返回 1 = 按墙面对齐了。 */
+int  climb_wall_fit(const V3* nrm, V3* p, float depth, float* yaw);
+/* 准星射线和梯子体积求交，返回准星真正压住的那根（-1 = 没压住）。
+ * 2026-12-12 用户要求：宽 / 高 / 厚 / 移动 / 删除都针对准星对准的那根，
+ * 不再按「离落点 5 m 内最近的中心」猜，也不再退回上一次选中的那根。 */
+int  climb_pick_crosshair(void);
+/* 移动梯子时把底面对到附近梯子的顶面（和新建 climb_stack_target 同一个窗口：
+ * 水平 1 m、top-1.0 ~ top+0.6 m），返回吸附到的梯子 id，0 = 没吸附。
+ * self 不参与；这次跟着整列一起移动的成员也不参与。 */
+int  climb_move_snap(const CLIMB* self, V3* p, float* yaw);
+/* 梯子页每 3 帧跟一次准星：压住哪根就把 g_climbSel 切到哪根（金色高亮跟着走）。
+ * 移动 / 删除等第二次 5 时锁定，不跟着准星换对象。 */
+void climb_hover_tick(void);
+/* 撤销辅助：快照只含落盘字段；恢复时按快照重建 refGo / refTr / 节点链。
+ * slot 是期望槽位，被占就换一个空槽；返回实际槽位，-1 = 没有空槽。 */
+void climb_snap(CLIMB_SNAP* out, const CLIMB* c);
+int  climb_slot_of(const CLIMB* c);
+CLIMB* climb_at(int slot);
+int  climb_restore_snap(const CLIMB_SNAP* s, int slot);
+void climb_apply_snap(CLIMB* c, const CLIMB_SNAP* s);
+int  climb_remove_slot(int slot);
+/* 撤销 / 重做、整列移动等改了梯子位置 / 高度或增删之后，重算所有梯子的节点链和接点。
+ * 叠着的梯子互相拿对方的节点当接点，只重建一根会把上面那根留成断线。 */
+void climb_rebuild_all(void);
+/* 记一笔梯子撤销（ed_undo.c）：kind = CED_*；before 只有 CED_CHG 需要（改前快照）。
+ * 调用前先 ed_step()，和点图 / 标记一样按步号分组。 */
+void climb_ed_note(int kind, int slot, const CLIMB_SNAP* before);
+/* 一次动作要连压 n 条（整列移动）：先腾出位置，别让中途的「满了丢最老的」
+ * 把同一组里先压进去的那条挤掉，撤销时整列只回来一半。 */
+void climb_ed_reserve(int n);
+/* 连续按 ←/→ 调同一根同一个量：把栈顶那条的 b 刷成当前值，不再压新步（一次调整 = 一步撤销） */
+void climb_ed_refresh(int slot);
+void climb_ed_desc(const CED* e, char* out, int cap);
 int make_nanopos(int aid, V3 p, int safety, float yaw);
 int area_marker_of_aid(int aid);
 int area_move_whole(int ai, const V3* to);
@@ -1164,6 +1226,9 @@ void nav_kill_node(P g, P nd);
 int nav_save(void);
 void nav_link_manual(void);   /* F2「建立路径 → 接面网」：两步，先选路点再选面网 */
 int  nav_link_cancel(void);   /* 取消只选了路点、还没选面的接面网 */
+/* F2「删除连线 / 跳链 / 接面网」里的接面网：准星对准绿线或起点路点，按 5 / Delete 删。
+ * 插件建的接面网连场景对象一起销毁、草稿行一起摘；原生接面网只在本会话断开（重进图恢复）。 */
+void nav_nodelink_delete_here(void);
 int  nav_move_pick(void);     /* F2「移动点位」：准星选一个点图节点，进入移动模式 */
 int  nav_move_point(const V3* from, const V3* to); /* 移点：节点 + 清单 + 场景物体一起动（撤销复用） */
 int  nav_move_active(void);
@@ -1332,6 +1397,11 @@ extern int g_cjk;
 extern MK g_mk[MAXM];
 extern CLIMB g_climb[CLIMB_MAX];
 extern int g_climbN, g_climbSel, g_visClimb;
+/* 梯子撤销 / 重做栈（ed_state.c 定义，ed_undo.c 读写，菜单只读条数） */
+extern CED g_climbEd[CLIMB_ED_MAX];
+extern int g_climbEdN;
+extern CED g_climbRedo[CLIMB_ED_MAX];
+extern int g_climbRedoN;
 extern unsigned char g_areaLive[MAX_AID];
 extern int g_spawnOrigN[SPAWN_TEAMS];
 extern int g_spawnOrigOk[SPAWN_TEAMS];
