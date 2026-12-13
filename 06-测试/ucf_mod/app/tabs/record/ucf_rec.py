@@ -216,7 +216,7 @@ def _pos(s):
 def parse_lines(lines):
     r"""jsonl 行 -> 玩家样本（按 t 排序、0.002 s 内去重；人机行不混进来）。
 
-    和「开发者选项 -> 原始轨迹采集」读的是同一个函数（core/ucf_sample.player_rows），
+    和「日志采集 -> 原始轨迹采集」读的是同一个函数（core/ucf_sample.player_rows），
     所以同一份文件在两个页面给出的样本数一定一样。
     """
     return ucf_sample.player_rows(lines)

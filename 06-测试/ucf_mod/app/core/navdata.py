@@ -12,7 +12,7 @@ r"""navdata.py —— 地图数据「一图一夹」管理：① 备份  ② 编
               data/maps/_archive/      删草稿 / 清标记 / 发布前快照 / 迁移日志
   ③ 游戏目录                          运行时：winhttp.dll / winhttp_orig.dll + 本体补丁
                                         （2026-11-25 起不建 ucf_mod/）
-  流水线：跟随采样 <图>/edit/ground_samples.txt -> sweep2navmesh.py -> <图>/edit/navmesh.bin
+  面 -> 点：可走面（<图>/edit/navmesh.bin，原生复制或 F2 补块合并）-> mesh2points.py
           -> mesh2points.py -> <图>/edit/<指纹>.txt ->（pack promote）-> <图>/final/
   ---------------------------------------------------------------------------
 
@@ -762,6 +762,8 @@ def final_store_publish(pid, note=""):
     os.makedirs(map_dir, exist_ok=True)
     nb = os.path.join(pdir, P.NAVMESH)
     ndst = os.path.join(map_dir, P.NAVMESH)
+    nv = os.path.join(pdir, "navedit.txt")          # 可走面补块 + 挖洞（2026-12-13）
+    nvdst = os.path.join(map_dir, "navedit.txt")
     mk = os.path.join(pdir, "markers.txt")
     mdst = os.path.join(map_dir, "markers.txt")
     stamp = time.strftime("%Y%m%d_%H%M%S")
@@ -777,6 +779,9 @@ def final_store_publish(pid, note=""):
             if os.path.isfile(mdst):
                 make_writable(mdst)
                 shutil.copy2(mdst, os.path.join(bdir, stamp + ".markers.txt"))
+            if os.path.isfile(nvdst):
+                make_writable(nvdst)
+                shutil.copy2(nvdst, os.path.join(bdir, stamp + ".navedit.txt"))
             _store_prune_prev(bdir, 5)
         except OSError:
             pass
@@ -790,6 +795,16 @@ def final_store_publish(pid, note=""):
         shutil.copyfile(nb, ntmp)
         os.replace(ntmp, ndst)
         make_readonly(ndst)
+    if os.path.isfile(nv):                 # 补块 / 挖洞跟着进成品：成品档自己叠加
+        nvtmp = nvdst + ".tmp"
+        shutil.copyfile(nv, nvtmp)
+        if os.path.isfile(nvdst):
+            make_writable(nvdst)
+        os.replace(nvtmp, nvdst)
+        make_readonly(nvdst)
+    elif os.path.isfile(nvdst):
+        make_writable(nvdst)
+        os.remove(nvdst)
     if os.path.isfile(mk):                 # 标记跟着进成品：成品不依赖 edit
         mtmp = mdst + ".tmp"
         shutil.copyfile(mk, mtmp)
@@ -829,6 +844,7 @@ def final_store_remove(fp):
     if not p or not os.path.isfile(p):
         return False
     for target in (p, os.path.join(os.path.dirname(p), P.NAVMESH),
+                   os.path.join(os.path.dirname(p), "navedit.txt"),
                    os.path.join(os.path.dirname(p), "markers.txt")):
         if os.path.isfile(target):
             make_writable(target)

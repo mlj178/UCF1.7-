@@ -51,6 +51,48 @@ class Kit:
         show(names[0], notify=False)
         return frames, show
 
+    # ---- 「路线制作」两页顶部的选图条（2026-12-13）----
+    # 走图和录制都写在「人机路点」选中那张图的草稿上，而那一栏在左边；
+    # 第一次给新图做数据时没草稿，所以把入口和当前图放在最上面。
+    def build_pick_strip(self, parent):
+        r"""一条：当前是哪张图 / 有没有草稿 + 「去地图路点管理选图」。两页各建一条，刷新时一起改。"""
+        box = ctk.CTkFrame(parent, corner_radius=6, fg_color="#232323",
+                           border_width=1, border_color="#3a3f47")
+        box.pack(fill="x", padx=10, pady=(8, 0))
+        lbl = ctk.CTkLabel(box, text="", font=FONT_S, text_color="#9aa0a6",
+                           anchor="w", justify="left", wraplength=460)
+        lbl.pack(side="left", padx=(12, 8), pady=8, fill="x", expand=True)
+        ctk.CTkButton(box, text="去地图路点管理选图", width=152, height=28,
+                      font=FONT_S, fg_color="#3a3f47", hover_color="#4a5058",
+                      command=self.jump_to_pick).pack(side="right", padx=(0, 10), pady=8)
+        self._pick_strips = list(getattr(self, "_pick_strips", ())) + [lbl]
+        self.refresh_pick_strip()
+        return box
+
+    def refresh_pick_strip(self):
+        r"""把当前图 / 草稿状态写进「路线制作」两页顶上那条；页面还没建好就什么都不做。"""
+        strips = getattr(self, "_pick_strips", ())
+        if not strips:
+            return
+        text, color = ("还没选图：录制和走图都写在「人机路点」选中的那张图的草稿上",
+                       "#f7cd74")
+        try:
+            lv, lab, _fp = self.current_map() if hasattr(self, "opt_map") else ("", "", "")
+            if lv:
+                where = lab or lv
+                if self.draft_exists():
+                    text, color = ("当前图：%s · 草稿已建，可以直接开始" % where, "#9be09b")
+                else:
+                    text, color = ("当前图：%s · 还没有草稿（去点「开始编辑这张图」）" % where,
+                                   "#f7cd74")
+        except Exception:                 # noqa: BLE001  页面未建完 / 没有图
+            pass
+        for lbl in strips:
+            try:
+                lbl.configure(text=text, text_color=color)
+            except Exception:             # noqa: BLE001  控件已销毁
+                pass
+
     # ---- 页签内容：一组开关 = 一页 ----
     def switch_card(self, parent, key, label, desc, default):
         r"""一个开关 + 一行说明；「可视化」等页共用这份样式。"""

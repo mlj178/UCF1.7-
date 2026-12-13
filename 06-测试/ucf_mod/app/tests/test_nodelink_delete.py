@@ -84,7 +84,12 @@ def main():
     check("steps = (int)(len / 0.5f);" in pick, "每 0.5 m 采样")
     check("nav_pick_menu(who, failMsg)" in pick, "线没压中时退回按路点方块选")
     check("两端都是路点" in pick, "点<->点连线不在这里删，提示用点图连线")
-    check("这个点没有接到面网" in pick, "路点没接面网时明确提示")
+    check("这条路线上没有接面网" in pick, "整条路线都没接面网时明确提示")
+    check("nav_find_any(g, &op, 0.05f) >= 0" in pick, "连的是路点就不当成面网目标")
+    check("nav_route_linked_point(g, i, &rp, &rf)" in pick,
+          "准星压住路线中间的点：沿连线找真正接了面网的那个点")
+    check("面网那头贴着另一个路点" in pick,
+          "两头都贴着路点时按连接表认出面网那头，不再一律拒绝")
 
     print("[3] 删连接：点侧 nav_conn_set，面网侧走游戏 API")
     dele = section(nav, "void nav_nodelink_delete_here(void) {", "\n}\n")
@@ -126,6 +131,9 @@ def main():
     check('nav_floodfill("nodelink del")' in dele, "删完重算连通块")
     check("if (lines || ngo) editor_dirty_nav();" in dele,
           "只有改了草稿才点亮未保存；原生会话级删除不写盘")
+    check("g_visDirty = 1;" in dele, "删完立刻重建可视化：紫色路线当场变回蓝色")
+    unlink = section(nav, "void nav_unlink_here(void) {", "\n}\n")
+    check("nav_refresh(g);" in unlink, "断点图连线后也重建，拆出去的半截变回蓝色")
 
     print("[6] 菜单文字")
     check("删除连线 / 跳链 / 接面网 › 选类型" in menu, "删除页标题写明接面网")

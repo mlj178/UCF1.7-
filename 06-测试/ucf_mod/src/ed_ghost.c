@@ -33,6 +33,17 @@ static P g_ghostPoseGo = 0;
 static float g_ghostYaw = 0.0f;
 static V3 g_ghostScl = { 1.0f, 1.0f, 1.0f };
 
+/* 可走面补块预览（2026-12-13）：状态和网格缓存要在 ghost_reset 里清，先在这里声明。 */
+static P g_nrGo, g_nrMf, g_nrMr, g_nrMesh;
+static unsigned g_nrSig;
+static int g_nrRingN;
+void nmrect_ghost_tick(void);
+
+/* 待生效补块层（2026-12-13）：落块后、重进图前，按补块自己的高度表画一层实线网格。
+ * 虚线 = 还没落（预览）；实线 = 已经落盘、面网里还没有，要重进图才生效。 */
+static P g_nrPendGo, g_nrPendMf, g_nrPendMr, g_nrPendMesh;
+static int g_nrPendVer = -1;
+
 /* ---- 本文件内部用的前置声明 ---- */
 static void bs_dash_line(V3 a, V3 b, float dash, float gap, float w);
 static void bs_dash_box(V3 c, V3 h, float dash, float gap, float w);
@@ -362,6 +373,13 @@ static void ghost_dir_arrow_tick(V3 p, float yaw) {
 void ghost_reset(void) {
   int i;
   g_ghostGo = g_ghostMf = g_ghostMr = 0;
+  g_nrGo = g_nrMf = g_nrMr = 0;
+  g_nrMesh = 0;
+  g_nrSig = 0;
+  g_nrRingN = 0;
+  g_nrPendGo = g_nrPendMf = g_nrPendMr = 0;
+  g_nrPendMesh = 0;
+  g_nrPendVer = -1;
   for (i = 0; i < GHOST_MAXDOT; i++) { g_ghostDots[i] = 0; g_ghostDotMr[i] = 0; }
   for (i = 0; i < 6; i++) g_ghostMesh[i] = 0;
   g_ghostMeshDot = 0;
@@ -395,6 +413,288 @@ static void ghost_hide(void) {
   ghost_dir_arrow_hide();
 }
 
+/* ---- 可走面补块预览（2026-12-13）------------------------------------
+ * 画框 / 移动时：外框是一圈贴着地形的虚线（逐点打射线，斜面就是斜的），
+ * 里面按格点连细线。和梯子框一样只画不建，按 5 / 松左键才落地。 */
+#define NR_RING_MAX 1024
+static V3 g_nrRing[NR_RING_MAX];
+
+static unsigned nr_sig_add(unsigned h, float v) {
+  int i = (int)(v * 64.0f + (v < 0 ? -0.5f : 0.5f));
+  return (h ^ (unsigned)i) * 16777619u;
+}
+
+static V3 nr_on_ground(V3 p) {
+  V3 g;
+  if (ground_below(p, 2.5f, 9.0f, &g)) return g;
+  return p;
+}
+
+static void nr_ring_push(V3 p) {
+  if (g_nrRingN < NR_RING_MAX) g_nrRing[g_nrRingN++] = p;
+}
+
+static void nr_edge_sample(V3 a, V3 b, float step) {
+  float dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+  float len = sqrtf(dx * dx + dy * dy + dz * dz);
+  int n = (int)(len / step), i;
+  if (n < 1) n = 1;
+  for (i = 0; i < n; i++) {
+    float t = (float)i / (float)n;
+    V3 p;
+    p.x = a.x + dx * t; p.y = a.y + dy * t; p.z = a.z + dz * t;
+    nr_ring_push(nr_on_ground(p));
+  }
+}
+
+static void nr_dash_ring(void) {
+  const float dash = 0.30f, gap = 0.18f, w = 0.030f, step = 0.08f;
+  float phase = 0.0f;
+  int i;
+  for (i = 0; i + 1 < g_nrRingN; i++) {
+    V3 a = g_nrRing[i], b = g_nrRing[i + 1];
+    float dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+    float len = sqrtf(dx * dx + dy * dy + dz * dz);
+    float t = 0.0f;
+    if (len < 0.001f) continue;
+    while (t < len) {
+      float t1 = t + step;
+      V3 p0, p1;
+      if (t1 > len) t1 = len;
+      if (phase < dash) {
+        p0.x = a.x + dx * (t / len); p0.y = a.y + dy * (t / len); p0.z = a.z + dz * (t / len);
+        p1.x = a.x + dx * (t1 / len); p1.y = a.y + dy * (t1 / len); p1.z = a.z + dz * (t1 / len);
+        bs_line(p0, p1, w);
+      }
+      phase += (t1 - t);
+      if (phase >= dash + gap) phase -= (dash + gap);
+      t = t1;
+    }
+  }
+}
+
+static void nr_hide(void) {
+  if (g_nrGo && uobj_live(g_nrGo)) UCF_SET_ACTIVE(g_nrGo, 0, 0);
+}
+
+static int nr_apply_mesh(int slot) {
+  P m = build_mesh();
+  if (!m) return 0;
+  if (g_nrMesh && uobj_live(g_nrMesh)) ((destroy_t)RVA(R_DESTROY))(g_nrMesh, 0);
+  g_nrMesh = m;
+  root_put(g_nrMesh);
+  if (!g_nrGo || !uobj_live(g_nrGo)) {
+    g_nrGo = ghost_go_new("UCF_NmRect", g_nrMesh, slot, &g_nrMr);
+    if (!g_nrGo) return 0;
+    g_nrMf = ((getcomp_t)RVA(R_GETCOMP))(g_nrGo, g_mfType, 0);
+  }
+  if (g_nrMf) ((mf_setmesh_t)RVA(R_MF_SETMESH))(g_nrMf, g_nrMesh, 0);
+  if (g_nrMr) {
+    P mat = mat_for(slot);
+    if (mat_alive(mat)) ((set_shmat_t)RVA(R_REND_SETSM))(g_nrMr, mat, 0);
+  }
+  {
+    V3 zero = { 0, 0, 0 }, one = { 1, 1, 1 };
+    ghost_pose(g_nrGo, zero, 0.0f, &one);
+  }
+  UCF_SET_ACTIVE(g_nrGo, 1, 0);
+  return 1;
+}
+
+/* a = 起点角，yaw/w/d = 和落盘一致的那套；格点按 u/v 摆，每个点单独贴地 */
+static void nr_draw_rect(V3 a, float yaw, float w, float d, int nx, int nz) {
+  V3 gr[NMR_NMAX][NMR_NMAX];
+  V3 u, v;
+  int i, j;
+  float cw, cd;
+  nmrect_basis(yaw, &u, &v);
+  cw = w / (float)nx;
+  cd = d / (float)nz;
+  for (j = 0; j <= nz; j++) {
+    for (i = 0; i <= nx; i++) {
+      V3 p;
+      p.x = a.x + u.x * cw * (float)i + v.x * cd * (float)j;
+      p.z = a.z + u.z * cw * (float)i + v.z * cd * (float)j;
+      p.y = a.y;
+      gr[j][i] = nr_on_ground(p);
+    }
+  }
+  /* 外框：四条边逐点贴地（步长 0.30 m，斜面才看得出折） */
+  g_nrRingN = 0;
+  nr_edge_sample(gr[0][0], gr[0][nx], 0.30f);
+  nr_edge_sample(gr[0][nx], gr[nz][nx], 0.30f);
+  nr_edge_sample(gr[nz][nx], gr[nz][0], 0.30f);
+  nr_edge_sample(gr[nz][0], gr[0][0], 0.30f);
+  nr_ring_push(gr[0][0]);
+  bs_reset();
+  nr_dash_ring();
+  /* 内部格线：细线，按格点高度连 */
+  for (i = 1; i < nx; i++)
+    for (j = 0; j < nz; j++) bs_line(gr[j][i], gr[j + 1][i], 0.012f);
+  for (j = 1; j < nz; j++)
+    for (i = 0; i < nx; i++) bs_line(gr[j][i], gr[j][i + 1], 0.012f);
+  /* 四个角点 */
+  {
+    V3 h = { 0.05f, 0.05f, 0.05f };
+    bs_solid(gr[0][0], h);
+    bs_solid(gr[0][nx], h);
+    bs_solid(gr[nz][nx], h);
+    bs_solid(gr[nz][0], h);
+  }
+}
+
+void nmrect_ghost_tick(void) {
+  static DWORD lastMs;
+  int st = nmrect_state();
+  unsigned sig = 2166136261u;
+  V3 a, b;
+  float yaw = 0, w = 0, d = 0;
+  int nx = 1, nz = 1;
+  DWORD now = GetTickCount();
+  ghost_hide();
+  if (st == 1) {
+    V3 p;
+    if (!nmrect_aim(&p)) { nr_hide(); return; }
+    sig = nr_sig_add(sig, p.x); sig = nr_sig_add(sig, p.y); sig = nr_sig_add(sig, p.z);
+    sig = nr_sig_add(sig, 1.0f);
+    if (sig != g_nrSig && (now - lastMs) >= 90) {
+      V3 q = p;
+      g_nrRingN = 0;
+      bs_reset();
+      {
+        V3 h = { 0.16f, 0.02f, 0.16f };
+        bs_solid(q, h);
+      }
+      if (!nr_apply_mesh(4)) { g_nrSig = sig; return; }
+      lastMs = now;
+      g_nrSig = sig;
+    } else {
+      nr_hide();
+      if (!g_nrGo || !uobj_live(g_nrGo)) return;
+      UCF_SET_ACTIVE(g_nrGo, 1, 0);
+    }
+    return;
+  }
+  if (st != 2 && st != 3) { nr_hide(); return; }
+  if (!nmrect_preview_rect(&a, &b, &yaw, &w, &d, &nx, &nz)) { nr_hide(); return; }
+  sig = nr_sig_add(sig, a.x); sig = nr_sig_add(sig, a.y); sig = nr_sig_add(sig, a.z);
+  sig = nr_sig_add(sig, b.x); sig = nr_sig_add(sig, b.y); sig = nr_sig_add(sig, b.z);
+  sig = nr_sig_add(sig, (float)nx); sig = nr_sig_add(sig, (float)nz);
+  sig = nr_sig_add(sig, (float)st);
+  {
+    int bad = nmrect_preview_bad(0, 0);
+    sig = nr_sig_add(sig, (float)bad);
+  }
+  if (sig != g_nrSig && (now - lastMs) >= 90) {
+    V3 badPts[32];
+    int nb, bi;
+    nr_draw_rect(a, yaw, w, d, nx, nz);
+    nb = nmrect_preview_bad(badPts, 32);
+    for (bi = 0; bi < nb; bi++) {
+      V3 h = { 0.09f, 0.09f, 0.09f };
+      bs_solid(badPts[bi], h);      /* 打不到地面的点画成小方块，整框同时变红 */
+    }
+    if (!nr_apply_mesh(nb ? 12 : 4)) { g_nrSig = sig; return; }
+    lastMs = now;
+    g_nrSig = sig;
+  } else {
+    if (!g_nrGo || !uobj_live(g_nrGo)) return;
+    UCF_SET_ACTIVE(g_nrGo, 1, 0);
+  }
+}
+
+/* ---- 待生效补块层（2026-12-13）----------------------------------------
+ * 当场生效默认关着：补块按 Ctrl+S 写进 navedit.txt，要重进图才合进面网。这段时间
+ * 屏幕上原来什么都不显示，画到哪、贴没贴上全靠猜。这里按补块自己的高度表画一层
+ * 实线网格（青色 slot 6），只表示位置和形状：线是实的，但面网里还没有这块，
+ * 走不过去；重进图之后它会变成绿色的可走面线框。
+ * 和预览分开：虚线 = 还没落，实线 = 已经落盘、等生效。 */
+static void nr_pend_hide(void) {
+  if (g_nrPendGo && uobj_live(g_nrPendGo)) UCF_SET_ACTIVE(g_nrPendGo, 0, 0);
+}
+
+static int nr_pend_apply_mesh(int slot) {
+  P m = build_mesh();
+  if (!m) return 0;
+  if (g_nrPendMesh && uobj_live(g_nrPendMesh)) ((destroy_t)RVA(R_DESTROY))(g_nrPendMesh, 0);
+  g_nrPendMesh = m;
+  root_put(g_nrPendMesh);
+  if (!g_nrPendGo || !uobj_live(g_nrPendGo)) {
+    g_nrPendGo = ghost_go_new("UCF_NmPend", g_nrPendMesh, slot, &g_nrPendMr);
+    if (!g_nrPendGo) return 0;
+    g_nrPendMf = ((getcomp_t)RVA(R_GETCOMP))(g_nrPendGo, g_mfType, 0);
+  }
+  if (g_nrPendMf) ((mf_setmesh_t)RVA(R_MF_SETMESH))(g_nrPendMf, g_nrPendMesh, 0);
+  if (g_nrPendMr) {
+    P mat = mat_for(slot);
+    if (mat_alive(mat)) ((set_shmat_t)RVA(R_REND_SETSM))(g_nrPendMr, mat, 0);
+  }
+  {
+    V3 zero = { 0, 0, 0 }, one = { 1, 1, 1 };
+    ghost_pose(g_nrPendGo, zero, 0.0f, &one);
+  }
+  UCF_SET_ACTIVE(g_nrPendGo, 1, 0);
+  return 1;
+}
+
+static V3 nr_pend_p(const V3* a, const V3* u, const V3* v,
+                    float cw, float cd, int nx, int i, int j, const float* h) {
+  V3 p;
+  p.x = a->x + u->x * cw * (float)i + v->x * cd * (float)j;
+  p.z = a->z + u->z * cw * (float)i + v->z * cd * (float)j;
+  p.y = h[j * (nx + 1) + i];
+  return p;
+}
+
+/* 每帧：块集合没变就只保活，变了就重画一次 */
+void nmrect_pending_tick(void) {
+  int n, k, ver, lines = 0, drawn = 0;
+  if (!g_nmShow) { nr_pend_hide(); return; }
+  n = nmrect_pending_count();
+  if (n <= 0) { nr_pend_hide(); g_nrPendVer = -1; return; }
+  ver = nmrect_version();
+  if (ver == g_nrPendVer && g_nrPendGo && uobj_live(g_nrPendGo)) {
+    UCF_SET_ACTIVE(g_nrPendGo, 1, 0);
+    return;
+  }
+  bs_reset();
+  for (k = 0; k < n && drawn < 200 && lines < 2400; k++) {
+    V3 a, u, v;
+    float yaw, w, d, cw, cd;
+    int nx, nz, i, j;
+    const float* h = 0;
+    if (!nmrect_pending_get(k, &a, &yaw, &w, &d, &nx, &nz, &h) || !h) continue;
+    if (nx < 1 || nz < 1) continue;
+    nmrect_basis(yaw, &u, &v);
+    cw = w / (float)nx;
+    cd = d / (float)nz;
+    /* 外框：按格段连，起伏跟着高度表走 */
+    for (i = 0; i < nx; i++) {
+      bs_line(nr_pend_p(&a, &u, &v, cw, cd, nx, i, 0, h),
+              nr_pend_p(&a, &u, &v, cw, cd, nx, i + 1, 0, h), 0.030f);
+      bs_line(nr_pend_p(&a, &u, &v, cw, cd, nx, i, nz, h),
+              nr_pend_p(&a, &u, &v, cw, cd, nx, i + 1, nz, h), 0.030f);
+      lines += 2;
+    }
+    for (j = 0; j < nz; j++) {
+      bs_line(nr_pend_p(&a, &u, &v, cw, cd, nx, 0, j, h),
+              nr_pend_p(&a, &u, &v, cw, cd, nx, 0, j + 1, h), 0.030f);
+      bs_line(nr_pend_p(&a, &u, &v, cw, cd, nx, nx, j, h),
+              nr_pend_p(&a, &u, &v, cw, cd, nx, nx, j + 1, h), 0.030f);
+      lines += 2;
+    }
+    /* 两条对角线：块再小也一眼看出是「补的一块」，不是面网原有的边 */
+    bs_line(nr_pend_p(&a, &u, &v, cw, cd, nx, 0, 0, h),
+            nr_pend_p(&a, &u, &v, cw, cd, nx, nx, nz, h), 0.012f);
+    bs_line(nr_pend_p(&a, &u, &v, cw, cd, nx, nx, 0, h),
+            nr_pend_p(&a, &u, &v, cw, cd, nx, 0, nz, h), 0.012f);
+    lines += 2;
+    drawn++;
+  }
+  if (drawn > 0 && nr_pend_apply_mesh(6)) g_nrPendVer = ver;
+  else { nr_pend_hide(); g_nrPendVer = -1; }
+}
+
 /* 每帧（主线程）：摆好虚线框 + A→准星 的虚线点 */
 void ghost_tick(void) {
   V3 p, from, ro, rd;
@@ -406,9 +706,16 @@ void ghost_tick(void) {
   /* 除了「已开笔刷 / 正在连线」，菜单停在「守卫区工具」的选中行时也要画框（只预览）；
    * 梯子页选中「新建梯子」（或移动已选中）时同理，画的是梯子体积。 */
   if (!g_wpMenuOpen || (!g_wpArm && !g_wpLinkStep &&
-                        !wp_guard_preview() && !wp_climb_preview())) {
+                        !wp_guard_preview() && !wp_climb_preview() &&
+                        !nmrect_state())) {
     ghost_hide();
+    nr_hide();
     a_mark_hide();          /* A 标记只在编菜单里出现，关掉菜单就收起来 */
+    return;
+  }
+  /* 可走面补块：自己一套虚线网格，不走下面的笔刷 / 守卫区分支 */
+  if (nmrect_state()) {
+    nmrect_ghost_tick();
     return;
   }
   /* A 起点的绿标记先摆好：后面就算准星没打到地面（抬头看天）也留着 */

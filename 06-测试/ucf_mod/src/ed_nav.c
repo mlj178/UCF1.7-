@@ -160,6 +160,7 @@ static int nav_manual_line_drop(const V3* p);
 static int nav_manual_line_drop_target(const V3* p, const V3* q);
 static int nav_pick_nodelink(V3* outP, V3* outQ, const char* who, const char* failMsg);
 static int nav_point_has_foreign_link(P pn);
+static int nav_route_linked_point(P g, int start, V3* outP, P* outForeign);
 static void nav_move_edits(const V3* oldp, const V3* newp);
 static int nav_apply_nodelinks(P g);
 static int nav_apply_edges_ex(P g, int refresh);
@@ -1753,6 +1754,43 @@ static int nav_pick_nodelink(V3* outP, V3* outQ, const char* who, const char* fa
     if (ia >= 0 && ib < 0) { *outP = a; *outQ = b; return 1; }
     if (ib >= 0 && ia < 0) { *outP = b; *outQ = a; return 1; }
     if (ia >= 0 && ib >= 0) {
+      /* 两头都贴着路点：可能真是「两点相连」，也可能是面网那头刚好贴着别的路点。
+       * 先看这两点之间有没有直接连线：有 = 点图连线，不是接面网；
+       * 没有再看谁那边有一条跨图连接，目标就在另一头附近。 */
+      V3 ap, bp, op;
+      P A = nav_node(g, ia), B = nav_node(g, ib), f = 0, cons = 0;
+      int cn, k;
+      float bd = 1.0f;
+      nav_pos(A, &ap);
+      nav_pos(B, &bp);
+      if (!nav_conn_has(A, B) && !nav_conn_has(B, A)) {
+        f = 0; bd = 1.0f;
+        cn = nav_conn_get(A, &cons);
+        for (k = 0; k < cn; k++) {
+          P on = *(P*)((char*)cons + 0x10 + k * 12);
+          float d;
+          if (!on || on == A || !mem_ok(on, 0x10)) continue;
+          nav_pos(on, &op);
+          if (nav_find_any(g, &op, 0.05f) >= 0) continue;   /* 连的是路点 */
+          d = nav_d2(&op, &bp);
+          if (d < bd) { bd = d; f = on; }
+        }
+        if (f) { *outP = ap; nav_pos(f, outQ);
+          elog("%s: 面网那头贴着另一个路点，按连接表认出来了", who); return 1; }
+        f = 0; bd = 1.0f;
+        cn = nav_conn_get(B, &cons);
+        for (k = 0; k < cn; k++) {
+          P on = *(P*)((char*)cons + 0x10 + k * 12);
+          float d;
+          if (!on || on == B || !mem_ok(on, 0x10)) continue;
+          nav_pos(on, &op);
+          if (nav_find_any(g, &op, 0.05f) >= 0) continue;
+          d = nav_d2(&op, &ap);
+          if (d < bd) { bd = d; f = on; }
+        }
+        if (f) { *outP = bp; nav_pos(f, outQ);
+          elog("%s: 面网那头贴着另一个路点，按连接表认出来了", who); return 1; }
+      }
       toast_bad("这条接面网两端都是路点（点图连线），用「点图连线（A-B）」那项删");
       elog("%s: nodelink both ends are point nodes", who);
       return 0;
@@ -1765,21 +1803,31 @@ static int nav_pick_nodelink(V3* outP, V3* outQ, const char* who, const char* fa
   i = nav_pick_menu(who, failMsg);
   if (i < 0) return 0;
   {
-    V3 p, op;
-    P pn = nav_node(g, i), cons;
-    int n, k;
+    V3 p, op, rp;
+    P pn = nav_node(g, i), cons, rf = 0;
+    int n, k, ri;
     nav_pos(pn, &p);
     n = nav_conn_get(pn, &cons);
     for (k = 0; k < n; k++) {
       P on = *(P*)((char*)cons + 0x10 + k * 12);
-      if (!on || !mem_ok(on, 0x10)) continue;
-      if (*(P*)on == *(P*)pn) continue;
+      if (!on || !mem_ok(on, 0x10) || on == pn) continue;
       nav_pos(on, &op);
+      if (nav_find_any(g, &op, 0.05f) >= 0) continue;   /* 连的是路点，不是面网 */
       *outP = p;
       *outQ = op;
       return 1;
     }
-    toast_bad("这个点没有接到面网（紫线才是连上的）");
+    /* 2026-12-13：紫色是「整条路线里有点接了面网」的标记，用户常常压住的是路线中间
+     * 的点。沿连线找真正接了面网的那个点，别直接报「没接到面网」让人以为颜色骗人。 */
+    ri = nav_route_linked_point(g, i, &rp, &rf);
+    if (ri >= 0 && rf) {
+      nav_pos(rf, &op);
+      *outP = rp;
+      *outQ = op;
+      elog("%s: 准星点在紫色路线里、自己没接面网，沿路线找到 #%d 那条", who, ri);
+      return 1;
+    }
+    toast_bad("这条路线上没有接面网（紫色只表示同一段路线里有点接了面网）");
     elog("%s: point has no foreign connection", who);
   }
   return 0;
@@ -1811,6 +1859,46 @@ static int nav_remove_conn_via_api(P nd, P other) {
     return 0;
   }
   return 1;
+}
+
+/* 2026-12-13：接面网只挂在路线的某一端，用户对着紫色连线的中间按「删除接面网」，
+ * 那个点本身当然没有跨图连接，旧逻辑就报「这个点没有接到面网」，删不掉。
+ * 这里沿着点图连线（只走点到点的连接）把整条路线的点都翻一遍，找到真正接了面网的
+ * 那个点返回。0.05 m 认节点，认不出 = 面网那头。 */
+static int nav_route_linked_point(P g, int start, V3* outP, P* outForeign) {
+  static int q[4096];
+  static unsigned char seen[4096];
+  int qn = 0, qh = 0, n;
+  if (!g || start < 0) return -1;
+  n = nav_count(g);
+  if (n <= 0 || n > 4096) return -1;
+  memset(seen, 0, (size_t)n);
+  q[qn++] = start;
+  seen[start] = 1;
+  while (qh < qn && qn < 4096) {
+    P nd = nav_node(g, q[qh++]), cons = 0;
+    int cn, j;
+    V3 p;
+    if (!nd) continue;
+    cn = nav_conn_get(nd, &cons);
+    if (cn <= 0) continue;
+    nav_pos(nd, &p);
+    for (j = 0; j < cn; j++) {
+      P o = *(P*)((char*)cons + 0x10 + j * 12);
+      V3 op;
+      int oi;
+      if (!o || o == nd || !mem_ok(o, 0x10)) continue;
+      nav_pos(o, &op);
+      oi = nav_find_any(g, &op, 0.05f);
+      if (oi < 0) {                      /* 不在点图里 = 面网节点 */
+        if (outP) *outP = p;
+        if (outForeign) *outForeign = o;
+        return q[qh - 1];
+      }
+      if (oi < n && !seen[oi]) { seen[oi] = 1; q[qn++] = oi; }
+    }
+  }
+  return -1;
 }
 
 void nav_nodelink_delete_here(void) {
@@ -2196,83 +2284,52 @@ int nav_move_point(const V3* from, const V3* to) {
   return 1;
 }
 
-/* ---- 删除可走面（区域）2026-12-04 -------------------------------------
- * F2「删除可走面」：准星对着要删的地面按 5，把水平半径 r 内、|dy|<=1.5 的面网节点
- * 标成不可走。删除区写 <g_navDir>\navcut.txt（cut x y z r），重进图时自动套用。 */
-#define CUT_MAX 64
-typedef struct { V3 p; float r; } CUT;
-static CUT g_cut[CUT_MAX];
-static int g_cutN;
-static int g_cutLoaded;
-static char g_cutPath[MAX_PATH];
+/* ---- 删除可走面（区域）2026-12-04；2026-12-13 改由 navedit.txt 管 ----
+ * F2「可走面 → 挖面」：准星对着要删的地面按 5，把水平半径 r 内、|dy|<=1.5 的面网节点
+ * 标成不可走。cut 行和 add 行一起写在 <图>\<edit|final>\navedit.txt，Ctrl+S 落盘；
+ * 编辑期只禁用节点（即时），「合并进 bin」时才真删三角形。 */
 static P g_cutGraph;
-static int g_cutApplied;
-
-static void nav_cut_path(char* out, size_t cap) {
-  if (!out || !cap) return;
-  out[0] = 0;
-  if (!g_navDir[0]) return;
-  snprintf(out, cap, "%s\\navcut.txt", g_navDir);
-}
-
-static void nav_cut_load(void) {
-  char path[MAX_PATH];
-  FILE* f;
-  float x, y, z, r;
-  char line[128];
-  g_cutN = 0;
-  g_cutLoaded = 1;
-  nav_cut_path(path, sizeof path);
-  if (!path[0]) return;
-  f = fopen(path, "r");
-  if (!f) return;
-  while (fgets(line, sizeof line, f)) {
-    if (line[0] == '#') continue;
-    if (sscanf(line, "cut %f %f %f %f", &x, &y, &z, &r) == 4 && g_cutN < CUT_MAX) {
-      g_cut[g_cutN].p.x = x;
-      g_cut[g_cutN].p.y = y;
-      g_cut[g_cutN].p.z = z;
-      g_cut[g_cutN].r = r;
-      g_cutN++;
-    }
-  }
-  fclose(f);
-  elog("navcut: loaded %d cut(s) from %s", g_cutN, path);
-}
-
-static void nav_cut_save(void) {
-  char path[MAX_PATH];
-  FILE* f;
-  int i;
-  nav_cut_path(path, sizeof path);
-  if (!path[0]) return;
-  f = fopen(path, "w");
-  if (!f) { elog("navcut: 写不进 %s", path); return; }
-  fprintf(f, "# ucf navcut v1  cut x y z r  (r = 水平半径；只删 |dy|<=1.5 的面网节点)\n");
-  for (i = 0; i < g_cutN; i++)
-    fprintf(f, "cut %.3f %.3f %.3f %.2f\n",
-            g_cut[i].p.x, g_cut[i].p.y, g_cut[i].p.z, g_cut[i].r);
-  fclose(f);
-  elog("navcut: saved %d cut(s) -> %s", g_cutN, path);
-}
-
-static int nav_cut_match(const V3* p) {
-  int i;
-  for (i = 0; i < g_cutN; i++) {
-    float dx = p->x - g_cut[i].p.x, dz = p->z - g_cut[i].p.z;
-    if (dx * dx + dz * dz <= g_cut[i].r * g_cut[i].r &&
-        fabsf(p->y - g_cut[i].p.y) <= 1.5f) return 1;
-  }
-  return 0;
-}
+static int g_cutApplied = -1;
 
 /* 给可视化用：这个点（三角面中心）是不是在删除区里 */
-int nav_cut_blocks(const V3* p) { return nav_cut_match(p); }
+int nav_cut_blocks(const V3* p) { return nmrect_cut_match(p); }
+
+/* 2026-12-13：删除区关掉的节点单独记一份，撤销挖面 / 清空删除区时才敢往回开。
+ * 以前只记「删了几块」，撤销把清单里的 cut 删掉就完事，节点一直是禁用的，
+ * 看上去就是「撤销没反应」，非要重进图才恢复。
+ * 只开自己关掉的：删点、断边、nodelink 留下的不可走节点不能被连带翻开。
+ * 指针只在同一张 tile 里有效，换图 / ReplaceTile 换过 tile 就整份清掉。 */
+#define NAVCUT_ND_MAX 16384
+typedef struct { P nd; V3 p; unsigned char walk; } NAVCUT_ND;
+static NAVCUT_ND g_cutNd[NAVCUT_ND_MAX];
+static int g_cutNdN;
 
 static int nav_cut_apply(void) {
   P g = navfix_navmesh_graph(), tiles;
-  int ntile, i, j, off = 0;
+  int ntile, i, j, off = 0, back = 0, n = nmrect_cut_count();
   if (!g || !navfix_our_navmesh_ready()) return 0;
+  if (g != g_cutGraph) g_cutNdN = 0;     /* 换图 / 换 tile：旧节点指针作废 */
+  /* 1) 先把「我们关掉的、现在不在任何删除区里」的节点打开 */
+  i = 0;
+  while (i < g_cutNdN) {
+    NAVCUT_ND* e = &g_cutNd[i];
+    V3 q;
+    int live = e->nd && pr_readable((char*)e->nd + 0x18, 4);
+    if (live) {
+      nav_pos(e->nd, &q);
+      live = fabsf(q.x - e->p.x) < 0.002f && fabsf(q.y - e->p.y) < 0.002f &&
+             fabsf(q.z - e->p.z) < 0.002f;   /* 位置对不上 = 对象被回收复用了 */
+    }
+    if (!live) { g_cutNd[i] = g_cutNd[--g_cutNdN]; continue; }
+    if (!nmrect_cut_match(&e->p)) {
+      nav_set_walk(e->nd, e->walk ? 1 : 0);
+      g_cutNd[i] = g_cutNd[--g_cutNdN];
+      back++;
+      continue;
+    }
+    i++;
+  }
+  /* 2) 再把删除区里的节点关掉（顺手记下原状态） */
   tiles = *(P*)((char*)g + 0xD0);
   ntile = tiles ? *(int*)((char*)tiles + 0xC) : 0;
   for (i = 0; i < ntile && i < 4096; i++) {
@@ -2284,61 +2341,174 @@ static int nav_cut_apply(void) {
       V3 np;
       if (!nd) continue;
       nav_pos(nd, &np);
-      if (nav_cut_match(&np)) { nav_set_walk(nd, 0); off++; }
+      if (!nmrect_cut_match(&np)) continue;
+      if (!nav_walk(nd)) continue;      /* 本来就不能走（删点 / 断边留下的），别记 */
+      if (g_cutNdN < NAVCUT_ND_MAX) {
+        NAVCUT_ND* e = &g_cutNd[g_cutNdN++];
+        e->nd = nd;
+        e->p = np;
+        e->walk = 1;
+      }
+      nav_set_walk(nd, 0);
+      off++;
     }
   }
   g_cutGraph = g;
-  g_cutApplied = g_cutN;
-  if (off) elog("navcut: 已禁用 %d 个面网节点（%d 块删除区）", off, g_cutN);
-  return off;
+  g_cutApplied = n;
+  if (off) elog("navcut: 已禁用 %d 个面网节点（%d 块删除区）", off, n);
+  if (back) elog("navcut: 恢复了 %d 个面网节点（删除区撤销 / 清空）", back);
+  return off + back;
+}
+
+/* 删除区清单变了（撤销 / 重做 / 清空）：当场重套一遍，面网和线框一起刷新，
+ * 不用再重进图。成品档不动运行时面网，只管清单。 */
+void nav_cut_refresh(void) {
+  g_cutApplied = -1;
+  if (!g_navSearch) {
+    nav_cut_apply();
+    nav_floodfill("navcut edit");
+  }
+  g_visDirty = 1;
+  g_nmDirty = 1;
 }
 
 /* 每个 tick 调：面网扫好后套一次；换图 / 新增删除区就重套。 */
 void nav_cut_tick(void) {
-  char path[MAX_PATH];
-  P g;
-  nav_cut_path(path, sizeof path);
-  if (strcmp(path, g_cutPath) != 0) {
-    strncpy(g_cutPath, path, sizeof g_cutPath - 1);
-    g_cutPath[sizeof g_cutPath - 1] = 0;
-    g_cutLoaded = 0;
-    g_cutGraph = 0;
-  }
-  if (!g_cutLoaded) nav_cut_load();
-  g = navfix_navmesh_graph();
+  P g = navfix_navmesh_graph();
   if (!g || !navfix_our_navmesh_ready()) return;
-  if (g != g_cutGraph || g_cutApplied != g_cutN) nav_cut_apply();
+  if (g != g_cutGraph || g_cutApplied != nmrect_cut_count()) nav_cut_apply();
+}
+
+/* 挖穿开关（2026-12-13）：打开后不分高度。地底 / 夹层的可走面压在准星打中的那层
+ * 地面下面，普通挖面 |dy|<=1.5 够不着，看着就是「点了没反应」。 */
+static int g_cutThrough;
+void nav_cut_set_through(int on) { g_cutThrough = on ? 1 : 0; }
+int  nav_cut_through(void) { return g_cutThrough; }
+
+/* 面网节点在 tile 里。nav_count / nav_node 读的是 PointGraph 那个字段（g+0xEC），
+ * 对面网图永远是 0 —— 2026-12-13 20:56 那一串「每次都 miss」就是踩了这个：数出来 0 个，
+ * 于是每一刀都被当成「这里没有可走的面」挡掉。这里跟 nav_cut_apply 一样按 tile 走。 */
+typedef void (*NMCUT_VISIT)(P nd, void* ctx);
+static void nav_cut_visit(NMCUT_VISIT fn, void* ctx) {
+  P g = navfix_navmesh_graph(), tiles;
+  int ntile, i, j;
+  if (!g || !navfix_our_navmesh_ready()) return;
+  tiles = *(P*)((char*)g + 0xD0);
+  ntile = tiles ? *(int*)((char*)tiles + 0xC) : 0;
+  for (i = 0; i < ntile && i < 4096; i++) {
+    P t = *(P*)((char*)tiles + 0x10 + i * 4);
+    P nodes = t ? *(P*)((char*)t + 0x24) : 0;
+    int nn = nodes ? *(int*)((char*)nodes + 0xC) : 0;
+    for (j = 0; j < nn; j++) {
+      P nd = *(P*)((char*)nodes + 0x10 + j * 4);
+      if (nd) fn(nd, ctx);
+    }
+  }
+}
+
+/* n = 还能走的（这次真能挖掉的），all = 这一块里所有节点（含已经禁用的） */
+typedef struct { const V3* p; float r, dy; int n; int all; } CUTCNT;
+static void nav_cut_count_cb(P nd, void* ctx) {
+  CUTCNT* c = (CUTCNT*)ctx;
+  V3 q;
+  float dx, dz;
+  nav_pos(nd, &q);
+  dx = q.x - c->p->x; dz = q.z - c->p->z;
+  if (dx * dx + dz * dz > c->r * c->r) return;
+  if (fabsf(q.y - c->p->y) > c->dy) return;
+  c->all++;
+  if (nav_walk(nd)) c->n++;
+}
+
+/* 这一块会挖掉几个「现在还走得了」的节点：0 就是挖了也白挖，先告诉用户。 */
+static int nav_cut_count_at(const V3* p, float r, float dy) {
+  CUTCNT c;
+  if (!p) return 0;
+  c.p = p; c.r = r; c.dy = dy; c.n = 0; c.all = 0;
+  nav_cut_visit(nav_cut_count_cb, &c);
+  return c.n;
+}
+
+/* 这一块里一共有多少个面网节点（不管能不能走）：用来分辨「本来就没面」和「已经挖过了」 */
+static int nav_cut_total_at(const V3* p, float r, float dy) {
+  CUTCNT c;
+  if (!p) return 0;
+  c.p = p; c.r = r; c.dy = dy; c.n = 0; c.all = 0;
+  nav_cut_visit(nav_cut_count_cb, &c);
+  return c.all;
+}
+
+typedef struct { const V3* from; V3 best; float bd; int has; } CUTANC;
+static void nav_cut_anchor_cb(P nd, void* ctx) {
+  CUTANC* a = (CUTANC*)ctx;
+  V3 q;
+  float d;
+  nav_pos(nd, &q);
+  d = nav_d2(&q, a->from);
+  if (d < a->bd) { a->bd = d; a->best = q; a->has = 1; }
+}
+
+/* 准星打中的是看得见的表面，可走面不一定在那儿（打中道具、地板比面网高、面在地底）。
+ * 离得近就锚到最近的面网节点，别让一次点击悄悄落空。 */
+static int nav_cut_anchor(const V3* hit, V3* out) {
+  CUTANC a;
+  if (!hit || !out) return 0;
+  a.from = hit; a.bd = 2.5f * 2.5f;   /* 只兜「准星差一点点」，太远宁可不挖 */
+  a.has = 0;
+  nav_cut_visit(nav_cut_anchor_cb, &a);
+  if (!a.has) return 0;
+  *out = a.best;
+  return 1;
 }
 
 void nav_cut_here(float r) {
   V3 t;
+  float dy = g_cutThrough ? NAVCUT_DY_ANY : NAVCUT_DY_DEF;
+  int hitN;
+  if (g_navSearch) { toast_bad("成品档只读：要挖面，用控制台「编辑中」档启动"); return; }
   if (!navfix_our_navmesh_ready()) { toast_bad("面网还没就绪"); return; }
   if (!cam_point(&t)) { toast_bad("准星没打到面"); return; }
-  if (g_cutN >= CUT_MAX) { toast_bad("删除区已满 %d 块", CUT_MAX); return; }
-  g_cut[g_cutN].p = t;
-  g_cut[g_cutN].r = r;
-  g_cutN++;
-  nav_cut_apply();
-  nav_cut_save();
-  nav_floodfill("navcut");
-  g_visDirty = 1;
-  g_nmDirty = 1;               /* 可走面线框也重建，让删掉的那块消失 */
-  toast_ok("已删除水平 %.1f m 内的可走面；重进图后保留", r);
-  elog("navcut: cut (%.2f %.2f %.2f) r=%.2f", t.x, t.y, t.z, r);
+  hitN = nav_cut_count_at(&t, r, dy);
+  if (!hitN) {
+    V3 a;
+    if (nav_cut_anchor(&t, &a)) {
+      int n2 = nav_cut_count_at(&a, r, dy);
+      if (n2 > 0) {
+        elog("navcut: 准星 (%.2f %.2f %.2f) 附近没有面节点，锚到最近节点 (%.2f %.2f %.2f)",
+             t.x, t.y, t.z, a.x, a.y, a.z);
+        t = a;
+        hitN = n2;
+      }
+    }
+  }
+  if (!hitN) {
+    if (nav_cut_total_at(&t, r, dy) > 0)
+      toast_bad("这块已经在删除区里（节点是禁用的，所以没反应）；撤销一步或清空删除区能恢复");
+    else
+      toast_bad("这里没有可走的面。地底 / 夹层的面，先开「挖穿」再按 5");
+    elog("navcut: miss (%.2f %.2f %.2f) r=%.2f dy=%.1f total=%d", t.x, t.y, t.z, r, dy,
+         nav_cut_total_at(&t, r, dy));
+    return;
+  }
+  if (!nmrect_cut_add(&t, r, dy)) { toast_bad("删除区已满 %d 块", NMR_MAX); return; }
+  nav_cut_refresh();           /* 禁用节点 + 刷线框，一步到位 */
+  toast_ok("已挖掉 %.1f m 内 %d 个面网节点%s；Ctrl+S 保存", r, hitN,
+           g_cutThrough ? "（挖穿：不限高度）" : "");
+  elog("navcut: cut (%.2f %.2f %.2f) r=%.2f dy=%.1f nodes=%d", t.x, t.y, t.z, r, dy, hitN);
 }
 
 void nav_cut_clear(void) {
-  if (!g_cutN) { toast_bad("没有删除区"); return; }
-  g_cutN = 0;
-  g_cutApplied = -1;
-  nav_cut_save();
-  g_visDirty = 1;
-  g_nmDirty = 1;
-  toast_ok("已清空删除区；重进图后恢复面网");
-  elog("navcut: cleared (will restore after re-entering the map)");
+  if (!nmrect_cut_count()) { toast_bad("没有删除区"); return; }
+  nmrect_cut_clear();
+  nav_cut_refresh();           /* 当场把禁用的节点放开，不用重进图 */
+  toast_ok("已清空删除区，面网当场恢复；Ctrl+S 保存");
+  elog("navcut: cleared");
 }
 
-int nav_cut_count(void) { return g_cutN; }
+int nav_cut_count(void) { return nmrect_cut_count(); }
+
+/* 面图 tile 被 ReplaceTile 换过：新节点全是可走的，必须让 cut 再套一遍 */
+void nav_cut_invalidate(void) { g_cutApplied = -1; g_cutGraph = 0; }
 
 static P nodelink_type(void) {
   P cls;

@@ -8,7 +8,7 @@ r"""工程端路径与环境 —— 控制台各模块的公共底座。
 工程端目录（进 git）：
     app/控制台.pyw   窗口壳（入口）
     app/ui/          共用件：env / consts / util / maps / stats / packs / kit
-    app/tabs/        一个页签一个文件（部署 / 录制 / 开发者选项 各带自己的子模块）
+app/tabs/        一个页签一个文件（部署 / 录制 / 走图 / 日志采集 各带自己的子模块）
     app/core/        ucf_paths（路径真相）/ map_table / navdata（数据台账）
     app/workbench/   navserver.py + web/（只读网页工作台）
     app/tools/       命令行工具（build.ps1 / autotest.ps1 / geo / data / _oneoff）

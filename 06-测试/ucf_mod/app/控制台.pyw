@@ -25,6 +25,7 @@ from tabs.dev.tab import DevTab
 from tabs.map import MapTab
 from tabs.record.tab import RecordTab
 from tabs.vis import VisTab
+from tabs.walk.tab import WalkTab
 from tabs.waypoint import WaypointTab
 from ui.consts import (APP_TITLE, APP_VERSION, FONT, FONT_B, FONT_S, GROUPS, LIVE_VIS_KEYS,
                        TAB_GROUPS, TAB_OLD_MAP, USER_PAGES)
@@ -41,10 +42,10 @@ from ui.util import _python, compact_path, game_running, game_tag, load_cfg, sav
 
 
 class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
-          RecordTab, DataTab, AutotestTab, DevTab, ctk.CTk):
+          RecordTab, WalkTab, DataTab, AutotestTab, DevTab, ctk.CTk):
     def __init__(self, role=None):
         super().__init__()
-        # 2026-11-24 用户要求：身份决定建哪些页（用户=地图/成品/部署，开发者=8 个顶层页）
+        # 2026-11-24 用户要求：身份决定建哪些页（用户=地图/成品/部署，开发者=9 个顶层页）
         self.role = normalize_role(role) or ROLE_USER
         self.title("%s %s" % (APP_TITLE, APP_VERSION))
         # 高分屏 125% 缩放时 900 逻辑高会把底部按钮顶到任务栏外：
@@ -134,7 +135,7 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
             intro_text = ("只有从本窗口「开始游戏」才会加载 mod；直接双击 UnityCrossFire.exe 是原版。\n"
                           "开关改完存进 ucf_mod.json，下次启动生效（游戏开着时要重开）。\n"
                           "启动档（编辑中 / 成品）是「人机路点」页顶部的两页；数据路径 / 还原 / 校验：切到「数据」页。\n"
-                          "路点数据只读查看在工作台；现场编辑在「人机路点」页（游戏内 F2 菜单）。")
+                          "路点的只读查看在工作台；现场编辑在「人机路点」页（游戏内 F2 菜单）。")
         self.intro = ctk.CTkLabel(self, text=intro_text,
                                   font=FONT_S, text_color="#9aa0a6", justify="left")
         self.intro.pack(anchor="w", padx=20)
@@ -194,7 +195,8 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
 
         # 2026-11-24 用户要求：身份决定建哪些页。
         #   用户   —— 平铺两页（地图 / 部署），没有分组条
-        #   开发者 —— 4 个功能组 × 组内页（插件开关 / 路点数据 / 部署与测试 / 开发调试）
+        #   开发者 —— 6 个功能组 × 组内页（插件开关 / 地图路点管理 / 路线制作 / 数据 /
+        #              部署与测试 / 诊断工具）
         self.group_names = []
         self.page_names = []
         self.page_frames = {}
@@ -272,7 +274,7 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
     def build_page(self, page, frame, hint_items):
         r"""把一页建进指定容器。页签名 → build_*_tab 的唯一分派表。
 
-        2026-11-24 分组重构：页签从「平铺 10 个」改成「4 组 × 组内页」，
+        2026-11-24 分组重构：页签从「平铺 10 个」改成「分组 × 组内页」，
         各页的 build_* 一行没改，只是父容器从 tabview 换成了组内 frame。
         """
         if page == "可视化":
@@ -287,6 +289,8 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
             self.build_user_final_tab(frame)            # 用户身份：只读成品路线
         elif page == "录制":
             self.build_record_tab(frame)                # 走一遍就把路线录下来（只写 ② 编辑中）
+        elif page == "走图":
+            self.build_walk_tab(frame)                  # 手动走图采点，走满整张图导成点图
         elif page == "数据":
             self.build_data_tab(frame)                  # 三区路径/时间 + 部署/还原/校验
         elif page == "部署":
@@ -298,14 +302,15 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
                              font=FONT_S, text_color="#c92a2a").pack(padx=12, pady=12)
         elif page == "车测":
             self.build_autotest_tab(frame)              # 插件自己在进程内逐张切图
-        elif page == "开发者选项":
-            self.build_dev_tab(frame)                   # 坐标记录 + 原始轨迹（排在最后一组）
+        elif page == "日志采集":
+            self.build_dev_tab(frame)                   # 原始轨迹 + 人机寻路路线（排在最后一组）
         else:
             raise ValueError("控制台没有这一页：%s" % page)
 
     # ---- 启动加速（2026-11-26）：先画窗口，页面按需 / 后台逐页建 ----------
     _PAGE_DEPS = {"数据": ("人机路点",), "车测": ("人机路点",),
-                  "录制": ("人机路点",), "部署": ("人机路点",)}
+                  "录制": ("人机路点",), "走图": ("人机路点",),
+                  "部署": ("人机路点",)}
 
     def _paint_now(self):
         r"""把还没建页的空壳先画出来：用户先看到窗口，不用等 10 页建完。"""
@@ -482,6 +487,8 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
         elif name == "录制":
             self.rec_sync_from_wp()
             self.refresh_rec_ready()
+        elif name == "走图":
+            self.refresh_pick_strip()
         elif name == "人机路点":
             if hasattr(self, "opt_pack"):
                 cur = self.selected_pack()
@@ -502,6 +509,15 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
         old = str(self.ui.get("tab") or "")
         if old in TAB_OLD_MAP:
             group = TAB_OLD_MAP[old]
+            # 老配置里存的是组名（如「路点数据」）时，把它记的子页也带过去，
+            # 升级后仍停在原来那一页（录制 / 数据），不跳回首页
+            sub = str(self.ui.get("sub_%s" % old) or self.ui.get("sub") or "")
+            if sub in groups.get(group, ()):
+                return group, sub
+            # 旧组拆成多栏（路点数据 → 路线制作 / 地图路点管理 / 数据）：子页自己也搬了家的跟着它走
+            sub_group = TAB_OLD_MAP.get(sub)
+            if sub_group and sub in groups.get(sub_group, ()):
+                return sub_group, sub
             # 老配置可能指向已经删掉的页（导出 / 快捷键）：落到这一组的首页
             page = old if old in groups.get(group, ()) else groups[group][0]
             return group, page
@@ -551,7 +567,7 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
     def switch_role(self):
         r"""用户 ↔ 开发者：写配置后重启控制台。
 
-        页面是按身份建出来的（用户身份根本不建那 8 页），动态换页签会把控件状态全丢，
+        页面是按身份建出来的（用户身份根本不建那 9 页），动态换页签会把控件状态全丢，
         重启最干净，也复用首次设置向导那套 _restart_after_setup()。
 
         2026-12-05：ROLE_SWITCH_OPEN=True，切换入口已开放；下面的拦截保留，
@@ -898,12 +914,12 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
         self.jump_to_pick()
 
     def jump_to_pick(self):
-        r"""跳到「路点数据 → 人机路点」→「编辑中」页 →「本图草稿」，并闪一下边框。"""
+        r"""跳到「地图路点管理 → 人机路点」→「编辑中」页 →「本图草稿」，并闪一下边框。"""
         if self.role == ROLE_USER:      # 用户身份没有这一页 / 这个按钮
             return
         try:
-            self.tabview.set("路点数据")
-            self.show_sub("路点数据", "人机路点", persist=False)
+            self.tabview.set("地图路点管理")
+            self.show_sub("地图路点管理", "人机路点", persist=False)
         except Exception:
             pass
         try:

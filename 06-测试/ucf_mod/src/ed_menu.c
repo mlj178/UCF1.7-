@@ -33,7 +33,8 @@ enum {
   OP_LINK, OP_MESH, OP_JUMP, OP_UNLINK,
   OP_MARK, OP_GUARD, OP_NAVCUT,
   OP_UNDO, OP_REDO, OP_SAVE,
-  OP_DIR, OP_DELTYPE, OP_CLIMB, OP_DEL_NODELINK
+  OP_DIR, OP_DELTYPE, OP_CLIMB, OP_DEL_NODELINK,
+  OP_NMRECT, OP_NAVMERGE
 };
 
 /* 守卫区动作 */
@@ -123,11 +124,23 @@ static const WMI GUARD_ITEMS[] = {
   { "返回", "", OP_BACK, 0 }
 };
 
+/* 2026-12-13：可走面页拆成「补块编辑」+「挖面」两层。
+ * 补块 = navedit.txt 的 add 行；挖面还是原来的半径删除区（cut 行）。 */
 static const WMI NAV_ITEMS[] = {
+  { "画补块", "5 定角 / 按住左键拖", OP_NMRECT, 0 },
+  { "移动补块", "5 选中 · 再按 5 落位", OP_NMRECT, 1 },
+  { "删除补块", "准星对准 · 5 删", OP_NMRECT, 2 },
+  { "重新贴地", "准星对准 · 5 重采", OP_NMRECT, 3 },
+  { "挖面（删除区）", "→ 半径 / 清空", OP_NAV, PG_NAVCUT },
+  { "返回", "", OP_BACK, 0 }
+};
+
+static const WMI NAVCUT_ITEMS[] = {
   { "半径 1.0 m", "", OP_NAVCUT, 0 },
   { "半径 2.0 m", "", OP_NAVCUT, 1 },
   { "半径 4.0 m", "", OP_NAVCUT, 2 },
   { "删除准星处一块", "5 执行", OP_NAVCUT, 3 },
+  { "挖穿（地底 / 夹层）", "5 切换 · 不限高度", OP_NAVCUT, 5 },
   { "清空本图删除区", "5 两次确认", OP_NAVCUT, 4 },
   { "返回", "", OP_BACK, 0 }
 };
@@ -136,6 +149,7 @@ static const WMI EDIT_ITEMS[] = {
   { "撤销一步", "", OP_UNDO, 0 },
   { "恢复上一步", "", OP_REDO, 0 },
   { "保存（Ctrl+S）", "", OP_SAVE, 0 },
+  { "合并可走面到 bin", "5 两次确认 · 先备份", OP_NAVMERGE, 0 },
   { "返回", "", OP_BACK, 0 }
 };
 
@@ -173,17 +187,18 @@ static const WMP PAGES[PG_COUNT] = {
   { ROUTE_ITEMS, NITEMS(ROUTE_ITEMS), "路线只管线：双向、单向、接面网、跳链、删线。点、移动、贴地在「点图」页。" },
   { MARKS_ITEMS, NITEMS(MARKS_ITEMS), "蹲守点、出生点、升级箱、梯子都属于标记；标签只删不建。" },
   { GUARD_ITEMS, NITEMS(GUARD_ITEMS), "守卫区连同守卫点、入口、逃跑点在这一页处理。" },
-  { NAV_ITEMS, NITEMS(NAV_ITEMS), "删除可走面按半径；清空是全图操作，第一次 5 提示，第二次 5 执行。" },
+  { NAV_ITEMS, NITEMS(NAV_ITEMS), "补块：5 定第一角、再按 5 落块；按住左键拖也行。←/→ 转 15°（Shift 1°），Ctrl+←/→ 改格距。朝向自动对齐附近补块或面网边。地形起伏大时落块会自动加密格距；加密后还贴不上会拒绝，不落悬空块。落块后画面上出现一圈青色实线网格：那是已经落盘、还没进面网的块，要重进图才生效（当场生效暂时关闭）；面网里真正能走的只有绿色线框。Ctrl+S 只负责落盘。挖面按半径，清空是全图操作；挖掉的面到「编辑」页撤销一步就当场补回来，不用重进图。" },
   { EDIT_ITEMS, NITEMS(EDIT_ITEMS), "保存是唯一入口，点图 + 标记一起写；不保存就退房间，改动丢弃。" },
   { DIR_ITEMS, NITEMS(DIR_ITEMS), "← / → 直接转（Shift 1°）；只改自己放的蹲守点，原生点只读。" },
   { DELROUTE_ITEMS, NITEMS(DELROUTE_ITEMS), "准星对准对象；删完留在这页，可连续。跳跃点 / 跳链是 Bot_JumpLink；接面网是点→面的绿线，准星对绿线或起点路点都行。" },
   { DELMARK_ITEMS, NITEMS(DELMARK_ITEMS), "准星对准对象；出生点至少保留 1 个。任意点位是现状菜单的兜底。" },
-  { CLIMB_ITEMS, NITEMS(CLIMB_ITEMS), "梯子：新建后自动生成路点。选中「新建梯子」时准星处画青色虚线框，框里就是按 5 会建出来的体积；准星对着墙时按墙面法线贴墙（人站歪也会和墙平行），准星对准已有梯子顶端时直接接在它上面（同一根竖线）。←/→ 宽，Shift+←/→ 高，Ctrl+←/→ 厚；宽 / 高 / 厚 / 移动 / 删除都以准星压住的那根为准。移动时靠近别的梯子顶面会磁吸，选下面那根时上面连着的整列一起走。改错了到「编辑」页撤销一步（梯子也进撤销栈）；Ctrl+S 保存。" }
+  { CLIMB_ITEMS, NITEMS(CLIMB_ITEMS), "梯子：新建后自动生成路点。选中「新建梯子」时准星处画青色虚线框，框里就是按 5 会建出来的体积；准星对着墙时按墙面法线贴墙（人站歪也会和墙平行），准星对准已有梯子顶端时直接接在它上面（同一根竖线）。←/→ 宽，Shift+←/→ 高，Ctrl+←/→ 厚；宽 / 高 / 厚 / 移动 / 删除都以准星压住的那根为准。移动时靠近别的梯子顶面会磁吸，选下面那根时上面连着的整列一起走。改错了到「编辑」页撤销一步（梯子也进撤销栈）；Ctrl+S 保存。" },
+  { NAVCUT_ITEMS, NITEMS(NAVCUT_ITEMS), "挖面按半径：准星对着要挖的地面按 5，半径内、上下 1.5 m 的面网节点禁用。地底 / 夹层的面压在地面下面，够不着就先把「挖穿」打开（不限高度，准星下面整列都挖），挖完记得关掉。挖不到时会直说「这里没有可走的面」，不会悄悄什么都不做。清空是全图操作，第一次 5 提示，第二次 5 执行。挖错了到「编辑」页撤销一步，禁用的节点当场放开。" }
 };
 
 static const int PAGE_PARENT[PG_COUNT] = {
   PG_MAIN, PG_MAIN, PG_MAIN, PG_MAIN, PG_MAIN,
-  PG_MAIN, PG_MAIN, PG_MARKS, PG_ROUTE, PG_MARKS, PG_MARKS
+  PG_MAIN, PG_MAIN, PG_MARKS, PG_ROUTE, PG_MARKS, PG_MARKS, PG_NAV
 };
 
 static const float WP_NAVCUT_R[3] = { 1.0f, 2.0f, 4.0f };
@@ -265,6 +280,12 @@ static void menu_select(int i) {
   }
   if (g_wpMenuSub == PG_NAV) g_navClearArm = 0;
   if (g_wpMenuSub == PG_CLIMB) climb_cancel_modes();
+  if (g_wpMenuSub == PG_NAV) {
+    int st = nmrect_state();
+    if ((st == 1 || st == 2) && i != 0) nmrect_cancel();
+    else if (st == 3 && i != 1) nmrect_cancel();
+  }
+  if (g_wpMenuSub == PG_EDIT && i != 3) nmrect_cancel();
 }
 
 /* ---- 取消当前模式 ---- */
@@ -275,6 +296,7 @@ static void menu_cancel_modes(void) {
   nav_link_cancel();
   if (nav_move_active()) nav_move_key(VK_ESCAPE);
   climb_cancel_modes();
+  nmrect_cancel();
   g_navClearArm = 0;
 }
 
@@ -300,7 +322,13 @@ static void menu_title(char* out, int cap) {
       break;
     case PG_MARKS: s = g_wpArm ? "标记：连续放置中" : "标记 › 选动作"; break;
     case PG_GUARD: s = "守卫区 › 选动作"; break;
-    case PG_NAV: s = "可走面 › 选动作"; break;
+    case PG_NAV:
+      if (nmrect_state() == 1) s = "可走面 › 画补块（等第一个角）";
+      else if (nmrect_state() == 2) s = "可走面 › 拉框（再按 5 落块）";
+      else if (nmrect_state() == 3) s = "可走面 › 移动补块（再按 5 落位）";
+      else s = "可走面 › 选动作";
+      break;
+    case PG_NAVCUT: s = "可走面 › 挖面（删除区）"; break;
     case PG_EDIT: s = "编辑 › 撤销 / 保存"; break;
     case PG_CROUCHDIR: s = "蹲守朝向 › 选动作"; break;
     case PG_DELROUTE: s = "删除连线 / 跳链 / 接面网 › 选类型"; break;
@@ -386,7 +414,12 @@ static void menu_hint(int page, int i, char* out, int cap) {
       case 2: snprintf(out, (size_t)cap, "蹲 %d · 出生 %d · 箱 %d",
                        mt_count(MT_CROUCH), menu_birth_count(), menu_redblue_count()); break;
       case 3: area_letter_list(out, cap); break;
-      case 4: snprintf(out, (size_t)cap, "删除区 %d 块", nav_cut_count()); break;
+      case 4: {
+        int nn = 0, vv = 0, iso = 0, ee = 0;
+        nmrect_stats(&nn, &vv, &iso, &ee);
+        snprintf(out, (size_t)cap, "补块 %d · 删除区 %d", nn, nav_cut_count());
+        break;
+      }
       case 5: snprintf(out, (size_t)cap, "撤销 %d 步 · %s", g_nedN + g_mkeN + g_climbEdN,
                        editor_unsaved() ? "未保存" : "已保存"); break;
       default: out[0] = 0; break;
@@ -396,6 +429,13 @@ static void menu_hint(int page, int i, char* out, int cap) {
   } else if (page == PG_GUARD && i == 1) {
     snprintf(out, (size_t)cap, "安全 %d · ←/→ · 5 放", g_nanoSafety);
   } else if (page == PG_NAV) {
+    if (i == 0) snprintf(out, (size_t)cap, "←/→ 转 · Ctrl+←/→ 格距 %.2f", nmrect_cell());
+    else if (i == 4) {
+      int nn = 0, vv = 0, iso = 0, ee = 0;
+      nmrect_stats(&nn, &vv, &iso, &ee);
+      snprintf(out, (size_t)cap, "%d 块 · 接边 %d · 孤立 %d", nn, ee, iso);
+    }
+  } else if (page == PG_NAVCUT) {
     if (i >= 0 && i < 3)
       snprintf(out, (size_t)cap, "%s", (g_navCutR == WP_NAVCUT_R[i]) ? "当前" : "");
     else if (i == 4)
@@ -448,8 +488,26 @@ static void menu_summary(int page, char* out, int cap) {
     case PG_GUARD:
       snprintf(out, (size_t)cap, "守卫区 %d 个 · %s", mt_count(MT_AREA), areas);
       break;
-    case PG_NAV:
-      snprintf(out, (size_t)cap, "可走面删除区 %d 块 · 当前半径 %.1f m", nav_cut_count(), g_navCutR);
+    case PG_NAV: {
+      int nn = 0, vv = 0, iso = 0, ee = 0;
+      char pv[160], al[40];
+      nmrect_stats(&nn, &vv, &iso, &ee);
+      nmrect_align_text(al, sizeof al);
+      nmrect_preview_text(pv, sizeof pv);
+      snprintf(out, (size_t)cap,
+               "补块 %d 块（待生效 %d）· 顶点 %d/%d · 接边 %d · 孤立 %d\n"
+               "挖洞 %d 块 · 半径 %.1f m · 挖穿 %s · 对齐 %s",
+               nn, nmrect_pending_count(), vv, 4095, ee, iso, nav_cut_count(), g_navCutR,
+               nav_cut_through() ? "开" : "关", al);
+      if (pv[0]) {
+        size_t len = strlen(out);
+        snprintf(out + len, (size_t)cap - len, "\n%s", pv);
+      }
+      break;
+    }
+    case PG_NAVCUT:
+      snprintf(out, (size_t)cap, "可走面删除区 %d 块 · 半径 %.1f m · 挖穿 %s",
+               nav_cut_count(), g_navCutR, nav_cut_through() ? "开（不限高度）" : "关（上下 1.5 m）");
       break;
     case PG_EDIT:
       snprintf(out, (size_t)cap, "撤销栈 点图 %d · 标记 %d · 梯子 %d · 可恢复 %d",
@@ -906,6 +964,12 @@ static void menu_do(const WMI* it, int clear_arm) {
     case OP_CLIMB:
       climb_menu_action(it->arg);
       break;
+    case OP_NMRECT:
+      nmrect_menu(it->arg);
+      break;
+    case OP_NAVMERGE:
+      nmrect_menu(5);
+      break;
     case OP_NAVCUT:
       if (it->arg >= 0 && it->arg < 3) {
         g_navCutR = WP_NAVCUT_R[it->arg];
@@ -921,6 +985,12 @@ static void menu_do(const WMI* it, int clear_arm) {
           g_navClearArm = 0;
           nav_cut_clear();
         }
+      } else if (it->arg == 5) {
+        nav_cut_set_through(!nav_cut_through());
+        g_navClearArm = 0;
+        if (nav_cut_through()) toast_ok("挖穿：开（不限高度，准星下面整列都能挖）");
+        else toast_ok("挖穿：关（回到上下 1.5 m）");
+        elog("wpmenu: 挖穿 -> %d", nav_cut_through());
       }
       break;
     case OP_UNDO: ed_undo(); break;
@@ -973,6 +1043,9 @@ static int menu_delete_selected(void) {
     case OP_UNLINK: nav_unlink_here(); return 1;
     case OP_DELTYPE: delete_nearest_of(it->arg); return 1;
     case OP_DEL_NODELINK: nav_nodelink_delete_here(); return 1;
+    case OP_NMRECT:
+      if (it->arg == 2) { nmrect_menu(2); return 1; }
+      return 0;
     case OP_NAVCUT:
       if (it->arg == 3) { nav_cut_here(g_navCutR); return 1; }
       return 0;
@@ -1038,6 +1111,7 @@ void menu_close(void) {
   g_areaMoveAid = -1;
   g_navClearArm = 0;
   climb_cancel_modes();
+  nmrect_cancel();
   elog("wpmenu: close");
   menu_refresh();
 }
@@ -1047,6 +1121,12 @@ static void menu_toggle(void) {
 }
 
 static void menu_back(void) {
+  if (nmrect_state()) {
+    nmrect_cancel();
+    toast_bad("已取消：补块没落地 / 没移动");
+    menu_refresh();
+    return;
+  }
   if (nav_link_cancel()) {
     toast_bad("已取消接面网：还没选面");
     menu_refresh();
@@ -1082,6 +1162,7 @@ static void menu_back(void) {
     menu_refresh();
     return;
   }
+  if (g_wpMenuSub == PG_EDIT) nmrect_cancel();
   if (g_wpMenuSub == PG_MAIN) { menu_close(); return; }
   g_wpMenuSub = PAGE_PARENT[g_wpMenuSub];
   g_wpMenuSubSel = 0;
@@ -1155,6 +1236,14 @@ int editor_menu_key(unsigned vk, int ext) {
       (GetAsyncKeyState(VK_SHIFT) & 0x8000)) return 0;
   if (menu_sys_key(vk)) return 0;
 
+  /* 可走面：画框 / 移动中按 Esc 只取消这一步，不退页 */
+  if (nmrect_state() && vk == VK_ESCAPE) {
+    nmrect_cancel();
+    toast_bad("已取消");
+    menu_refresh();
+    return 1;
+  }
+
   if (nav_move_active() && nav_move_key(vk)) return 1;
 
   if (vk == VK_DELETE) {
@@ -1177,6 +1266,15 @@ int editor_menu_key(unsigned vk, int ext) {
     elog("wpmenu: 守卫点安全等级 -> %d", g_nanoSafety);
     menu_refresh();
     return 1;
+  }
+  if (g_wpMenuSub == PG_NAV && (vk == VK_LEFT || vk == VK_RIGHT)) {
+    int i = menu_sel();
+    if (i == 0) {
+      if (GetAsyncKeyState(VK_CONTROL) & 0x8000) nmrect_cell_step(vk == VK_RIGHT);
+      else nmrect_rotate(vk == VK_RIGHT ? 1 : -1);
+      menu_refresh();
+      return 1;
+    }
   }
   if (g_wpMenuSub == PG_CLIMB && (vk == VK_LEFT || vk == VK_RIGHT)) {
     float d = (vk == VK_RIGHT) ? 1.0f : -1.0f;
@@ -1215,6 +1313,7 @@ void editor_on_key_plain(unsigned vk) { (void)editor_menu_key(vk, 0); }
 int editor_on_mouse(int btn) {
   if (ucf_user_mode()) return 0;
   if (g_wpMenuOpen) {
+    if (nmrect_mouse(btn)) return 1;
     if (btn == 1) menu_confirm();
     else if (btn == 2) menu_back();
     return 1;
@@ -1235,6 +1334,7 @@ int editor_menu_is_open(void) { return ucf_user_mode() ? 0 : g_wpMenuOpen; }
 void menu_tick(void) {
   static int tick;
   tick++;
+  nmrect_tick();
   if (!(GetAsyncKeyState('T') & 0x8000)) { g_wpHoldAt = 0; g_wpHoldFired = 0; }
   if (g_wpMenuOn && g_wpHoldAt && !g_wpHoldFired) {
     if (GetTickCount() - g_wpHoldAt >= 450) {

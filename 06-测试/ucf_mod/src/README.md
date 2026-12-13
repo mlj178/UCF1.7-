@@ -19,6 +19,7 @@ src/
 ├─ ed_markers.c  标记：蹲守点、守卫点、守卫区、跳链、标签，以及 markers.txt 读写
 ├─ ed_spawn.c    出生点三个阵营、红蓝升级箱
 ├─ ed_nav.c      路点图：加点、删点、连边、grow、把编辑存回文件
+├─ ed_nmrect.c   可走面补块：navedit.txt、矩形贴地、焊进面网、合并进 bin
 ├─ ed_undo.c     撤销和恢复
 │
 ├─ ed_vis.c      3D 线框：路点球、连线、跳链箭头、可走面
@@ -26,7 +27,7 @@ src/
 ├─ ed_menu.c     F2 菜单
 ├─ ed_ghost.c    放置前的虚线预览框
 │
-├─ ed_sample.c   录制、采集、走一遍地面
+├─ ed_sample.c   录制、采集、手动走图采点
 ├─ ed_probe.c    诊断日志：人机不动时打出来的那些行
 ├─ ed_freecam.c  车测用的自由视角
 │
@@ -44,11 +45,12 @@ src/
 | 屏幕上的提示、罗盘 | `ed_hud.c` |
 | 路点球、连线、标记球的样子 | `ed_vis.c` |
 | 加点、删点、连边、贴地 | `ed_nav.c` |
+| 可走面补块、挖洞、合并进 bin | `ed_nmrect.c` |
 | 蹲守点、守卫区、跳链 | `ed_markers.c` |
 | 出生点、升级箱 | `ed_spawn.c` |
 | 撤销、恢复 | `ed_undo.c` |
 | 放置前的虚线框 | `ed_ghost.c` |
-| 录制、采样 | `ed_sample.c` |
+| 录制、走图采点 | `ed_sample.c` |
 | 诊断日志（`diag: …` 那些行） | `ed_probe.c` |
 | 启动流程、路径、控制台命令 | `ed_core.c` |
 | 崩溃日志、内存保护 | `ucf_guard.c` |

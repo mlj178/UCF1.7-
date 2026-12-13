@@ -89,7 +89,7 @@ static P mm_inst(void) {
 }
 
 /* 从 p 上方 up 米往下打一条射线取脚下地面（返回碰撞点 y）。
- * normal_y 可选：RaycastHit.normal.y（0..1），跟随采样用它筛掉斜坡/凹凸。
+ * normal_y 可选：RaycastHit.normal.y（0..1），走图采点用它筛掉斜坡/凹凸。
  * 层掩码 1 和 cam_point_ray / 贴地用的同一条（地图地面在 Default 层）。 */
 int ground_below_n(V3 p, float up, float maxd, V3* out, float* normal_y) {
   V3 o, d;

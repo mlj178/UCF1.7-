@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 r"""自检：清理路点草稿只删草稿，不删这张图（2026-11-25 建，2026-11-27 补，2026-12-03 改）。
 
-2026-12-03 起按钮改成「清理这张图…」，弹窗里五个维度各删各的；这个自检只管
+2026-12-03 起按钮改成「清理这张图…」，弹窗里按几类各删各的；这个自检只管
 「路点草稿 + 草稿元数据」那一维（其余四维见 test_clean_map.py）：
 
     navdata.py   pack rm + PACK_TRASH（草稿三件挪 archive\pack_trash\，--hard 才真删）
@@ -79,7 +79,7 @@ def static_checks():
     assert 'run_navdata(["pack", "rm", folder], "清理这张图")' in body, \
         "do_clean_map 不再调 navdata.py pack rm"
     assert "clear_markers(ask=False)" in body, "勾了标记却没清"
-    assert "clean_navmesh()" in body and "clean_samples()" in body, "可走面 / 采样没接上"
+    assert "clean_navmesh()" in body, "可走面没接上"
     assert "成品 final" in packs, "弹窗没说清成品 final\\ 不动"
     assert "pack_trash" in nav, "草稿的回收目录没了"
     assert "原地不动" in packs, "没写「图数据原地不动」（2026-11-27 就是这么丢的 map.json）"

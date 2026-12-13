@@ -1,4 +1,4 @@
-/* ed_sample.c - 录制 / 采集会话、玩家状态读数、跟随式可通行性采样
+/* ed_sample.c - 录制 / 采集会话、玩家状态读数、手动走图采点
  *
  * 由 editor.c（13791 行）拆分而来，2026-12-02。逻辑一行未改，只搬了位置。
  * 共享类型 / 宏 / 跨文件原型 / 共享状态声明都在 ucf.h。
@@ -13,45 +13,7 @@ static CJREC g_cj[CJ_MAX];
 static double g_trEye = 2.29;         /* 相机 − 脚底；只在退回相机时用 */
 
 
-static GFCELL  g_gf[GF_MAX];
-
-static int     g_gfIdx[GF_HASH];
-
-static int     g_gfN;                 /* 表里多少格 */
-
-static int     g_gfOn;                /* 采集中 */
-
-static int     g_gfDirty;             /* 网格要重建 */
-
-static unsigned g_gfVer = 1;          /* 格子集合的版本号（网格指纹） */
-
-static V3      g_gfP;                 /* 最近一次采样时的玩家脚底 */
-
-static int     g_gfSessN;             /* 本次开了以后新采到多少格 */
-
-static int     g_gfSec;               /* 心跳计数（4 次 = 1 s：刷状态文件） */
-
-static int     g_gfStatTurn;          /* 状态文件刷了多少次（10 次 = 10 s：写一行统计日志） */
-
-static int     g_gfNoPl;              /* 拿不到玩家位置时只提示一次 */
-
-static int     g_gfGrounded = 1;      /* 玩家此刻是不是踩在地上（空中不采：位置不准） */
-
-static int     g_gfNoWrite;           /* 追加失败只提示一次 */
-
-static char    g_gfDat[MAX_PATH];     /* <图>\edit\ground_samples.txt */
-
-static char    g_gfMap[160];          /* 当前路径对应的图名（进图 / 换图后重算路径用） */
-
-static char    g_gfLogP[MAX_PATH];    /* ground_follow.log */
-
-static char    g_gfStatP[MAX_PATH];   /* ground_follow.status */
-
-static unsigned g_gfSig[3];
-
-static int      g_gfShowA[3];
-
-/* 手动走图采点：和跟随采样共用左上角那行 HUD，gf_tick 关的时候不能把走图的字一起隐藏 */
+/* 手动走图采点：左上角状态行的文本对象在 ed_hud.c 里建，wg_hud() 负责显隐和改字 */
 static int      g_wgOn;
 
 /* ---- 本文件内部用的前置声明 ---- */
@@ -67,26 +29,6 @@ static int tr_read_state(PlSt* st, P* objOut);
 static const char* ss_who_name(void);
 static void ss_header(void);
 static void ss_sample_player(void);
-static unsigned gf_slot(int kx, int kz);
-static int gf_find(int kx, int kz);
-static int gf_wall_near(float cx, float cz, float gy, const V3* foot);
-static int gf_put(int kx, int kz, float x, float z, float y);
-static void gf_clear(void);
-static const char* gfp(const char* ansi);
-static void gflog(const char* fmt, ...);
-static void gf_paths(int force);
-static void gf_header(void);
-static int gf_player_feet(V3* out);
-static int gf_load(void);
-static void gf_status(void);
-static void gf_quad(float cx, float cz, float y, float r);
-static int gf_apply(int k, int slot, unsigned sig);
-static void gf_layer_hide(int k);
-static void gf_hide(void);
-static void gf_draw_cells(void);
-static void gf_draw_ring(void);
-static void gf_hud(int on);
-static int gf_step(void);
 static float sane_f(float v, float bad);
 static void sane_v3(V3* v);
 static void ss_sample_bots(void);            /* 定义在 bot 工具函数之后（依赖那一段） */
@@ -204,8 +146,7 @@ int player_feet_any(P pl, V3* out) {
   return 0;
 }
 
-/* 菜单归区用：本地玩家脚底。和 gf_player_feet 同一套取法，但不写跟随采样的
- * grounded 状态（菜单每 0.2 s 刷一次，不该改采样开关）。
+/* 菜单归区用：本地玩家脚底。取法和录制 / 走图采点同一套，但不写采样状态。
  * 1 = 真的读到玩家；2 = 退回「相机 - 眼高」（同一套口径）；0 = 取不到。 */
 int editor_player_feet(V3* out) {
   PlSt st;
@@ -654,508 +595,6 @@ void editor_rec_tick(void) {
   ss_tick();
 }
 
-/* ---- 小工具 ------------------------------------------------------------- */
-static unsigned gf_slot(int kx, int kz) {
-  unsigned h = (unsigned)kx * 2654435761u + (unsigned)kz * 2246822519u;
-  return (h ^ (h >> 15)) & (GF_HASH - 1);
-}
-
-static int gf_find(int kx, int kz) {              /* 返回下标，-1 = 没有 */
-  unsigned i = gf_slot(kx, kz);
-  int guard = 0;
-  while (g_gfIdx[i]) {
-    GFCELL* c = &g_gf[g_gfIdx[i] - 1];
-    if (c->kx == kx && c->kz == kz) return g_gfIdx[i] - 1;
-    i = (i + 1) & (GF_HASH - 1);
-    if (++guard > GF_HASH) break;
-  }
-  return -1;
-}
-
-static int gf_put(int kx, int kz, float x, float z, float y) {
-  unsigned i = gf_slot(kx, kz);
-  int guard = 0;
-  GFCELL* c;
-  while (g_gfIdx[i]) {
-    c = &g_gf[g_gfIdx[i] - 1];
-    if (c->kx == kx && c->kz == kz) return g_gfIdx[i] - 1;
-    i = (i + 1) & (GF_HASH - 1);
-    if (++guard > GF_HASH) return -1;
-  }
-  if (g_gfN >= GF_MAX) return -1;
-  c = &g_gf[g_gfN];
-  c->kx = kx; c->kz = kz; c->x = x; c->z = z; c->y = y;
-  c->t = GetTickCount64();
-  g_gfIdx[i] = g_gfN + 1;
-  g_gfN++;
-  return g_gfN - 1;
-}
-
-static void gf_clear(void) {
-  memset(g_gfIdx, 0, sizeof g_gfIdx);
-  g_gfN = 0;
-  g_gfVer++;
-}
-
-/* 日志正文是 UTF-8（源码里的中文），Win32 A 接口给的路径是 ANSI(GBK)：
- * 直接 %s 打进去就是一串乱码（2026-11-28 实测 ground_follow.log 里
- * 「06-测试」「飓风危城」全是问号）。打路径一律先过这个函数。
- * 两个槽轮着用，同一条日志里出现两个路径也不会互相盖掉。 */
-static const char* gfp(const char* ansi) {
-  static char buf[2][MAX_PATH + 8];
-  static int turn;
-  char* out = buf[turn++ & 1];
-  if (!ansi || !ansi[0]) { out[0] = 0; return out; }
-  ucf_path_to_utf8(ansi, out, MAX_PATH + 8);
-  return out;
-}
-
-/* 会话日志：同时进 ground_follow.log 和 ucf_mod.log（排查时看哪份都行） */
-static void gflog(const char* fmt, ...) {
-  char buf[400];
-  va_list ap;
-  va_start(ap, fmt);
-  vsnprintf(buf, sizeof buf, fmt, ap);
-  va_end(ap);
-  if (g_gfLogP[0]) {
-    FILE* f = fopen(g_gfLogP, "a");
-    if (f) {
-      SYSTEMTIME st;
-      GetLocalTime(&st);
-      fprintf(f, "%04d-%02d-%02d %02d:%02d:%02d [follow] %s\n",
-              st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, buf);
-      fclose(f);
-    }
-  }
-  elog("follow: %s", buf);
-}
-
-/* 路径：按「当前图」分文件 —— 不同地图的地面高度表混在一个文件里就没法用了。
- * 2026-11-30：数据跟图走，写 <根>\<图>\edit\ground_samples.txt
- *   （根 = UCF_PACK_DIR / g_packRoot = 工程端 data\maps；和 markers / navmesh 同一套布局）。
- *   编辑中档 g_packName 自带 \edit（10_…\edit），成品档只有图名（g_mapDirName）要补 \edit。
- *   认不出图（大厅 / 还没进图）时退回日志目录 ground_samples.txt。
- * 地图名要等场景里认出来才有，所以 force=1 时重算一次（第一次采样时再对一次）。 */
-static void gf_paths(int force) {
-  char dir[MAX_PATH];
-  const char* map;
-  if (!force && g_gfDat[0]) return;
-  map = g_mapDirName[0] ? g_mapDirName : (g_packName[0] ? g_packName : "");
-  if (map[0]) {
-    const char* root = g_packRoot[0] ? g_packRoot : g_dir;
-    size_t dl;
-    snprintf(dir, sizeof dir, "%s\\%s", root, map);
-    dl = strlen(dir);
-    if (dl < 5 || _stricmp(dir + dl - 5, "\\edit") != 0)
-      snprintf(dir + dl, sizeof(dir) - dl, "\\edit");
-    ucf_mkdir_p(dir);
-    snprintf(g_gfDat, sizeof g_gfDat, "%s\\ground_samples.txt", dir);
-  } else {
-    ucf_log_file(g_gfDat, sizeof g_gfDat, g_dir, "ground_samples.txt");
-  }
-  snprintf(g_gfMap, sizeof g_gfMap, "%s", map);
-  ucf_log_file(g_gfLogP, sizeof g_gfLogP, g_dir, "ground_follow.log");
-  ucf_log_file(g_gfStatP, sizeof g_gfStatP, g_dir, "ground_follow.status");
-}
-
-/* 文件头只在新建 / 空文件时写：参数留在文件里，以后能复现这次采样。
- * 进图后才对上图文件（gf_step 里切路径）时也要补一次，所以单独成函数。 */
-static void gf_header(void) {
-  FILE* f;
-  long sz = 0;
-  if (!g_gfDat[0]) return;
-  f = fopen(g_gfDat, "r");
-  if (f) { if (fseek(f, 0, SEEK_END) == 0) sz = ftell(f); fclose(f); }
-  if (sz > 0) return;
-  f = fopen(g_gfDat, "w");
-  if (!f) return;
-  fprintf(f, "# ucf-ground-samples v1 cell=%.2f radius=%.2f up=%.2f down=%.2f tol=%.2f flat=%.2f wall=%.2f\n",
-          GF_CELL, GF_R, GF_UP, GF_DOWN, GF_TOL, GF_FLAT_NY, GF_WALL_R);
-  fprintf(f, "# 跟随式可通行性采样：只采水平面（法线 y >= %.2f），每行 x z y（米）。\n",
-          GF_FLAT_NY);
-  fclose(f);
-}
-
-/* 玩家脚底。返回 1 = 玩家自己的脚底；2 = 拿不到玩家，退回「相机 - 眼高」
- * （和采样会话同一套口径，日志里会写明是哪一种）；0 = 连相机都没有。 */
-static int gf_player_feet(V3* out) {
-  PlSt st;
-  P pl = tr_player();
-  P cam, go, tr;
-  V3 c;
-  if (pl && tr_read_player(pl, &st)) {
-    *out = st.pos;
-    g_gfGrounded = st.grounded ? 1 : 0;   /* 腾空那一瞬脚底不在任何地面上：跳过这一步 */
-    return 1;
-  }
-  cam = ((cam_main_t)RVA(R_CAM_MAIN))(0);
-  if (!cam) return 0;
-  go = ((get_go_t)RVA(R_GETGO))(cam, 0);
-  tr = get_tr(go);
-  if (!tr) return 0;
-  ((get_pos_t)RVA(R_GET_POS_INJ))(tr, &c, 0);
-  c.y -= (float)g_trEye;
-  *out = c;
-  return 2;
-}
-
-/* 读回以前采的（同一个图再玩一次不用重采，屏幕上也立刻有地毯） */
-static int gf_load(void) {
-  FILE* f;
-  char line[160];
-  int n = 0, lines = 0;
-  f = fopen(g_gfDat, "r");
-  if (!f) return 0;
-  while (fgets(line, sizeof line, f)) {
-    float x, z, y;
-    int kx, kz;
-    lines++;
-    if (line[0] == '#') continue;
-    if (sscanf(line, "%f %f %f", &x, &z, &y) != 3) continue;
-    if (!isfinite(x) || !isfinite(z) || !isfinite(y)) continue;
-    kx = (int)floorf(x / GF_CELL);
-    kz = (int)floorf(z / GF_CELL);
-    if (gf_find(kx, kz) >= 0) continue;
-    if (gf_put(kx, kz, x, z, y) >= 0) n++;
-  }
-  fclose(f);
-  if (lines) elog("follow: 读回 %s（%d 行 -> %d 格）", gfp(g_gfDat), lines, n);
-  return n;
-}
-
-/* 状态文件：控制台「开发者选项」页每秒读一次，显示计数。
- * 2026-12-02：dat= 给控制台的「烘焙并安装可走面」按钮认图用；路径按 UTF-8 写。 */
-static void gf_status(void) {
-  FILE* f;
-  if (!g_gfStatP[0]) return;
-  f = fopen(g_gfStatP, "w");
-  if (!f) return;
-  fprintf(f, "on=%d\ncells=%d\nsess=%d\ncell=%.2f\nradius=%.2f\ndat=%s\n",
-          g_gfOn, g_gfN, g_gfSessN, GF_CELL, GF_R, gfp(g_gfDat));
-  fclose(f);
-}
-
-/* 一格 = 一片平的小方块（高度表本身是平的，斜坡上看起来就是一段段台阶，
- * 正好一眼能看出"这里是采到的地面"）。 */
-static void gf_quad(float cx, float cz, float y, float r) {
-  V3 a = { cx - r, y, cz - r };
-  V3 b = { cx + r, y, cz - r };
-  V3 c = { cx + r, y, cz + r };
-  V3 d = { cx - r, y, cz + r };
-  bs_face(a, b, c, d);
-}
-
-/* 用当前 bs_ 批次里的顶点更新第 k 层对象（网格只在指纹变了才重建） */
-static int gf_apply(int k, int slot, unsigned sig) {
-  P mat;
-  if (g_gfObj[k] && !uobj_live(g_gfObj[k])) { g_gfObj[k] = 0; g_gfMf[k] = g_gfMr[k] = 0; }
-  if (g_gfMesh[k] && !uobj_live(g_gfMesh[k])) g_gfMesh[k] = 0;
-  if (sig != g_gfSig[k] || !g_gfMesh[k]) {
-    if (g_gfMesh[k] && uobj_live(g_gfMesh[k])) ((destroy_t)RVA(R_DESTROY))(g_gfMesh[k], 0);
-    g_gfMesh[k] = build_mesh();          /* 批次为空时返回 0，不会挂空网格 */
-    g_gfSig[k] = sig;
-    if (g_gfMesh[k]) root_put(g_gfMesh[k]);
-  }
-  if (!g_gfMesh[k]) return 0;
-  if (!g_gfObj[k]) {
-    mat = mat_for(slot);
-    if (!mat_alive(mat)) return 0;
-    g_gfObj[k] = new_go(k == 2 ? "UCF_FollowRing" : "UCF_FollowCells");
-    if (!g_gfObj[k]) return 0;
-    ((set_layer_t)RVA(R_SETLAYER))(g_gfObj[k], 0, 0);
-    g_gfMf[k] = ((addcomp_t)RVA(R_ADDCOMP))(g_gfObj[k], g_mfType, 0);
-    g_gfMr[k] = ((addcomp_t)RVA(R_ADDCOMP))(g_gfObj[k], g_mrType, 0);
-    if (!g_gfMf[k] || !g_gfMr[k]) {
-      ((destroy_t)RVA(R_DESTROY))(g_gfObj[k], 0);
-      g_gfObj[k] = g_gfMf[k] = g_gfMr[k] = 0;
-      return 0;
-    }
-    ((set_shmat_t)RVA(R_REND_SETSM))(g_gfMr[k], mat, 0);
-    ((set_int1_t)RVA(R_REND_SHADOW))(g_gfMr[k], 0, 0);
-    root_put(g_gfObj[k]);
-  }
-  if (g_gfMf[k]) ((mf_setmesh_t)RVA(R_MF_SETMESH))(g_gfMf[k], g_gfMesh[k], 0);
-  UCF_SET_ACTIVE(g_gfObj[k], 1, 0);
-  g_gfShowA[k] = 1;
-  return 1;
-}
-
-static void gf_layer_hide(int k) {
-  if (g_gfShowA[k] && g_gfObj[k] && uobj_live(g_gfObj[k]))
-    UCF_SET_ACTIVE(g_gfObj[k], 0, 0);
-  g_gfShowA[k] = 0;
-}
-
-static void gf_hide(void) {
-  int k;
-  for (k = 0; k < 3; k++) gf_layer_hide(k);
-}
-
-/* 已采（青）/ 刚采（亮绿）两层。只画玩家周围 GF_DRAW_R 内，顶点有上限。 */
-static void gf_draw_cells(void) {
-  unsigned long long now = GetTickCount64();
-  float r2 = GF_DRAW_R * GF_DRAW_R;
-  int i, cn = 0, nn = 0;
-  bs_reset();
-  for (i = 0; i < g_gfN && cn < 1800; i++) {
-    float dx = g_gf[i].x - g_gfP.x, dz = g_gf[i].z - g_gfP.z;
-    if (dx * dx + dz * dz > r2) continue;
-    if (g_gf[i].t + GF_NEW_MS > now) continue;          /* 刚采的走绿层 */
-    gf_quad(g_gf[i].x, g_gf[i].z, g_gf[i].y + 0.04f, 0.40f);
-    cn++;
-  }
-  if (cn) gf_apply(0, 6, g_gfVer); else gf_layer_hide(0);   /* 6 = 青 */
-  bs_reset();
-  for (i = 0; i < g_gfN && nn < 1800; i++) {
-    float dx = g_gf[i].x - g_gfP.x, dz = g_gf[i].z - g_gfP.z;
-    if (dx * dx + dz * dz > r2) continue;
-    if (g_gf[i].t + GF_NEW_MS <= now) continue;
-    gf_quad(g_gf[i].x, g_gf[i].z, g_gf[i].y + 0.06f, 0.44f);
-    nn++;
-  }
-  if (nn) gf_apply(1, 2, g_gfVer); else gf_layer_hide(1);   /* 2 = 亮绿 */
-}
-
-/* 采样环：半径 GF_R 的一圈线 + 竖直短柱（地形起伏时也看得见）。
- * 玩家挪了 0.2 m 以上才重建（很便宜，但没必要每帧建）。 */
-static void gf_draw_ring(void) {
-  const int seg = 36;
-  int s;
-  unsigned sig;
-  V3 c = g_gfP;
-  sig = (unsigned)(int)(c.x * 5.0f) * 73856093u
-      ^ (unsigned)(int)(c.z * 5.0f) * 19349663u
-      ^ (unsigned)(int)(c.y * 5.0f) * 83492791u;
-  if (sig == g_gfSig[2] && g_gfShowA[2]) return;
-  bs_reset();
-  for (s = 0; s < seg; s++) {
-    float a0 = 6.2831853f * (float)s / (float)seg;
-    float a1 = 6.2831853f * (float)(s + 1) / (float)seg;
-    V3 A = { c.x + cosf(a0) * GF_R, c.y + 0.10f, c.z + sinf(a0) * GF_R };
-    V3 B = { c.x + cosf(a1) * GF_R, c.y + 0.10f, c.z + sinf(a1) * GF_R };
-    bs_line(A, B, 0.09f);
-    if ((s % 3) == 0) {                       /* 每 30° 一根竖柱：别被土丘埋掉 */
-      V3 t0 = A, t1 = A;
-      t1.y += 0.90f;
-      bs_line(t0, t1, 0.07f);
-    }
-  }
-  gf_apply(2, 4, sig);                        /* 4 = 黄 */
-}
-
-/* 左上角状态行：只在字变了才 SetText（每帧建字符串会喂 GC） */
-static void gf_hud(int on) {
-  char s[160];
-  if (!g_gfHud || !uobj_live(g_gfHud)) {
-    g_gfHud = 0; g_gfHudGo = 0;
-    return;
-  }
-  if (!on) {
-    if (g_gfHudGo && uobj_live(g_gfHudGo)) UCF_SET_ACTIVE(g_gfHudGo, 0, 0);
-    return;
-  }
-  if (g_cjk)
-    snprintf(s, sizeof s, "跟随采样 ON · 已采 %d 格 · 本次 +%d", g_gfN, g_gfSessN);
-  else
-    snprintf(s, sizeof s, "follow sampling ON - cells %d (+%d)", g_gfN, g_gfSessN);
-  if (strcmp(g_gfHudText, s) != 0) {
-    strncpy(g_gfHudText, s, sizeof(g_gfHudText) - 1);
-    g_gfHudText[sizeof(g_gfHudText) - 1] = 0;
-    ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_gfHud, x_string_new(g_gfHudText), 0);
-  }
-  if (g_gfHudGo) UCF_SET_ACTIVE(g_gfHudGo, 1, 0);
-}
-
-/* 2026-12-03：格子附近有没有竖面（墙 / 石头 / 栏杆）。
- * 跟随采样只往下打，墙不在数据里；1 m 格子跨在墙上时，烘出来的面会把墙两侧
- * 连成一条边，A* 就规划穿墙直线。这里在格子自己的地面高度 +GF_WALL_UP 向 8 个
- * 方向探 GF_WALL_R，命中竖面就把这格丢掉。
- * 低矮路缘（< 0.3 m）射线从它上面过去，不挡；玩家/人机自己的胶囊按距离忽略。 */
-static int gf_wall_near(float cx, float cz, float gy, const V3* foot) {
-  static const float DXY[8][2] = {
-    { 1.0f, 0.0f }, { -1.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, -1.0f },
-    { 0.7071f, 0.7071f }, { -0.7071f, 0.7071f }, { 0.7071f, -0.7071f }, { -0.7071f, -0.7071f }
-  };
-  raycast_t rc = (raycast_t)RVA(R_RAYCAST);
-  char hit[128];
-  int d;
-  for (d = 0; d < 8; d++) {
-    V3 o = { cx, gy + GF_WALL_UP, cz };
-    V3 dir = { DXY[d][0], 0.0f, DXY[d][1] };
-    float hx, hz, dist, ny;
-    if (!rc(o, dir, hit, GF_WALL_R, 1, 0)) continue;
-    hx = *(float*)(hit + 0); hz = *(float*)(hit + 8);
-    ny = *(float*)(hit + 16);                       /* RaycastHit.normal.y */
-    dist = sqrtf((hx - o.x) * (hx - o.x) + (hz - o.z) * (hz - o.z));
-    if (dist < GF_WALL_SKIP) continue;              /* 贴着射线起点：玩家/人机自己 */
-    if (foot && sqrtf((hx - foot->x) * (hx - foot->x) + (hz - foot->z) * (hz - foot->z)) < 0.55f)
-      continue;                                     /* 玩家自己的胶囊，别误伤整圈格子 */
-    if (ny >= 0.0f && ny < GF_WALL_NY) return 1;    /* 竖面 / 陡面 */
-  }
-  return 0;
-}
-
-/* 一次采样：玩家周围没采过的格打一根向下的射线。返回这次采到多少格。 */
-static int gf_step(void) {
-  V3 p = g_gfP, hit;
-  int ix0, iz0, ix, iz, add = 0, first, R, rays = 0;
-  unsigned long long now = GetTickCount64();
-  if (!g_gfOn) return 0;
-  if (g_gfNextMs && now < g_gfNextMs) return 0;
-  g_gfNextMs = now + GF_PERIOD_MS;
-  /* 图名变了（大厅 -> 进图 / 换图）就换文件：数据要写进这张图自己的 edit\。
-   * 刚进图时文件多半还不存在，顺带补文件头并读回以前采的。 */
-  {
-    const char* m = g_mapDirName[0] ? g_mapDirName : (g_packName[0] ? g_packName : "");
-    if (!g_gfDat[0] || strcmp(m, g_gfMap) != 0) {
-      gf_paths(1);
-      gf_header();
-      gf_load();
-      g_gfVer++;
-      g_gfDirty = 1;
-      gflog("切到这张图的文件：%s", gfp(g_gfDat));
-    }
-  }
-  R = (int)(GF_R / GF_CELL);
-  ix0 = (int)floorf(p.x / GF_CELL);
-  iz0 = (int)floorf(p.z / GF_CELL);
-  first = g_gfN;
-  for (ix = ix0 - R; ix <= ix0 + R; ix++) {
-    for (iz = iz0 - R; iz <= iz0 + R; iz++) {
-      float cx = ((float)ix + 0.5f) * GF_CELL;
-      float cz = ((float)iz + 0.5f) * GF_CELL;
-      float dx = cx - p.x, dz = cz - p.z;
-      V3 o;
-      float ny = 1.0f;
-      if (dx * dx + dz * dz > GF_R * GF_R) continue;   /* 圆盘，不是方块 */
-      if (gf_find(ix, iz) >= 0) continue;             /* 采过：不再打射线 */
-      o.x = cx; o.y = p.y; o.z = cz;
-      rays++;
-      if (!ground_below_n(o, GF_UP, GF_DOWN, &hit, &ny)) continue;
-      if (ny < GF_FLAT_NY) continue;                  /* 斜坡 / 凹凸：不采，只留水平面 */
-      if (hit.y > p.y + GF_UP) continue;              /* 打到的在头顶上：不是脚下这层 */
-      if (hit.y < p.y - GF_TOL) continue;             /* 低太多：桥下 / 悬崖下，另一层 */
-      if (gf_wall_near(cx, cz, hit.y, &p)) continue;  /* 2026-12-03：贴墙/石头/栏杆的格子不采 */
-      if (gf_put(ix, iz, cx, cz, hit.y) < 0) continue;
-      add++;
-    }
-  }
-  if (add) {
-    FILE* f = fopen(g_gfDat, "a");
-    if (f) {
-      int k;
-      for (k = first; k < g_gfN; k++)
-        fprintf(f, "%.2f %.2f %.3f\n", g_gf[k].x, g_gf[k].z, g_gf[k].y);
-      fclose(f);
-      g_gfSessN += add;
-      g_gfVer++;
-      g_gfDirty = 1;
-      g_gfLastAddMs = now;
-    } else if (!g_gfNoWrite) {
-      g_gfNoWrite = 1;
-      gflog("!!! 写不进 %s（已采的留在内存里，这次关掉就没了）", gfp(g_gfDat));
-    }
-  }
-  /* 每步都写日志会刷爆 ucf_mod.log（走动时 4 条/秒）：只在"一次采到一大片"时记
-   * 一笔（换区域 / 刚进图 / 冲进室内），细账看 10 s 一行的那条统计。 */
-  if (add > 80) elog("follow: step rays=%d add=%d total=%d", rays, add, g_gfN);
-  return add;
-}
-
-/* 心跳里每 tick 调一次（4 Hz）。采样 / 画 / 状态都从这里走，和 Ctrl+V 无关。 */
-void gf_tick(void) {
-  unsigned long long now;
-  V3 p;
-  int st;
-  if (!g_gfOn) {
-    if (g_gfShowA[0] || g_gfShowA[1] || g_gfShowA[2]) gf_hide();
-    if (!g_wgOn) gf_hud(0);   /* 走图采点可能正共用这行 HUD */
-    return;
-  }
-  /* 位置每 tick 取一次（4 Hz）：采样环要跟着人走，采样本身按 250 ms 节流 */
-  st = gf_player_feet(&p);
-  if (!st) {
-    if (!g_gfNoPl) { g_gfNoPl = 1; gflog("拿不到位置（玩家和相机都读不到）：先确认已经进图"); }
-    gf_layer_hide(2);
-    return;
-  }
-  if (!isfinite(p.x) || !isfinite(p.y) || !isfinite(p.z)) return;
-  if (fabsf(p.x) > 20000.0f || fabsf(p.z) > 20000.0f) return;
-  if (st == 2 && !g_gfNoPl) {
-    g_gfNoPl = 1;
-    gflog("读不到玩家对象，退回「相机 - 眼高」。数据仍可用，但蹲下时会偏一点");
-  }
-  g_gfP = p;
-  /* 只有"踩在地上"才采：跳跃 / 下落的那一两帧，脚底位置不代表任何一层地面，
-   * 拿它当射线起点会把半空中的位置当成地面高度。环照画，采样跳过。 */
-  if (g_gfGrounded) gf_step();
-  now = GetTickCount64();
-  /* 绿浪过期：整层重画一次，让这一片回到青色 */
-  if (g_gfLastAddMs && now > g_gfLastAddMs + GF_NEW_MS) {
-    g_gfLastAddMs = 0;
-    g_gfVer++;
-    g_gfDirty = 1;
-  }
-  if (g_gfDirty) { g_gfDirty = 0; gf_draw_cells(); }
-  gf_draw_ring();
-  gf_hud(1);
-  if (++g_gfSec >= 4) {                  /* 4 心跳 = 1 s：刷状态文件 */
-    g_gfSec = 0;
-    gf_status();
-    if ((g_gfStatTurn++ % 10) == 0)
-      gflog("采集中：%d 格（本次 +%d）· 格 %.1f m · 半径 %.1f m · %s",
-            g_gfN, g_gfSessN, GF_CELL, GF_R, gfp(g_gfDat));
-  }
-}
-
-void gf_start(void) {
-  char stamp[64];
-  int back = 0;
-  SYSTEMTIME st;
-  if (g_gfOn) { gflog("已经在采（%d 格）", g_gfN); return; }
-  wg_stop("follow start");   /* 两个采样共用一条 HUD / 一套射线预算，开一个停另一个 */
-  gf_paths(1);
-  gf_clear();
-  g_gfSessN = 0;
-  g_gfNoWrite = 0;
-  g_gfNoPl = 0;
-  g_gfNextMs = 0;
-  g_gfLastAddMs = 0;
-  g_gfDirty = 1;
-  gf_header();                 /* 新建 / 空文件时写参数头 */
-  back = gf_load();
-  g_gfVer++;
-  GetLocalTime(&st);
-  snprintf(stamp, sizeof stamp, "%04d-%02d-%02d %02d:%02d:%02d",
-           st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
-  g_gfOn = 1;
-  gflog("==== start %s ====", stamp);
-  gflog("图=%s 读回 %d 格 · 格 %.2f m 半径 %.2f m 起点=脚+%.2f 向下 %.2f 容差 %.2f",
-        gfp(g_mapDirName[0] ? g_mapDirName : (g_packName[0] ? g_packName : "?")),
-        back, GF_CELL, GF_R, GF_UP, GF_DOWN, GF_TOL);
-  gflog("输出 %s", gfp(g_gfDat));
-  gflog("状态 %s", gfp(g_gfStatP));
-  gf_status();
-  toast_ok("跟随采样：开（读回 %d 格）· 走一圈地图，脚下方块会一片片冒出来", back);
-}
-
-void gf_stop(const char* why) {
-  if (!g_gfOn) return;
-  g_gfOn = 0;
-  gf_status();
-  gf_hide();
-  gflog("==== stop(%s) 共 %d 格（本次新采 %d）-> %s ====",
-        why ? why : "-", g_gfN, g_gfSessN, gfp(g_gfDat));
-  toast_ok("跟随采样：停（本次新采 %d 格，共 %d）", g_gfSessN, g_gfN);
-}
-
-/* 换图：正在采就停掉。理由：加载那几秒玩家位置是假的，且新图的地面要写进
- * 新图自己的文件（路径按图名分），中途换过去会把两张图的数据写到一起。 */
-void gf_scene_off(void) {
-  if (!g_gfOn) return;
-  gf_stop("scene change");
-  g_gfDat[0] = 0;      /* 下一张图重新算路径 */
-}
 
 /* =============== 手动走图采点（walk graph sampling） ===============
  * 2026-12-08：按 docs/guide/手动走图-采点连边/README.md 实现。
@@ -1165,7 +604,7 @@ void gf_scene_off(void) {
  * 连边：走过的相邻两点直接连 walk 边（|dy| <= 0.6、水平 <= 3 m）；
  * 新点按 8 个水平扇区各取最近候选，三根射线都通才连 ray 边。
  * 落盘：<图>\edit\walk_graph\walk_graph.txt，追加写，走几趟累计。
- * 画：绿边 / 青点 / 黄轨迹 / 粉十字；HUD 和跟随采样共用一行（互斥）。
+ * 画：绿边 / 青点 / 黄轨迹 / 粉十字；左上角一行字是计数。
  * ================================================================= */
 #define WG_HASH   4096
 #define WG_TRAIL  64
@@ -1202,6 +641,7 @@ static unsigned g_wgSig[4];
 static int      g_wgShowA[4];
 
 static void wglog(const char* fmt, ...);   /* 定义在下面，补点撞上限时要提前用 */
+static const char* wgp(const char* ansi);
 
 static unsigned wg_hash_cell(int ix, int iz) {
   unsigned h = ((unsigned)ix * 73856093u) ^ ((unsigned)iz * 19349663u);
@@ -1516,7 +956,16 @@ static int wg_fill(int from, const V3* to) {
   return 1;
 }
 
-/* ---- 画：绿边 / 青点 / 黄轨迹 / 粉十字，沿用 gf_apply 的分层做法 ---- */
+/* 一格 = 一片平的小方块（走图采点点云用；和原来面图采样画法一致） */
+static void wg_quad(float cx, float cz, float y, float r) {
+  V3 a = { cx - r, y, cz - r };
+  V3 b = { cx + r, y, cz - r };
+  V3 c = { cx + r, y, cz + r };
+  V3 d = { cx - r, y, cz + r };
+  bs_face(a, b, c, d);
+}
+
+/* ---- 画：绿边 / 青点 / 黄轨迹 / 粉十字，沿用分层做法 ---- */
 static int wg_apply(int k, int slot, unsigned sig) {
   P mat;
   const char* nm;
@@ -1597,7 +1046,7 @@ static void wg_draw(void) {
     WGNODE* a = &g_wgNode[i];
     float dx = a->x - g_wgP.x, dz = a->z - g_wgP.z;
     if (dx * dx + dz * dz > r2) continue;
-    gf_quad(a->x, a->z, a->y + 0.06f, 0.10f);
+    wg_quad(a->x, a->z, a->y + 0.06f, 0.10f);
     n++;
   }
   if (n) wg_apply(1, 6, sig); else wg_layer_hide(1);
@@ -1635,13 +1084,13 @@ static void wg_draw(void) {
 
 static void wg_hud(int on) {
   char s[160];
-  if (!g_gfHud || !uobj_live(g_gfHud)) {
-    g_gfHud = 0; g_gfHudGo = 0;
+  if (!g_hudLine || !uobj_live(g_hudLine)) {
+    g_hudLine = 0; g_hudLineGo = 0;
     return;
   }
   if (!on) {
-    if (g_gfHudGo && uobj_live(g_gfHudGo))
-      UCF_SET_ACTIVE(g_gfHudGo, 0, 0);
+    if (g_hudLineGo && uobj_live(g_hudLineGo))
+      UCF_SET_ACTIVE(g_hudLineGo, 0, 0);
     return;
   }
   if (g_cjk)
@@ -1650,12 +1099,24 @@ static void wg_hud(int on) {
   else
     snprintf(s, sizeof s, "walk sampling ON - nodes %d edges %d (+%d/%d)",
              g_wgN, g_wgEN, g_wgSessN, g_wgSessE);
-  if (strcmp(g_gfHudText, s) != 0) {
-    strncpy(g_gfHudText, s, sizeof(g_gfHudText) - 1);
-    g_gfHudText[sizeof(g_gfHudText) - 1] = 0;
-    ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_gfHud, x_string_new(g_gfHudText), 0);
+  if (strcmp(g_hudLineText, s) != 0) {
+    strncpy(g_hudLineText, s, sizeof(g_hudLineText) - 1);
+    g_hudLineText[sizeof(g_hudLineText) - 1] = 0;
+    ((set_txt_t)RVA(R_TEXT_SETTEXT))(g_hudLine, x_string_new(g_hudLineText), 0);
   }
-  if (g_gfHudGo) UCF_SET_ACTIVE(g_gfHudGo, 1, 0);
+  if (g_hudLineGo) UCF_SET_ACTIVE(g_hudLineGo, 1, 0);
+}
+
+/* 日志正文是 UTF-8（源码里的中文），Win32 A 接口给的路径是 ANSI(GBK)：
+ * 直接 %s 打进去就是一串乱码（2026-11-28 实测「06-测试」「飓风危城」全是问号）。
+ * 打路径一律先过这个函数；两个槽轮着用，同一条日志里出现两个路径也不会互相盖掉。 */
+static const char* wgp(const char* ansi) {
+  static char buf[2][MAX_PATH + 8];
+  static int turn;
+  char* out = buf[turn++ & 1];
+  if (!ansi || !ansi[0]) { out[0] = 0; return out; }
+  ucf_path_to_utf8(ansi, out, MAX_PATH + 8);
+  return out;
 }
 
 static void wglog(const char* fmt, ...) {
@@ -1763,7 +1224,7 @@ static void wg_load(void) {
   }
   fclose(f);
   wg_rehash();
-  if (n || en) elog("walk: 读回 %s（%d 点 / %d 边）", gfp(g_wgDat), n, en);
+  if (n || en) elog("walk: 读回 %s（%d 点 / %d 边）", wgp(g_wgDat), n, en);
 }
 
 static void wg_status(void) {
@@ -1774,7 +1235,7 @@ static void wg_status(void) {
   fprintf(f, "on=%d\nnodes=%d\nedges=%d\nsess_nodes=%d\nsess_edges=%d\n"
              "gap=%.2f\nlink=%.2f\ndat=%s\n",
           g_wgOn, g_wgN, g_wgEN, g_wgSessN, g_wgSessE, g_wgGap, g_wgLink,
-          gfp(g_wgDat));
+          wgp(g_wgDat));
   fclose(f);
 }
 
@@ -1785,7 +1246,6 @@ void wg_start(float gap, float link) {
     wglog("已经在采（%d 点 / %d 边）", g_wgN, g_wgEN);
     return;
   }
-  gf_stop("walk start");
   g_wgGap = gap >= 0.5f ? gap : WG_GAP;
   g_wgLink = link >= 0.5f ? link : WG_LINK;
   g_wgSessN = 0;
@@ -1812,7 +1272,7 @@ void wg_start(float gap, float link) {
   g_wgFp = fopen(g_wgDat, "a");
   if (!g_wgFp) {
     g_wgNoWrite = 1;
-    wglog("!!! 写不进 %s（只在内存里，关掉就没了）", gfp(g_wgDat));
+    wglog("!!! 写不进 %s（只在内存里，关掉就没了）", wgp(g_wgDat));
   }
   g_wgOn = 1;
   GetLocalTime(&st);
@@ -1829,7 +1289,7 @@ void wg_start(float gap, float link) {
   wglog("图=%s 读回 %d 点 / %d 边 · 间距 %.2f m（坡上 %.2f）连边 %.2f m 判重 %.2f m · 法线 >=%.2f（平面 %.2f）",
         g_wgMap[0] ? g_wgMap : "?", g_wgN, g_wgEN, g_wgGap, WG_GAP_SLOPE,
         g_wgLink, WG_DUP, WG_NY, WG_FLAT_NY);
-  wglog("输出 %s", gfp(g_wgDat));
+  wglog("输出 %s", wgp(g_wgDat));
   wg_status();
   toast_ok("走图采点：开（读回 %d 点 / %d 边）· 把能走的地方走一遍", g_wgN, g_wgEN);
 }
@@ -1848,7 +1308,7 @@ void wg_stop(const char* why) {
   wg_trail_clear();
   g_wgPrev = -1;
   wglog("==== stop(%s) 共 %d 点 / %d 边（本次 +%d/+%d）-> %s ====",
-        why ? why : "-", g_wgN, g_wgEN, g_wgSessN, g_wgSessE, gfp(g_wgDat));
+        why ? why : "-", g_wgN, g_wgEN, g_wgSessN, g_wgSessE, wgp(g_wgDat));
   toast_ok("走图采点：停（本次 +%d 点 / +%d 边，共 %d / %d）",
            g_wgSessN, g_wgSessE, g_wgN, g_wgEN);
 }
@@ -1879,7 +1339,7 @@ void wg_tick(void) {
   const char* m;
   if (!g_wgOn) {
     if (g_wgShowA[0] || g_wgShowA[1] || g_wgShowA[2] || g_wgShowA[3]) wg_hide();
-    if (!g_gfOn) wg_hud(0);
+    wg_hud(0);
     return;
   }
   if (!wg_player_center(&p, &grounded)) {
@@ -1903,7 +1363,7 @@ void wg_tick(void) {
       if (!g_wgFp) g_wgNoWrite = 1;
     }
     wg_break();
-    wglog("切到这张图的文件：%s", gfp(g_wgDat));
+    wglog("切到这张图的文件：%s", wgp(g_wgDat));
   }
 
   if (!grounded) { wg_break(); wg_hud(1); return; }
@@ -1956,7 +1416,7 @@ void wg_tick(void) {
     wg_status();
     if ((g_wgStatTurn++ % 10) == 0)
       wglog("采集中：%d 点 / %d 边（本次 +%d/+%d）· 间距 %.2f m 连边 %.2f m · %s",
-            g_wgN, g_wgEN, g_wgSessN, g_wgSessE, g_wgGap, g_wgLink, gfp(g_wgDat));
+            g_wgN, g_wgEN, g_wgSessN, g_wgSessE, g_wgGap, g_wgLink, wgp(g_wgDat));
   }
 }
 /* ---- 人机会话采样（10 Hz，k="b"）2026-11-26，2026-11-27 并入采样会话 ----

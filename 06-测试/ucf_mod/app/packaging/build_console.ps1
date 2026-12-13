@@ -1,13 +1,35 @@
-﻿# UCF 控制台 0.2 一键构建（PyInstaller onedir + Inno Setup）
+﻿# UCF 控制台一键构建（PyInstaller onedir + Inno Setup）
 # 用法：powershell -NoProfile -ExecutionPolicy Bypass -File app\packaging\build_console.ps1
-# 产物：release\UCF控制台0.2.exe（安装器）+ release\SHA256.txt
+# 版本号取自 app\ui\consts.py 的 APP_VERSION，脚本里不再写死版本
+# 产物：release\UCF控制台<版本>.exe（安装器）+ release\SHA256.txt
+# 打包标准：docs\guide\打包与发布\01-控制台安装器打包规范.md
 $ErrorActionPreference = 'Stop'
 
 $root = $PSScriptRoot
 while (-not (Test-Path -LiteralPath (Join-Path $root '.ucfroot')) -and (Split-Path -Parent $root) -ne $root) {
     $root = Split-Path -Parent $root
 }
-$version = '0.2'
+# 版本号唯一来源：app/ui/consts.py 的 APP_VERSION。
+# 构建脚本、spec、数据分拣共用同一个值，避免安装器版本和应用版本走散。
+$consts = Join-Path $root 'app/ui/consts.py'
+$versionLine = Get-Content -LiteralPath $consts -Encoding UTF8 |
+    Where-Object { $_ -match '^[ ]*APP_VERSION[ ]*=' } | Select-Object -First 1
+if (-not $versionLine -or $versionLine -notmatch '["'']([^"'']+)["'']') {
+    throw "未能从 $consts 读取 APP_VERSION"
+}
+$version = $Matches[1]
+
+# 冻结 HOME 的版本目录仍写死在 app\core\ucf_paths.py，版本对不上时直接失败，
+# 避免安装器按新版本建目录、程序还往旧版本目录写数据。
+$pathsPy = Join-Path $root 'app\core\ucf_paths.py'
+$homeLine = Get-Content -LiteralPath $pathsPy -Encoding UTF8 |
+    Where-Object { $_ -match 'UCFConsole' -and $_ -match 'os.path.join' } | Select-Object -First 1
+if (-not $homeLine -or $homeLine -notmatch '"UCFConsole"[ ]*,[ ]*"([^"]+)"') {
+    throw "无法从 $pathsPy 读出冻结 HOME 的版本目录"
+}
+if ($Matches[1] -ne $version) {
+    throw "版本不一致：APP_VERSION=$version，ucf_paths.py 冻结 HOME=$($Matches[1])。先改 ucf_paths.py 再打包。"
+}
 $appExeName = 'UCF控制台' + $version
 $buildRoot = Join-Path $root 'build_console'
 $stage = Join-Path $buildRoot 'stage'

@@ -27,7 +27,7 @@ static unsigned g_fontHandle; /* gchandle: keep the chosen font alive */
 
 static P g_fontRooted;   /* which font g_fontHandle roots */
 
-static const COL COL_GF_HUD = { 0.45f, 1.00f, 0.70f, 1.0f };  /* 跟随采样状态行（亮绿青） */
+static const COL COL_HUD_LINE = { 0.45f, 1.00f, 0.70f, 1.0f };  /* 走图采点状态行（亮绿青） */
 
 static int  g_dirShown;
 
@@ -775,16 +775,16 @@ int overlay_init(void) {
   toast_build(canvasTr);
   /* 方向浮字（瞄准蹲守点 / 守卫点时显示「朝向 东北 42°」） */
   dir_label_build(canvasTr);
-  /* 跟随采样状态行（左上角，默认隐藏；gf_tick 里按开关显隐） */
-  g_gfHud = mk_text_ui(canvasTr, "UCF_HUD_Follow", 0.0f, 1.0f, 0.0f, 1.0f,
+  /* 走图采点状态行（左上角，默认隐藏；wg_tick 里按开关显隐） */
+  g_hudLine = mk_text_ui(canvasTr, "UCF_HUD_Walk", 0.0f, 1.0f, 0.0f, 1.0f,
                        14.0f, -14.0f, 640.0f, 40.0f, 22);
-  root_put(g_gfHud);
-  if (g_gfHud) {
-    ((set_int1_t)RVA(R_TEXT_ALIGN))(g_gfHud, 3, 0);          /* MiddleLeft */
-    ((set_col_t)RVA(R_GRAPHIC_COL))(g_gfHud, COL_GF_HUD, 0);
-    g_gfHudGo = ((get_go_t)RVA(R_GETGO))(g_gfHud, 0);
-    if (g_gfHudGo) UCF_SET_ACTIVE(g_gfHudGo, 0, 0);
-    g_gfHudText[0] = 0;
+  root_put(g_hudLine);
+  if (g_hudLine) {
+    ((set_int1_t)RVA(R_TEXT_ALIGN))(g_hudLine, 3, 0);          /* MiddleLeft */
+    ((set_col_t)RVA(R_GRAPHIC_COL))(g_hudLine, COL_HUD_LINE, 0);
+    g_hudLineGo = ((get_go_t)RVA(R_GETGO))(g_hudLine, 0);
+    if (g_hudLineGo) UCF_SET_ACTIVE(g_hudLineGo, 0, 0);
+    g_hudLineText[0] = 0;
   }
   /* 方向罗盘（东南西北）：和出生点图例共用这张 Canvas，开关见 vis_compass */
   dbg_init();
@@ -900,7 +900,7 @@ void overlay_reset(void) {
   g_dirLabel = 0; root_drop(g_dirLabelGo); g_dirLabelGo = 0; g_dirText[0] = 0;
   wpinfo_reset();           /* 路点悬停浮字也挂这张 Canvas，指针一起作废 */
   g_dirGo = 0; g_dirMf = 0; g_dirMr = 0; g_dirMesh = 0; g_dirSig = 0; g_dirShown = 0;
-  g_gfHud = 0; g_gfHudGo = 0; g_gfHudText[0] = 0;
+  g_hudLine = 0; g_hudLineGo = 0; g_hudLineText[0] = 0;
   compass_reset();          /* 罗盘挂在同一张 Canvas 上，一起丢 */
   area_label_reset();       /* 守卫区头顶编号也挂这张 Canvas */
 }

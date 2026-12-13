@@ -161,11 +161,8 @@ static unsigned char g_pendShownA[2];
 
 /* 2026-11-28：离线烘焙的可走面 -> 运行时 NavMeshGraph。分三步，每步之间打日志：
  * 建 Mesh -> 挂图 -> 扫图。第一版一口气做完直接闪退，拆开才知道崩在哪一步。 */
-/* 解析出来的原始数据留一份：Mesh 那条路失败时用 ReplaceTile 直接兜底 */
-static float* g_nmVerts;
-
-static unsigned* g_nmTris;
-
+/* 解析出来的原始数据留一份：Mesh 那条路失败时用 ReplaceTile 直接兜底。
+ * 2026-12-13：指针挪到 ed_state.c（ed_nmrect.c 合并补块时也要用）。 */
 static P g_int3Cls;
 
 /* ---- 本文件内部用的前置声明 ---- */
@@ -203,8 +200,13 @@ static void nm_log_tile(const char* tag, P g);
 static int nm_force_tile(P g, P vertsArr, P trisArr);
 static int nm_tile_tris(P g);
 static P nm_int3_array(const float* v, int nv);
-static P nm_make_mesh(const char* path, int* nvOut, int* ntOut);
+static P nm_build_mesh(const float* verts, int nv, const unsigned* tris, int nt);
 static int nm_init_navmesh_nodes(P graph);
+/* 2026-12-13：ReplaceTile 抛过一次之后 tile 会半坏，再调就是空引用；
+ * 置位后本图不再试，等重进图（新图）清掉。 */
+static int g_nmReplaceBroken;
+/* 2026-12-13：Scan 出来的 tile 顶点如果不是世界坐标，ReplaceTile 按世界坐标喂就会整张歪掉。 */
+static int g_nmTileSpace;
 
 
 void bs_reset(void) { g_bNV = 0; g_bNI = 0; }
@@ -3051,8 +3053,6 @@ void vis_scene_reset(void) {
   /* 可走面的 Mesh 对象随旧场景一起被销毁：指针作废，下一帧重建 */
   g_nmObjN = 0;
   g_nmDirty = 1;
-  /* 跟随采样：换图就停（加载那几秒玩家位置是假的；数据要写进新图自己的文件） */
-  gf_scene_off();
   wg_scene_off();
   /* 材质同样是"上一张图"的东西：旧图的 shader 会被游戏卸载，留着就是洋红。
    * 换图一律丢掉，下一帧按新场景重新 Shader.Find + 上色（2026-11-20 修）。 */
@@ -3336,71 +3336,137 @@ static P nm_int3_array(const float* v, int nv) {
   return a;
 }
 
-static P nm_make_mesh(const char* path, int* nvOut, int* ntOut) {
-  FILE* f;
-  long sz;
-  unsigned char* buf;
-  unsigned ver, jl, nv, nt;
+/* 2026-12-13：解析挪到 ed_nmrect.c（nmbin_read），这里只负责把合并后的数组建成 Mesh。
+ * 进图流程：nmbin_read -> nmrect_apply（焊补块）-> nm_build_mesh -> 挂图 -> Scan。 */
+static P nm_build_mesh(const float* verts, int nv, const unsigned* tris, int nt) {
   P mesh, av, ai;
   if (!g_meshCls || !g_vec3Cls || !g_i32Cls || !x_object_new || !x_array_new) {
     elog("nm: mesh classes missing");
     return 0;
   }
-  f = fopen(path, "rb");
-  if (!f) { elog("nm: open fail %s", path); return 0; }
-  fseek(f, 0, SEEK_END); sz = ftell(f); fseek(f, 0, SEEK_SET);
-  if (sz < 32 || sz > 64L * 1024 * 1024) { fclose(f); elog("nm: bad size %ld", sz); return 0; }
-  buf = (unsigned char*)malloc((size_t)sz);
-  if (!buf) { fclose(f); return 0; }
-  if (fread(buf, 1, (size_t)sz, f) != (size_t)sz) { fclose(f); free(buf); elog("nm: read fail"); return 0; }
-  fclose(f);
-  if (memcmp(buf, "UCFN", 4) != 0) { free(buf); elog("nm: bad magic"); return 0; }
-  ver = *(unsigned*)(buf + 4);
-  jl  = *(unsigned*)(buf + 8);
-  nv  = *(unsigned*)(buf + 12);
-  nt  = *(unsigned*)(buf + 16);
-  if (ver != 2 || jl > 4096 || !nv || !nt || nv > 2000000 || nt > 4000000) {
-    free(buf); elog("nm: bad header ver=%u nv=%u nt=%u", ver, nv, nt); return 0;
+  if (!verts || !tris || nv <= 0 || nt <= 0) return 0;
+  mesh = x_object_new(g_meshCls);
+  if (!mesh) { elog("nm: mesh alloc fail"); return 0; }
+  ((mesh_ctor_t)RVA(R_MESH_CTOR))(mesh, 0);
+  av = x_array_new(g_vec3Cls, (unsigned)nv);
+  ai = x_array_new(g_i32Cls, (unsigned)nt * 3);
+  if (!av || !ai) { elog("nm: array alloc fail"); return 0; }
+  /* 长度必须完全一致：元素类型不对时 il2cpp 可能给更小的数组，memcpy 会越界写坏堆 */
+  if (*(int*)((char*)av + 0xC) != nv || *(int*)((char*)ai + 0xC) != nt * 3) {
+    elog("nm: array len mismatch");
+    return 0;
   }
-  if ((long)(20 + jl) + (long)nv * 12 + (long)nt * 12 > sz) { free(buf); elog("nm: truncated"); return 0; }
+  memcpy((char*)av + 0x10, verts, (size_t)nv * 12);
+  memcpy((char*)ai + 0x10, tris, (size_t)nt * 12);
+  ((mesh_arr_t)RVA(R_MESH_VERTS))(mesh, av, 0);
+  ((mesh_arr_t)RVA(R_MESH_TRIS))(mesh, ai, 0);
+  ((mesh_1_t)RVA(R_MESH_BOUNDS))(mesh, 0);
   {
-    float* verts = (float*)(buf + 20 + jl);
-    unsigned* tris = (unsigned*)(buf + 20 + jl + (long)nv * 12);
-    mesh = x_object_new(g_meshCls);
-    if (!mesh) { free(buf); elog("nm: mesh alloc fail"); return 0; }
-    ((mesh_ctor_t)RVA(R_MESH_CTOR))(mesh, 0);
-    av = x_array_new(g_vec3Cls, nv);
-    ai = x_array_new(g_i32Cls, (unsigned)nt * 3);
-    if (!av || !ai) { free(buf); elog("nm: array alloc fail"); return 0; }
-    /* 长度必须完全一致：元素类型不对时 il2cpp 可能给更小的数组，memcpy 会越界写坏堆 */
-    if (*(int*)((char*)av + 0xC) != (int)nv || *(int*)((char*)ai + 0xC) != (int)nt * 3) {
-      free(buf); elog("nm: array len mismatch"); return 0;
-    }
-    memcpy((char*)av + 0x10, verts, (size_t)nv * 12);
-    memcpy((char*)ai + 0x10, tris, (size_t)nt * 12);
-    ((mesh_arr_t)RVA(R_MESH_VERTS))(mesh, av, 0);
-    ((mesh_arr_t)RVA(R_MESH_TRIS))(mesh, ai, 0);
-    ((mesh_1_t)RVA(R_MESH_BOUNDS))(mesh, 0);
-    {
-      /* 回执：Unity 自己说这个 Mesh 有几个顶点/几个索引。set 没生效这里就是 0。 */
-      int vc = ((int(*)(P, void*))RVA(R_MESH_VCOUNT))(mesh, 0);
-      P ta = ((P(*)(P, void*))RVA(R_MESH_GTRI))(mesh, 0);
-      int tn = ta ? *(int*)((char*)ta + 0xC) : -1;
-      elog("nm: mesh check vc=%d tris=%d (wrote %d/%d)", vc, tn, (int)nv, (int)nt * 3);
-    }
-    if (g_nmVerts) free(g_nmVerts);
-    if (g_nmTris) free(g_nmTris);
-    g_nmVerts = (float*)malloc((size_t)nv * 12);
-    g_nmTris = (unsigned*)malloc((size_t)nt * 12);
-    if (g_nmVerts) memcpy(g_nmVerts, verts, (size_t)nv * 12);
-    if (g_nmTris) memcpy(g_nmTris, tris, (size_t)nt * 12);
-    g_nmVN = (int)nv;
-    g_nmTN = (int)nt;
-    *nvOut = (int)nv;
-    *ntOut = (int)nt;
+    /* 回执：Unity 自己说这个 Mesh 有几个顶点/几个索引。set 没生效这里就是 0。 */
+    int vc = ((int(*)(P, void*))RVA(R_MESH_VCOUNT))(mesh, 0);
+    P ta = ((P(*)(P, void*))RVA(R_MESH_GTRI))(mesh, 0);
+    int tn = ta ? *(int*)((char*)ta + 0xC) : -1;
+    elog("nm: mesh check vc=%d tris=%d (wrote %d/%d)", vc, tn, nv, nt * 3);
   }
-  free(buf);
   return mesh;
+}
+
+/* 2026-12-13：当场生效。补块落了 / 删了 / 挪了，不想重进图：
+ * 重新读底座 bin -> 合并当前补块 -> 换掉 A* 面图 tile(0,0) -> 重新登记节点 -> 重绑人机。
+ * 不新建 NavMeshGraph，也不摘图；ReplaceTile 是 A* 官方的整块替换入口。 */
+int nmrect_live_apply(void) {
+  char dir[200], path[MAX_PATH];
+  if (!cfg_bool("nm_live", 0)) return 0;   /* 2026-12-13 起默认关：当场换 tile 会连带别的补块，等重扫版 */
+  float* v = 0;
+  unsigned* t = 0;
+  int nv = 0, nt = 0, ok;
+  P g = navfix_navmesh_graph();
+  P av, ai;
+  if (!g || !navfix_our_navmesh_ready()) {
+    elog("navedit: live apply 跳过（面网不是自建的 / 还没就绪）");
+    return 0;
+  }
+  if (g_nmReplaceBroken) {
+    elog("navedit: live apply 跳过（上一块 ReplaceTile 已失败，重进图后才再试）");
+    return 0;
+  }
+  if (g_nmTileSpace) {
+    elog("navedit: live apply 跳过（tile 顶点不是世界坐标，换上去会整张歪）");
+    return 0;
+  }
+  if (*(int*)((char*)g + 0xC8) != 1 || *(int*)((char*)g + 0xCC) != 1) {
+    elog("navedit: live apply 跳过（面图不是单 tile：%d×%d）",
+         *(int*)((char*)g + 0xC8), *(int*)((char*)g + 0xCC));
+    return 0;
+  }
+  if (!nav_map_dir(dir, sizeof dir)) return 0;
+  snprintf(path, sizeof path, "%s\\%s\\navmesh.bin", g_packRoot, dir);
+  if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) {
+    if (!nmbin_read(path, &v, &t, &nv, &nt)) {
+      elog("navedit: live apply 读 bin 失败 %s", path);
+      return 0;
+    }
+  } else {
+    /* 空白图：没有底座文件，单靠补块建面 */
+    if (nmrect_ensure(dir) <= 0) {
+      elog("navedit: live apply 没有 bin 也没有补块，跳过");
+      return 0;
+    }
+    elog("navedit: live apply 没有 navmesh.bin，按补块建");
+  }
+  {
+    int nn = 0, merged;
+    nn = nmrect_ensure(dir);   /* 读盘后再统计，合并失败才不会被当成「本来就没块」 */
+    merged = nmrect_apply(dir, &v, &t, &nv, &nt);
+    if (nn > 0 && !merged) {
+      elog("navedit: live apply 合并失败（顶点超限/内存），保留旧面网");
+      free(v); free(t);
+      return 0;
+    }
+    if (merged) elog("navedit: live apply 合并补块 nv=%d nt=%d", nv, nt);
+  }
+  if (nv <= 0 || nt <= 0 || nv > 4095) {
+    elog("navedit: live apply 数组不合法 nv=%d nt=%d", nv, nt);
+    free(v); free(t);
+    return 0;
+  }
+  av = nm_int3_array(v, nv);
+  ai = x_array_new(g_i32Cls, (unsigned)nt * 3);
+  if (!av || !ai || *(int*)((char*)ai + 0xC) != nt * 3) {
+    elog("navedit: live apply 数组建不出来");
+    free(v); free(t);
+    return 0;
+  }
+  memcpy((char*)ai + 0x10, t, (size_t)nt * 12);
+  {
+    /* 2026-12-13：ReplaceTile 内部会 InitializeNode，必须在 A* 的图更新上下文里；
+     * 裸调会抛「not safe to initialize any nodes」，之后 tile 半坏、再调空引用。
+     * 拿 PathProcessor 的锁再换（和 nm_init_navmesh_nodes 登记节点同一套）。 */
+    P pp = nav_pp();
+    int lockId = pp ? ((int (*)(P, int, void*))RVA(R_PP_LOCK))(pp, 1, 0) : 0;
+    int rep = navfix_replace_tile(g, av, ai);
+    if (pp) ((void (*)(P, int, void*))RVA(R_PP_UNLOCK))(pp, lockId, 0);
+    if (!rep) {
+      g_nmReplaceBroken = 1;
+      elog("navedit: live apply ReplaceTile 失败（旧面网没动；重进图才能再改）");
+      free(v); free(t);
+      return 0;
+    }
+  }
+  if (g_nmVerts) free(g_nmVerts);
+  if (g_nmTris) free(g_nmTris);
+  g_nmVerts = v;
+  g_nmTris = t;
+  g_nmVN = nv;
+  g_nmTN = nt;
+  nav_cut_invalidate();          /* 新 tile 的节点全是可走的，挖洞要重套 */
+  ok = nm_init_navmesh_nodes(g) > 0;
+  if (ok) { bot_rebind_after_apply(); nmrect_pending_clear(); }  /* 已经进面网了，待生效层收起来 */
+  else elog("navedit: live apply 节点登记失败，面网 tile 已换但人机可能不认");
+  g_nmDirty = 1;
+  g_visDirty = 1;
+  elog("navedit: live apply %s nv=%d nt=%d", ok ? "ok" : "partial", nv, nt);
+  return ok ? 1 : 0;
 }
 
 /* 2026-12-02：把面网的 TriangleMeshNode 逐个登记进 A* 的 PathHandler。
@@ -3447,13 +3513,25 @@ static int nm_init_navmesh_nodes(P graph) {
   return total;
 }
 
+/* 可走面文件：图文件夹里统一叫 navmesh.bin（和 ucf_paths.NAVMESH 同一个约定），
+ * 早期离线烘的是 navmesh_auto.bin，仍然认，老包不用改名。 */
+static int nm_find_in_dir(const char* dir, char* path, size_t cap) {
+  static const char* const names[2] = { "navmesh.bin", "navmesh_auto.bin" };
+  int i;
+  for (i = 0; i < 2; i++) {
+    snprintf(path, cap, "%s\\%s\\%s", g_packRoot, dir, names[i]);
+    if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) return 1;
+  }
+  return 0;
+}
+
 void nm_load_tick(void) {
   static P lastAstar, graph;
   static int stage, wait;
-  static char done[160];
+  static char done[200];
   P a = navfix_astar();
-  char dir[160], path[MAX_PATH];
-  if (a != lastAstar) { lastAstar = a; done[0] = 0; stage = 0; graph = 0; wait = 0; navfix_navmesh_reset(); }
+  char dir[200], path[MAX_PATH];
+  if (a != lastAstar) { lastAstar = a; done[0] = 0; stage = 0; graph = 0; wait = 0; g_nmReplaceBroken = 0; g_nmTileSpace = 0; navfix_navmesh_reset(); }
   if (!a || !g_packRoot[0]) return;
   /* 2026-12-04 闪退（Player-prev.log：nm_load_tick -> GameAssembly -> UnityPlayer）：
    * 换图瞬间 AstarPath.active 还是上一张图的指针（AstarPath.OnDestroy 刚打印过
@@ -3461,16 +3539,9 @@ void nm_load_tick(void) {
    * 先确认场景起身并且 AstarPath 还活着。 */
   if (g_sceneAge < 6) return;
   if (!uobj_live(a)) return;
-  if (g_mapDirName[0]) snprintf(dir, sizeof dir, "%s", g_mapDirName);
-  else if (g_packName[0]) snprintf(dir, sizeof dir, "%s", g_packName);
-  else return;
-  /* 成品档：dir 只有图名（<图>），可走面在 <图>\edit\ 里 —— 和 markers 同一套。
-   * 编辑中档 g_packName 本身就带 \edit，这里不要重复加。 */
-  if (g_navSearch) {
-    size_t dl = strlen(dir);
-    if (dl < 5 || _stricmp(dir + dl - 5, "\\edit") != 0)
-      snprintf(dir + dl, sizeof(dir) - dl, "\\edit");
-  }
+  /* 2026-12-13：目录解析收进 nav_map_dir（ed_nmrect.c），和 navedit / markers 共用一套：
+   * 编辑中 = <图>\edit；成品档 = <图>\<g_navSub>（final），没发过可走面就退回 edit。 */
+  if (!nav_map_dir(dir, sizeof dir)) return;
   if (stage == 1) {
     /* 面图已扫出节点；等 PathProcessor 就绪后逐个 InitializeNode。
      * 不登记的话，人机起点落在面网上会拿不到路径（p=0）。 */
@@ -3496,17 +3567,41 @@ void nm_load_tick(void) {
   if (stage == 0) {
     int nv = 0, nt = 0;
     P mesh;
+    float* v = 0;
+    unsigned* t = 0;
+    int haveBin;
     if (!strcmp(dir, done)) return;
-    /* 图文件夹里的可走面统一叫 navmesh.bin（和 ucf_paths.NAVMESH 同一个约定）；
-     * 早期离线烘的是 navmesh_auto.bin，仍然认，老包不用改名。 */
-    snprintf(path, sizeof path, "%s\\%s\\navmesh.bin", g_packRoot, dir);
-    if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) {
-      snprintf(path, sizeof path, "%s\\%s\\navmesh_auto.bin", g_packRoot, dir);
-      if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) return;
+    /* 2026-12-13：先把 navedit 读进内存。空白图没有 bin 时，补块数是唯一依据；
+     * 不读盘的话 g_nrN 永远是 0，退出房间再进就看不到之前画的块。 */
+    nmrect_ensure(dir);
+    haveBin = nm_find_in_dir(dir, path, sizeof path);
+    if (!haveBin) {
+      /* 2026-12-13：空白地图草稿会把 edit\navmesh.bin 收进 _archive。没有底座时，
+       * 只要有补块就从 0 顶点建面；一块都没有就继续等（用户可能马上画第一块）。 */
+      int nn = nmrect_count();
+      if (nn <= 0) return;
+      elog("nm: %s 没有 navmesh.bin，用 %d 块补块从零建面", dir, nn);
+      path[0] = 0;
+    } else {
+      elog("nm: loading %s", path);
     }
     snprintf(done, sizeof done, "%s", dir);
-    elog("nm: loading %s", path);
-    mesh = nm_make_mesh(path, &nv, &nt);
+    if (haveBin && !nmbin_read(path, &v, &t, &nv, &nt)) { elog("nm: mesh build failed"); stage = 2; return; }
+    /* 2026-12-13：补块在这里焊进顶点表（add），挖洞仍在 Scan 之后按节点禁用（cut）。 */
+    if (nmrect_apply(dir, &v, &t, &nv, &nt))
+      elog("nm: 补块已合入 nv=%d nt=%d", nv, nt);
+    if (nv <= 0 || nt <= 0) {
+      elog("nm: 没有几何（底座 %d 顶点 / 补块 %d），等下一次", nv, nt);
+      free(v); free(t);
+      return;
+    }
+    if (g_nmVerts) free(g_nmVerts);
+    if (g_nmTris) free(g_nmTris);
+    g_nmVerts = v;
+    g_nmTris = t;
+    g_nmVN = nv;
+    g_nmTN = nt;
+    mesh = nm_build_mesh(v, nv, t, nt);
     if (!mesh) { elog("nm: mesh build failed"); stage = 2; return; }
     elog("nm: mesh ok nv=%d nt=%d", nv, nt);
     {
@@ -3526,10 +3621,31 @@ void nm_load_tick(void) {
            g_nmBBox[0], g_nmBBox[3], g_nmBBox[2], g_nmBBox[5], g_nmBBox[1], g_nmBBox[4]);
     }
     graph = navfix_add_navmesh_graph(mesh);
+    g_nmReplaceBroken = 0;   /* 新图：ReplaceTile 可以再试 */
     if (!graph) { elog("nm: graph create failed"); stage = 2; return; }
     /* 2026-12-02：开关开着就让 A* 自己扫这张面图。扫出节点 = 真能寻路；
      * 扫不出来再退回只显示（点图不受影响）。 */
     if (cfg_bool("nm_path", 1) && navfix_scan_navmesh(graph)) {
+      /* 2026-12-13：核一下 tile 里的第一个顶点是不是世界坐标。
+       * ReplaceTile 按 tile space 解释顶点，不是世界坐标的话当场生效会整张歪。 */
+      {
+        P tiles = *(P*)((char*)graph + 0xD0);
+        P t0 = tiles ? *(P*)((char*)tiles + 0x10) : 0;
+        P vr = t0 ? *(P*)((char*)t0 + 0xC) : 0;
+        int vn = vr ? *(int*)((char*)vr + 0xC) : 0;
+        if (vn > 0 && g_nmVerts) {
+          int* iv = (int*)((char*)vr + 0x10);
+          float dx = (float)iv[0] * 0.001f - g_nmVerts[0];
+          float dz = (float)iv[2] * 0.001f - g_nmVerts[2];
+          elog("nm: tile0 v0=(%.2f %.2f %.2f) world=(%.2f %.2f %.2f) d=%.2f/%.2f",
+               (float)iv[0] * 0.001f, (float)iv[1] * 0.001f, (float)iv[2] * 0.001f,
+               g_nmVerts[0], g_nmVerts[1], g_nmVerts[2], dx, dz);
+          if (fabsf(dx) > 0.05f || fabsf(dz) > 0.05f) {
+            g_nmTileSpace = 1;
+            elog("nm: tile 顶点不是世界坐标，当场生效停用（重进图不受影响）");
+          }
+        }
+      }
       elog("nm: 可走面已接入寻路 tiles=%d tris=%d",
            graph ? *(int*)((char*)graph + 0xC8) : -1, nm_tile_tris(graph));
       stage = 1;   /* 等 PathProcessor 就绪后初始化节点 */

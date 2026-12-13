@@ -425,7 +425,7 @@ P find_cls(const char* ns, const char* name);   /* 定义在后面 */
  * 现在只有一个采样会话，录制和采集只是"会话类型"：
  *
  *   cmd=rec     kind=rec     ：控制台「录制」页，结束 → 复盘成点图（要选图选包）
- *   cmd=trace   kind=trace   ：控制台「开发者选项」页，结束 → 只出日志 / 跳跃报告
+ *   cmd=trace   kind=trace   ：控制台「诊断工具 → 日志采集」页，结束 → 只出日志 / 跳跃报告
  *
  * 采谁由 who=player|bots|all 决定（和功能无关）。**同一时刻只有一个写入者**：
  * ss_begin() 先把上一个会话收尾，所以控制台不再需要 stopall（命令仍保留兼容旧版）。
@@ -612,7 +612,6 @@ void menu_refresh(void);   /* 保存后立刻刷新「未保存 / 已保存」�
 void nm_tick(void);           /* A* 可走面：按需重建（定义在 nm_walk 之后） */
 void nm_toggle(void);
 void ghost_reset(void);       /* 预置预览：换图时清掉（定义在 wp_place 之前） */
-void gf_scene_off(void);      /* 换图：跟随采样停掉（定义在 cmd 处理之前） */
 P comp_tr(P comp);
 void mk_vis_apply(void);       /* 标记球显隐 = Ctrl+V 开 且 Ctrl+0 开（定义在 add_mk 之前） */
 
@@ -835,63 +834,15 @@ void set_brush(int b);
 void menu_open(void);
 void menu_close(void);
 
-/* =============== 跟随式可通行性采样（player-follow traversability sampling） ===============
- * 2026-11-28 用户要求：采玩家周围脚下的真实碰撞地面。
- * 2026-12-03 用户改为：**只采水平面**；斜坡 / 楼梯 / 土丘 / 凹凸都不采。
- *
- * 做法：每 250 ms 一次，以玩家脚底为中心、半径 GF_R 米、GF_CELL 米一格：
- *   射线起点 = 脚底 + GF_UP(1.2 m)，向下 GF_DOWN(6 m)。
- *   ★ 起点只抬 1.2 m 是关键：抬到天上打的是屋顶 / 上层楼板；起点低于天花板，
- *     室内打到的一定是脚下那块地板 —— 这是"室内地面漏掉"的根因。
- *   法线 y < GF_FLAT_NY(0.96，约 16°) 的丢掉：斜坡 / 凹凸不采。
- *   落点比脚低超过 GF_TOL(3 m) 的丢掉（桥下 / 悬崖下是另一层，不属于这一层）。
- *   2026-12-03：格子地面 +GF_WALL_UP 向 8 个方向探 GF_WALL_R，命中竖面
- *   （normal.y < GF_WALL_NY）的格子不采。为什么：往下打只记地面，墙不在数据里，
- *   1 m 格子跨在墙上时烘出来的面会把墙两侧连成一条边，A* 就规划穿墙直线。
- *   低矮路缘（< 0.3 m）射线从它上面过去，不挡；石头 / 栏杆 / 墙都会命中。
- *   采过的格直接跳过（哈希表里查得到就不打射线），所以站着不动 0 开销。
- *   「走过才采」天然满足规则：跳上去才够得着的屋顶，玩家不会站上去，也就采不到。
- *
- * 产物：
- *   <图>\edit\ground_samples.txt     每行「x z y」（米）—— 离线烘焙脚本直接吃。
- *                                    2026-11-30 起跟图走：数据属于这张图，放在图文件夹里；
- *                                    认不出图（大厅 / 还没进图）时退回日志目录 ground_samples.txt。
- *   ground_follow.log / .status      会话日志 / 实时状态，留在日志目录（控制台「开发者选项」页读）。
- *
- * 游戏里能看到什么（gf_draw，独立于 Ctrl+V，和方向罗盘一个口径）：
- *   青色小方块 = 已经采到的地面格（只画玩家 20 m 内的）
- *   亮绿小方块 = 最近 2 秒刚采到的格（走动时能看到一片片绿方块从脚下冒出来）
- *   黄色圆环   = 采样范围（半径 8 m），带竖直短柱，起伏地形上也看得见
- *   左上角一行字：跟随采样 ON · 已采 N 格 · 本次 +M
- * ========================================================================================= */
-#define GF_CELL      1.00f     /* 采样格边长（米） */
-#define GF_R        10.00f     /* 2026-12-04：8 -> 10 m，覆盖更宽 */
-#define GF_DRAW_R   20.00f     /* 画多远（太远看不见，还费顶点） */
-#define GF_MAX      24000      /* 最多记多少格（内存表；1 m 格覆盖 24000 m²） */
-#define GF_UP        1.20f     /* 射线起点 = 脚底 + 这个高度（必须低于天花板） */
-#define GF_DOWN      6.00f     /* 向下打多长 */
-#define GF_TOL       3.00f     /* 落点比脚低多少米以内算"这一层的地面" */
-#define GF_FLAT_NY   0.96f     /* 只采水平面：法线 y < 这个值当斜坡/凹凸，不采 */
-#define GF_WALL_R    0.60f     /* 2026-12-04：0.75 -> 0.60，缝更窄；仍盖住 1 m 格 */
-#define GF_WALL_UP   0.65f     /* 2026-12-04：0.45 -> 0.65，0.6 m 以内台阶不挡 */
-#define GF_WALL_NY   0.60f     /* 命中面法线 y < 这个值算竖面（墙 / 石头 / 栏杆） */
-#define GF_WALL_SKIP 0.35f     /* 命中点离射线起点太近：当玩家自己/人机，忽略 */
-#define GF_PERIOD_MS 250       /* 采样间隔（心跳本来就只有 4 Hz） */
-#define GF_NEW_MS   2000       /* 「刚采到」高亮持续多久 */
-#define GF_HASH     65536      /* 去重哈希表（格坐标 -> 下标+1，0 = 空） */
-
-typedef struct { int kx, kz; float x, z, y; unsigned long long t; } GFCELL;
-
 /* =============== 手动走图采点（walk graph sampling） ===============
  * 2026-12-08：按 docs/guide/手动走图-采点连边/README.md 实现。
  * 做法：玩家脚下每 WG_GAP 米落一个点；新点向 WG_LINK 内、按 WG_SECT 个
  * 水平扇区各取最近的候选，三根射线（0.35 / 0.95 / 1.55 m）都通才连一条
  * ray 边；走过的相邻两点直接连 walk 边。数据追加写 <图>\edit\walk_graph\walk_graph.txt，
  * 走几趟累计成一张网，离线 walkgraph.py 再导出成点图包。
- * 和跟随采样的区别：这里记稀疏三维点（同一 x、z 可以多层），面图那边是
- * 1 m 格高度表；两者都从玩家脚下取地面，产物和用途不同。
+ * 和已删除的面图采样（2026-12-13 删）不同：这里记稀疏三维点，同一 x、z 可以多层。
  * 游戏内：绿线 = 边，青点 = 节点，黄线 = 本次轨迹，粉十字 = 最新点；
- * 共用跟随采样那行左上角 HUD（两个采样互斥）。
+ * 左上角一行字是计数（文本对象由 ed_hud.c 建）。
  *
  * 2026-12-10：斜坡 / 土丘也收（ny 0.96 -> 0.70，约 45°，和角色控制器上限一致）。
  *   平面（ny >= WG_FLAT_NY）：还是 2 m 落点、8 扇区三条射线连边。
@@ -962,6 +913,7 @@ enum {
   PG_DELROUTE,
   PG_DELMARK,
   PG_CLIMB,
+  PG_NAVCUT,
   PG_COUNT
 };
 
@@ -1040,6 +992,7 @@ int cam_ray(V3* cpos, V3* fwd);
 int cam_xray(V3* o, V3* d);
 int cam_point_ray(V3* out, V3* ro, V3* rd);
 int cam_point(V3* out);
+int cam_point_strict(V3* out);   /* 只认准星射线，不打垂直兜底（补块用） */
 /* 准星落点 + 命中面法线：梯子贴墙要用法线定朝向和离墙距离。 */
 int cam_point_normal(V3* out, V3* nrm);
 /* 本地玩家脚底（菜单判「站在哪个守卫区」用）：1 = 玩家，2 = 相机 - 眼高，0 = 取不到 */
@@ -1233,11 +1186,72 @@ int  nav_move_pick(void);     /* F2「移动点位」：准星选一个点图节
 int  nav_move_point(const V3* from, const V3* to); /* 移点：节点 + 清单 + 场景物体一起动（撤销复用） */
 int  nav_move_active(void);
 int  nav_move_key(unsigned vk); /* 移动模式按键：8/2/4/6 平移，7/9 升降，5/Esc 结束 */
-void nav_cut_tick(void);      /* 删除可走面：面网就绪后套用 navcut.txt */
+void nav_cut_tick(void);      /* 删除可走面：面网就绪后套用 navedit.txt 里的 cut */
 void nav_cut_here(float r);   /* 准星处删除半径 r 内的可走面 */
-void nav_cut_clear(void);     /* 清空本图删除区（重进图恢复） */
+void nav_cut_clear(void);     /* 清空本图删除区（当场恢复面网） */
 int  nav_cut_count(void);     /* 本图删除区块数（菜单摘要用） */
 int  nav_cut_blocks(const V3* p); /* 点是否在删除区里（可视化跳过三角面） */
+void nav_cut_invalidate(void);   /* tile 换过：让 cut 重新套一遍 */
+void nav_cut_refresh(void);      /* 删除区清单改了（撤销 / 清空）：当场重套 + 刷线框 */
+void nav_cut_set_through(int on);/* 挖穿：不限高度（地底 / 夹层的面用） */
+int  nav_cut_through(void);
+
+/* 挖洞的竖直半高：普通挖面 1.5 m；挖穿写 999，等于把这一列的面全挖掉 */
+#define NAVCUT_DY_DEF  1.5f
+#define NAVCUT_DY_ANY  999.0f
+
+/* ---- 可走面补块（ed_nmrect.c，2026-12-13）---------------------------
+ * 文件：<图>\<edit|final>\navedit.txt；add 行 = 矩形补块 + 高度表，cut 行 = 挖洞。
+ * 进图时焊进 navmesh.bin 的顶点表再 Scan；挖洞仍按节点禁用（编辑期即时）。 */
+/* 2026-12-13 20:40：补块 / 挖洞上限 64 -> 500。一块补块带 32x32 高度表约 4 KB，
+ * 500 块 ≈ 2 MB 静态；挖洞一条 16 B，可以忽略。顶点预算 NMR_VMAX 没动。 */
+#define NMR_MAX 500
+#define NMR_NMAX 32
+int  nav_map_dir(char* out, size_t cap);         /* <图>\edit 或 <图>\final（相对 g_packRoot） */
+int  nmbin_read(const char* path, float** v, unsigned** t, int* nv, int* nt);
+int  nmbin_write(const char* path, const float* v, int nv, const unsigned* t, int nt,
+                 int addN, int cutN);
+int  nmrect_apply(const char* dir, float** v, unsigned** t, int* nv, int* nt);
+void nmrect_menu(int arg);                        /* 0 画 1 移动 2 删 3 重贴 4 吸附 5 合并 */
+int  nmrect_mouse(int btn);
+void nmrect_tick(void);
+void nmrect_scene_reset(void);
+void nmrect_cancel(void);
+int  nmrect_state(void);
+int  nmrect_aim(V3* p);
+int  nmrect_preview_rect(V3* a, V3* b, float* yaw, float* w, float* d, int* nx, int* nz);
+void nmrect_basis(float yaw, V3* u, V3* v);
+int  nmrect_dirty(void);
+int  nmrect_save(void);
+int  nmrect_live_apply(void);                    /* 合并补块并当场换 tile（不用重进图） */
+int  nmrect_count(void);                         /* 当前内存里有几块补块 */
+int  nmrect_ensure(const char* dir);             /* 读 navedit 进内存（空白图没有 bin 也要读） */
+int  nmrect_undo_step(void);
+int  nmrect_redo_step(void);
+int  nmrect_undo(void);
+int  nmrect_redo(void);
+void nmrect_undo_reset(void);
+void nmrect_rotate(int dir);
+void nmrect_align_text(char* out, int cap);
+int  nmrect_preview_bad(V3* pts, int maxPts);
+void nmrect_preview_text(char* out, int cap);
+void nmrect_stats(int* n, int* verts, int* iso, int* edges);
+void nmrect_cell_step(int dir);
+int  nmrect_snap(void);
+float nmrect_cell(void);
+int  nmrect_version(void);       /* 补块改一次 +1（待生效层用它判断要不要重画） */
+int  nmrect_pending_count(void); /* 本会话改过、面网里还没有的补块数 */
+int  nmrect_pending_get(int k, V3* a, float* yaw, float* w, float* d,
+                        int* nx, int* nz, const float** h);
+void nmrect_pending_clear(void); /* 当场生效换过 tile 之后，这些块已经在面网里了 */
+void nmrect_pending_tick(void);  /* 待生效层：按高度表画实线网格（ed_ghost.c） */
+int  nmrect_cut_count(void);
+int  nmrect_cut_get(int i, V3* p, float* r, float* dy);
+int  nmrect_cut_add(const V3* p, float r, float dy);
+void nmrect_cut_clear(void);
+int  nmrect_cut_match(const V3* p);
+extern float* g_nmVerts;
+extern unsigned* g_nmTris;
 void editor_save_all(void);
 int nav_conn_apply(P g, const NAVED* e, int on);
 int nav_apply_edges(P g);
@@ -1274,9 +1288,6 @@ int wp_climb_preview(void);
 void ghost_tick(void);
 void pack_stat(void);
 void pack_init(void);
-void gf_tick(void);
-void gf_start(void);
-void gf_stop(const char* why);
 void wg_tick(void);
 void wg_start(float gap, float link);
 void wg_stop(const char* why);
@@ -1378,8 +1389,8 @@ extern V3 g_nedA;
 extern P g_pnodeCls, g_connCls;
 extern P g_menu;
 extern P g_menuHint;
-extern P g_gfHud, g_gfHudGo;
-extern char g_gfHudText[160];
+extern P g_hudLine, g_hudLineGo;
+extern char g_hudLineText[160];
 extern P g_toast, g_toastGo, g_toastSh, g_toastShGo;
 extern int g_wpMenuOn;
 extern int g_wpMenuOpen;
@@ -1504,8 +1515,5 @@ extern int g_ghostPrev;
 extern int g_ghostPvIdx;
 extern P g_aMarkMesh, g_aMarkGo;
 extern P g_ghostArrowMesh, g_ghostArrowGo;
-extern unsigned long long g_gfNextMs, g_gfLastAddMs;
-extern P g_gfMesh[3], g_gfObj[3], g_gfMf[3], g_gfMr[3];
 extern P g_prBotCls, g_prBotType, g_prStopFld;
 extern int g_nmVN, g_nmTN;
-

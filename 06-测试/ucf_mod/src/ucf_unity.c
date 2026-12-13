@@ -178,6 +178,18 @@ int cam_point_ray(V3* out, V3* ro, V3* rd) { return cam_point_core(out, ro, rd, 
 
 int cam_point(V3* out) { return cam_point_core(out, 0, 0, 0); }
 
+/* 2026-12-13：严格准星。只认准星那一条射线，不再用「相机正下方垂直打」兜底。
+ * 补块 / 拉框用它：对着空洞或天空时应该明确打不到，而不是把 A 点偷偷挪回脚下。 */
+int cam_point_strict(V3* out) {
+  V3 pos, dir;
+  char hit[128];
+  raycast_t rc = (raycast_t)RVA(R_RAYCAST);
+  if (!out) return 0;
+  if (!cam_xray(&pos, &dir)) return 0;
+  if (rc(pos, dir, hit, 300.0f, 1, 0)) { *out = *(V3*)hit; return 1; }
+  return 0;
+}
+
 int cam_point_normal(V3* out, V3* nrm) { return cam_point_core(out, 0, 0, nrm); }
 
 static const COL* col_of(int slot) {

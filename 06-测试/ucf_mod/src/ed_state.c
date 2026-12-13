@@ -210,10 +210,10 @@ P   g_pnodeCls, g_connCls;
 P g_menu;         /* UGUI Text: SyPB-style waypoint menu（左列） */
 P g_menuHint;     /* UGUI Text: 菜单右列状态 / 后果（14/16px 灰） */
 
-/* 跟随式采样的状态行（屏幕左上角）：只在采样开着时显示，gf_hud() 里改字 */
-P g_gfHud, g_gfHudGo;
+/* 走图采点的状态行（屏幕左上角）：只在采样开着时显示，wg_hud() 里改字 */
+P g_hudLine, g_hudLineGo;
 
-char g_gfHudText[160];
+char g_hudLineText[160];
 
 /* 屏幕中央提示（toast）：禁止操作 / 失败原因直接显示在屏幕中间（2026-11-26 用户要求）。
  * 和 F2 菜单共用一张 Canvas：黑影 + 亮红字两个 Text，锚点/轴心都在中心，
@@ -358,7 +358,7 @@ int g_visObjN;
 /* 2026-11-26 用户要求删除 Ctrl+E 导出与 Ctrl+Shift+X 只读采集：
  * export_* / collect_only / editor 三个开关连同全部代码一起清掉。
  * 2026-11-30 再删「NavMeshGraph 自动落盘」（nm_auto_tick / nm_dump）：
- * 原生可走面只当历史参考，地面真值改由跟随采样提供，工具端不再需要收件箱导出。
+ * 原生可走面只当历史参考，工具端不再需要收件箱导出。
  * 留下的只有可视化、菜单和离线面图显示。 */
 int g_visOn;
 
@@ -476,13 +476,6 @@ P g_aMarkMesh, g_aMarkGo;
 
 P g_ghostArrowMesh, g_ghostArrowGo;
 
-unsigned long long g_gfNextMs, g_gfLastAddMs;
-
-
-/* 游戏内三层网格：0 = 已采（青） 1 = 刚采（亮绿） 2 = 采样环（黄） */
-P        g_gfMesh[3], g_gfObj[3], g_gfMf[3], g_gfMr[3];
-
-
 /* ---- 人机探针 / bot 采样共用的小工具 --------------------------------------
  * 2026-11-27 删掉了「人机巡线驱动 drive」（用户实测判定没用：空白图上没有可走点
  * 时它完全静默、对正常地图又不生效，留着只会误导）。这里保留探针与 bot 采样
@@ -490,8 +483,9 @@ P        g_gfMesh[3], g_gfObj[3], g_gfMf[3], g_gfMr[3];
 P g_prBotCls, g_prBotType, g_prStopFld;
 
 int g_nmVN, g_nmTN;
+float* g_nmVerts;      /* 进图合并后的可走面顶点（补块已经焊进来） */
+unsigned* g_nmTris;
 
 /* ---- 用 RESOLVE 宏间接引用的绑定（宏拼接，按名字扫不到，必须留在共享状态里）---- */
-
 
 

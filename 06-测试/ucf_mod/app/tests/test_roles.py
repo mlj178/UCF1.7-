@@ -8,7 +8,7 @@ r"""自检：身份（用户 / 开发者）与页表的对应关系。
   1) normalize_role 认得 user/dev/用户/开发者/大小写，认不出返回空串
   2) UCF_ROLE 环境变量优先
   3) USER_PAGES = 地图 / 成品 / 部署，成品是用户只读页
-  4) 开发页 8 个、一组一个不重不漏；TAB_OLD_MAP 覆盖全部页名
+  4) 开发页 9 个、一组一个不重不漏；TAB_OLD_MAP 覆盖全部页名
   5) 控制台入口有 on_flat_tab / switch_role / App(role=...)；0.2 启动默认用户、不弹选择
   6) 用户页里没有开发页（防止手滑把「人机路点」塞进用户身份）
   7) 身份切换已开放（ROLE_SWITCH_OPEN=True）
@@ -72,15 +72,16 @@ def main():
           "用户页除成品外都在开发页里")
     check("成品" not in dev_pages, "成品是用户只读页，不占开发页名额")
     check(not (set(USER_PAGES) & {"人机路点", "录制", "数据", "可视化",
-                                  "车测", "开发者选项"}),
+                                  "车测", "日志采集"}),
           "用户身份里没有开发页")
 
-    print("== 4) 开发身份的 8 页")
+    print("== 4) 开发身份的 9 页")
     # 2026-11-26：「导出」页连同 Ctrl+E 导出一起删了；2026-11-27：「快捷键」页也删了；
-    # 2026-12-07：「地图总览」页删了（路点数据只剩人机路点 / 录制 / 数据）
-    check(len(dev_pages) == len(set(dev_pages)) == 8, "开发页 8 个、不重不漏（实际 %d）" % len(dev_pages))
-    check([g[0] for g in TAB_GROUPS] == ["插件开关", "路点数据", "部署与测试", "开发调试"],
-          "4 个功能组的名字和顺序")
+    # 2026-12-07：「地图总览」页删了；2026-12-13：「路点数据」拆成 路线制作 / 地图路点管理 / 数据
+    check(len(dev_pages) == len(set(dev_pages)) == 9, "开发页 9 个、不重不漏（实际 %d）" % len(dev_pages))
+    check([g[0] for g in TAB_GROUPS] == ["插件开关", "地图路点管理", "路线制作", "数据",
+                                         "部署与测试", "诊断工具"],
+          "6 个功能组的名字和顺序")
     check(all(p in TAB_OLD_MAP for p in dev_pages), "TAB_OLD_MAP 覆盖全部页名（旧配置能迁移）")
 
     print("== 5) 入口与模块")

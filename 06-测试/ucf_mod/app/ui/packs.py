@@ -75,6 +75,42 @@ def _read_marker_kinds(path):
     return out
 
 
+def _read_navedit_counts(path):
+    r"""navedit.txt 的 (补块数, 挖洞数)：按 add / cut 行数，不信文件头的计数。"""
+    add = cut = 0
+    if not path:
+        return add, cut
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                s = line.strip()
+                if s.startswith("add "):
+                    add += 1
+                elif s.startswith("cut "):
+                    cut += 1
+    except OSError:
+        pass
+    return add, cut
+
+
+def _path_tree_size(path):
+    r"""文件或目录累计：(文件数, 字节数)；读不了的跳过。"""
+    if os.path.isfile(path):
+        try:
+            return 1, os.path.getsize(path)
+        except OSError:
+            return 0, 0
+    n = b = 0
+    for dirpath, _dirs, files in os.walk(path):
+        for fn in files:
+            try:
+                b += os.path.getsize(os.path.join(dirpath, fn))
+                n += 1
+            except OSError:
+                pass
+    return n, b
+
+
 def _marker_text(kinds):
     r"""「守卫区 13 · 守卫点 31 · 守卫区视野 27」——弹窗里删之前要看见的全部条数。
 
@@ -770,7 +806,7 @@ class PackMixin:
         self.set_status("已清空本图标记（%s）：文件在 archive\\markers_trash\\；重进图生效" % summary)
         return True
 
-    # ---- 清理这张图：五个维度 -------------------------------------------------
+    # ---- 清理这张图：五类 -----------------------------------------------------
     # 2026-12-03：用户「删除本图草稿只删路点，维度太少」。弹窗里逐项列条数 + 一行说明，
     # 勾谁清谁；每类各进自己的回收站，清错一项不影响别的。
     def navmesh_path(self):
@@ -783,20 +819,27 @@ class PackMixin:
         folder = self.current_folder() if hasattr(self, "opt_map") else ""
         return os.path.join(PACKS, folder, P.NATIVE_SUB, P.NAVMESH) if folder else ""
 
-    def samples_path(self):
-        r"""跟随采样：<图>\edit\ground_samples.txt（烘焙面图的原料，只追加不改写）。"""
-        d = self.draft_dir()
-        return os.path.join(d, "ground_samples.txt") if d else ""
-
     def clean_state(self):
-        r"""当前图五个清理维度的现状：文件、条数、体积。弹窗和按钮都读这一个字典。"""
+        r"""当前图可清理项的现状：文件、条数、体积。弹窗和按钮都读这一个字典。
+
+        2026-12-13 加两档：补块（navedit.txt）并进「可走面」，另外一档是
+        其他编辑残留（bake\ / 走图采样 / 标记备份）。
+
+        用户自己复制的「edit - 副本」一类目录永远不算残留，不扫、不动；
+        2026-12-13 晚误把它归档过一次，恢复后从规则里彻底去掉。
+        """
         folder = self.current_folder() if hasattr(self, "opt_map") else ""
         st = {"folder": folder,
               "draft": {"files": [], "bytes": 0, "backups": 0, "node": 0, "edge": 0},
               "meta": {"files": [], "bytes": 0},
               "markers": {"path": "", "bytes": 0, "kinds": {}, "final": "", "final_bytes": 0},
               "navmesh": {"path": "", "bytes": 0, "native": "", "native_bytes": 0},
-              "samples": {"path": "", "bytes": 0, "lines": 0}}
+              "patch": {"path": "", "bytes": 0, "add": 0, "cut": 0,
+                        "backups": [], "bak_bytes": 0,
+                        "navcut": "", "navcut_bytes": 0},
+              "misc": {"bake_path": "", "bake_files": 0, "bake_bytes": 0,
+                       "walk_path": "", "walk_files": 0, "walk_bytes": 0,
+                       "walk_txts": [], "marker_baks": [], "marker_bak_bytes": 0}}
         if not folder:
             return st
         d = self.draft_dir()
@@ -814,6 +857,40 @@ class PackMixin:
                     elif fn in ("manifest.json", "nogen.txt"):
                         st["meta"]["files"].append(p)
                         st["meta"]["bytes"] += os.path.getsize(p)
+            except OSError:
+                pass
+            # 补块 / 挖洞：edit\navedit.txt，连带老 navcut.txt 和每次 Ctrl+S 写的备份
+            st["patch"]["path"] = os.path.join(d, "navedit.txt")
+            if os.path.isfile(st["patch"]["path"]):
+                st["patch"]["bytes"] = os.path.getsize(st["patch"]["path"])
+                st["patch"]["add"], st["patch"]["cut"] = _read_navedit_counts(
+                    st["patch"]["path"])
+            st["patch"]["navcut"] = os.path.join(d, "navcut.txt")
+            if os.path.isfile(st["patch"]["navcut"]):
+                st["patch"]["navcut_bytes"] = os.path.getsize(st["patch"]["navcut"])
+            # 其他残留：bake\ 合并归档 + 走图采样目录
+            for key, sub in (("bake", "bake"), ("walk", "walk_graph")):
+                p = os.path.join(d, sub)
+                if os.path.isdir(p):
+                    n, b = _path_tree_size(p)
+                    st["misc"][key + "_path"] = p
+                    st["misc"][key + "_files"] = n
+                    st["misc"][key + "_bytes"] = b
+            try:
+                for fn in sorted(os.listdir(d)):
+                    p = os.path.join(d, fn)
+                    if not os.path.isfile(p):
+                        continue
+                    if fn.startswith("navedit.txt.bak-"):
+                        st["patch"]["backups"].append(p)
+                        st["patch"]["bak_bytes"] += os.path.getsize(p)
+                    elif fn.startswith("walk_graph_"):
+                        st["misc"]["walk_txts"].append(p)
+                        st["misc"]["walk_files"] += 1
+                        st["misc"]["walk_bytes"] += os.path.getsize(p)
+                    elif fn.startswith("markers.txt.bak-"):
+                        st["misc"]["marker_baks"].append(p)
+                        st["misc"]["marker_bak_bytes"] += os.path.getsize(p)
             except OSError:
                 pass
         st["draft"]["node"], st["draft"]["edge"] = self.draft_counts()
@@ -839,70 +916,65 @@ class PackMixin:
         if nat and os.path.isfile(nat):
             st["navmesh"]["native_bytes"] = os.path.getsize(nat)
 
-        sp = self.samples_path()
-        st["samples"]["path"] = sp
-        if sp and os.path.isfile(sp):
-            st["samples"]["bytes"] = os.path.getsize(sp)
-            try:
-                with open(sp, "rb") as f:
-                    st["samples"]["lines"] = sum(1 for _ in f)
-            except OSError:
-                pass
         return st
 
     @staticmethod
     def clean_has_any(st):
-        r"""这张图有没有可清的：五个维度任一非空就返回 True。"""
+        r"""这张图有没有可清的：任一档非空就返回 True。"""
         return bool(st["draft"]["files"] or st["meta"]["files"]
                     or st["markers"]["kinds"] or st["markers"]["final_bytes"]
-                    or st["navmesh"]["bytes"] or st["samples"]["bytes"])
+                    or st["navmesh"]["bytes"]
+                    or st["patch"]["add"] or st["patch"]["cut"]
+                    or st["patch"]["navcut_bytes"]
+                    or st["misc"]["bake_bytes"] or st["misc"]["walk_bytes"]
+                    or st["misc"]["marker_bak_bytes"])
 
     def clean_navmesh(self):
-        r"""删可走面：edit\navmesh.bin 进 archive\navmesh_trash\，再把 native\ 那份复制回来。
+        r"""删可走面：面图 + 补块 + 老挖洞 + 补块备份一起归档，再把 native 那份复制回来。
 
-        插件两档都读 <图>\edit\navmesh.bin，删掉不会自动退回原生；所以「删」和「退回」
-        是一件事，这里顺手把 native\navmesh.bin 放回去。返回 (True, 说明) / (False, 原因)。
+        2026-12-13：补块也归这一档。只清 navmesh.bin 不够 —— 插件进图会把
+        edit\navedit.txt 重新合进去，等于没清。空白图没有 navmesh.bin、只有补块时也能清。
+        返回 (True, 说明) / (False, 原因)。
         """
         folder = self.current_folder() if hasattr(self, "opt_map") else ""
         p = self.navmesh_path()
-        if not folder or not p or not os.path.isfile(p):
-            return False, "这张图没有编辑中的可走面"
+        pt = self.clean_state()["patch"]
+        have_bin = bool(p and os.path.isfile(p))
+        have_patch = bool(pt["add"] or pt["cut"] or pt["navcut_bytes"])
+        if not folder or not (have_bin or have_patch):
+            return False, "这张图没有面图，也没有补块"
         dst_dir = os.path.join(P.ARCHIVE, "navmesh_trash",
                                "%s__%s" % (folder, time.strftime("%Y%m%d_%H%M%S")))
+        moved = []
         try:
             os.makedirs(dst_dir, exist_ok=True)
-            shutil.move(p, os.path.join(dst_dir, P.NAVMESH))
+            if have_bin:
+                shutil.move(p, os.path.join(dst_dir, P.NAVMESH))
+                moved.append("navmesh.bin")
+            for src in ([pt["path"]] if pt["bytes"] else []) + \
+                       ([pt["navcut"]] if pt["navcut_bytes"] else []) + \
+                       list(pt["backups"]):
+                try:
+                    shutil.move(src, os.path.join(dst_dir, os.path.basename(src)))
+                    moved.append(os.path.basename(src))
+                except OSError:
+                    pass
         except OSError as exc:
             return False, "可走面挪不走：%s" % exc
-        nat = self.native_navmesh_path()
-        if nat and os.path.isfile(nat):
-            try:
-                os.makedirs(os.path.dirname(p), exist_ok=True)
-                shutil.copy2(nat, p)
-                return True, "已归档，退回 native\\navmesh.bin"
-            except OSError as exc:
-                return True, "已归档，但原生面图没复制回来：%s" % exc
-        return True, "已归档；这张图原生没有面图，现在只剩点图寻路"
+        msg = ("已归档 " + "、".join(moved)) if moved else "没有可归档的文件"
+        if have_bin:
+            nat = self.native_navmesh_path()
+            if nat and os.path.isfile(nat):
+                try:
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                    shutil.copy2(nat, p)
+                    return True, msg + "；退回 native\\navmesh.bin"
+                except OSError as exc:
+                    return True, msg + "；原生面图没复制回来：%s" % exc
+            return True, msg + "；这张图原生没有面图，现在只剩点图寻路"
+        return True, msg + "；图里不再有补块 / 老挖洞，进图不会套用"
 
-    def clean_samples(self):
-        r"""删跟随采样：edit\ground_samples.txt 进 archive\samples_trash\。
-
-        它是烘焙面图的原料，删了下次烘焙要重新进图走一圈；已经装好的 navmesh.bin 不受影响。
-        """
-        folder = self.current_folder() if hasattr(self, "opt_map") else ""
-        p = self.samples_path()
-        if not folder or not p or not os.path.isfile(p):
-            return False, "这张图没有跟随采样文件"
-        dst_dir = os.path.join(P.ARCHIVE, "samples_trash",
-                               "%s__%s" % (folder, time.strftime("%Y%m%d_%H%M%S")))
-        try:
-            os.makedirs(dst_dir, exist_ok=True)
-            shutil.move(p, os.path.join(dst_dir, "ground_samples.txt"))
-        except OSError as exc:
-            return False, "采样文件挪不走：%s" % exc
-        return True, "已归档"
-
-    # ---- 单项清理：卡片上四个按钮，各清一类 --------------------------------
+    # ---- 单项清理：卡片上五个按钮，各清一类 --------------------------------
     def clean_draft(self):
         r"""单项：清路点草稿（连草稿元数据、历史备份），等于弹窗里勾「路点草稿」。"""
         if not hasattr(self, "opt_map"):
@@ -977,38 +1049,123 @@ class PackMixin:
             len(files), folder.replace("/", "\\")))
 
     def clean_navmesh_btn(self):
-        r"""单项：清可走面并退回原生，等于弹窗里勾「可走面」。"""
+        r"""单项：清可走面（面图 + 补块 + 备份）并退回原生，等于弹窗里勾「可走面」。"""
         if not hasattr(self, "opt_map"):
             return
         folder = self.current_folder()
         lv, lab, _fp = self.current_map()
         where = lab or lv or folder
-        p = self.navmesh_path()
-        if not folder or not p or not os.path.isfile(p):
-            self.set_status("「%s」没有编辑中的可走面" % where)
+        st = self.clean_state()
+        nm, pt = st["navmesh"], st["patch"]
+        if not folder or not (nm["bytes"] or pt["add"] or pt["cut"] or pt["navcut_bytes"]):
+            self.set_status("「%s」没有可走面，也没有补块" % where)
             return
         if not self._guard_game("清理可走面"):
             return
         nat = self.native_navmesh_path()
         has_nat = bool(nat and os.path.isfile(nat))
-        lines = ["「%s」编辑中的可走面归档。" % where,
-                 "",
-                 "文件：%s\\edit\\navmesh.bin（%s）" % (folder.replace("/", "\\"),
-                                                           _size_text(os.path.getsize(p))),
-                 "",
-                 ("归档后把 native\\navmesh.bin（%s）复制回来，这张图退回原生面图。" %
-                  _size_text(os.path.getsize(nat))) if has_nat else
-                 "这张图原生没有面图，归档后只剩点图寻路（人机按你画的路点走）。",
-                 "编辑中档和成品档都读 edit\\navmesh.bin，两档同时生效。",
-                 "误删能从 archive\\navmesh_trash\\ 挪回。"]
+        lines = ["「%s」编辑中的可走面归档。" % where, ""]
+        if nm["bytes"]:
+            lines.append("面图：%s\\edit\\navmesh.bin（%s）" % (
+                folder.replace("/", "\\"), _size_text(nm["bytes"])))
+        if pt["add"] or pt["cut"]:
+            lines.append("补块：edit\\navedit.txt（%d 块补块 / %d 个挖洞，%s）" % (
+                pt["add"], pt["cut"], _size_text(pt["bytes"])))
+        if pt["backups"]:
+            lines.append("补块备份：navedit.txt.bak-* 共 %d 份（%s），一起归档" % (
+                len(pt["backups"]), _size_text(pt["bak_bytes"])))
+        if pt["navcut_bytes"]:
+            lines.append("老挖洞文件：edit\\navcut.txt（%s），一起归档" % _size_text(pt["navcut_bytes"]))
+            lines.append("（不带走的话，navedit 一没，插件就退回读它）")
+        lines.append("")
+        if nm["bytes"] and has_nat:
+            lines.append("归档后把 native\\navmesh.bin（%s）复制回来，这张图退回原生面图。" %
+                         _size_text(nm["native_bytes"]))
+        elif nm["bytes"]:
+            lines.append("这张图原生没有面图，归档后只剩点图寻路（人机按你画的路点走）。")
+        elif pt["add"] or pt["cut"]:
+            lines.append("这张图本来就没有 navmesh.bin（空白图靠补块铺面），"
+                         "清掉补块就回到没有可走面的状态。")
+        else:
+            lines.append("这张图没有面图，只剩老挖洞文件；归档后回到没有可走面的状态。")
+        lines += ["编辑中档和成品档都读 edit\\ 这一份，两档同时生效。",
+                  "误删能从 archive\\navmesh_trash\\ 挪回。"]
         if not self.confirm_danger("清理可走面", lines, ok_text="清理可走面"):
             return
         ok, msg = self.clean_navmesh()
         self.refresh_draft_panel()
         self.set_status(("已清可走面：%s" if ok else "可走面没清掉：%s") % msg)
 
+    def clean_misc(self, ask=True):
+        r"""清「其他编辑残留」：合并归档 / 走图采样 / 标记备份。
+
+        2026-12-13：这些不属于草稿，也不属于可走面，但都躺在 edit\ 里越攒越大。
+        全部挪进 archive\misc_trash\<图>__<时间>\，不真删；草稿 / 面图 / 补块 / 标记原件不动。
+        用户自己复制的「edit - 副本」一类目录不在此列，永远不扫、不动。
+        ask=False 给「清理这张图」复用（那边已经确认过）。返回 (True, 说明) / (False, 原因)。
+        """
+        if not hasattr(self, "opt_map"):
+            return False, "没有选图"
+        folder = self.current_folder()
+        if not folder:
+            return False, "没有选图"
+        mc = self.clean_state()["misc"]
+        has = bool(mc["bake_bytes"] or mc["walk_bytes"] or mc["marker_bak_bytes"])
+        if not has:
+            return False, "这张图没有其他编辑残留"
+        where = self.folder_label(folder) if hasattr(self, "folder_label") else folder
+        if ask:
+            if not self._guard_game("清理其他残留"):
+                return False, ""
+            lines = ["「%s」的编辑残留清掉，草稿 / 可走面 / 补块 / 标记原件都不动。" % where, ""]
+            if mc["bake_bytes"]:
+                lines.append("合并归档 bake\\：%d 个文件（%s）" % (
+                    mc["bake_files"], _size_text(mc["bake_bytes"])))
+            if mc["walk_bytes"]:
+                lines.append("走图采样：walk_graph\\ 和 walk_graph_*.txt，%d 个文件（%s）" % (
+                    mc["walk_files"], _size_text(mc["walk_bytes"])))
+            if mc["marker_bak_bytes"]:
+                lines.append("标记备份 markers.txt.bak-*：%d 份（%s）" % (
+                    len(mc["marker_baks"]), _size_text(mc["marker_bak_bytes"])))
+            lines += ["", "都先挪到 archive\\misc_trash\\，误清能挪回来。"]
+            if not self.confirm_danger("清理其他残留", lines, ok_text="清理残留"):
+                return False, ""
+        dst_dir = os.path.join(P.ARCHIVE, "misc_trash",
+                               "%s__%s" % (folder, time.strftime("%Y%m%d_%H%M%S")))
+        items = []
+        if mc["bake_path"]:
+            items.append((mc["bake_path"], "bake"))
+        if mc["walk_path"]:
+            items.append((mc["walk_path"], "walk_graph"))
+        items += [(p, os.path.basename(p)) for p in mc["walk_txts"]]
+        items += [(p, os.path.basename(p)) for p in mc["marker_baks"]]
+        moved = 0
+        try:
+            os.makedirs(dst_dir, exist_ok=True)
+            for src, name in items:
+                if not os.path.exists(src):
+                    continue
+                target = os.path.join(dst_dir, name)
+                if os.path.exists(target):
+                    base, ext = os.path.splitext(name)
+                    target = os.path.join(dst_dir, "%s__%d%s" % (base, moved, ext))
+                shutil.move(src, target)
+                moved += 1
+        except OSError as exc:
+            return False, "挪不走：%s" % exc
+        return True, "已归档 %d 项（%s）" % (moved, where)
+
+    def clean_misc_btn(self):
+        r"""单项：清其他编辑残留（bake\ / 走图采样 / 标记备份 / 旧副本）。"""
+        ok, msg = self.clean_misc(ask=True)
+        if not msg:
+            return
+        if ok:
+            self.refresh_draft_panel()
+        self.set_status(("已清其他残留：%s" if ok else "其他残留没清掉：%s") % msg)
+
     def clean_map(self):
-        r"""「清理这张图…」总入口：弹窗里按五个维度勾选，一次清掉。"""
+        r"""「清理这张图…」总入口：弹窗里按五类勾选，一次清掉。"""
         if not hasattr(self, "opt_map"):
             return
         folder = self.current_folder()
@@ -1019,7 +1176,7 @@ class PackMixin:
             return
         st = self.clean_state()
         if not self.clean_has_any(st):
-            self.set_status("「%s」没有可清理的编辑数据（草稿 / 标记 / 可走面 / 采样都是空的）" % where)
+            self.set_status("「%s」没有可清理的编辑数据（草稿 / 标记 / 可走面都是空的）" % where)
             return
         if not self._guard_game("清理这张图"):
             return
@@ -1029,7 +1186,7 @@ class PackMixin:
         self.do_clean_map(picks, st)
 
     def ask_clean_map(self, where, st):
-        r"""清理弹窗：五行勾选，每行标题 + 条数，下一行写清里面是什么。返回选中集合。"""
+        r"""清理弹窗：四行勾选，每行标题 + 条数，下一行写清里面是什么。返回选中集合。"""
         top = ctk.CTkToplevel(self)
         top.title("清理这张图")
         top.resizable(False, False)
@@ -1081,7 +1238,8 @@ class PackMixin:
             boxes[key] = cb
 
         d, m = st["draft"], st["meta"]
-        mk, nm, sp = st["markers"], st["navmesh"], st["samples"]
+        mk, nm, pt = st["markers"], st["navmesh"], st["patch"]
+        mc = st["misc"]
 
         add_row(
             "draft", "路点草稿",
@@ -1111,22 +1269,41 @@ class PackMixin:
             "也一起，成品档读的是它。",
             enabled=bool(mk["kinds"] or mk["final_bytes"]), checked=bool(mk["kinds"] or mk["final_bytes"]))
 
-        nm_count = ("edit\\navmesh.bin · " + _size_text(nm["bytes"])) if nm["bytes"] else "无"
+        nm_parts = []
+        if nm["bytes"]:
+            nm_parts.append("navmesh.bin · " + _size_text(nm["bytes"]))
+        if pt["add"] or pt["cut"]:
+            nm_parts.append("补块 %d 块%s" % (
+                pt["add"], (" / 挖洞 %d" % pt["cut"]) if pt["cut"] else ""))
+        if pt["backups"]:
+            nm_parts.append("备份 %d 份" % len(pt["backups"]))
+        if pt["navcut_bytes"]:
+            nm_parts.append("老 navcut.txt")
+        nm_count = " · ".join(nm_parts) or "无"
         if nm["bytes"] and nm["native_bytes"]:
             nm_count += " · 原生有备份可退回"
         add_row(
             "navmesh", "可走面", nm_count,
-            "自己烘焙或跟随采出来的面图（NavMesh）。删掉先归档，再把 native\\navmesh.bin "
-            "复制回来退回原生；原生没有面图的图（运输船 / 生化酒店）删完只剩点图寻路。",
-            enabled=bool(nm["bytes"]), checked=False)
+            "原生面图，或自己手画补块（edit\\navedit.txt）合进来的面图（NavMesh）。"
+            "清掉先归档，再把 native\\navmesh.bin 复制回来退回原生；补块、挖洞、老 navcut.txt、"
+            "补块备份一起走（只清 navmesh.bin 的话，进图补块又会合回去）。"
+            "原生没有面图的图（运输船 / 生化酒店）清完只剩点图寻路。",
+            enabled=bool(nm["bytes"] or pt["add"] or pt["cut"] or pt["navcut_bytes"]),
+            checked=False)
 
+        mc_parts = []
+        if mc["bake_bytes"]:
+            mc_parts.append("合并归档 %s" % _size_text(mc["bake_bytes"]))
+        if mc["walk_bytes"]:
+            mc_parts.append("走图采样 %s" % _size_text(mc["walk_bytes"]))
+        if mc["marker_bak_bytes"]:
+            mc_parts.append("标记备份 %d 份" % len(mc["marker_baks"]))
         add_row(
-            "samples", "跟随采样",
-            ("ground_samples.txt · %s · %d 行" % (_size_text(sp["bytes"]), sp["lines"]))
-            if sp["bytes"] else "无",
-            "跟随采样记下的地面点，是烘焙面图的原料。删了下次烘焙要重新进图走一圈；"
-            "已经装好的 navmesh.bin 不受影响。",
-            enabled=bool(sp["bytes"]), checked=False)
+            "misc", "其他编辑残留", " · ".join(mc_parts) or "无",
+            "合并补块时写的 bake\\ 归档、走图采样（walk_graph\\ 和 walk_graph_*.txt）、"
+            "标记备份（markers.txt.bak-*）。"
+            "草稿 / 可走面 / 补块 / 标记原件都不动，挪进 archive\\misc_trash\\。",
+            enabled=bool(mc_parts), checked=False)
 
         def link(*_a):
             # 元数据永远跟着路点草稿：勾上一起删，取消一起留
@@ -1160,7 +1337,7 @@ class PackMixin:
         return out["picks"]
 
     def do_clean_map(self, picks, st):
-        r"""按勾选逐个清：本地三项先搬，草稿最后交给 navdata.py pack rm（输出贴到日志区）。"""
+        r"""按勾选逐个清：本地几项先搬，草稿最后交给 navdata.py pack rm（输出贴到日志区）。"""
         folder = self.current_folder()
         done, notes = [], []
         if "markers" in picks:
@@ -1171,9 +1348,9 @@ class PackMixin:
         if "navmesh" in picks:
             ok, msg = self.clean_navmesh()
             (done if ok else notes).append("可走面：%s" % msg)
-        if "samples" in picks:
-            ok, msg = self.clean_samples()
-            (done if ok else notes).append("跟随采样：%s" % msg)
+        if "misc" in picks:
+            ok, msg = self.clean_misc(ask=False)
+            (done if ok else notes).append("其他残留：%s" % msg)
         head = "已清理：" + ("、".join(done) if done else "（没有本地项）")
         if notes:
             head += "；没清掉：" + "；".join(notes)
@@ -1280,6 +1457,7 @@ class PackMixin:
         self.refresh_compare()
         if hasattr(self, "rec_pre"):
             self.refresh_rec_ready()
+        self.refresh_pick_strip()
 
     def start_or_open_draft(self):
         r"""有草稿就打开目录；没有就弹「开始编辑这张图」。"""
@@ -1334,7 +1512,7 @@ class PackMixin:
         r"""老入口：截图脚本 / 旧自检还在按这个名字调。
 
         2026-12-03 起统一走「清理这张图…」：弹窗里按路点草稿 / 草稿元数据 / 本图标记 /
-        可走面 / 跟随采样勾选，单维度删除不再有第二个实现。
+        可走面勾选，单维度删除不再有第二个实现。
         """
         self.clean_map()
 

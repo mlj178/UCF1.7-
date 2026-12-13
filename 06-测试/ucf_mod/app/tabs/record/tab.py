@@ -42,7 +42,7 @@ class RecordTab:
         except (TypeError, ValueError):
             step = ucf_rec.STEP_DEFAULT
         rec["step"] = step if step in ucf_rec.STEP_OPTIONS else ucf_rec.STEP_DEFAULT
-        # 采集对象：玩家 / 人机 / 全部（和「开发者选项 → 原始轨迹采集」同一套 who，
+        # 采集对象：玩家 / 人机 / 全部（和「日志采集 → 原始轨迹采集」同一套 who，
         # 中文 / 1·2·3 旧写法也能认；这里单独记 rec.who）
         rec["who"] = ucf_trace.who_value(rec.get("who"))
         self.rec = rec
@@ -59,8 +59,11 @@ class RecordTab:
         self.rec_saved = False
         self.rec_error = ""
         self.rec_sw_vars = {}
-        # 原始轨迹采集的卡片在「开发者选项」页（2026-11-21 用户要求搬走），
+        # 原始轨迹采集的卡片在「日志采集」页（2026-11-21 用户要求搬走），
         # 它和录制互不影响，状态由 init_trace_state() 备好。
+
+        # 2026-12-13：这一页随「路线制作」搬出「路点数据」，顶上给一条去选图的入口
+        self.build_pick_strip(tab)
 
         # 顶部常驻条：状态 + 主操作（页面再长，「开始 / 结束 / 保存」都点得到）
         top = ctk.CTkFrame(tab, corner_radius=8, fg_color="#232323",
@@ -98,7 +101,7 @@ class RecordTab:
         self.build_rec_done(self.rec_done)
         self.show_rec_state("ready")
 
-        # 2026-11-21 用户要求：原始轨迹采集已搬到「开发者选项」页，这里不再放卡片
+        # 2026-11-21 用户要求：原始轨迹采集已搬到「日志采集」页，这里不再放卡片
 
     def build_rec_ready(self, frame):
         # ① 启动条件（和人机路点共用同一个地图 / 启动档；一张图一个草稿）
@@ -204,7 +207,7 @@ class RecordTab:
             grid.grid_columnconfigure(c, weight=1)
 
         # ②' 人机执行：录制识别出来的蹲信息，人机跑图时怎么用（写 ucf_mod.json，不改录制数据）
-        # 2026-12-03 用户要求：从「开发者选项」搬到这里 —— 数据就是录制产出的，录完就地能调
+        # 2026-12-03 用户要求：从「日志采集」搬到这里 —— 数据就是录制产出的，录完就地能调
         box = self.wp_card(frame, "人机执行", "写 ucf_mod.json；管人机跑图，不影响录制")
         srow = ctk.CTkFrame(box, fg_color="transparent")
         srow.pack(fill="x", padx=12, pady=(6, 0))
@@ -402,9 +405,10 @@ class RecordTab:
                 seg.set(label)
 
     def rec_sync_from_wp(self):
-        r"""人机路点改了包 / 图，录制页的下拉框跟着改（两个下拉读同一个状态）。"""
+        r"""人机路点改了图 / 草稿，录制页的下拉框和顶上那条跟着改。"""
         if not hasattr(self, "rec_opt_map"):
             return
+        self.refresh_pick_strip()
         try:
             self.rec_show_mode()
             self.rec_opt_map.configure(values=list(self.map_disp))

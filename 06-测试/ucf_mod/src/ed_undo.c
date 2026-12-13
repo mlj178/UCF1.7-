@@ -48,6 +48,7 @@ void ed_history_reset(void) {
   g_mkeRedoN = 0;
   g_climbEdN = 0;          /* 换图：梯子撤销记录指向的槽位也一起作废 */
   g_climbRedoN = 0;
+  nmrect_undo_reset();     /* 可走面补块 / 挖洞的撤销记录一起清掉 */
   g_dropNext = 0;
 }
 
@@ -798,14 +799,16 @@ void ed_undo(void) {
   int cn = g_nedN > 0 ? g_ned[g_nedN - 1].grp : -1;
   int cm = g_mkeN > 0 ? g_mke[g_mkeN - 1].step : -1;
   int cc = g_climbEdN > 0 ? g_climbEd[g_climbEdN - 1].step : -1;
-  if (cn < 0 && cm < 0 && cc < 0) {
+  int cr = nmrect_undo_step();
+  if (cn < 0 && cm < 0 && cc < 0 && cr < 0) {
     wp_hint("撤销：没有可撤销的编辑");
     toast_bad("没有可撤销的编辑");
     elog("naved: nothing to undo");
     return;
   }
-  /* 三套栈里取步号最大的 = 最近那一步；同一步号时点图优先（老行为）。 */
-  if (cc >= cm && cc >= cn) climb_undo();
+  /* 四套栈里取步号最大的 = 最近那一步；同一步号时补块优先，其次梯子 / 点图。 */
+  if (cr >= cn && cr >= cm && cr >= cc) nmrect_undo();
+  else if (cc >= cm && cc >= cn) climb_undo();
   else if (cm > cn) mke_undo();
   else nav_undo();
 }
@@ -813,14 +816,17 @@ void ed_redo(void) {
   int a = g_redoN > 0 ? (g_redo[g_redoN - 1].grp > 0 ? g_redo[g_redoN - 1].grp : 0) : 0x7fffffff;
   int b = g_mkeRedoN > 0 ? g_mkeRedo[g_mkeRedoN - 1].step : 0x7fffffff;
   int c = g_climbRedoN > 0 ? g_climbRedo[g_climbRedoN - 1].step : 0x7fffffff;
-  if (a == 0x7fffffff && b == 0x7fffffff && c == 0x7fffffff) {
+  int d = nmrect_redo_step();
+  if (d < 0) d = 0x7fffffff;
+  if (a == 0x7fffffff && b == 0x7fffffff && c == 0x7fffffff && d == 0x7fffffff) {
     wp_hint("恢复：没有可恢复的编辑");
     toast_bad("没有可重做的编辑");
     elog("naved: nothing to redo");
     return;
   }
-  /* 重做从最早被撤销的那一步开始：三套重做栈里取步号最小的。 */
-  if (c < a && c < b) climb_redo();
+  /* 重做从最早被撤销的那一步开始：四套重做栈里取步号最小的。 */
+  if (d <= a && d <= b && d <= c) nmrect_redo();
+  else if (c < a && c < b) climb_redo();
   else if (b < a) mke_redo();
   else nav_redo();
 }

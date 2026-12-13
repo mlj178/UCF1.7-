@@ -253,10 +253,10 @@ class WaypointTab:
             row, text="打开草稿目录", width=96, height=28, font=FONT_S,
             fg_color="#3a3f47", hover_color="#4a5058", command=self.open_packs_dir)
         self.btn_open_draft.pack(side="left")
-        ctk.CTkLabel(row, text="→ <指纹>.txt · map.json · markers.txt", font=FONT_S,
+        ctk.CTkLabel(row, text="→ <指纹>.txt · markers.txt · navmesh.bin · navedit.txt", font=FONT_S,
                      text_color="#8a8f96", anchor="w").pack(side="left", padx=(8, 0))
         # 危险操作贴右边，和「重置」隔开：重置=清内容（草稿还在）；
-        # 清理这张图… = 弹窗，五个维度一次勾选（含跟随采样）。
+        # 清理这张图… = 弹窗，五类一次勾选。
         self.btn_clean_map = ctk.CTkButton(
             row, text="清理这张图…", width=104, height=28, font=FONT_S,
             fg_color="#8a1c1c", hover_color="#a32424", command=self.clean_map)
@@ -264,7 +264,7 @@ class WaypointTab:
         # 旧截图脚本 / 自检还在按这个名字找按钮，别名先留着
         self.btn_delete_draft = self.btn_clean_map
 
-        # 单项清理：四类各一个按钮，按钮下一行写清这一类里是什么、删了会怎样
+        # 单项清理：五类各一个按钮，按钮下一行写清这一类里是什么、删了会怎样
         ctk.CTkLabel(box, text="单项清理（只动这一类，其余原样；删掉的文件先进 archive\\ 回收站）",
                      font=FONT_S, text_color="#8a8f96", anchor="w",
                      justify="left", wraplength=620).pack(fill="x", padx=12, pady=(10, 0))
@@ -273,10 +273,10 @@ class WaypointTab:
         grid.grid_columnconfigure(0, weight=1, uniform="clean")
         grid.grid_columnconfigure(1, weight=1, uniform="clean")
 
-        def clean_cell(r, c, text, color, hover, cmd, attr, count_text, desc):
+        def clean_cell(r, c, text, color, hover, cmd, attr, count_text, desc, span=1):
             cell = ctk.CTkFrame(grid, corner_radius=7, fg_color="#262626",
                                 border_width=1, border_color="#333")
-            cell.grid(row=r, column=c, sticky="nsew", padx=4, pady=3)
+            cell.grid(row=r, column=c, columnspan=span, sticky="nsew", padx=4, pady=3)
             btn = ctk.CTkButton(cell, text=text, width=132, height=28, font=FONT_S,
                                 fg_color=color, hover_color=hover, command=cmd)
             btn.pack(anchor="w", padx=10, pady=(8, 2))
@@ -307,8 +307,13 @@ class WaypointTab:
         self.lbl_clean_navmesh = clean_cell(
             1, 1, "清理可走面", "#24506b", "#2d6285", self.clean_navmesh_btn, "btn_clean_navmesh",
             "—",
-            "edit\\navmesh.bin；删掉先归档，再把 native\\navmesh.bin 复制回来退回原生，"
-            "两档同时生效。")
+            "面图 edit\\navmesh.bin + 补块 edit\\navedit.txt（含挖洞、老 navcut.txt、备份）；"
+            "删掉先归档，再把 native\\navmesh.bin 复制回来退回原生。")
+        self.lbl_misc = clean_cell(
+            2, 0, "清理其他残留", "#3d4d6b", "#4a5f85", self.clean_misc_btn, "btn_clean_misc",
+            "—",
+            "合并归档 bake\\、走图采样 walk_graph、标记备份；"
+            "草稿 / 可走面 / 标记原件都不动。", span=2)
         # 旧名兼容（自检 / 截图脚本按 btn_clear_markers 找）
         self.btn_clear_markers = self.btn_clean_markers
         # 详细状态在顶部「编辑中：…」那行；卡片里只留按钮，窗口矮时不会把按钮挤到下面。
@@ -331,8 +336,9 @@ class WaypointTab:
                  "建法也写进 edit\\_建法-*.txt 的文件名（_建法-空白地图(grow) / _建法-原版加新增(keep) / "
                  "_建法-增量(inc)），"
                  "在资源管理器里看文件名就知道，不用点开 manifest.json。\n"
-                 "「单项清理」四个按钮各清一类，删前弹确认框。\n"
-                 "「清理这张图…」是弹窗，五类一次勾选（多一个跟随采样 ground_samples.txt），也可以只清其中几类。\n"
+                 "「单项清理」五个按钮各清一类，删前弹确认框。\n"
+                 "「清理这张图…」是弹窗，五类一次勾选，也可以只清其中几类。\n"
+                 "用户自己复制出来的「edit - 副本」一类目录不算残留，页面不扫也不清。\n"
                  "删掉的都进 archive\\<类>_trash\\，误清能挪回；点图 map.json 和成品 final\\ 不动。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
             wraplength=620).pack(fill="x", padx=12, pady=(2, 6))
@@ -348,7 +354,8 @@ class WaypointTab:
         box = self.wp_card(frames["发布到成品"], "发布这张图", "编辑中 → 成品（只读）")
         ctk.CTkLabel(
             box,
-            text="发布 = 把本图草稿的 <指纹>.txt、可走面 edit\\navmesh.bin、标记 edit\\markers.txt 一起复制到 final\\。\n"
+            text="发布 = 把本图草稿的 <指纹>.txt、可走面 edit\\navmesh.bin、补块 edit\\navedit.txt、"
+                 "标记 edit\\markers.txt 一起复制到 final\\（没有的文件跳过）。\n"
                  "成品里同图那份会被覆盖；覆盖前旧文件自动进 archive\\final_prev\\（每图最近 5 份，界面不出现）。\n"
                  "成品文件自动只读；发完切到「成品」页，开始游戏就是它。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
@@ -808,7 +815,7 @@ class WaypointTab:
             ND.sync_draft_mark(self.draft_dir())
         except Exception:                 # noqa: BLE001  标记只给人看，写不了不影响编辑
             pass
-        cst = self.clean_state()          # 五个维度的计数：主按钮和四个单项按钮都读它
+        cst = self.clean_state()          # 各档计数：主按钮和单项按钮都读它
         if exists:
             man = self.draft_manifest()
             mode = self.draft_kind_text() or "增量"
@@ -833,33 +840,55 @@ class WaypointTab:
                 self.btn_start_draft.configure(text="开始编辑这张图")
                 if not self.btn_open_draft.winfo_manager():
                     self.btn_open_draft.pack(side="left")
-                # 没有草稿也可能有标记 / 可走面 / 采样可清：按五个维度的实际内容决定亮不亮
+                # 没有草稿也可能有标记 / 可走面 / 残留可清：按各档实际内容决定亮不亮
                 has_any = self.clean_has_any(cst)
                 self.btn_clean_map.configure(state="normal" if has_any else "disabled",
                                              fg_color="#8a1c1c" if has_any else "#3a3f47")
             except Exception:                 # noqa: BLE001
                 pass
-        # 单项清理四格：计数行 + 按钮亮灭，跟着当前图实时算（没有草稿也要更新）
+        # 单项清理：计数行 + 按钮亮灭，跟着当前图实时算（没有草稿也要更新）
         try:
             d, m = cst["draft"], cst["meta"]
-            nm, mk = cst["navmesh"], cst["markers"]
+            nm, mk, pt = cst["navmesh"], cst["markers"], cst["patch"]
+            mc = cst["misc"]
             self.lbl_clean_draft.configure(
                 text=("%d 点 / %d 边 · %d 个文件 · %s" % (
                     d["node"], d["edge"], len(d["files"]), _size_text(d["bytes"])))
                 if d["files"] else "这张图还没有草稿")
             self.lbl_clean_meta.configure(
-                text=("manifest.json / nogen.txt / 建法标记 · %d 个文件 · %s" % (
+                text=("manifest.json / nogen.txt · %d 个文件 · %s" % (
                     len(m["files"]), _size_text(m["bytes"]))) if m["files"] else "无")
+            nm_bits = []
+            if nm["bytes"]:
+                nm_bits.append("navmesh.bin " + _size_text(nm["bytes"]))
+            if pt["add"] or pt["cut"]:
+                nm_bits.append("补块 %d 块%s" % (
+                    pt["add"], (" / 挖洞 %d" % pt["cut"]) if pt["cut"] else ""))
+            if pt["backups"]:
+                nm_bits.append("备份 %d 份" % len(pt["backups"]))
+            if pt["navcut_bytes"]:
+                nm_bits.append("老 navcut.txt")
             self.lbl_clean_navmesh.configure(
-                text=("edit\\navmesh.bin · " + _size_text(nm["bytes"])
-                      + (" · 可退回原生" if nm["native_bytes"] else " · 原生没有面图"))
-                if nm["bytes"] else "无")
+                text=(" · ".join(nm_bits) or "无")
+                + (" · 可退回原生" if (nm["bytes"] and nm["native_bytes"]) else ""))
+            mc_bits = []
+            if mc["bake_bytes"]:
+                mc_bits.append("合并归档 " + _size_text(mc["bake_bytes"]))
+            if mc["walk_bytes"]:
+                mc_bits.append("走图采样 " + _size_text(mc["walk_bytes"]))
+            if mc["marker_bak_bytes"]:
+                mc_bits.append("标记备份 %d 份" % len(mc["marker_baks"]))
+            self.lbl_misc.configure(text=" · ".join(mc_bits) or "无")
             self.lbl_markers.configure(
                 text="本图标记：" + (_marker_text(mk["kinds"]) or "无"))
             for btn, has in ((self.btn_clean_draft, bool(d["files"])),
                              (self.btn_clean_meta, bool(m["files"])),
                              (self.btn_clean_markers, bool(mk["kinds"] or mk["final_bytes"])),
-                             (self.btn_clean_navmesh, bool(nm["bytes"]))):
+                             (self.btn_clean_navmesh,
+                              bool(nm["bytes"] or pt["add"] or pt["cut"] or pt["navcut_bytes"])),
+                             (self.btn_clean_misc,
+                              bool(mc["bake_bytes"] or mc["walk_bytes"]
+                                   or mc["marker_bak_bytes"]))):
                 btn.configure(state="normal" if has else "disabled")
         except Exception:                 # noqa: BLE001
             pass
@@ -890,3 +919,5 @@ class WaypointTab:
                 self.lbl_publish.configure(text="成品里还没有这张图，发布是第一次。",
                                            text_color="#8a8f96")
         self.refresh_map_overview()
+        # 2026-12-13：建 / 删草稿后，「路线制作」顶上那条的「有没有草稿」跟着变
+        self.refresh_pick_strip()

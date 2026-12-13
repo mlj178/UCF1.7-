@@ -220,11 +220,11 @@ def check_console(console):
         assert gone not in console, "没删干净：%s" % gone
     assert "import ucf_trace" in console, "控制台没导入 ucf_trace"
     assert "原始轨迹采集 + 人机寻路路线（给 AI 分析用）" in console, \
-        "「开发者选项」页没有轨迹 + 路线卡片标题"
+        "「日志采集」页没有轨迹 + 路线卡片标题"
     assert "同时采集人机寻路路线" in console, "卡片上没有「同时采集人机寻路路线」开关"
     assert "路线日志" in console and "trace.botpath" in console, \
         "卡片没显示路线日志 / 开关记忆"
-    # 2026-11-21 用户要求：卡片从「录制」搬到「开发者选项」，状态在卡片前单独备好
+    # 2026-11-21 用户要求：卡片从「录制」搬到「日志采集」，状态在卡片前单独备好
     assert "def init_trace_state(self" in console, "控制台少了 init_trace_state()"
     assert "def on_trace_who(self" in console, "采集页没有「采集对象」"
     # 2026-11-27 用户要求：采集对象记住上一次的选择（存 ucf_mod.json 的 trace.who）
@@ -247,7 +247,7 @@ def check_console(console):
     assert "生成跳跃报告" not in console, "「生成跳跃报告」按钮没删干净"
     assert os.path.isfile(JUMP_STATS), "jump_stats.py 被删了：命令行还得能用"
     assert "self.init_trace_state()" in console, "建轨迹卡片前没初始化采集状态"
-    assert "self.build_trace_card(body)" in console, "轨迹卡片没挂到「开发者选项」页"
+    assert "self.build_trace_card(body)" in console, "轨迹卡片没挂到「日志采集」页"
     assert "打开日志文件夹" in console, "缺「打开日志文件夹」按钮"
     assert '"日志文件"' in console and '"日志目录"' in console, \
         "控制台没显示日志文件名 / 目录"

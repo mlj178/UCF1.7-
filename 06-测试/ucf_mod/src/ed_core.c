@@ -70,7 +70,7 @@ static int nav_cmd_set_pack(P g, const char* pack, const char* fp);
  *
  * Marker colours: crouch=red  nanopos=green  area=blue  jumplink=yellow
  */
-int  editor_unsaved(void) { return g_dirtyMk || g_dirtyNav; }
+int  editor_unsaved(void) { return g_dirtyMk || g_dirtyNav || nmrect_dirty(); }
 void editor_dirty_mk(void)  { g_dirtyMk = 1; }
 void editor_dirty_nav(void) { g_dirtyNav = 1; }
 
@@ -105,9 +105,9 @@ void editor_on_scene(void* astar) {
   /* 2026-11-25：换房间 = 没按 Ctrl+S 的编辑作废（用户要求：不保存，退出房间就没了）。
    * 这里先按旧图的状态打一行日志，再交给下面的 reset/load 清内存。 */
   if (editor_unsaved()) {
-    elog("scene: 退出房间，丢弃未保存的编辑（点图 %d 项 / 标记 %d 个 / 出生点 新增 %d+%d+%d 删除 %d+%d+%d）"
+    elog("scene: 退出房间，丢弃未保存的编辑（点图 %d 项 / 标记 %d 个 / 可走面 %d 块 / 出生点 新增 %d+%d+%d 删除 %d+%d+%d）"
          "-- 只有 Ctrl+S 才会落盘",
-         g_nedN, g_n, g_spawnAddN[0], g_spawnAddN[1], g_spawnAddN[2],
+         g_nedN, g_n, nmrect_count(), g_spawnAddN[0], g_spawnAddN[1], g_spawnAddN[2],
          g_spawnDelN[0], g_spawnDelN[1], g_spawnDelN[2]);
   }
   g_dirtyNav = 0;
@@ -124,6 +124,7 @@ void editor_on_scene(void* astar) {
   pathtest_scene_reset();
   elog("scene: pathtest reset");
   ghost_reset();          /* 预置虚线框/虚线点随场景一起没了，网格缓存也要重来 */
+  nmrect_scene_reset();   /* 可走面补块的预览 / 文件缓存跟着换图清掉 */
   roots_clear();          /* 上一张图的对象已经销毁，句柄还回去 */
   g_rootsFull = 0;
   g_sceneAge = 0;
@@ -187,11 +188,15 @@ void editor_save_all(void) {
     if (!save_file()) ok = 0;
     else { g_dirtyMk = 0; wrote = 1; }
   }
+  if (nmrect_dirty()) {
+    if (!nmrect_save()) ok = 0;
+    else wrote = 1;
+  }
   if (ok && wrote) {
-    elog("save: 已保存（Ctrl+S）-- 点图 %d 项 / 标记 %d 个 / 出生点 新增 %d+%d+%d 删除 %d+%d+%d；退出房间后仍然有效",
-         g_nedN, g_n, g_spawnAddN[0], g_spawnAddN[1], g_spawnAddN[2],
+    elog("save: 已保存（Ctrl+S）-- 点图 %d 项 / 标记 %d 个 / 可走面 %d 块 / 出生点 新增 %d+%d+%d 删除 %d+%d+%d；退出房间后仍然有效",
+         g_nedN, g_n, nmrect_count(), g_spawnAddN[0], g_spawnAddN[1], g_spawnAddN[2],
          g_spawnDelN[0], g_spawnDelN[1], g_spawnDelN[2]);
-    toast_ok("已保存：点图 %d 项 / 标记 %d 个（退房间后仍然有效）", g_nedN, g_n);
+    toast_ok("已保存：点图 %d 项 / 标记 %d 个 / 可走面 %d 块（退房间后仍然有效）", g_nedN, g_n, nmrect_count());
   } else if (!ok) {
     elog("save: 有改动没写进去（见上面的错误），未保存状态保留");
     toast_bad("有改动没写进去（看游戏日志），还是未保存状态");
@@ -568,11 +573,6 @@ void nav_cmd_tick(P g) {
     }
     return;
   }
-  if (!strcmp(cmd, "follow")) {                   /* 2026-11-28 跟随式可通行性采样 */
-    if (!strcmp(act, "stop") || !strcmp(act, "off")) gf_stop("console");
-    else gf_start();
-    return;
-  }
   if (!strcmp(cmd, "walk")) {                     /* 2026-12-08 手动走图采点 */
     if (!strcmp(act, "stop") || !strcmp(act, "off")) wg_stop("console");
     else wg_start(gap > 0.5f ? gap : WG_GAP, link > 0.5f ? link : WG_LINK);
@@ -689,11 +689,11 @@ void editor_tick(void) {
   nm_tick();                  /* 可走面独立于可视化：Ctrl+V 关着也能显示 */
   compass_tick();             /* 方向罗盘独立于可视化：Ctrl+Shift+7 开关 */
   ghost_tick();               /* 放置前的虚影预览：独立于可视化，菜单一开就在 */
+  nmrect_pending_tick();      /* 落块后、重进图前的「待生效」补块：实线青色网格 */
   dir_tick();                 /* 蹲守点 / 守卫点的朝向：只画准星正对着的那一个 */
   wpinfo_tick();              /* 路点悬停信息：10 ms 定时器没开时当 4 Hz 兜底 */
   area_label_tick();          /* 守卫区头顶编号 A/B/C + 区内守卫点数（vis 关掉时自己隐藏） */
-  gf_tick();                  /* 跟随式可通行性采样：采 + 画 + 状态（独立于 Ctrl+V） */
-  wg_tick();                  /* 手动走图采点：和 gf 互斥，共用左上角 HUD */
+  wg_tick();                  /* 手动走图采点：采点 / 连边 / 状态行 */
   edge_dir_sync();            /* 单向/双向边箭头：跟随路点层常显 */
   if (!g_visOn) {
     if ((++ticks % 8) == 0) overlay_refresh();   /* 可视化关着也保持面板数字是活的 */
@@ -800,7 +800,6 @@ void editor_on_quit(void) {
     elog("quit: 退出游戏，丢弃未保存的游戏内编辑（点图 %d 项 / 标记 %d 个）-- 只有 Ctrl+S 会落盘",
          g_nedN, g_n);
   ss_stop("quit");            /* 游戏退出：把采样文件收尾（写 end 行），别留半截 */
-  gf_stop("quit");            /* 跟随采样：写 stop 行 + 刷状态文件（不丢已采的） */
   elog("quit: editor stop (markers=%d vis nodes=%d features=%d)", g_n, g_vnN, g_vfN);
   nav_conn_roots_release();
 }
@@ -867,4 +866,3 @@ void editor_start(const char* modDir) {
   veh_install();   /* 挂了 VEH：任何崩溃都会把调用链写进 ucf_mod.log */
   if (!ucf_user_mode()) { void autotest_start(const char*); autotest_start(g_dir); }   /* UCF_AUTOTEST=7,10 才动作 */
 }
-

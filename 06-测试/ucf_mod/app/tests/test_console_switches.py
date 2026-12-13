@@ -28,6 +28,7 @@ CONSOLE = os.path.join(PROJ, "app", "控制台.pyw")
 CONSTS = os.path.join(PROJ, "app", "ui", "consts.py")
 DEV_TAB = os.path.join(PROJ, "app", "tabs", "dev", "tab.py")
 REC_TAB = os.path.join(PROJ, "app", "tabs", "record", "tab.py")
+WALK_TAB = os.path.join(PROJ, "app", "tabs", "walk", "tab.py")
 VIS_TAB = os.path.join(PROJ, "app", "tabs", "vis.py")
 DATA_TAB = os.path.join(PROJ, "app", "tabs", "data.py")
 AUTOTEST_TAB = os.path.join(PROJ, "app", "tabs", "autotest.py")
@@ -42,19 +43,19 @@ KIT = os.path.join(PROJ, "app", "ui", "kit.py")
 RETIRED = {"auto_waypoints", "auto_crouch", "ghost_areas", "editor", "collect_only"}
 TABS = ["地图", "可视化"]             # 「测试数据」「数据」「车测」不是开关页；「快捷键」页已删
 # 不属于 GROUPS 页 / 单独归页的开关：key -> 页名。
-# 2026-12-03：人机蹲跳 / 蹲走从「开发者选项」搬到「录制」（数据就是录制产出的）。
+# 2026-12-03：人机蹲跳 / 蹲走从「日志采集」搬到「录制」（数据就是录制产出的）。
 CUSTOM = {"wp_menu": "人机路点", "wp_autoground": "人机路点",
           "bot_crouchjump": "录制", "bot_crouchwalk": "录制"}
 # 2026-11-19：可视化改成逐类开关（读+画同一颗），全部落在「可视化」页
 # 2026-11-20：加 vis_compass（方向罗盘，东南西北）——它不读游戏数据，但同样是
 #              「画不画」，所以和可走面一样归在「可视化」页并在 editor.c 里读。
-# 2026-11-21：原始轨迹采集搬进新页「开发者选项」；
+# 2026-11-21：原始轨迹采集搬进新页「日志采集」；
 #              该页的开关不在 GROUPS 里，单独定义在控制台的 DEV_ITEMS。
 # 2026-11-26：vis_guard（旧守卫 Bot_GuardArea/GuardPos）已删 —— 游戏没用这份数据。
 VIS_DATA = ("vis_nodes", "vis_crouch", "vis_nano", "vis_alabel", "vis_born",
             "vis_supply", "vis_box", "vis_jump", "vis_nmlink", "vis_bot", "vis_bot_all",
             "vis_pathtest", "vis_tag", "navmesh_show", "vis_compass")
-DEV_PAGE = "开发者选项"
+DEV_PAGE = "日志采集"
 
 
 def read(path):
@@ -89,7 +90,7 @@ def console_groups():
 
 
 def console_dev_items():
-    """控制台.pyw 里的 DEV_ITEMS：单开的「开发者选项」页的开关，格式同 GROUPS 的 items。"""
+    """控制台.pyw 里的 DEV_ITEMS：单开的「日志采集」页的开关，格式同 GROUPS 的 items。"""
     return console_const("DEV_ITEMS")
 
 
@@ -103,7 +104,7 @@ def main():
         for key, label, _desc, _default in items:
             assert key not in seen, "开关重复：%s（%s / %s）" % (key, seen[key], label)
             seen[key] = title
-    # 2026-11-21：开发者选项单独成页（页签排在最后），开关同样要「cfg.c 有 -> 面板能关」
+    # 2026-11-21：日志采集单独成页（页签排在最后），开关同样要「cfg.c 有 -> 面板能关」
     for key, label, _desc, _default in dev_items:
         assert key not in seen, "开关重复：%s（%s / %s）" % (key, seen[key], label)
         seen[key] = DEV_PAGE
@@ -172,49 +173,61 @@ def main():
     assert 'write_nav_cmd("vis"' in read(CONSOLE), "控制台没发 cmd=vis"
 
     # 2026-11-19 用户要求：「测试数据」页删除，选图/选包并入「人机路点」①；
-    # 人机路点必须在数据页之前（数据页读它建的 opt_pack / opt_map）。
+    # 数据页要在人机路点之后建（数据页读它建的 opt_pack / opt_map）。
     src = read(CONSOLE)
     assert 'add("测试数据")' not in src, "「测试数据」页已删除，不能再出现"
     assert "build_pack_panel" not in src, "build_pack_panel 旧入口应已删除"
 
-    # 2026-11-24 用户要求：页签按功能分 4 组（插件开关 / 路点数据 / 部署与测试 / 开发调试）。
+    # 2026-11-24 用户要求：页签按功能分组；2026-12-13 拆成 6 组
+    # （插件开关 / 地图路点管理 / 路线制作 / 数据 / 部署与测试 / 诊断工具）。
     # 分组表是唯一来源，和 控制台.pyw 的 build_page() 分派对应。
     nav = console_const("TAB_GROUPS")
     group_names = [g[0] for g in nav]
     pages_of = {g[0]: list(g[1]) for g in nav}
-    assert group_names == ["插件开关", "路点数据", "部署与测试", "开发调试"], \
-        "控制台分组应为 插件开关/路点数据/部署与测试/开发调试，实际 %s" % group_names
+    assert group_names == ["插件开关", "地图路点管理", "路线制作", "数据", "部署与测试", "诊断工具"], \
+        "控制台分组应为 插件开关/地图路点管理/路线制作/数据/部署与测试/诊断工具，实际 %s" % group_names
     flat_pages = [p for pages in pages_of.values() for p in pages]
-    assert len(flat_pages) == len(set(flat_pages)) == 8, \
-        "8 个页签必须一组一个、不重不漏，实际 %s" % flat_pages
+    assert len(flat_pages) == len(set(flat_pages)) == 9, \
+        "9 个页签必须一组一个、不重不漏，实际 %s" % flat_pages
     assert pages_of["插件开关"] == ["地图", "可视化"], \
         "「插件开关」组应为 地图/可视化（导出页、快捷键页都已删）"
+    assert pages_of["路线制作"] == ["走图", "录制"], \
+        "「路线制作」组应为 走图/录制（先走图后录制）"
+    assert pages_of["地图路点管理"] == ["人机路点"], \
+        "「地图路点管理」只放「人机路点」一页"
+    assert group_names.index("地图路点管理") < group_names.index("路线制作"), \
+        "先选图建草稿（地图路点管理），再做路线（路线制作）"
     assert "地图总览" not in flat_pages, \
         "「地图总览」页已删除（2026-12-07 用户要求），不能再回到页签表"
-    assert pages_of["路点数据"][0] == "人机路点", \
-        "「路点数据」首页应是「人机路点」"
-    assert pages_of["路点数据"].index("人机路点") < pages_of["路点数据"].index("数据"), \
-        "「人机路点」页应在「数据」页之前（数据页读它建的 opt_pack / opt_map）"
+    assert group_names.index("地图路点管理") < group_names.index("数据"), \
+        "「地图路点管理」应在「数据」组之前（数据页读它建的 opt_pack / opt_map）"
     assert 'text="打开文件夹"' in read(DATA_TAB) and "def open_folder" in read(KIT), \
         "数据页的「打开文件夹」按钮 / open_folder 不见了"
 
-    # 2026-11-21 用户要求：新开一页「开发者选项」（页签排在最后），
+    # 2026-11-21 用户要求：新开一页「日志采集」（页签排在最后），
     # 原始轨迹采集从「录制」搬进去；2026-12-03 玩家坐标记录整块删除。
-    assert "开发者选项" in pages_of["开发调试"], \
-        "「开发者选项」必须是独立一页（收在「开发调试」组）"
-    assert group_names.index("部署与测试") < group_names.index("开发调试"), \
-        "「开发调试」组应排在最后"
+    assert "日志采集" in pages_of["诊断工具"], \
+        "「日志采集」必须是独立一页（收在「诊断工具」组）"
+    assert group_names.index("部署与测试") < group_names.index("诊断工具"), \
+        "「诊断工具」组应排在最后"
     dev_src = read(DEV_TAB)
     dev_body = dev_src[dev_src.index("def build_dev_tab("):dev_src.index("def init_trace_state(")]
     assert "build_pmark_card" not in dev_src, "玩家坐标记录卡片已删除"
     assert "self.build_trace_card(body)" in dev_body, \
-        "「开发者选项」页少了原始轨迹采集卡片"
+        "「日志采集」页少了原始轨迹采集卡片"
+    assert "build_walk_card" not in dev_src, \
+        "手动走图采点已搬到「路线制作 → 走图」，不该留在日志采集"
+    walk_src = read(WALK_TAB)
+    assert "def build_walk_tab" in walk_src and "self.build_walk_card(body)" in walk_src, \
+        "「走图」页缺手动走图采点卡片"
+    assert "def walk_start" in walk_src and "def walk_make" in walk_src, \
+        "「走图」页缺开始 / 生成并安装点图"
     rec_src = read(REC_TAB)
     rec_body = rec_src[rec_src.index("def build_record_tab("):rec_src.index("def build_rec_ready(")]
     assert "build_trace_card" not in rec_body, \
-        "「录制」页不该再放原始轨迹采集（2026-11-21 已搬到开发者选项）"
+        "「录制」页不该再放原始轨迹采集（2026-11-21 已搬到日志采集）"
     assert console_const("DEV_ITEMS") == [], \
-        "开发者选项不该再有开关（人机蹲跳 / 蹲走已搬到录制页）"
+        "日志采集不该再有开关（人机蹲跳 / 蹲走已搬到录制页）"
     rec_ready = rec_src[rec_src.index("def build_rec_ready("):rec_src.index("def _rec_auto_tick(")]
     assert "人机执行" in rec_ready and '"bot_crouchjump"' in rec_ready \
         and '"bot_crouchwalk"' in rec_ready, \
@@ -225,8 +238,8 @@ def main():
 
     # 车测页（2026-11-18 用户要求：启动器里能直接跑车测，不用命令行 autotest.ps1）
     assert "车测" in pages_of["部署与测试"], "车测必须是页签（收在「部署与测试」组）"
-    assert group_names.index("路点数据") < group_names.index("部署与测试"), \
-        "「数据」应在「车测」之前（分组顺序：路点数据 → 部署与测试）"
+    assert group_names.index("数据") < group_names.index("部署与测试"), \
+        "「数据」应在「车测」之前（分组顺序：数据 → 部署与测试）"
     at_src = read(AUTOTEST_TAB)
     assert "UCF_AUTOTEST" in at_src and "def run_autotest" in at_src, \
         "车测页缺少 UCF_AUTOTEST / run_autotest"

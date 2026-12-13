@@ -361,7 +361,7 @@ P find_cls(const char* ns, const char* name);   /* 定义在后面 */
  * 现在只有一个采样会话，录制和采集只是"会话类型"：
  *
  *   cmd=rec     kind=rec     ：控制台「录制」页，结束 → 复盘成点图（要选图选包）
- *   cmd=trace   kind=trace   ：控制台「开发者选项」页，结束 → 只出日志 / 跳跃报告
+ *   cmd=trace   kind=trace   ：控制台「诊断工具 → 日志采集」页，结束 → 只出日志 / 跳跃报告
  *
  * 采谁由 who=player|bots|all 决定（和功能无关）。**同一时刻只有一个写入者**：
  * ss_begin() 先把上一个会话收尾，所以控制台不再需要 stopall（命令仍保留兼容旧版）。
@@ -507,7 +507,6 @@ void menu_refresh(void);   /* 保存后立刻刷新「未保存 / 已保存」�
 void nm_tick(void);           /* A* 可走面：按需重建（定义在 nm_walk 之后） */
 void nm_toggle(void);
 void ghost_reset(void);       /* 预置预览：换图时清掉（定义在 wp_place 之前） */
-void gf_scene_off(void);      /* 换图：跟随采样停掉（定义在 cmd 处理之前） */
 P comp_tr(P comp);
 void mk_vis_apply(void);       /* 标记球显隐 = Ctrl+V 开 且 Ctrl+0 开（定义在 add_mk 之前） */
 
@@ -725,53 +724,6 @@ int brush_from_name(const char* name);
 void set_brush(int b);
 void menu_open(void);
 void menu_close(void);
-
-/* =============== 跟随式可通行性采样（player-follow traversability sampling） ===============
- * 2026-11-28 用户要求：采玩家周围脚下的真实碰撞地面。
- * 2026-12-03 用户改为：**只采水平面**；斜坡 / 楼梯 / 土丘 / 凹凸都不采。
- *
- * 做法：每 250 ms 一次，以玩家脚底为中心、半径 GF_R 米、GF_CELL 米一格：
- *   射线起点 = 脚底 + GF_UP(1.2 m)，向下 GF_DOWN(6 m)。
- *   ★ 起点只抬 1.2 m 是关键：抬到天上打的是屋顶 / 上层楼板；起点低于天花板，
- *     室内打到的一定是脚下那块地板 —— 这是"室内地面漏掉"的根因。
- *   法线 y < GF_FLAT_NY(0.96，约 16°) 的丢掉：斜坡 / 凹凸不采。
- *   落点比脚低超过 GF_TOL(3 m) 的丢掉（桥下 / 悬崖下是另一层，不属于这一层）。
- *   2026-12-03：格子地面 +GF_WALL_UP 向 8 个方向探 GF_WALL_R，命中竖面
- *   （normal.y < GF_WALL_NY）的格子不采。为什么：往下打只记地面，墙不在数据里，
- *   1 m 格子跨在墙上时烘出来的面会把墙两侧连成一条边，A* 就规划穿墙直线。
- *   低矮路缘（< 0.3 m）射线从它上面过去，不挡；石头 / 栏杆 / 墙都会命中。
- *   采过的格直接跳过（哈希表里查得到就不打射线），所以站着不动 0 开销。
- *   「走过才采」天然满足规则：跳上去才够得着的屋顶，玩家不会站上去，也就采不到。
- *
- * 产物：
- *   <图>\edit\ground_samples.txt     每行「x z y」（米）—— 离线烘焙脚本直接吃。
- *                                    2026-11-30 起跟图走：数据属于这张图，放在图文件夹里；
- *                                    认不出图（大厅 / 还没进图）时退回日志目录 ground_samples.txt。
- *   ground_follow.log / .status      会话日志 / 实时状态，留在日志目录（控制台「开发者选项」页读）。
- *
- * 游戏里能看到什么（gf_draw，独立于 Ctrl+V，和方向罗盘一个口径）：
- *   青色小方块 = 已经采到的地面格（只画玩家 20 m 内的）
- *   亮绿小方块 = 最近 2 秒刚采到的格（走动时能看到一片片绿方块从脚下冒出来）
- *   黄色圆环   = 采样范围（半径 8 m），带竖直短柱，起伏地形上也看得见
- *   左上角一行字：跟随采样 ON · 已采 N 格 · 本次 +M
- * ========================================================================================= */
-#define GF_CELL      1.00f     /* 采样格边长（米） */
-#define GF_R         8.00f     /* 玩家周围采样半径（米） */
-#define GF_DRAW_R   20.00f     /* 画多远（太远看不见，还费顶点） */
-#define GF_MAX      24000      /* 最多记多少格（内存表；1 m 格覆盖 24000 m²） */
-#define GF_UP        1.20f     /* 射线起点 = 脚底 + 这个高度（必须低于天花板） */
-#define GF_DOWN      6.00f     /* 向下打多长 */
-#define GF_TOL       3.00f     /* 落点比脚低多少米以内算"这一层的地面" */
-#define GF_FLAT_NY   0.96f     /* 只采水平面：法线 y < 这个值当斜坡/凹凸，不采 */
-#define GF_WALL_R    0.75f     /* 墙探测长度：1 m 格半对角线 0.707 m，够覆盖整格 */
-#define GF_WALL_UP   0.45f     /* 墙探测高度 = 格子地面 + 这个值（低于路缘顶就不挡） */
-#define GF_WALL_NY   0.60f     /* 命中面法线 y < 这个值算竖面（墙 / 石头 / 栏杆） */
-#define GF_WALL_SKIP 0.35f     /* 命中点离射线起点太近：当玩家自己/人机，忽略 */
-#define GF_PERIOD_MS 250       /* 采样间隔（心跳本来就只有 4 Hz） */
-#define GF_NEW_MS   2000       /* 「刚采到」高亮持续多久 */
-#define GF_HASH     65536      /* 去重哈希表（格坐标 -> 下标+1，0 = 空） */
-
-typedef struct { int kx, kz; float x, z, y; unsigned long long t; } GFCELL;
 
 /* 主线程 tick：等图稳定 -> 读本图的编辑文件 -> 套用 */
 /* 2026-11-28：grow 重建点图后，人机手里还攥着旧 GraphNode 指针 ->
@@ -1021,9 +973,6 @@ int wp_guard_preview(void);
 void ghost_tick(void);
 void pack_stat(void);
 void pack_init(void);
-void gf_tick(void);
-void gf_start(void);
-void gf_stop(const char* why);
 void nav_cmd_tick(P g);
 void bot_rebind_after_apply(void);
 void nav_edit_tick(void);
@@ -1119,8 +1068,8 @@ extern int g_nedHasA;
 extern V3 g_nedA;
 extern P g_pnodeCls, g_connCls;
 extern P g_menu;
-extern P g_gfHud, g_gfHudGo;
-extern char g_gfHudText[160];
+extern P g_hudLine, g_hudLineGo;
+extern char g_hudLineText[160];
 extern P g_toast, g_toastGo, g_toastSh, g_toastShGo;
 extern int g_wpMenuOn;
 extern int g_wpMenuOpen;
@@ -1238,8 +1187,6 @@ extern int g_ghostPrev;
 extern int g_ghostPvIdx;
 extern P g_aMarkMesh, g_aMarkGo;
 extern P g_ghostArrowMesh, g_ghostArrowGo;
-extern unsigned long long g_gfNextMs, g_gfLastAddMs;
-extern P g_gfMesh[3], g_gfObj[3], g_gfMf[3], g_gfMr[3];
 extern P g_prBotCls, g_prBotType, g_prStopFld;
 extern int g_nmVN, g_nmTN;
 

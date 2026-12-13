@@ -28,7 +28,7 @@ log/
 # 构建产物（run/build/ 下的 dll 也由下面的 *.dll 兜住）
 run/build/
 run/_tmp*
-# 控制台 0.1 安装器构建中间目录（release/ 由根 .gitignore 兜住）
+# 控制台安装器构建中间目录（release/ 由根 .gitignore 兜住）
 build_console/
 
 # 运行时状态（控制台 ↔ 插件的配置 / 命令 / 部署清单）：机器相关，不进库
