@@ -82,7 +82,7 @@ def main():
     check(count_items(items(ed, "MARKS_ITEMS")) == 10, "标记 10 项（9 + 返回）")
     check(count_items(items(ed, "GUARD_ITEMS")) == 10, "守卫区 10 项（9 + 返回）")
     check(count_items(items(ed, "NAV_ITEMS")) == 6, "可走面 6 项（5 + 返回）")
-    check(count_items(items(ed, "EDIT_ITEMS")) == 4, "编辑 4 项（3 + 返回）")
+    check(count_items(items(ed, "EDIT_ITEMS")) == 5, "编辑 5 项（4 + 返回）")
     check(count_items(items(ed, "DIR_ITEMS")) == 6, "蹲守朝向 6 项（5 + 返回）")
     check(count_items(items(ed, "DELROUTE_ITEMS")) == 4, "删除连线 / 跳链 / 接面网 4 项")
     check(count_items(items(ed, "DELMARK_ITEMS")) == 9, "删除标记 9 项")
@@ -121,7 +121,7 @@ def main():
     check("PG_GUARD" in ghost, "ed_ghost 用 PG_GUARD")
     check("g_wpMenuSubSel == 7" in ghost, "整体移动按新下标 7 预览")
     check("g_wpMenuSub == 10" not in ghost, "不再引用旧守卫点 sub 10")
-    check("nav_cut_count" in nav and "nav_cut_count" in ucf, "nav_cut_count 已加")
+    check("nav_cut_here" in nav and "nav_cut_through" in ucf, "挖面接口在（nav_cut_here）")
 
     print("")
     if FAIL:

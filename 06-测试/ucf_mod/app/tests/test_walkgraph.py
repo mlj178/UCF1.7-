@@ -142,6 +142,30 @@ def check_yfix(d):
     print("  OK   Y_FIX 自动（原生 1.14 / 地面 0.00 -> 1.14）")
 
 
+def check_since(d):
+    r"""按次导出：只取「开始走图」那行之后追加的节点 / 边（2026-12-14）。"""
+    p = write(os.path.join(d, "walk_graph2.txt"),
+              GRAPH + "N 5 4.000 0.000 4.000\nE 4 5 ray\n")
+    g = walkgraph.parse_graph(p)
+    base = len(GRAPH.rstrip("\n").splitlines())
+    assert base == 12, base
+    sg = walkgraph.since_graph(g, base)
+    assert [n for n, _p in sg["nodes"]] == [5], sg["nodes"]
+    assert sg["edges"] == [(4, 5, "ray")], sg["edges"]
+    r = walkgraph.build_pack(sg, fp="test")
+    assert not r["error"], r["error"]
+    assert r["new_nodes"] == 1 and r["new_edges"] == 2, r
+    text = "\n".join(r["lines"])
+    assert "node add 4.000 1.480 4.000" in text, text
+    # 老点 4 的坐标从 coords 里补，边仍然连得回去
+    assert "edge add 10.000 1.480 10.000 4.000 1.480 4.000" in text, text
+    assert "node add 0.000 1.480 0.000" not in text, text
+    # 已经导过一次：没有新行
+    empty = walkgraph.since_graph(g, base + 2)
+    assert not empty["nodes"] and not empty["edges"], empty
+    print("  OK   按次导出（只导第 12 行之后的 1 点 / 1 边，老点靠 coords 解析）")
+
+
 def check_json(d):
     p = write(os.path.join(d, "walk_graph.txt"), GRAPH)
     out = os.path.join(d, "walk_graph.json")
@@ -163,6 +187,7 @@ def main():
         check_cap(d)
         check_bad(d)
         check_yfix(d)
+        check_since(d)
         check_json(d)
     print("\nOK: walkgraph 全部通过")
     return 0

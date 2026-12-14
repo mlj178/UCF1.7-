@@ -21,7 +21,6 @@
 /* ---- 本文件独占状态 ---- */
 static char g_wpHint[192];
 static int  g_wpMenuSel;        /* 主菜单选中项（g_wpMenuSub == PG_MAIN 时用） */
-static int  g_navClearArm;      /* 清空删除区：第一次 5 只上膛，第二次才清 */
 static DWORD g_wpHoldAt;        /* 长按 T 的按下时刻 */
 static int  g_wpHoldFired;
 
@@ -125,13 +124,13 @@ static const WMI GUARD_ITEMS[] = {
 };
 
 /* 2026-12-13：可走面页拆成「补块编辑」+「挖面」两层。
- * 补块 = navedit.txt 的 add 行；挖面还是原来的半径删除区（cut 行）。 */
+ * 补块 = navedit.txt 的 add 行；挖面 = 直接从 navmesh.bin 里删三角形（2026-12-14）。 */
 static const WMI NAV_ITEMS[] = {
   { "画补块", "5 定角 / 按住左键拖", OP_NMRECT, 0 },
   { "移动补块", "5 选中 · 再按 5 落位", OP_NMRECT, 1 },
   { "删除补块", "准星对准 · 5 删", OP_NMRECT, 2 },
   { "重新贴地", "准星对准 · 5 重采", OP_NMRECT, 3 },
-  { "挖面（删除区）", "→ 半径 / 清空", OP_NAV, PG_NAVCUT },
+  { "挖面（删 bin 的面）", "→ 半径 / 挖穿", OP_NAV, PG_NAVCUT },
   { "返回", "", OP_BACK, 0 }
 };
 
@@ -139,9 +138,8 @@ static const WMI NAVCUT_ITEMS[] = {
   { "半径 1.0 m", "", OP_NAVCUT, 0 },
   { "半径 2.0 m", "", OP_NAVCUT, 1 },
   { "半径 4.0 m", "", OP_NAVCUT, 2 },
-  { "删除准星处一块", "5 执行", OP_NAVCUT, 3 },
+  { "删除准星处一块", "5 执行 · 直接删 bin", OP_NAVCUT, 3 },
   { "挖穿（地底 / 夹层）", "5 切换 · 不限高度", OP_NAVCUT, 5 },
-  { "清空本图删除区", "5 两次确认", OP_NAVCUT, 4 },
   { "返回", "", OP_BACK, 0 }
 };
 
@@ -187,13 +185,13 @@ static const WMP PAGES[PG_COUNT] = {
   { ROUTE_ITEMS, NITEMS(ROUTE_ITEMS), "路线只管线：双向、单向、接面网、跳链、删线。点、移动、贴地在「点图」页。" },
   { MARKS_ITEMS, NITEMS(MARKS_ITEMS), "蹲守点、出生点、升级箱、梯子都属于标记；标签只删不建。" },
   { GUARD_ITEMS, NITEMS(GUARD_ITEMS), "守卫区连同守卫点、入口、逃跑点在这一页处理。" },
-  { NAV_ITEMS, NITEMS(NAV_ITEMS), "补块：5 定第一角、再按 5 落块；按住左键拖也行。←/→ 转 15°（Shift 1°），Ctrl+←/→ 改格距。朝向自动对齐附近补块或面网边。地形起伏大时落块会自动加密格距；加密后还贴不上会拒绝，不落悬空块。落块后画面上出现一圈青色实线网格：那是已经落盘、还没进面网的块，要重进图才生效（当场生效暂时关闭）；面网里真正能走的只有绿色线框。Ctrl+S 只负责落盘。挖面按半径，清空是全图操作；挖掉的面到「编辑」页撤销一步就当场补回来，不用重进图。" },
+  { NAV_ITEMS, NITEMS(NAV_ITEMS), "补块：5 定第一角、再按 5 落块；按住左键拖也行。←/→ 转 15°（Shift 1°），Ctrl+←/→ 改格距。朝向自动对齐附近补块或面网边。地形起伏大时落块会自动加密格距；加密后还贴不上会拒绝，不落悬空块。落块后画面上出现一圈青色实线网格：那是已经落盘、还没进面网的块，要重进图才生效（当场生效暂时关闭）；面网里真正能走的只有绿色线框。Ctrl+S 只负责落盘。挖面按半径：直接从 navmesh.bin 里删三角形，不碰补块，删完立刻写回文件（写前备份），撤销一步能还原；A* 要重进图才认。" },
   { EDIT_ITEMS, NITEMS(EDIT_ITEMS), "保存是唯一入口，点图 + 标记一起写；不保存就退房间，改动丢弃。" },
   { DIR_ITEMS, NITEMS(DIR_ITEMS), "← / → 直接转（Shift 1°）；只改自己放的蹲守点，原生点只读。" },
   { DELROUTE_ITEMS, NITEMS(DELROUTE_ITEMS), "准星对准对象；删完留在这页，可连续。跳跃点 / 跳链是 Bot_JumpLink；接面网是点→面的绿线，准星对绿线或起点路点都行。" },
   { DELMARK_ITEMS, NITEMS(DELMARK_ITEMS), "准星对准对象；出生点至少保留 1 个。任意点位是现状菜单的兜底。" },
   { CLIMB_ITEMS, NITEMS(CLIMB_ITEMS), "梯子：新建后自动生成路点。选中「新建梯子」时准星处画青色虚线框，框里就是按 5 会建出来的体积；准星对着墙时按墙面法线贴墙（人站歪也会和墙平行），准星对准已有梯子顶端时直接接在它上面（同一根竖线）。←/→ 宽，Shift+←/→ 高，Ctrl+←/→ 厚；宽 / 高 / 厚 / 移动 / 删除都以准星压住的那根为准。移动时靠近别的梯子顶面会磁吸，选下面那根时上面连着的整列一起走。改错了到「编辑」页撤销一步（梯子也进撤销栈）；Ctrl+S 保存。" },
-  { NAVCUT_ITEMS, NITEMS(NAVCUT_ITEMS), "挖面按半径：准星对着要挖的地面按 5，半径内、上下 1.5 m 的面网节点禁用。地底 / 夹层的面压在地面下面，够不着就先把「挖穿」打开（不限高度，准星下面整列都挖），挖完记得关掉。挖不到时会直说「这里没有可走的面」，不会悄悄什么都不做。清空是全图操作，第一次 5 提示，第二次 5 执行。挖错了到「编辑」页撤销一步，禁用的节点当场放开。" }
+  { NAVCUT_ITEMS, NITEMS(NAVCUT_ITEMS), "挖面按半径：准星对着要挖的地面按 5，半径内、上下 1.5 m 的底座三角形从 navmesh.bin 里直接删掉，删完马上写盘（先备份到 bake 目录）。只删 bin 的面，补块不动，压在补块上会提示去「删除补块」。地底 / 夹层的面够不着，先把「挖穿」打开（不限高度，准星下面整列都删）。删错了到「编辑」页撤销一步，面会回到内存和 bin 里。" }
 };
 
 static const int PAGE_PARENT[PG_COUNT] = {
@@ -278,7 +276,6 @@ static void menu_select(int i) {
     g_areaMoveAid = -1;
     elog("wpmenu: 离开「整体移动」项，取消待移动");
   }
-  if (g_wpMenuSub == PG_NAV) g_navClearArm = 0;
   if (g_wpMenuSub == PG_CLIMB) climb_cancel_modes();
   if (g_wpMenuSub == PG_NAV) {
     int st = nmrect_state();
@@ -297,7 +294,6 @@ static void menu_cancel_modes(void) {
   if (nav_move_active()) nav_move_key(VK_ESCAPE);
   climb_cancel_modes();
   nmrect_cancel();
-  g_navClearArm = 0;
 }
 
 static void menu_go_page(int page) {
@@ -328,7 +324,7 @@ static void menu_title(char* out, int cap) {
       else if (nmrect_state() == 3) s = "可走面 › 移动补块（再按 5 落位）";
       else s = "可走面 › 选动作";
       break;
-    case PG_NAVCUT: s = "可走面 › 挖面（删除区）"; break;
+    case PG_NAVCUT: s = "可走面 › 挖面"; break;
     case PG_EDIT: s = "编辑 › 撤销 / 保存"; break;
     case PG_CROUCHDIR: s = "蹲守朝向 › 选动作"; break;
     case PG_DELROUTE: s = "删除连线 / 跳链 / 接面网 › 选类型"; break;
@@ -417,7 +413,7 @@ static void menu_hint(int page, int i, char* out, int cap) {
       case 4: {
         int nn = 0, vv = 0, iso = 0, ee = 0;
         nmrect_stats(&nn, &vv, &iso, &ee);
-        snprintf(out, (size_t)cap, "补块 %d · 删除区 %d", nn, nav_cut_count());
+        snprintf(out, (size_t)cap, "补块 %d", nn);
         break;
       }
       case 5: snprintf(out, (size_t)cap, "撤销 %d 步 · %s", g_nedN + g_mkeN + g_climbEdN,
@@ -438,8 +434,6 @@ static void menu_hint(int page, int i, char* out, int cap) {
   } else if (page == PG_NAVCUT) {
     if (i >= 0 && i < 3)
       snprintf(out, (size_t)cap, "%s", (g_navCutR == WP_NAVCUT_R[i]) ? "当前" : "");
-    else if (i == 4)
-      snprintf(out, (size_t)cap, "%s", g_navClearArm ? "再按 5 确认" : "5 两次确认");
   } else if (page == PG_EDIT) {
     if (i == 0) snprintf(out, (size_t)cap, "点图 %d · 标记 %d · 梯子 %d", g_nedN, g_mkeN, g_climbEdN);
     else if (i == 1) snprintf(out, (size_t)cap, "可恢复 %d 步", g_redoN + g_mkeRedoN + g_climbRedoN);
@@ -496,8 +490,8 @@ static void menu_summary(int page, char* out, int cap) {
       nmrect_preview_text(pv, sizeof pv);
       snprintf(out, (size_t)cap,
                "补块 %d 块（待生效 %d）· 顶点 %d/%d · 接边 %d · 孤立 %d\n"
-               "挖洞 %d 块 · 半径 %.1f m · 挖穿 %s · 对齐 %s",
-               nn, nmrect_pending_count(), vv, 4095, ee, iso, nav_cut_count(), g_navCutR,
+               "挖面 %.1f m · 挖穿 %s · 对齐 %s",
+               nn, nmrect_pending_count(), vv, 4095, ee, iso, g_navCutR,
                nav_cut_through() ? "开" : "关", al);
       if (pv[0]) {
         size_t len = strlen(out);
@@ -506,8 +500,8 @@ static void menu_summary(int page, char* out, int cap) {
       break;
     }
     case PG_NAVCUT:
-      snprintf(out, (size_t)cap, "可走面删除区 %d 块 · 半径 %.1f m · 挖穿 %s",
-               nav_cut_count(), g_navCutR, nav_cut_through() ? "开（不限高度）" : "关（上下 1.5 m）");
+      snprintf(out, (size_t)cap, "挖面：半径 %.1f m · 挖穿 %s · 只删 bin，不碰补块",
+               g_navCutR, nav_cut_through() ? "开（不限高度）" : "关（上下 1.5 m）");
       break;
     case PG_EDIT:
       snprintf(out, (size_t)cap, "撤销栈 点图 %d · 标记 %d · 梯子 %d · 可恢复 %d",
@@ -611,9 +605,7 @@ static void menu_help(int page, char* out, int cap) {
                areas);
       break;
     case PG_NAV:
-      snprintf(out, (size_t)cap, "%s", g_navClearArm
-               ? "再按一次 5 清空本图删除区。"
-               : PAGES[page].help);
+      snprintf(out, (size_t)cap, "%s", PAGES[page].help);
       break;
     default:
       snprintf(out, (size_t)cap, "%s", PAGES[page].help);
@@ -973,21 +965,11 @@ static void menu_do(const WMI* it, int clear_arm) {
     case OP_NAVCUT:
       if (it->arg >= 0 && it->arg < 3) {
         g_navCutR = WP_NAVCUT_R[it->arg];
-        g_navClearArm = 0;
-        elog("wpmenu: 可走面删除半径 -> %.1f m", g_navCutR);
+        elog("wpmenu: 挖面半径 -> %.1f m", g_navCutR);
       } else if (it->arg == 3) {
         nav_cut_here(g_navCutR);
-      } else if (it->arg == 4) {
-        if (!clear_arm) {
-          g_navClearArm = 1;
-          toast_bad("再按一次 5 清空本图删除区");
-        } else {
-          g_navClearArm = 0;
-          nav_cut_clear();
-        }
       } else if (it->arg == 5) {
         nav_cut_set_through(!nav_cut_through());
-        g_navClearArm = 0;
         if (nav_cut_through()) toast_ok("挖穿：开（不限高度，准星下面整列都能挖）");
         else toast_ok("挖穿：关（回到上下 1.5 m）");
         elog("wpmenu: 挖穿 -> %d", nav_cut_through());
@@ -1012,15 +994,13 @@ static void menu_do(const WMI* it, int clear_arm) {
 void menu_activate(void) {
   int page = g_wpMenuSub;
   int sel = menu_sel();
-  int clear_arm = g_navClearArm;
   const WMP* pg;
   const WMI* it;
   if (page < 0 || page >= PG_COUNT) return;
   pg = &PAGES[page];
   if (sel < 0 || sel >= pg->count) return;
   it = &pg->items[sel];
-  g_navClearArm = 0;
-  menu_do(it, clear_arm);
+  menu_do(it, 0);
 }
 
 static void menu_confirm(void) {
@@ -1076,7 +1056,6 @@ void menu_open(void) {
   g_wpArm = 0;
   g_wpLinkStep = 0;
   g_areaMoveAid = -1;
-  g_navClearArm = 0;
   climb_cancel_modes();
   elog("wpmenu: open");
 
@@ -1109,7 +1088,6 @@ void menu_close(void) {
   g_wpMenuSel = 0;
   g_wpMenuSubSel = 0;
   g_areaMoveAid = -1;
-  g_navClearArm = 0;
   climb_cancel_modes();
   nmrect_cancel();
   elog("wpmenu: close");
@@ -1154,11 +1132,6 @@ static void menu_back(void) {
   }
   if (nav_move_active()) {
     nav_move_key(VK_ESCAPE);
-    menu_refresh();
-    return;
-  }
-  if (g_navClearArm) {
-    g_navClearArm = 0;
     menu_refresh();
     return;
   }

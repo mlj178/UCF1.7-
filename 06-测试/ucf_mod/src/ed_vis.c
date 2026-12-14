@@ -3137,62 +3137,37 @@ void map_name_from_minimap(char* out, int cap) {
  *   * 抬高 5 cm，避免和地面/地形网格打架（z-fighting）。
  * draw=0 时只统计不建面（旧 HUD 用过；现在仅保留给内部统计）。 */
 static void nm_walk(int draw) {
-  extern P navfix_navmesh_graph(void);
-  P g, tiles;
-  int ntile, i, j, tri = 0;
+  int i, tri = 0;
   g_nmWireTri = 0;
   g_nmWireVert = 0;
-  g = navfix_navmesh_graph();
-  if (!g) return;
-  tiles = *(P*)((char*)g + 0xD0);
-  ntile = tiles ? *(int*)((char*)tiles + 0xC) : 0;
-  if (ntile <= 0 || ntile > 4096) return;
-  if (draw) bs_reset();
-  for (i = 0; i < ntile; i++) {
-    P tl = *(P*)((char*)tiles + 0x10 + i * 4);
-    P tr, vr;
-    int tv, tt, multi = ntile > 1;
-    int* vi;
-    int* ti;
-    if (!tl) continue;
-    tr = *(P*)((char*)tl + 0x8);
-    vr = *(P*)((char*)tl + 0xC);
-    tv = vr ? *(int*)((char*)vr + 0xC) : 0;
-    tt = tr ? *(int*)((char*)tr + 0xC) : 0;
-    if (tv <= 0 || tv > 200000 || tt <= 0 || tt > 200000) continue;
-    g_nmWireVert += tv;
-    g_nmWireTri += tt / 3;
-    if (!draw) continue;
-    vi = (int*)((char*)vr + 0x10);
-    ti = (int*)((char*)tr + 0x10);
-    for (j = 0; j + 2 < tt; j += 3) {
-      V3 a, b, c;
-      int ia = ti[j], ib = ti[j + 1], ic = ti[j + 2];
-      if (multi) { ia &= 0xFFF; ib &= 0xFFF; ic &= 0xFFF; }
-      if (ia < 0 || ib < 0 || ic < 0 || ia >= tv || ib >= tv || ic >= tv) continue;
-      a.x = vi[ia * 3] * 0.001f; a.y = vi[ia * 3 + 1] * 0.001f + 0.05f; a.z = vi[ia * 3 + 2] * 0.001f;
-      b.x = vi[ib * 3] * 0.001f; b.y = vi[ib * 3 + 1] * 0.001f + 0.05f; b.z = vi[ib * 3 + 2] * 0.001f;
-      c.x = vi[ic * 3] * 0.001f; c.y = vi[ic * 3 + 1] * 0.001f + 0.05f; c.z = vi[ic * 3 + 2] * 0.001f;
-      {
-        V3 mid;
-        mid.x = (a.x + b.x + c.x) / 3.0f;
-        mid.y = (a.y + b.y + c.y) / 3.0f - 0.05f;
-        mid.z = (a.z + b.z + c.z) / 3.0f;
-        if (nav_cut_blocks(&mid)) continue;   /* 删除区的三角面不画 */
-      }
-      bs_line(a, b, 0.035f); bs_line(b, c, 0.035f); bs_line(c, a, 0.035f);
-      tri++;
-      /* 一条线 = 8 顶点 / 12 索引；批上限 20000 顶点、70000 索引。
-       * 到 16000/56000 就落一次，一张图分成两三块网格，不会静默丢三角形。 */
-      if (g_bNV > 16000 || g_bNI > 56000) {
-        flush_mesh_to("vis_navmesh", 15, tri, g_nmObj, &g_nmObjN, 16);
-        tri = 0;
-        bs_reset();
-      }
+  /* 2026-12-14：改成画内存里的面（底座 + 已合入的补块），不再读 A* tile。
+   * 挖面是删几何，删完当场就少一块；A* 里还是旧的，所以要重进图才真生效。
+   * bit1 = 还没进 A* 的补块，交给 ed_ghost 的待生效层画青色，这里跳过。 */
+  if (!g_nmVerts || !g_nmTris || g_nmTN <= 0) return;
+  g_nmWireVert = g_nmVN;
+  g_nmWireTri = g_nmTN;
+  if (!draw) return;
+  bs_reset();
+  for (i = 0; i < g_nmTN; i++) {
+    V3 a, b, c;
+    unsigned ia = g_nmTris[i * 3], ib = g_nmTris[i * 3 + 1], ic = g_nmTris[i * 3 + 2];
+    if (g_nmTriFlag && (g_nmTriFlag[i] & 2)) continue;
+    if (ia >= (unsigned)g_nmVN || ib >= (unsigned)g_nmVN || ic >= (unsigned)g_nmVN) continue;
+    a.x = g_nmVerts[ia * 3]; a.y = g_nmVerts[ia * 3 + 1] + 0.05f; a.z = g_nmVerts[ia * 3 + 2];
+    b.x = g_nmVerts[ib * 3]; b.y = g_nmVerts[ib * 3 + 1] + 0.05f; b.z = g_nmVerts[ib * 3 + 2];
+    c.x = g_nmVerts[ic * 3]; c.y = g_nmVerts[ic * 3 + 1] + 0.05f; c.z = g_nmVerts[ic * 3 + 2];
+    bs_line(a, b, 0.035f); bs_line(b, c, 0.035f); bs_line(c, a, 0.035f);
+    tri++;
+    /* 一条线 = 8 顶点 / 12 索引；批上限 20000 顶点、70000 索引。
+     * 到 16000/56000 就落一次，一张图分成两三块网格，不会静默丢三角形。 */
+    if (g_bNV > 16000 || g_bNI > 56000) {
+      flush_mesh_to("vis_navmesh", 15, tri, g_nmObj, &g_nmObjN, 16);
+      tri = 0;
+      bs_reset();
     }
   }
-  if (draw && g_bNI) flush_mesh_to("vis_navmesh", 15, tri, g_nmObj, &g_nmObjN, 16);
-  if (draw) elog("vis: navmesh wire tris=%d verts=%d meshes=%d", g_nmWireTri, g_nmWireVert, g_nmObjN);
+  if (g_bNI) flush_mesh_to("vis_navmesh", 15, tri, g_nmObj, &g_nmObjN, 16);
+  elog("vis: navmesh wire tris=%d verts=%d meshes=%d（内存面）", g_nmWireTri, g_nmWireVert, g_nmObjN);
 }
 
 /* ---- 可走面开关（独立于 Ctrl+V 总开关）--------------------------------
@@ -3226,6 +3201,17 @@ void nm_tick(void) {
     if (g_nmObjN) nm_clear();
     g_nmDirty = 0;
     return;
+  }
+  /* 2026-12-14：大厅 / 房间列表里没有本地玩家，上一张图的可走面线框还挂在世界坐标上，
+   * 会直接画到大厅 UI 上（用户报）。没有玩家就收起，进图出生后再画。
+   * editor_player_feet 返回 1 = 真读到玩家；2 = 退回相机，不能当“在图里”。 */
+  {
+    V3 feet;
+    if (editor_player_feet(&feet) != 1) {
+      if (g_nmObjN) nm_clear();
+      g_nmWireTri = g_nmWireVert = 0;
+      return;
+    }
   }
   if (!navfix_navmesh_graph()) {
     if (g_nmObjN) nm_clear();
@@ -3379,6 +3365,7 @@ int nmrect_live_apply(void) {
   if (!cfg_bool("nm_live", 0)) return 0;   /* 2026-12-13 起默认关：当场换 tile 会连带别的补块，等重扫版 */
   float* v = 0;
   unsigned* t = 0;
+  unsigned char* fl = 0;
   int nv = 0, nt = 0, ok;
   P g = navfix_navmesh_graph();
   P av, ai;
@@ -3417,13 +3404,17 @@ int nmrect_live_apply(void) {
   {
     int nn = 0, merged;
     nn = nmrect_ensure(dir);   /* 读盘后再统计，合并失败才不会被当成「本来就没块」 */
-    merged = nmrect_apply(dir, &v, &t, &nv, &nt);
+    merged = nmrect_apply(dir, &v, &t, &nv, &nt, &fl);
     if (nn > 0 && !merged) {
       elog("navedit: live apply 合并失败（顶点超限/内存），保留旧面网");
       free(v); free(t);
       return 0;
     }
     if (merged) elog("navedit: live apply 合并补块 nv=%d nt=%d", nv, nt);
+    if (!fl && nv > 0) {
+      fl = (unsigned char*)malloc((size_t)nt);
+      if (fl) memset(fl, 1, (size_t)nt);
+    }
   }
   if (nv <= 0 || nt <= 0 || nv > 4095) {
     elog("navedit: live apply 数组不合法 nv=%d nt=%d", nv, nt);
@@ -3455,11 +3446,12 @@ int nmrect_live_apply(void) {
   }
   if (g_nmVerts) free(g_nmVerts);
   if (g_nmTris) free(g_nmTris);
+  if (g_nmTriFlag) free(g_nmTriFlag);
   g_nmVerts = v;
   g_nmTris = t;
+  g_nmTriFlag = fl;
   g_nmVN = nv;
   g_nmTN = nt;
-  nav_cut_invalidate();          /* 新 tile 的节点全是可走的，挖洞要重套 */
   ok = nm_init_navmesh_nodes(g) > 0;
   if (ok) { bot_rebind_after_apply(); nmrect_pending_clear(); }  /* 已经进面网了，待生效层收起来 */
   else elog("navedit: live apply 节点登记失败，面网 tile 已换但人机可能不认");
@@ -3569,6 +3561,7 @@ void nm_load_tick(void) {
     P mesh;
     float* v = 0;
     unsigned* t = 0;
+    unsigned char* fl = 0;
     int haveBin;
     if (!strcmp(dir, done)) return;
     /* 2026-12-13：先把 navedit 读进内存。空白图没有 bin 时，补块数是唯一依据；
@@ -3587,9 +3580,13 @@ void nm_load_tick(void) {
     }
     snprintf(done, sizeof done, "%s", dir);
     if (haveBin && !nmbin_read(path, &v, &t, &nv, &nt)) { elog("nm: mesh build failed"); stage = 2; return; }
-    /* 2026-12-13：补块在这里焊进顶点表（add），挖洞仍在 Scan 之后按节点禁用（cut）。 */
-    if (nmrect_apply(dir, &v, &t, &nv, &nt))
+    /* 2026-12-13：补块在这里焊进顶点表（add）。挖面已经是删几何，不再有 cut 记录。 */
+    if (nmrect_apply(dir, &v, &t, &nv, &nt, &fl))
       elog("nm: 补块已合入 nv=%d nt=%d", nv, nt);
+    if (!fl && nv > 0) {   /* 没有补块：整张都是底座 */
+      fl = (unsigned char*)malloc((size_t)nt);
+      if (fl) memset(fl, 1, (size_t)nt);
+    }
     if (nv <= 0 || nt <= 0) {
       elog("nm: 没有几何（底座 %d 顶点 / 补块 %d），等下一次", nv, nt);
       free(v); free(t);
@@ -3597,8 +3594,10 @@ void nm_load_tick(void) {
     }
     if (g_nmVerts) free(g_nmVerts);
     if (g_nmTris) free(g_nmTris);
+    if (g_nmTriFlag) free(g_nmTriFlag);
     g_nmVerts = v;
     g_nmTris = t;
+    g_nmTriFlag = fl;
     g_nmVN = nv;
     g_nmTN = nt;
     mesh = nm_build_mesh(v, nv, t, nt);

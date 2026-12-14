@@ -633,7 +633,7 @@ static V3       g_wgLast, g_wgPrevG, g_wgP;
 static unsigned g_wgVer = 1, g_wgTrailVer = 1;
 static V3       g_wgTrail[WG_TRAIL];
 static int      g_wgTrailN, g_wgTrailI;
-static char     g_wgDat[MAX_PATH], g_wgLogP[MAX_PATH], g_wgStatP[MAX_PATH];
+static char     g_wgDat[MAX_PATH], g_wgDir[MAX_PATH], g_wgLogP[MAX_PATH], g_wgStatP[MAX_PATH];
 static char     g_wgMap[160];
 static FILE*    g_wgFp;
 static P        g_wgObj[4], g_wgMesh[4], g_wgMf[4], g_wgMr[4];
@@ -1154,8 +1154,10 @@ static void wg_paths(int force) {
     ucf_mkdir_p(dir);
     snprintf(wdir, sizeof wdir, "%s\\walk_graph", dir);
     ucf_mkdir_p(wdir);
-    snprintf(g_wgDat, sizeof g_wgDat, "%s\\walk_graph.txt", wdir);
+    snprintf(g_wgDir, sizeof g_wgDir, "%s", wdir);
+    snprintf(g_wgDat, sizeof g_wgDat, "%s\\walk_graph.txt", wdir);   /* 未开走时的占位 */
   } else {
+    g_wgDir[0] = 0;
     ucf_log_file(g_wgDat, sizeof g_wgDat, g_dir, "walk_graph.txt");
   }
   snprintf(g_wgMap, sizeof g_wgMap, "%s", map);
@@ -1183,48 +1185,15 @@ static void wg_header(void) {
   fclose(f);
 }
 
-static void wg_load(void) {
-  FILE* f;
-  char line[256];
-  int i, n = 0, en = 0;
+/* 2026-12-14：一段一文件。开走时清空内存里的点 / 边，不再读回上一次的文件。 */
+static void wg_reset(void) {
+  int i;
   g_wgN = 0;
   g_wgEN = 0;
   g_wgNextId = 0;
   for (i = 0; i < WG_MAX; i++) g_wgIdMap[i] = -1;
   for (i = 0; i < WG_HASH; i++) g_wgHead[i] = 0;
-  f = fopen(g_wgDat, "r");
-  if (!f) return;
-  while (fgets(line, sizeof line, f)) {
-    if (line[0] == '#' || line[0] == '\n' || line[0] == '\r' || line[0] == 0) continue;
-    if (line[0] == 'N') {
-      int id;
-      float x, y, z;
-      if (sscanf(line, "N %d %f %f %f", &id, &x, &y, &z) != 4) continue;
-      if (id < 0 || id >= WG_MAX || g_wgIdMap[id] >= 0 || g_wgN >= WG_MAX) continue;
-      g_wgNode[g_wgN].x = x;
-      g_wgNode[g_wgN].y = y;
-      g_wgNode[g_wgN].z = z;
-      g_wgNode[g_wgN].first = 0;
-      g_wgNode[g_wgN].hnext = 0;
-      g_wgNode[g_wgN].id = id;
-      g_wgIdMap[id] = g_wgN;
-      g_wgN++;
-      if (id >= g_wgNextId) g_wgNextId = id + 1;
-      n++;
-    } else if (line[0] == 'E') {
-      int a, b;
-      char kind[8];
-      if (sscanf(line, "E %d %d %7s", &a, &b, kind) != 3) continue;
-      if (a < 0 || a >= WG_MAX || b < 0 || b >= WG_MAX) continue;
-      if (g_wgIdMap[a] < 0 || g_wgIdMap[b] < 0) continue;
-      if (wg_edge_add(g_wgIdMap[a], g_wgIdMap[b],
-                      strcmp(kind, "walk") == 0 ? WG_WALK : WG_RAY))
-        en++;
-    }
-  }
-  fclose(f);
   wg_rehash();
-  if (n || en) elog("walk: 读回 %s（%d 点 / %d 边）", wgp(g_wgDat), n, en);
 }
 
 static void wg_status(void) {
@@ -1267,8 +1236,17 @@ void wg_start(float gap, float link) {
   g_wgVer++;
   g_wgFp = 0;
   wg_paths(1);
+  /* 2026-12-14：每点一次「开始走图」就是一个独立段，写自己的文件，不接上一段。
+   * 文件名带时间：walk_graph\seg_YYYYmmdd-HHMMSS.txt。 */
+  {
+    SYSTEMTIME t2;
+    GetLocalTime(&t2);
+    if (g_wgDir[0])
+      snprintf(g_wgDat, sizeof g_wgDat, "%s\\seg_%04d%02d%02d-%02d%02d%02d.txt",
+               g_wgDir, t2.wYear, t2.wMonth, t2.wDay, t2.wHour, t2.wMinute, t2.wSecond);
+  }
+  wg_reset();
   wg_header();
-  wg_load();
   g_wgFp = fopen(g_wgDat, "a");
   if (!g_wgFp) {
     g_wgNoWrite = 1;
@@ -1279,19 +1257,18 @@ void wg_start(float gap, float link) {
   snprintf(stamp, sizeof stamp, "%04d-%02d-%02d %02d:%02d:%02d",
            st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
   wglog("==== start %s ====", stamp);
-  /* 同一张图会一趟一趟往里加，数据文件里标一下这一趟的口径：
-   * 文件头只在新建时写一次，混着旧数据时靠这行认哪段是新采的。 */
+  /* 这一段的口径写在段文件里，方便回溯 */
   if (g_wgFp) {
     fprintf(g_wgFp, "# --- %s 开走：ny %.2f 平面 %.2f 间距 %.2f 坡上 %.2f 连边 %.2f\n",
             stamp, WG_NY, WG_FLAT_NY, g_wgGap, WG_GAP_SLOPE, g_wgLink);
     fflush(g_wgFp);
   }
-  wglog("图=%s 读回 %d 点 / %d 边 · 间距 %.2f m（坡上 %.2f）连边 %.2f m 判重 %.2f m · 法线 >=%.2f（平面 %.2f）",
-        g_wgMap[0] ? g_wgMap : "?", g_wgN, g_wgEN, g_wgGap, WG_GAP_SLOPE,
+  wglog("图=%s 新的一段 · 间距 %.2f m（坡上 %.2f）连边 %.2f m 判重 %.2f m · 法线 >=%.2f（平面 %.2f）",
+        g_wgMap[0] ? g_wgMap : "?", g_wgGap, WG_GAP_SLOPE,
         g_wgLink, WG_DUP, WG_NY, WG_FLAT_NY);
-  wglog("输出 %s", wgp(g_wgDat));
+  wglog("这一段写 %s", wgp(g_wgDat));
   wg_status();
-  toast_ok("走图采点：开（读回 %d 点 / %d 边）· 把能走的地方走一遍", g_wgN, g_wgEN);
+  toast_ok("走图采点：开（新的一段，0 点起）· 走完停，会单独存一段");
 }
 
 void wg_stop(const char* why) {
@@ -1354,16 +1331,10 @@ void wg_tick(void) {
 
   m = g_mapDirName[0] ? g_mapDirName : (g_packName[0] ? g_packName : "");
   if (!g_wgDat[0] || strcmp(m, g_wgMap) != 0) {
-    if (g_wgFp) { fclose(g_wgFp); g_wgFp = 0; }
-    wg_paths(1);
-    wg_header();
-    wg_load();
-    if (!g_wgNoWrite) {
-      g_wgFp = fopen(g_wgDat, "a");
-      if (!g_wgFp) g_wgNoWrite = 1;
-    }
-    wg_break();
-    wglog("切到这张图的文件：%s", wgp(g_wgDat));
+    /* 换图：这一段就地结束，不再切到新图的文件里接着写 */
+    wg_stop("map change");
+    wglog("换图：这一段结束，文件留着；要采再点「开始走图」开新的一段");
+    return;
   }
 
   if (!grounded) { wg_break(); wg_hud(1); return; }

@@ -190,6 +190,8 @@ int g_nedExpect;     /* 套用后应有的节点数：用来判断图是否被�
 
 int g_nedApplied;
 
+int g_nedForceApply;   /* 控制台 apply 命令刚来：下一拍直接套用，不等零点图 / 稳定计数 */
+
 int g_nedWaitN;
 
 /* 车测自由视角（UCF_FREECAM=1 才启用；正常游戏完全不进这条路径） */
@@ -485,6 +487,7 @@ P g_prBotCls, g_prBotType, g_prStopFld;
 int g_nmVN, g_nmTN;
 float* g_nmVerts;      /* 进图合并后的可走面顶点（补块已经焊进来） */
 unsigned* g_nmTris;
+unsigned char* g_nmTriFlag;  /* 每个三角形：bit0 = 底座，bit1 = 还没进 A* 的补块 */
 
 /* ---- 用 RESOLVE 宏间接引用的绑定（宏拼接，按名字扫不到，必须留在共享状态里）---- */
 

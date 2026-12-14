@@ -445,6 +445,9 @@ static int nav_cmd_set_pack(P g, const char* pack, const char* fp) {
   pack_stat();
   elog("navcmd: pack -> %s (fp %s)", g_packName[0] ? g_packName : "(official nav)",
        g_packFp[0] ? g_packFp : "(any map)");
+  /* 命令里点名了包和指纹，文件就在磁盘上：下一拍直接套用，不用再等
+   * 「0 节点连续 5 拍」和「节点数两拍稳定」（grow 图以前要多等 ~1.5 s）。 */
+  g_nedForceApply = 1;
   return 1;
 }
 
@@ -637,7 +640,6 @@ static void editor_user_tick(void) {
   nav_edit_tick();            /* 成品 / 编辑中路线加载 */
   crouch_jump_tick();
   crouch_walk_tick();
-  nav_cut_tick();
 }
 
 void editor_tick(void) {
@@ -681,7 +683,6 @@ void editor_tick(void) {
   { static int pr; if ((++pr % 20) == 0) bot_probe(); }   /* 人机状态探针：~5 s 一次 */
   crouch_jump_tick();         /* 蹲跳：录到 ct 的跳链，人机在空中时顶成蹲（~10 Hz） */
   crouch_walk_tick();         /* 蹲走：人机路过蹲点（node add 第 5 列）时顶成蹲（~10 Hz） */
-  nav_cut_tick();             /* 删除可走面：面网扫好后套用 navcut.txt */
   { static int dg; if ((++dg % 4) == 0) nav_diag(); }      /* 寻路诊断：~1 s 一行（只在测试包） */
   nav_path_probe();           /* 进图 25 s 后跑一次：BFS + ABPath，查清 A* 为什么不给路 */
   nav_route_probe();          /* 守卫点能不能走到：起点/终点连通块、可达、点链挂没挂上 */

@@ -307,13 +307,19 @@ class WaypointTab:
         self.lbl_clean_navmesh = clean_cell(
             1, 1, "清理可走面", "#24506b", "#2d6285", self.clean_navmesh_btn, "btn_clean_navmesh",
             "—",
-            "面图 edit\\navmesh.bin + 补块 edit\\navedit.txt（含挖洞、老 navcut.txt、备份）；"
+            "面图 edit\\navmesh.bin + 补块 edit\\navedit.txt（含备份；挖面已经直接改 bin）；"
             "删掉先归档，再把 native\\navmesh.bin 复制回来退回原生。")
         self.lbl_misc = clean_cell(
             2, 0, "清理其他残留", "#3d4d6b", "#4a5f85", self.clean_misc_btn, "btn_clean_misc",
             "—",
             "合并归档 bake\\、走图采样 walk_graph、标记备份；"
-            "草稿 / 可走面 / 标记原件都不动。", span=2)
+            "草稿 / 可走面 / 标记原件都不动。")
+        self.lbl_finalize = clean_cell(
+            3, 0, "合并补块并归档（定稿）", "#1f5a3a", "#276b47", self.finalize_navmesh_btn,
+            "btn_finalize_navmesh",
+            "—",
+            "定稿用：把 edit\\navedit.txt 的补块焊进 edit\\navmesh.bin，再把 navedit 挪进 "
+            "archive\\navmesh_trash\\；分发只带 bin，合并前自动备份旧 bin。", span=2)
         # 旧名兼容（自检 / 截图脚本按 btn_clear_markers 找）
         self.btn_clear_markers = self.btn_clean_markers
         # 详细状态在顶部「编辑中：…」那行；卡片里只留按钮，窗口矮时不会把按钮挤到下面。
@@ -861,13 +867,12 @@ class WaypointTab:
             nm_bits = []
             if nm["bytes"]:
                 nm_bits.append("navmesh.bin " + _size_text(nm["bytes"]))
-            if pt["add"] or pt["cut"]:
-                nm_bits.append("补块 %d 块%s" % (
-                    pt["add"], (" / 挖洞 %d" % pt["cut"]) if pt["cut"] else ""))
+            if pt["add"]:
+                nm_bits.append("补块 %d 块" % pt["add"])
             if pt["backups"]:
                 nm_bits.append("备份 %d 份" % len(pt["backups"]))
             if pt["navcut_bytes"]:
-                nm_bits.append("老 navcut.txt")
+                nm_bits.append("旧 navcut.txt")
             self.lbl_clean_navmesh.configure(
                 text=(" · ".join(nm_bits) or "无")
                 + (" · 可退回原生" if (nm["bytes"] and nm["native_bytes"]) else ""))
@@ -879,6 +884,8 @@ class WaypointTab:
             if mc["marker_bak_bytes"]:
                 mc_bits.append("标记备份 %d 份" % len(mc["marker_baks"]))
             self.lbl_misc.configure(text=" · ".join(mc_bits) or "无")
+            self.lbl_finalize.configure(
+                text=("待合并 %d 块补块" % pt["add"]) if pt["add"] else "没有待合并的补块")
             self.lbl_markers.configure(
                 text="本图标记：" + (_marker_text(mk["kinds"]) or "无"))
             for btn, has in ((self.btn_clean_draft, bool(d["files"])),
@@ -888,7 +895,8 @@ class WaypointTab:
                               bool(nm["bytes"] or pt["add"] or pt["cut"] or pt["navcut_bytes"])),
                              (self.btn_clean_misc,
                               bool(mc["bake_bytes"] or mc["walk_bytes"]
-                                   or mc["marker_bak_bytes"]))):
+                                   or mc["marker_bak_bytes"])),
+                             (self.btn_finalize_navmesh, bool(pt["add"]))):
                 btn.configure(state="normal" if has else "disabled")
         except Exception:                 # noqa: BLE001
             pass

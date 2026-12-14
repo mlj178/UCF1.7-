@@ -76,7 +76,11 @@ def _read_marker_kinds(path):
 
 
 def _read_navedit_counts(path):
-    r"""navedit.txt 的 (补块数, 挖洞数)：按 add / cut 行数，不信文件头的计数。"""
+    r"""navedit.txt 的 (补块数, 旧挖洞行数)。
+
+    2026-12-14 起挖面直接改 navmesh.bin，navedit 里不再写 cut 行；
+    这里仍返回第二个数，只为把旧文件里的残留行数出来提示迁移，正常是 0。
+    """
     add = cut = 0
     if not path:
         return add, cut
@@ -972,7 +976,82 @@ class PackMixin:
                 except OSError as exc:
                     return True, msg + "；原生面图没复制回来：%s" % exc
             return True, msg + "；这张图原生没有面图，现在只剩点图寻路"
-        return True, msg + "；图里不再有补块 / 老挖洞，进图不会套用"
+        return True, msg + "；图里不再有补块，进图不会套用"
+
+    # ---- 定稿：补块并进 bin，navedit 进回收站 ------------------------------
+    def finalize_navmesh(self, ask=True):
+        r"""定稿：把 edit\navedit.txt 的补块焊进 edit\navmesh.bin，再把 navedit 挪进回收站。
+
+        离线做，规则和插件 nr_merge_all / nr_tsplit 一致（app/core/navmesh_merge.py）。
+        合并前先备份旧 bin；合并失败什么都不动。返回 (True, 说明) / (False, 原因)。
+        """
+        if not hasattr(self, "opt_map"):
+            return False, "没有选图"
+        folder = self.current_folder()
+        d = self.draft_dir()
+        if not folder or not d:
+            return False, "没有选图"
+        p = self.navmesh_path()
+        nv = os.path.join(d, "navedit.txt")
+        if not os.path.isfile(nv):
+            return False, "这张图没有 navedit.txt（补块已经合并过，或者还没画过补块）"
+        try:
+            from core import navmesh_merge as NM
+        except ImportError as exc:
+            return False, "合并模块加载失败：%s" % exc
+        where = self.folder_label(folder) if hasattr(self, "folder_label") else folder
+        if ask:
+            if not self._guard_game("合并补块并归档"):
+                return False, ""
+            st = self.clean_state()["patch"]
+            lines = ["「%s」定稿：把 edit\\navedit.txt 的 %d 块补块焊进 navmesh.bin。" % (
+                        where, st["add"]), ""]
+            lines += ["· 合并前把旧 bin 备份到 edit\\bake\\navmesh.bak-final-<时间>.bin",
+                      "· 合并后 navedit.txt 挪进 archive\\navmesh_trash\\，edit\\ 里不再有补块",
+                      "· 游戏里要重进图；分发只带 bin"]
+            if not self.confirm_danger("合并补块并归档", lines, ok_text="合并并归档"):
+                return False, ""
+        try:
+            v, t, stats = NM.merge_files(p, nv)
+        except Exception as exc:            # noqa: BLE001
+            return False, "合并失败：%s" % exc
+        if p and os.path.isfile(p):
+            bdir = os.path.join(os.path.dirname(p), "bake")
+            try:
+                os.makedirs(bdir, exist_ok=True)
+                shutil.copy2(p, os.path.join(
+                    bdir, "navmesh.bak-final-%s.bin" % time.strftime("%Y%m%d-%H%M%S")))
+            except OSError:
+                pass
+        meta = {"source": "console-finalize", "add": stats["rects"],
+                "verts": len(v), "tris": len(t),
+                "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+        try:
+            if not p:
+                return False, "认不出 edit 目录"
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            NM.write_ucfn(p, v, t, meta)
+        except (OSError, ValueError) as exc:
+            return False, "写 bin 失败：%s" % exc
+        dst_dir = os.path.join(P.ARCHIVE, "navmesh_trash",
+                               "%s__%s" % (folder, time.strftime("%Y%m%d_%H%M%S")))
+        try:
+            os.makedirs(dst_dir, exist_ok=True)
+            shutil.move(nv, os.path.join(dst_dir, "navedit.txt"))
+        except OSError as exc:
+            return True, ("已合并 %d 块（%d 顶点 / %d 三角），但 navedit.txt 没挪走：%s"
+                          % (stats["rects"], len(v), len(t), exc))
+        return True, ("已合并 %d 块：%d 顶点 / %d 三角，跳过 %d 格（已被面盖住）；"
+                      "navedit.txt 已归档，edit\\ 里只剩 bin"
+                      % (stats["rects"], len(v), len(t), stats["skipped"]))
+
+    def finalize_navmesh_btn(self):
+        r"""单项：合并补块并归档（定稿）。"""
+        ok, msg = self.finalize_navmesh(ask=True)
+        if not msg:
+            return
+        self.refresh_draft_panel()
+        self.set_status(("定稿完成：%s" if ok else "定稿没做：%s") % msg)
 
     # ---- 单项清理：卡片上五个按钮，各清一类 --------------------------------
     def clean_draft(self):
@@ -1068,15 +1147,16 @@ class PackMixin:
         if nm["bytes"]:
             lines.append("面图：%s\\edit\\navmesh.bin（%s）" % (
                 folder.replace("/", "\\"), _size_text(nm["bytes"])))
-        if pt["add"] or pt["cut"]:
-            lines.append("补块：edit\\navedit.txt（%d 块补块 / %d 个挖洞，%s）" % (
-                pt["add"], pt["cut"], _size_text(pt["bytes"])))
+        if pt["add"]:
+            lines.append("补块：edit\\navedit.txt（%d 块，%s）" % (
+                pt["add"], _size_text(pt["bytes"])))
+        if pt["cut"]:
+            lines.append("旧格式：navedit.txt 里还有 %d 行 cut（2026-12-14 起已废弃，先跑迁移脚本）" % pt["cut"])
         if pt["backups"]:
             lines.append("补块备份：navedit.txt.bak-* 共 %d 份（%s），一起归档" % (
                 len(pt["backups"]), _size_text(pt["bak_bytes"])))
         if pt["navcut_bytes"]:
-            lines.append("老挖洞文件：edit\\navcut.txt（%s），一起归档" % _size_text(pt["navcut_bytes"]))
-            lines.append("（不带走的话，navedit 一没，插件就退回读它）")
+            lines.append("旧文件：edit\\navcut.txt（%s），插件已经不读，一起归档" % _size_text(pt["navcut_bytes"]))
         lines.append("")
         if nm["bytes"] and has_nat:
             lines.append("归档后把 native\\navmesh.bin（%s）复制回来，这张图退回原生面图。" %
@@ -1272,23 +1352,22 @@ class PackMixin:
         nm_parts = []
         if nm["bytes"]:
             nm_parts.append("navmesh.bin · " + _size_text(nm["bytes"]))
-        if pt["add"] or pt["cut"]:
-            nm_parts.append("补块 %d 块%s" % (
-                pt["add"], (" / 挖洞 %d" % pt["cut"]) if pt["cut"] else ""))
+        if pt["add"]:
+            nm_parts.append("补块 %d 块" % pt["add"])
         if pt["backups"]:
             nm_parts.append("备份 %d 份" % len(pt["backups"]))
         if pt["navcut_bytes"]:
-            nm_parts.append("老 navcut.txt")
+            nm_parts.append("旧 navcut.txt")
         nm_count = " · ".join(nm_parts) or "无"
         if nm["bytes"] and nm["native_bytes"]:
             nm_count += " · 原生有备份可退回"
         add_row(
             "navmesh", "可走面", nm_count,
             "原生面图，或自己手画补块（edit\\navedit.txt）合进来的面图（NavMesh）。"
-            "清掉先归档，再把 native\\navmesh.bin 复制回来退回原生；补块、挖洞、老 navcut.txt、"
-            "补块备份一起走（只清 navmesh.bin 的话，进图补块又会合回去）。"
+            "清掉先归档，再把 native\\navmesh.bin 复制回来退回原生；补块、补块备份、"
+            "旧 navcut.txt 一起走（只清 navmesh.bin 的话，进图补块又会合回去）。"
             "原生没有面图的图（运输船 / 生化酒店）清完只剩点图寻路。",
-            enabled=bool(nm["bytes"] or pt["add"] or pt["cut"] or pt["navcut_bytes"]),
+            enabled=bool(nm["bytes"] or pt["add"] or pt["navcut_bytes"]),
             checked=False)
 
         mc_parts = []

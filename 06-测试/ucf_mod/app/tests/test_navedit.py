@@ -60,18 +60,14 @@ def parse(text):
     return rects, cuts
 
 def fmt(rects, cuts):
-    out = ["# ucf navedit v1  add=%d cut=%d" % (len(rects), len(cuts))]
+    # 2026-12-14 起只写 add；cuts 参数留着给旧格式解析测试用，不再落盘
+    out = ["# ucf navedit v1  add=%d" % len(rects)]
     for r in rects:
         out.append("add %d %.3f %.3f %.3f %.1f %.3f %.3f %.2f %d %d" % (
             r["id"], r["a"][0], r["a"][1], r["a"][2], r["yaw"], r["w"], r["d"],
             r["cell"], r["nx"], r["nz"]))
         for j in range(r["nz"] + 1):
             out.append("h %d %d %s" % (r["id"], j, " ".join("%.3f" % v for v in r["h"][j])))
-    for c in cuts:
-        if len(c) > 4 and c[4] > 1.51:
-            out.append("cut %.3f %.3f %.3f %.2f %.1f" % c)
-        else:
-            out.append("cut %.3f %.3f %.3f %.2f" % c[:4])
     return "\n".join(out) + "\n"
 
 SAMPLE = """# ucf navedit v1  add=1 cut=1
@@ -85,14 +81,10 @@ rs, cs = parse(SAMPLE)
 ok(len(rs) == 1 and rs[0]["id"] == 1, "add 行解析")
 ok(rs[0]["nx"] == 3 and rs[0]["nz"] == 2, "格数")
 ok(rs[0]["h"][2][3] == 8.542, "高度表行优先")
-ok(cs and abs(cs[0][3] - 4.0) < 1e-6, "cut 行解析")
+ok(cs and abs(cs[0][3] - 4.0) < 1e-6, "旧 cut 行还读得出来（只给迁移脚本用）")
 rs2, cs2 = parse(fmt(rs, cs))
 ok(rs2[0]["a"] == rs[0]["a"] and rs2[0]["h"] == rs[0]["h"], "写回再读一致")
-ok(len(cs2) == 1 and abs(cs2[0][2] - 12.127) < 1e-6, "cut 写回一致")
-rs3, cs3 = parse("cut 1 2 3 4.00 999\n")
-ok(cs3[0][4] > 900.0, "挖穿那行 dy=999 能读回来")
-rs4, cs4 = parse(fmt([], cs3))
-ok(cs4[0][4] > 900.0, "挖穿写回再读还是 999")
+ok(len(cs2) == 0, "新格式不再写 cut 行")
 
 # ---------- 2) 几何：焊接 + T 型接点 ----------
 WELD, TOL = 0.02, 0.025
@@ -188,21 +180,21 @@ ok(re.search(r"#define NMR_MAX\s+500", c) is not None,
    "补块 / 挖洞上限 500（2026-12-13 从 64 提上来）")
 ok(re.search(r"#define NMR_MAX\s+500", read("src/ucf.h")) is not None,
    "上限在 ucf.h 里统一登记")
-ok("删除区已满" in read("src/ed_nav.c") and "补块已满" in c,
-   "满了以后的提示照旧，数字跟着上限走")
+ok("补块已满" in c, "补块满了的提示保留")
 nav = read("src/ed_nav.c")
-ok("nav_cut_refresh" in nav, "删除区改动走 nav_cut_refresh 当场重套")
-ok(c.count("nav_cut_refresh()") >= 2, "挖洞撤销 / 重做都调 nav_cut_refresh")
-ok("恢复了 %d 个面网节点" in nav, "撤销只放开自己关掉的节点")
+ok("nmrect_cut_probe" in nav and "nmrect_cut_mesh" in nav,
+   "挖面先数后删，直接删底座三角形")
+ok("nmrect_cut_anchor" in nav and "锚到最近三角形" in nav,
+   "准星打不到面时锚到最近三角形")
+ok("这块是补块" in nav, "压在补块上时提示去「删除补块」")
+ok("这里没有可走的面" in nav, "挖不到时明说，不悄悄什么都不做")
+ok("nmrect_write_base_bin" in c and "navmesh.bak-cut-" in c,
+   "删完直接写回 navmesh.bin（写前备份）")
+ok("NRU_CUTGEO" in c and "nmrect_cut_push_undo" in c, "挖面进撤销栈（整面快照）")
 ok("NAVCUT_DY_ANY" in read("src/ucf.h") and "nav_cut_through" in nav,
    "挖穿：不限高度（地底 / 夹层的面）")
-ok("nav_cut_anchor" in nav and "锚到最近节点" in nav,
-   "准星打不到面网时锚到最近的节点")
-ok("nav_cut_visit" in nav and "0xD0" in nav,
-   "数节点按 tile 走（不读 PointGraph 那个 0xEC）")
-ok("这块已经在删除区里" in nav and "nav_cut_total_at" in nav,
-   "已挖过和本来没面分开说")
-ok("这里没有可走的面" in nav, "挖不到时明说，不悄悄什么都不做")
+ok("nav_cut_apply" not in nav and "nmrect_cut_match" not in nav,
+   "运行时禁节点那套彻底拆掉")
 gh = read("src/ed_ghost.c")
 ok("nmrect_pending_tick" in gh and "UCF_NmPend" in gh,
    "落块后当场画「待生效」补块层（青色实线）")
@@ -216,9 +208,11 @@ ok("挖穿（地底 / 夹层）" in read("src/ed_menu.c"), "挖面页有挖穿�
 ok("nr_tsplit" in c and "rb_addv(out" in c and "重心" in c, "T 型接点用重心劈开")
 ok("nmbin_read" in c and "nmbin_write" in c, "bin 读写")
 ok("nmrect_live_apply" in read("src/ed_vis.c"), "当场生效（ReplaceTile）")
+ok("editor_player_feet" in read("src/ed_vis.c") and "大厅" in read("src/ed_vis.c"),
+   "大厅没有本地玩家时收起可走面线框")
 ok("没有 navmesh.bin，用" in read("src/ed_vis.c"), "没有底座时按补块从零建面")
 ok("nmrect_count" in c, "补块计数接口")
-ok("nmrect_cut_match" in c, "挖洞记录")
+ok('"cut %.' not in c, "保存不再写 cut 行")
 ok("nr_pick_yaw" in c and "nr_magnet_rect" in c, "朝向按邻居对齐 + 整边磁吸")
 ok("nr_mark_components" in c, "连通性按共享边判")
 ok("nmrect_undo" in c and "nmrect_redo" in c, "补块撤销 / 重做")
@@ -229,10 +223,10 @@ ok("g_navSearch" in c and "成品档只读" in c, "成品档只读")
 v = read("src/ed_vis.c")
 ok("nav_map_dir(" in v and "nmrect_apply(" in v and "nm_build_mesh(" in v,
    "进图：目录 -> 合并补块 -> 建 Mesh")
-ok("nav_cut_apply" in read("src/ed_nav.c"), "挖洞仍按节点禁用")
+ok("nmrect_cut_mesh" in read("src/ed_nav.c"), "挖面走删几何（nmrect_cut_mesh）")
 
 m = read("src/ed_menu.c")
-for label in ("画补块", "移动补块", "删除补块", "重新贴地", "挖面（删除区）"):
+for label in ("画补块", "移动补块", "删除补块", "重新贴地", "挖面（删 bin 的面）"):
     ok(label in m, "菜单项：" + label)
 ok("吸附" not in m, "吸附项已从菜单去掉（内部固定 0.35 m）")
 ok("合并可走面到 bin" in m, "编辑页合并项")

@@ -41,10 +41,14 @@ def parse_graph(path):
     header = {}
     nodes = []
     edges = []
+    node_line = []
+    edge_line = []
     seen = set()
     bad = 0
+    line_no = 0
     with open(path, "r", encoding="utf-8", errors="replace") as f:
         for line in f:
+            line_no += 1
             s = line.strip()
             if not s:
                 continue
@@ -67,6 +71,7 @@ def parse_graph(path):
                     continue
                 seen.add(nid)
                 nodes.append((nid, p))
+                node_line.append(line_no)
             elif bits[0] == "E" and len(bits) >= 3:
                 try:
                     a, b = int(bits[1]), int(bits[2])
@@ -78,9 +83,27 @@ def parse_graph(path):
                     bad += 1
                     continue
                 edges.append((a, b, kind))
+                edge_line.append(line_no)
             else:
                 bad += 1
-    return {"header": header, "nodes": nodes, "edges": edges, "bad": bad}
+    return {"header": header, "nodes": nodes, "edges": edges, "bad": bad,
+            "node_line": node_line, "edge_line": edge_line}
+
+
+def since_graph(g, base):
+    r"""只保留第 base 行之后追加的节点 / 边（本次走图）。
+
+    base = 点「开始走图」那一刻 walk_graph.txt 的行数。旧节点的坐标留在 coords 里，
+    给本次新增的 ray 边解析端点用（新点连到老点的捷径仍然要连）。
+    """
+    coords = {nid: p for nid, p in g["nodes"]}
+    nl = g.get("node_line") or []
+    el = g.get("edge_line") or []
+    nodes = [n for n, ln in zip(g["nodes"], nl) if ln > base]
+    edges = [e for e, ln in zip(g["edges"], el) if ln > base]
+    out = dict(g)
+    out.update({"nodes": nodes, "edges": edges, "coords": coords, "since": base})
+    return out
 
 
 def _index(nodes):
@@ -301,9 +324,14 @@ def auto_y_fix(g, map_json):
 def build_pack(g, fp="auto", merge_path="", cap=EDIT_CAP, y_fix=Y_FIX):
     r"""走图 -> grow 包行。返回 dict：lines / new_nodes / new_edges / edits / error。"""
     st = graph_stats(g)
-    if st["bad_edges"]:
+    known = set((g.get("coords") or {}).keys())
+    if known:
+        bad = sum(1 for a, b, _k in g["edges"] if a not in known or b not in known)
+    else:
+        bad = st["bad_edges"]
+    if bad:
         return {"lines": [], "new_nodes": 0, "new_edges": 0, "edits": 0,
-                "error": "有 %d 条边的端点不在节点表里，先修 walk_graph.txt" % st["bad_edges"]}
+                "error": "有 %d 条边的端点不在节点表里，先修 walk_graph.txt" % bad}
     base = []
     existing_nodes = []
     existing_edges = set()
@@ -336,6 +364,10 @@ def build_pack(g, fp="auto", merge_path="", cap=EDIT_CAP, y_fix=Y_FIX):
             new_nodes.append("node add %.3f %.3f %.3f" % q)
             hit = q
         coord_of[nid] = hit
+    # 本次走图只导新点，但边可能连到老点：老点坐标从 coords 里补，不重复写 node add
+    for nid, p in (g.get("coords") or {}).items():
+        if nid not in coord_of:
+            coord_of[nid] = (p[0], p[1] + y_fix, p[2])
 
     for a, b, _kind in g["edges"]:
         qa, qb = coord_of.get(a), coord_of.get(b)
@@ -376,6 +408,15 @@ def cmd_stats(args):
 
 def cmd_export(args):
     g = parse_graph(args.graph)
+    if args.since_line > 0:
+        full = graph_stats(g)
+        if full["bad_edges"]:
+            print("!! 有 %d 条边的端点不在节点表里，先修 walk_graph.txt" % full["bad_edges"])
+            return 2
+        g = since_graph(g, args.since_line)
+        if not g["nodes"] and not g["edges"]:
+            print("!! 第 %d 行之后没有新采的点：这次走图没记到东西" % args.since_line)
+            return 3
     y_fix = args.y_fix
     if y_fix <= 0.0 and args.map_json:
         y_fix, y_note = auto_y_fix(g, args.map_json)
@@ -439,6 +480,8 @@ def main(argv=None):
     p.add_argument("--cap", type=int, default=EDIT_CAP)
     p.add_argument("--map-json", default="", help="<图>\\edit\\map.json，用来校准 Y_FIX")
     p.add_argument("--y-fix", type=float, default=0.0, help="手动指定 Y_FIX；0 = 自动 / 默认")
+    p.add_argument("--since-line", type=int, default=0,
+                   help="只导出这一行之后追加的点（本次走图）；0 = 全部")
     p.set_defaults(func=cmd_export)
 
     p = sub.add_parser("json", help="导出三维查看器 JSON")

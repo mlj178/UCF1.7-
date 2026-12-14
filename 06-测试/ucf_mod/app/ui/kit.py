@@ -92,6 +92,12 @@ class Kit:
                 lbl.configure(text=text, text_color=color)
             except Exception:             # noqa: BLE001  控件已销毁
                 pass
+        # 2026-12-14：换图时「走图」页的段下拉框跟着刷，免得还列着上一张图的段
+        if hasattr(self, "refresh_walk_segments"):
+            try:
+                self.refresh_walk_segments()
+            except Exception:             # noqa: BLE001  走图卡片还没建
+                pass
 
     # ---- 页签内容：一组开关 = 一页 ----
     def switch_card(self, parent, key, label, desc, default):

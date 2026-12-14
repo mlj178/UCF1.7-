@@ -23,7 +23,8 @@ UCF_ROOT = HERE
 while not os.path.isfile(os.path.join(UCF_ROOT, ".ucfroot")) and os.path.dirname(UCF_ROOT) != UCF_ROOT:
     UCF_ROOT = os.path.dirname(UCF_ROOT)      # 项目根：靠 .ucfroot 标记，本文件搬到哪都对
 
-EDITOR_C = os.path.join(UCF_ROOT, "src", "editor.c")
+# 2026-12-14：editor.c 早就拆了，nav_find_fp_file() 现在在 ed_core.c
+EDITOR_C = os.path.join(UCF_ROOT, "src", "ed_core.c")
 GCC_CANDIDATES = (r"D:\Program Files\mingw32\bin\gcc.exe", "gcc")
 
 MAIN = r"""
@@ -79,13 +80,13 @@ int main(int argc, char** argv) {
 
 
 def extract_fn():
-    r"""从 editor.c 抽出 nav_find_fp_file() 的完整定义（到 pack_init 之前）。"""
+    r"""从 ed_core.c 抽出 nav_find_fp_file() 的完整定义（到 pack_init 之前）。"""
     with open(EDITOR_C, "r", encoding="utf-8", errors="replace") as f:
         src = f.read()
-    a = src.find("static int nav_find_fp_file(")
-    b = src.find("static void pack_init(void) {")
+    a = src.find("int nav_find_fp_file(")
+    b = src.find("void pack_init(void) {")
     if a < 0 or b < 0 or b <= a:
-        raise SystemExit("editor.c 里找不到 nav_find_fp_file() / pack_init()")
+        raise SystemExit("ed_core.c 里找不到 nav_find_fp_file() / pack_init()")
     return src[a:b].rstrip()
 
 

@@ -1059,6 +1059,7 @@ extern int g_growMade;
 extern char g_nedPath[MAX_PATH];
 extern int g_nedExpect;
 extern int g_nedApplied;
+extern int g_nedForceApply;
 extern int g_nedWaitN;
 extern int g_freeEnv, g_freeOn, g_freeInited, g_freeVcamOff, g_freeWarned, g_freeEnvRead;
 extern P g_freeCam, g_freeVcamGo, g_freeTrCls, g_freeBrain, g_freeBrainCls;
@@ -1189,4 +1190,3 @@ extern P g_aMarkMesh, g_aMarkGo;
 extern P g_ghostArrowMesh, g_ghostArrowGo;
 extern P g_prBotCls, g_prBotType, g_prStopFld;
 extern int g_nmVN, g_nmTN;
-

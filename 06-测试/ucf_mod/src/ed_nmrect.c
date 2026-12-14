@@ -3,9 +3,11 @@
  *
  * 两层数据：
  *   navmesh.bin   烘焙底座，插件只读；只有「合并」动作会写它。
- *   navedit.txt   人工编辑：add 矩形补块（带高度表）+ cut 挖洞。Ctrl+S 写。
+ *   navedit.txt   人工编辑：add 矩形补块（带高度表）。Ctrl+S 写。
+ *   挖面          2026-12-14 起直接删 navmesh.bin 里的三角形，不再写记录。
  *
- * 进图顺序：nmbin_read() -> nmrect_apply() 焊补块 -> 建 Mesh -> Scan -> 禁用挖洞节点。
+ * 进图顺序：nmbin_read() -> nmrect_apply() 焊补块 -> 建 Mesh -> Scan。
+ * 挖面（2026-12-14 起）直接删三角形并写回 bin，不再有删除区记录。
  * A* 只按「同一对顶点索引」认共享边，所以补块必须焊到已有顶点；落在边中间的，
  * 把那条边所在的三角形劈开（T 型接点），否则坐标再准也走不过去。
  */
@@ -38,22 +40,16 @@ typedef struct {
   float h[NMR_NMAX * NMR_NMAX];
 } NMRECT;
 
-/* dy = 竖直半高：老文件 / 普通挖面 1.5 m，「挖穿」写 999（不限高度）。
- * 地底、夹层的可走面在准星打中的那层下面，只有挖穿才够得着。 */
-typedef struct { V3 p; float r; float dy; } NMCUT;
-
 typedef struct {
   float* v;
   unsigned* t;
-  unsigned char* o;              /* 三角形来源：0 = 底座，1 = 补块 */
+  unsigned char* o;              /* 三角形来源：0 = 底座，1 = 补块，2 = 还没生效的补块 */
   int nv, nt, capV, capT;
 } NMRBUF;
 
 static NMRECT g_nr[NMR_MAX];
 static int g_nrN;
 static int g_nrVer;              /* 补块改一次 +1：ed_ghost 用它决定要不要重画待生效层 */
-static NMCUT g_cut[NMR_MAX];
-static int g_cutN;
 static int g_loaded;
 static int g_dirty;
 static char g_nrDir[200];
@@ -264,22 +260,6 @@ static int nr_parse_h(const char* p) {
   return 0;
 }
 
-static void nr_parse_cut(const char* p) {
-  float x, y, z, r, dy = NAVCUT_DY_DEF;
-  int n;
-  if (g_cutN >= NMR_MAX) return;
-  n = sscanf(p, "%f %f %f %f %f", &x, &y, &z, &r, &dy);
-  if (n < 4) return;
-  if (n < 5) dy = NAVCUT_DY_DEF;
-  if (!(r > 0.1f && r < 64.0f)) return;
-  if (dy < 0.1f) dy = NAVCUT_DY_DEF;
-  if (dy > NAVCUT_DY_ANY) dy = NAVCUT_DY_ANY;
-  g_cut[g_cutN].p = nv3(x, y, z);
-  g_cut[g_cutN].r = r;
-  g_cut[g_cutN].dy = dy;
-  g_cutN++;
-}
-
 static int nr_parse(const char* path) {
   FILE* f;
   char line[4096];
@@ -292,7 +272,8 @@ static int nr_parse(const char* path) {
     if (!*p || *p == '#' || *p == '\r' || *p == '\n') continue;
     if (!strncmp(p, "add ", 4)) cur = nr_parse_add(p + 4);
     else if (!strncmp(p, "h ", 2)) { if (cur >= 0) nr_parse_h(p + 2); }
-    else if (!strncmp(p, "cut ", 4)) nr_parse_cut(p + 4);
+    else if (!strncmp(p, "cut ", 4))
+      elog("navedit: 这行 cut 是旧格式，已经废弃；先跑迁移脚本把删除区烘进 bin：%s", p);
     else elog("navedit: 认不出的行：%s", p);
   }
   fclose(f);
@@ -302,19 +283,6 @@ static int nr_parse(const char* path) {
     else elog("navedit: 补块 %d 高度表不全，丢掉", g_nr[i].id);
   }
   g_nrN = w;
-  return 1;
-}
-
-static int nr_parse_cut_file(const char* path) {
-  FILE* f = fopen(path, "r");
-  char line[512];
-  if (!f) return 0;
-  while (fgets(line, sizeof line, f)) {
-    char* p = line;
-    while (*p == ' ' || *p == '\t') p++;
-    if (!strncmp(p, "cut ", 4)) nr_parse_cut(p + 4);
-  }
-  fclose(f);
   return 1;
 }
 
@@ -329,18 +297,12 @@ static void nr_ensure(const char* dir) {
   if (!g_loaded) {
     char path[MAX_PATH];
     g_nrN = 0;
-    g_cutN = 0;
     g_loaded = 1;
     if (!g_nrDir[0]) nav_map_dir(g_nrDir, sizeof g_nrDir);
     if (!g_nrDir[0]) return;
     snprintf(path, sizeof path, "%s\\%s\\navedit.txt", g_packRoot, g_nrDir);
-    if (!nr_parse(path)) {
-      /* 老文件：只有挖洞 */
-      snprintf(path, sizeof path, "%s\\%s\\navcut.txt", g_packRoot, g_nrDir);
-      if (nr_parse_cut_file(path))
-        elog("navedit: 读的是老 navcut.txt（%d 个挖洞），下次保存会写成 navedit.txt", g_cutN);
-    }
-    elog("navedit: %s -> 补块 %d / 挖洞 %d", g_nrDir, g_nrN, g_cutN);
+    nr_parse(path);
+    elog("navedit: %s -> 补块 %d", g_nrDir, g_nrN);
   }
 }
 
@@ -350,7 +312,7 @@ static int nr_write_empty(void) {
   if (!nr_path(path, sizeof path)) return 0;
   f = fopen(path, "w");
   if (!f) return 0;
-  fprintf(f, "# ucf navedit v1  add=0 cut=0\n");
+  fprintf(f, "# ucf navedit v1  add=0\n");
   fclose(f);
   return 1;
 }
@@ -368,11 +330,9 @@ int nmrect_save(void) {
   }
   f = fopen(path, "w");
   if (!f) { elog("navedit: 写不进 %s", path); toast_bad("写不进 navedit.txt"); return 0; }
-  fprintf(f, "# ucf navedit v1  add=%d cut=%d\n", g_nrN, g_cutN);
+  fprintf(f, "# ucf navedit v1  add=%d\n", g_nrN);
   fprintf(f, "# add <id> <ax> <ay> <az> <yaw> <w> <d> <cell> <nx> <nz>\n");
   fprintf(f, "# h <id> <row> <h0 ... hnx>     高度表，米，行优先（row 0 在 A 边）\n");
-  fprintf(f, "# cut <x> <y> <z> <r> [dy]      挖洞：水平半径 r，|dy|<=1.5 的面网节点禁用；\n"
-             "#                              第 5 列 dy 省略时按 1.5，写 999 就是挖穿（不限高度）\n");
   for (i = 0; i < g_nrN; i++) {
     const NMRECT* r = &g_nr[i];
     fprintf(f, "add %d %.3f %.3f %.3f %.1f %.3f %.3f %.2f %d %d\n",
@@ -384,28 +344,22 @@ int nmrect_save(void) {
       fprintf(f, "\n");
     }
   }
-  for (i = 0; i < g_cutN; i++) {
-    if (g_cut[i].dy > NAVCUT_DY_DEF + 0.01f)
-      fprintf(f, "cut %.3f %.3f %.3f %.2f %.1f\n", g_cut[i].p.x, g_cut[i].p.y, g_cut[i].p.z, g_cut[i].r, g_cut[i].dy);
-    else
-      fprintf(f, "cut %.3f %.3f %.3f %.2f\n", g_cut[i].p.x, g_cut[i].p.y, g_cut[i].p.z, g_cut[i].r);
-  }
   fclose(f);
   nr_prune_baks(path);
   g_dirty = 0;
-  elog("navedit: saved %d rect / %d cut -> %s", g_nrN, g_cutN, path);
+  elog("navedit: saved %d rect -> %s", g_nrN, path);
   return 1;
 }
 
-/* ---- 撤销 / 重做（2026-12-13）---------------------------------------
- * 补块和挖洞各记一条 delta，步号沿用 g_edStep，和点图 / 标记 / 梯子一起排先后。
- * ADD/DEL 存整块；CHG 存改前改后；CUTADD 存一个圆；CUTCLEAR 存整份挖洞表。 */
+/* ---- 撤销 / 重做（2026-12-13；2026-12-14 挖面改成删几何）--------------
+ * 补块和挖面各记一条，步号沿用 g_edStep，和点图 / 标记 / 梯子一起排先后。
+ * ADD/DEL 存整块；CHG 存改前改后；CUTGEO 存「挖之前整张面的快照」+ 圆心，
+ * 撤销把快照放回去，重做按圆心再挖一次。 */
 #define NRU_MAX 32
 #define NRU_ADD 1
 #define NRU_DEL 2
 #define NRU_CHG 3
-#define NRU_CUTADD 4
-#define NRU_CUTCLEAR 5
+#define NRU_CUTGEO 4
 typedef struct {
   int step;
   int kind;
@@ -414,16 +368,31 @@ typedef struct {
   V3 cutP;
   float cutR;
   float cutDy;
-  int cutN;
-  NMCUT cuts[NMR_MAX];
+  float* sv;                     /* 挖面前的面（撤销还原用） */
+  unsigned* st;
+  unsigned char* sf;
+  int snv, snt;
 } NRU;
 static NRU g_nru[NRU_MAX];
 static int g_nruN;
 static NRU g_nruR[NRU_MAX];
 static int g_nruRN;
 
+static void nr_cut_note_free(NRU* e) {
+  if (!e) return;
+  if (e->sv) free(e->sv);
+  if (e->st) free(e->st);
+  if (e->sf) free(e->sf);
+  e->sv = 0; e->st = 0; e->sf = 0; e->snv = e->snt = 0;
+}
+static void nr_redo_clear(void) {
+  int i;
+  for (i = 0; i < g_nruRN; i++) nr_cut_note_free(&g_nruR[i]);
+  g_nruRN = 0;
+}
 static void nr_undo_trim(void) {
   if (g_nruN < NRU_MAX) return;
+  nr_cut_note_free(&g_nru[0]);
   memmove(&g_nru[0], &g_nru[1], sizeof(NRU) * (NRU_MAX - 1));
   g_nruN--;
 }
@@ -438,25 +407,7 @@ static void nr_push_rect(int kind, const NMRECT* before, const NMRECT* after) {
   e->kind = kind;
   if (before) e->r = *before;
   if (after) e->r2 = *after;
-  g_nruRN = 0;
-}
-
-static void nr_push_cut(int kind, const V3* p, float r, float dy) {
-  NRU* e;
-  nr_undo_trim();
-  e = &g_nru[g_nruN++];
-  memset(e, 0, sizeof *e);
-  e->step = g_edStep;
-  e->kind = kind;
-  if (kind == NRU_CUTADD) {
-    if (p) e->cutP = *p;
-    e->cutR = r;
-    e->cutDy = dy;
-  } else if (kind == NRU_CUTCLEAR) {
-    e->cutN = g_cutN;
-    if (g_cutN > 0) memcpy(e->cuts, g_cut, sizeof(NMCUT) * (size_t)g_cutN);
-  }
-  g_nruRN = 0;
+  nr_redo_clear();
 }
 
 static void nr_after_undo(void) {
@@ -469,6 +420,9 @@ int nmrect_undo_step(void) { return g_nruN > 0 ? g_nru[g_nruN - 1].step : -1; }
 int nmrect_redo_step(void) { return g_nruRN > 0 ? g_nru[g_nruRN - 1].step : -1; }
 
 void nmrect_undo_reset(void) {
+  int i;
+  for (i = 0; i < g_nruN; i++) nr_cut_note_free(&g_nru[i]);
+  for (i = 0; i < g_nruRN; i++) nr_cut_note_free(&g_nruR[i]);
   g_nruN = 0;
   g_nruRN = 0;
 }
@@ -494,14 +448,10 @@ int nmrect_undo(void) {
       i = nr_find(e->r.id);
       if (i >= 0) { g_nr[i] = e->r; g_nr[i].pend = 1; }
       break;
-    case NRU_CUTADD:
-      if (g_cutN > 0) g_cutN--;
-      nav_cut_refresh();      /* 撤掉这块删除区：当场把禁用的节点放开 */
-      break;
-    case NRU_CUTCLEAR:
-      g_cutN = e->cutN;
-      if (e->cutN > 0) memcpy(g_cut, e->cuts, sizeof(NMCUT) * (size_t)e->cutN);
-      nav_cut_refresh();
+    case NRU_CUTGEO:
+      nmrect_mesh_take(e->sv, e->st, e->sf, e->snv, e->snt);
+      e->sv = 0; e->st = 0; e->sf = 0; e->snv = e->snt = 0;
+      nmrect_write_base_bin();
       break;
     default: break;
   }
@@ -533,19 +483,12 @@ int nmrect_redo(void) {
       i = nr_find(e->r2.id);
       if (i >= 0) { g_nr[i] = e->r2; g_nr[i].pend = 1; }
       break;
-    case NRU_CUTADD:
-      if (g_cutN < NMR_MAX) {
-        g_cut[g_cutN].p = e->cutP;
-        g_cut[g_cutN].r = e->cutR;
-        g_cut[g_cutN].dy = e->cutDy;
-        g_cutN++;
-      }
-      nav_cut_refresh();      /* 重做这块删除区：当场再挖一次 */
+    case NRU_CUTGEO: {
+      int nb = 0, nk = 0;
+      nmrect_cut_mesh(&e->cutP, e->cutR, e->cutDy, &nb, &nk);
+      nmrect_write_base_bin();
       break;
-    case NRU_CUTCLEAR:
-      g_cutN = 0;
-      nav_cut_refresh();
-      break;
+    }
     default: break;
   }
   nr_undo_trim();
@@ -556,43 +499,198 @@ int nmrect_redo(void) {
   return 1;
 }
 
-/* ---- 挖洞 API（给 ed_nav.c 的 nav_cut 用）---------------------------- */
-int nmrect_cut_count(void) { return g_cutN; }
-int nmrect_cut_get(int i, V3* p, float* r, float* dy) {
-  if (i < 0 || i >= g_cutN) return 0;
-  if (p) *p = g_cut[i].p;
-  if (r) *r = g_cut[i].r;
-  if (dy) *dy = g_cut[i].dy;
-  return 1;
+/* ---- 挖面：直接删三角形（2026-12-14）----------------------------------
+ * 删除只有一种：从面里删几何。没有「删除区」记录，也没有运行时禁节点。
+ * 只删来源是底座的三角形（flag bit0=1）；补块不动，补块要删走「删除补块」。
+ * 删完立刻写回 navmesh.bin（写前备份到 bake\），A* 仍要重进图才认。 */
+
+static int nr_cut_in(const V3* p, float r, float dy, float x, float y, float z) {
+  float dx = x - p->x, dz = z - p->z;
+  return dx * dx + dz * dz <= r * r && fabsf(y - p->y) <= dy;
 }
-int nmrect_cut_add(const V3* p, float r, float dy) {
-  if (!p || g_cutN >= NMR_MAX) return 0;
-  if (dy < 0.1f) dy = NAVCUT_DY_DEF;
-  if (dy > NAVCUT_DY_ANY) dy = NAVCUT_DY_ANY;
-  ed_step();
-  nr_push_cut(NRU_CUTADD, p, r, dy);
-  g_cut[g_cutN].p = *p;
-  g_cut[g_cutN].r = r;
-  g_cut[g_cutN].dy = dy;
-  g_cutN++;
-  g_dirty = 1;
-  return 1;
+
+static void nr_tri_center(int i, float* x, float* y, float* z) {
+  unsigned a = g_nmTris[i * 3], b = g_nmTris[i * 3 + 1], c = g_nmTris[i * 3 + 2];
+  *x = (g_nmVerts[a * 3] + g_nmVerts[b * 3] + g_nmVerts[c * 3]) / 3.0f;
+  *y = (g_nmVerts[a * 3 + 1] + g_nmVerts[b * 3 + 1] + g_nmVerts[c * 3 + 1]) / 3.0f;
+  *z = (g_nmVerts[a * 3 + 2] + g_nmVerts[b * 3 + 2] + g_nmVerts[c * 3 + 2]) / 3.0f;
 }
-void nmrect_cut_clear(void) {
-  if (!g_cutN) return;
-  ed_step();
-  nr_push_cut(NRU_CUTCLEAR, 0, 0, 0);
-  g_cutN = 0;
-  g_dirty = 1;
-}
-int nmrect_cut_match(const V3* p) {
-  int i;
-  for (i = 0; i < g_cutN; i++) {
-    float dx = p->x - g_cut[i].p.x, dz = p->z - g_cut[i].p.z;
-    if (dx * dx + dz * dz <= g_cut[i].r * g_cut[i].r &&
-        fabsf(p->y - g_cut[i].p.y) <= g_cut[i].dy) return 1;
+
+/* 这块会挖掉几个底座三角形 / 压到几个补块三角形（先数后挖，挖不到就说清楚） */
+int nmrect_cut_probe(const V3* p, float r, float dy, int* base, int* block) {
+  int i, nb = 0, nk = 0;
+  if (base) *base = 0;
+  if (block) *block = 0;
+  if (!p || !g_nmVerts || !g_nmTris) return 0;
+  for (i = 0; i < g_nmTN; i++) {
+    float x, y, z;
+    nr_tri_center(i, &x, &y, &z);
+    if (!nr_cut_in(p, r, dy, x, y, z)) continue;
+    if (g_nmTriFlag && (g_nmTriFlag[i] & 1)) nb++;
+    else nk++;
   }
-  return 0;
+  if (base) *base = nb;
+  if (block) *block = nk;
+  return nb + nk;
+}
+
+/* 准星没压在面上时，锚到 2.5 m 内最近的底座三角形中心 */
+int nmrect_cut_anchor(const V3* from, V3* out) {
+  int i, best = -1;
+  float bd = 2.5f * 2.5f;
+  if (!from || !out || !g_nmVerts || !g_nmTris) return 0;
+  for (i = 0; i < g_nmTN; i++) {
+    float x, y, z, dx, dy, dz, d;
+    if (g_nmTriFlag && !(g_nmTriFlag[i] & 1)) continue;
+    nr_tri_center(i, &x, &y, &z);
+    dx = x - from->x;
+    dy = y - from->y;
+    dz = z - from->z;
+    d = dx * dx + dy * dy + dz * dz;
+    if (d < bd) { bd = d; out->x = x; out->y = y; out->z = z; best = i; }
+  }
+  return best >= 0;
+}
+
+/* 真删：从内存面里去掉匹配的底座三角形，顶点重新压实。返回 1 = 删掉了东西 */
+int nmrect_cut_mesh(const V3* p, float r, float dy, int* outBase, int* outBlock) {
+  int i, k, nb = 0, nk = 0, w = 0, nv2 = 0;
+  int* remap;
+  float* nv;
+  unsigned* nt;
+  unsigned char* nf;
+  if (!p || !g_nmVerts || !g_nmTris || g_nmTN <= 0 || g_nmVN <= 0) return 0;
+  nmrect_cut_probe(p, r, dy, &nb, &nk);
+  if (outBase) *outBase = nb;
+  if (outBlock) *outBlock = nk;
+  if (nb <= 0) return 0;
+  remap = (int*)malloc((size_t)g_nmVN * sizeof(int));
+  nv = (float*)malloc((size_t)g_nmVN * 12);
+  nt = (unsigned*)malloc((size_t)g_nmTN * 12);
+  nf = (unsigned char*)malloc((size_t)g_nmTN);
+  if (!remap || !nv || !nt || !nf) { free(remap); free(nv); free(nt); free(nf); return 0; }
+  for (i = 0; i < g_nmVN; i++) remap[i] = -1;
+  for (i = 0; i < g_nmTN; i++) {
+    float x, y, z;
+    nr_tri_center(i, &x, &y, &z);
+    if (nr_cut_in(p, r, dy, x, y, z) && g_nmTriFlag && (g_nmTriFlag[i] & 1)) continue;
+    for (k = 0; k < 3; k++) {
+      unsigned vi = g_nmTris[i * 3 + k];
+      if (vi >= (unsigned)g_nmVN) { free(remap); free(nv); free(nt); free(nf); return 0; }
+      if (remap[vi] < 0) {
+        remap[vi] = nv2;
+        nv[nv2 * 3] = g_nmVerts[vi * 3];
+        nv[nv2 * 3 + 1] = g_nmVerts[vi * 3 + 1];
+        nv[nv2 * 3 + 2] = g_nmVerts[vi * 3 + 2];
+        nv2++;
+      }
+      nt[w * 3 + k] = (unsigned)remap[vi];
+    }
+    nf[w] = g_nmTriFlag ? g_nmTriFlag[i] : 1;
+    w++;
+  }
+  free(remap);
+  if (w <= 0 || nv2 <= 0) { free(nv); free(nt); free(nf); return 0; }
+  if (g_nmVerts) free(g_nmVerts);
+  if (g_nmTris) free(g_nmTris);
+  if (g_nmTriFlag) free(g_nmTriFlag);
+  g_nmVerts = nv;
+  g_nmTris = nt;
+  g_nmTriFlag = nf;
+  g_nmVN = nv2;
+  g_nmTN = w;
+  g_nmDirty = 1;
+  return 1;
+}
+
+/* 把内存里的底座（flag bit0=1）写成 navmesh.bin；补块不进 bin。
+ * 写前把旧 bin 备份到 bake\navmesh.bak-cut-<时间>.bin。 */
+int nmrect_write_base_bin(void) {
+  char dir[200], path[MAX_PATH], bake[MAX_PATH], bak[MAX_PATH], stamp[32];
+  int i, k, w = 0, nv2 = 0;
+  int* remap;
+  float* v;
+  unsigned* t;
+  if (!g_nmVerts || !g_nmTris || g_nmTN <= 0) return 0;
+  if (!nav_map_dir(dir, sizeof dir)) return 0;
+  remap = (int*)malloc((size_t)g_nmVN * sizeof(int));
+  v = (float*)malloc((size_t)g_nmVN * 12);
+  t = (unsigned*)malloc((size_t)g_nmTN * 12);
+  if (!remap || !v || !t) { free(remap); free(v); free(t); return 0; }
+  for (i = 0; i < g_nmVN; i++) remap[i] = -1;
+  for (i = 0; i < g_nmTN; i++) {
+    if (g_nmTriFlag && !(g_nmTriFlag[i] & 1)) continue;   /* 补块不进 bin */
+    for (k = 0; k < 3; k++) {
+      unsigned vi = g_nmTris[i * 3 + k];
+      if (vi >= (unsigned)g_nmVN) { free(remap); free(v); free(t); return 0; }
+      if (remap[vi] < 0) {
+        remap[vi] = nv2;
+        v[nv2 * 3] = g_nmVerts[vi * 3];
+        v[nv2 * 3 + 1] = g_nmVerts[vi * 3 + 1];
+        v[nv2 * 3 + 2] = g_nmVerts[vi * 3 + 2];
+        nv2++;
+      }
+      t[w * 3 + k] = (unsigned)remap[vi];
+    }
+    w++;
+  }
+  free(remap);
+  if (w <= 0 || nv2 <= 0) { free(v); free(t); return 0; }
+  snprintf(path, sizeof path, "%s\\%s\\navmesh.bin", g_packRoot, dir);
+  snprintf(bake, sizeof bake, "%s\\%s\\bake", g_packRoot, dir);
+  nr_mkdir(bake);
+  nr_stamp(stamp, sizeof stamp);
+  snprintf(bak, sizeof bak, "%s\\navmesh.bak-cut-%s.bin", bake, stamp);
+  if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) CopyFileA(path, bak, FALSE);
+  if (!nmbin_write(path, v, nv2, t, w, 0, 0)) {
+    free(v); free(t);
+    elog("navedit: 挖面后写 bin 失败 %s", path);
+    return 0;
+  }
+  free(v); free(t);
+  elog("navedit: 挖面写 bin -> %s（%d 顶点 / %d 三角，补块不在 bin 里）", path, nv2, w);
+  return 1;
+}
+
+/* 挖面前压一条撤销记录：整张面快照 + 圆心 */
+void nmrect_cut_push_undo(const V3* p, float r, float dy) {
+  NRU* e;
+  nr_undo_trim();
+  nr_redo_clear();
+  e = &g_nru[g_nruN++];
+  memset(e, 0, sizeof *e);
+  e->step = g_edStep;
+  e->kind = NRU_CUTGEO;
+  if (p) e->cutP = *p;
+  e->cutR = r;
+  e->cutDy = dy;
+  e->snv = g_nmVN;
+  e->snt = g_nmTN;
+  if (g_nmVN > 0 && g_nmVerts) {
+    e->sv = (float*)malloc((size_t)g_nmVN * 12);
+    if (e->sv) memcpy(e->sv, g_nmVerts, (size_t)g_nmVN * 12);
+  }
+  if (g_nmTN > 0 && g_nmTris) {
+    e->st = (unsigned*)malloc((size_t)g_nmTN * 12);
+    if (e->st) memcpy(e->st, g_nmTris, (size_t)g_nmTN * 12);
+    e->sf = (unsigned char*)malloc((size_t)g_nmTN);
+    if (e->sf && g_nmTriFlag) memcpy(e->sf, g_nmTriFlag, (size_t)g_nmTN);
+  }
+  elog("navedit: cut push undo step=%d nv=%d nt=%d", e->step, e->snv, e->snt);
+}
+
+/* 撤销挖面：把快照放回内存（所有权接管），调用方随后写 bin */
+void nmrect_mesh_take(float* v, unsigned* t, unsigned char* f, int nv, int nt) {
+  if (g_nmVerts) free(g_nmVerts);
+  if (g_nmTris) free(g_nmTris);
+  if (g_nmTriFlag) free(g_nmTriFlag);
+  g_nmVerts = v;
+  g_nmTris = t;
+  g_nmTriFlag = f;
+  g_nmVN = nv;
+  g_nmTN = nt;
+  g_nmDirty = 1;
+  g_visDirty = 1;
 }
 
 /* ---- 可走面 bin 读写 -------------------------------------------------- */
@@ -800,12 +898,15 @@ static void nr_add_rect(NMRBUF* rb, const NMRECT* r, int baseNT, int* vidx) {
         p01 = nv3(rb->v[i01*3], rb->v[i01*3+1], rb->v[i01*3+2]);
         d1 = vlen2(vsub(p00, p11)); d2 = vlen2(vsub(p10, p01));
       }
-      if (d1 <= d2) {
-        rb_addt(rb, i00, i01, i11, 1);
-        rb_addt(rb, i00, i11, i10, 1);
-      } else {
-        rb_addt(rb, i00, i01, i10, 1);
-        rb_addt(rb, i10, i01, i11, 1);
+      {
+        unsigned char org = r->pend ? 2 : 1;   /* 2 = 还没生效的补块 */
+        if (d1 <= d2) {
+          rb_addt(rb, i00, i01, i11, org);
+          rb_addt(rb, i00, i11, i10, org);
+        } else {
+          rb_addt(rb, i00, i01, i10, org);
+          rb_addt(rb, i10, i01, i11, org);
+        }
       }
     }
   }
@@ -995,9 +1096,11 @@ static int nr_merge_all(NMRBUF* rb, int baseNT) {
   return 1;
 }
 
-int nmrect_apply(const char* dir, float** pv, unsigned** pt, int* pnv, int* pnt) {
+int nmrect_apply(const char* dir, float** pv, unsigned** pt, int* pnv, int* pnt,
+                 unsigned char** pflag) {
   NMRBUF rb;
   int baseNT = *pnt;
+  if (pflag) *pflag = 0;
   nr_ensure(dir);
   g_statV = 0; g_statEdge = 0; g_statIso = 0;
   if (!g_nrN) return 0;
@@ -1012,6 +1115,15 @@ int nmrect_apply(const char* dir, float** pv, unsigned** pt, int* pnv, int* pnt)
     g_statV = 0; g_statEdge = 0; g_statIso = g_nrN;
     rb_free(&rb);
     return 0;
+  }
+  if (pflag) {
+    unsigned char* f = (unsigned char*)malloc((size_t)rb.nt);
+    if (f) {
+      int i;
+      for (i = 0; i < rb.nt; i++)
+        f[i] = (unsigned char)((rb.o[i] == 0 ? 1 : 0) | (rb.o[i] == 2 ? 2 : 0));
+      *pflag = f;
+    }
   }
   free(*pv); free(*pt);
   *pv = rb.v; *pt = rb.t; *pnv = rb.nv; *pnt = rb.nt;
@@ -1821,8 +1933,8 @@ static int nr_merge_to_bin(void) {
   unsigned* t = 0;
   int nv = 0, nt = 0, i, baseNT;
   NMRBUF rb;
-  int addN, cutN, outV, outT;
-  if (!g_nrN && !g_cutN) { toast_bad("没有补块 / 挖洞，不用合并"); return 0; }
+  int addN, outV, outT;
+  if (!g_nrN) { toast_bad("没有补块，不用合并"); return 0; }
   if (!nav_map_dir(dir, sizeof dir)) { toast_bad("认不出这张图"); return 0; }
   snprintf(path, sizeof path, "%s\\%s\\navmesh.bin", g_packRoot, dir);
   if (!nmbin_read(path, &v, &t, &nv, &nt)) { toast_bad("读不到 navmesh.bin"); return 0; }
@@ -1830,25 +1942,9 @@ static int nr_merge_to_bin(void) {
   rb_init(&rb, v, t, nv, nt);
   free(v); free(t);
   if (!rb.v || !rb.t || !rb.o) { rb_free(&rb); toast_bad("内存不够"); return 0; }
-  addN = g_nrN; cutN = g_cutN;
+  addN = g_nrN;
   if (g_nrN) nr_merge_all(&rb, baseNT);
   if (g_over) { rb_free(&rb); toast_bad("补块太多，顶点超过 %d，没合并", NMR_VMAX); return 0; }
-  if (g_cutN) {
-    int w = 0;
-    for (i = 0; i < rb.nt; i++) {
-      int a = (int)rb.t[i * 3], b = (int)rb.t[i * 3 + 1], c = (int)rb.t[i * 3 + 2];
-      V3 m;
-      m.x = (rb.v[a * 3] + rb.v[b * 3] + rb.v[c * 3]) / 3.0f;
-      m.y = (rb.v[a * 3 + 1] + rb.v[b * 3 + 1] + rb.v[c * 3 + 1]) / 3.0f;
-      m.z = (rb.v[a * 3 + 2] + rb.v[b * 3 + 2] + rb.v[c * 3 + 2]) / 3.0f;
-      if (!nmrect_cut_match(&m)) {
-        rb.t[w * 3] = rb.t[i * 3]; rb.t[w * 3 + 1] = rb.t[i * 3 + 1];
-        rb.t[w * 3 + 2] = rb.t[i * 3 + 2]; rb.o[w] = rb.o[i];
-        w++;
-      }
-    }
-    rb.nt = w;
-  }
   /* 顶点重排：只留还被三角形引用的 */
   {
     int* map = (int*)malloc((size_t)rb.nv * sizeof(int));
@@ -1894,18 +1990,18 @@ static int nr_merge_to_bin(void) {
     toast_bad("清空 navedit.txt 失败，没合并");
     return 0;
   }
-  if (!nmbin_write(path, rb.v, rb.nv, rb.t, rb.nt, addN, cutN)) {
+  if (!nmbin_write(path, rb.v, rb.nv, rb.t, rb.nt, addN, 0)) {
     if (arc[0]) CopyFileA(arc, nvpath, FALSE);
     else DeleteFileA(nvpath);
     rb_free(&rb);
     toast_bad("写 navmesh.bin 失败：navedit.txt 已还原，bin 没动");
     return 0;
   }
-  g_nrN = 0; g_cutN = 0; g_dirty = 0; g_exN = 0; g_mode = 0;
+  g_nrN = 0; g_dirty = 0; g_exN = 0; g_mode = 0;
   rb_free(&rb);
   g_nmDirty = 1;
   toast_ok("已合并：%d 顶点 / %d 三角；文本归档到 bake\\；重进图生效", outV, outT);
-  elog("navedit: merged into %s (%d v / %d t, add=%d cut=%d)", path, outV, outT, addN, cutN);
+  elog("navedit: merged into %s (%d v / %d t, add=%d)", path, outV, outT, addN);
   return 1;
 }
 
@@ -2023,7 +2119,7 @@ void nmrect_stats(int* n, int* verts, int* iso, int* edges) {
 
 void nmrect_scene_reset(void) {
   g_mode = 0; g_drag = 0; g_moveId = -1;
-  g_nrN = 0; g_cutN = 0; g_loaded = 0; g_dirty = 0; g_nrDir[0] = 0;
+  g_nrN = 0; g_loaded = 0; g_dirty = 0; g_nrDir[0] = 0;
   g_exN = 0; g_statV = g_statIso = g_statEdge = 0;
   g_mergeArm = 0;
 }

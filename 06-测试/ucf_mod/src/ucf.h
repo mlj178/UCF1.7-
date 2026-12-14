@@ -1186,23 +1186,18 @@ int  nav_move_pick(void);     /* F2「移动点位」：准星选一个点图节
 int  nav_move_point(const V3* from, const V3* to); /* 移点：节点 + 清单 + 场景物体一起动（撤销复用） */
 int  nav_move_active(void);
 int  nav_move_key(unsigned vk); /* 移动模式按键：8/2/4/6 平移，7/9 升降，5/Esc 结束 */
-void nav_cut_tick(void);      /* 删除可走面：面网就绪后套用 navedit.txt 里的 cut */
-void nav_cut_here(float r);   /* 准星处删除半径 r 内的可走面 */
-void nav_cut_clear(void);     /* 清空本图删除区（当场恢复面网） */
-int  nav_cut_count(void);     /* 本图删除区块数（菜单摘要用） */
-int  nav_cut_blocks(const V3* p); /* 点是否在删除区里（可视化跳过三角面） */
-void nav_cut_invalidate(void);   /* tile 换过：让 cut 重新套一遍 */
-void nav_cut_refresh(void);      /* 删除区清单改了（撤销 / 清空）：当场重套 + 刷线框 */
+/* 2026-12-14：挖面 = 直接从 navmesh.bin 里面删三角形，不再有删除区记录。 */
+void nav_cut_here(float r);   /* 准星处删掉半径 r 内的底座三角形（只动 bin 的面） */
 void nav_cut_set_through(int on);/* 挖穿：不限高度（地底 / 夹层的面用） */
 int  nav_cut_through(void);
 
-/* 挖洞的竖直半高：普通挖面 1.5 m；挖穿写 999，等于把这一列的面全挖掉 */
+/* 挖面的竖直半高：普通 1.5 m；挖穿写 999，等于把这一列的面全挖掉 */
 #define NAVCUT_DY_DEF  1.5f
 #define NAVCUT_DY_ANY  999.0f
 
 /* ---- 可走面补块（ed_nmrect.c，2026-12-13）---------------------------
- * 文件：<图>\<edit|final>\navedit.txt；add 行 = 矩形补块 + 高度表，cut 行 = 挖洞。
- * 进图时焊进 navmesh.bin 的顶点表再 Scan；挖洞仍按节点禁用（编辑期即时）。 */
+ * 文件：<图>\<edit|final>\navedit.txt；只有 add 行 = 矩形补块 + 高度表。
+ * 挖面不写记录，直接在内存面里删三角形并写回 navmesh.bin（2026-12-14 起）。 */
 /* 2026-12-13 20:40：补块 / 挖洞上限 64 -> 500。一块补块带 32x32 高度表约 4 KB，
  * 500 块 ≈ 2 MB 静态；挖洞一条 16 B，可以忽略。顶点预算 NMR_VMAX 没动。 */
 #define NMR_MAX 500
@@ -1211,7 +1206,8 @@ int  nav_map_dir(char* out, size_t cap);         /* <图>\edit 或 <图>\final�
 int  nmbin_read(const char* path, float** v, unsigned** t, int* nv, int* nt);
 int  nmbin_write(const char* path, const float* v, int nv, const unsigned* t, int nt,
                  int addN, int cutN);
-int  nmrect_apply(const char* dir, float** v, unsigned** t, int* nv, int* nt);
+int  nmrect_apply(const char* dir, float** v, unsigned** t, int* nv, int* nt,
+                  unsigned char** flag);
 void nmrect_menu(int arg);                        /* 0 画 1 移动 2 删 3 重贴 4 吸附 5 合并 */
 int  nmrect_mouse(int btn);
 void nmrect_tick(void);
@@ -1245,13 +1241,16 @@ int  nmrect_pending_get(int k, V3* a, float* yaw, float* w, float* d,
                         int* nx, int* nz, const float** h);
 void nmrect_pending_clear(void); /* 当场生效换过 tile 之后，这些块已经在面网里了 */
 void nmrect_pending_tick(void);  /* 待生效层：按高度表画实线网格（ed_ghost.c） */
-int  nmrect_cut_count(void);
-int  nmrect_cut_get(int i, V3* p, float* r, float* dy);
-int  nmrect_cut_add(const V3* p, float r, float dy);
-void nmrect_cut_clear(void);
-int  nmrect_cut_match(const V3* p);
+/* 挖面：删三角形（ed_nmrect.c，2026-12-14） */
+int  nmrect_cut_probe(const V3* p, float r, float dy, int* base, int* block);
+int  nmrect_cut_anchor(const V3* from, V3* out);
+int  nmrect_cut_mesh(const V3* p, float r, float dy, int* outBase, int* outBlock);
+int  nmrect_write_base_bin(void);
+void nmrect_cut_push_undo(const V3* p, float r, float dy);
+void nmrect_mesh_take(float* v, unsigned* t, unsigned char* f, int nv, int nt);
 extern float* g_nmVerts;
 extern unsigned* g_nmTris;
+extern unsigned char* g_nmTriFlag;   /* 每个三角形：bit0 = 底座，bit1 = 还没生效的补块 */
 void editor_save_all(void);
 int nav_conn_apply(P g, const NAVED* e, int on);
 int nav_apply_edges(P g);
@@ -1379,6 +1378,7 @@ extern int g_growMade;
 extern char g_nedPath[MAX_PATH];
 extern int g_nedExpect;
 extern int g_nedApplied;
+extern int g_nedForceApply;
 extern int g_nedWaitN;
 extern int g_freeEnv, g_freeOn, g_freeInited, g_freeVcamOff, g_freeWarned, g_freeEnvRead;
 extern P g_freeCam, g_freeVcamGo, g_freeTrCls, g_freeBrain, g_freeBrainCls;
