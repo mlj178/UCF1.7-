@@ -15,7 +15,7 @@ import tkinter as tk
 import customtkinter as ctk
 
 from ui.consts import FONT, FONT_S
-from ui.env import rec_dir, ucf_rec, ucf_trace
+from ui.env import P, rec_dir, ucf_rec, ucf_trace
 from ui.packs import pack_dir, pack_manifest, pack_txt, write_nav_cmd
 from ui.util import game_running, tail_log
 
@@ -232,7 +232,7 @@ class RecordTab:
         ctk.CTkLabel(
             box,
             text="写 ② 开发版 · 编辑中：data\\maps\\_inbox\\rec\\<图>\\*.jsonl（原始轨迹）"
-                 "→ 复盘后追加进 data\\maps\\<图>\\edit\\<指纹>.txt；成品 / ③ 不动。",
+                 "→ 复盘后追加进 data\\maps\\<图>\\edit\\output\\<指纹>.txt；成品 / ③ 不动。",
             font=("Consolas", 11), text_color="#8a8f96", anchor="w",
             justify="left", wraplength=600).pack(fill="x", padx=12, pady=(2, 10))
 
@@ -953,7 +953,16 @@ class RecordTab:
                 prefix = "# ucf-navedit v1 fp=%s\n%s\n" % (fp, mode)
             ts = time.strftime("%Y%m%d-%H%M%S")
             if os.path.isfile(path):
-                shutil.copy2(path, path + ".bak-rec-" + ts)
+                ed_root = P.edit_root_of(os.path.dirname(path))
+                bdir = os.path.join(ed_root, P.BACKUP_SUB, "edit")
+                os.makedirs(bdir, exist_ok=True)
+                shutil.copy2(path, os.path.join(bdir, os.path.basename(path) + ".bak-rec-" + ts))
+                keep = sorted(fn for fn in os.listdir(bdir) if fn.startswith(os.path.basename(path) + ".bak-rec-"))
+                for fn in keep[:-5]:
+                    try:
+                        os.remove(os.path.join(bdir, fn))
+                    except OSError:
+                        pass
             tmp = path + ".tmp"
             with open(tmp, "w", encoding="utf-8", newline="\n") as f:
                 f.write(existing or prefix)
@@ -966,7 +975,7 @@ class RecordTab:
             return
         self.rec_saved = True
         self.rec_sync_saved_ui()
-        rel = "dev\\packs\\%s\\%s.txt" % (name.replace("/", "\\"), fp)
+        rel = "edit\\output\\%s.txt" % fp
         extra = ("（另给已有 %d 个路点补了蹲标记）" % up) if up else ""
         self.rec_save_info.configure(text="已保存 %d 行 → %s%s" % (len(new), rel, extra))
         self.set_status("已保存到草稿：%s（+%d 行）%s" % (rel, len(new), extra))

@@ -1,0 +1,104 @@
+# ucf-walk-graph v1 gap=2.00 slopegap=0.80 dup=0.35 link=6.00 rise=0.60 ny=0.70 flat=0.96 sect=8
+# N <id> <x> <y> <z>   y = 地面高度（米）
+# E <a> <b> <walk|ray> 无向边，a < b
+# --- 2026-12-14 21:18:45 开走：ny 0.70 平面 0.96 间距 2.00 坡上 0.80 连边 6.00
+N 0 -33.859 3.370 17.785
+N 1 -34.080 3.370 18.572
+E 0 1 walk
+N 2 -32.364 3.370 20.812
+E 1 2 walk
+E 2 0 ray
+N 3 -30.524 3.370 19.482
+E 2 3 walk
+E 3 1 ray
+N 4 -28.676 3.370 17.129
+E 3 4 walk
+E 4 2 ray
+N 5 -26.622 3.370 15.460
+E 4 5 walk
+E 5 3 ray
+N 6 -26.058 3.370 15.594
+E 5 6 walk
+E 6 4 ray
+N 7 -29.993 3.370 18.032
+E 7 0 ray
+E 7 4 ray
+E 7 3 ray
+E 7 1 ray
+N 8 -32.780 3.370 19.411
+E 8 1 ray
+E 8 0 ray
+E 8 7 ray
+E 8 3 ray
+E 8 2 ray
+N 9 -33.650 3.370 19.281
+E 8 9 walk
+E 9 0 ray
+E 9 7 ray
+E 9 3 ray
+E 9 2 ray
+N 10 -29.685 3.370 16.999
+E 10 5 ray
+E 10 4 ray
+E 10 7 ray
+E 10 8 ray
+N 11 -27.683 3.370 15.811
+E 10 11 walk
+E 11 5 ray
+E 11 4 ray
+E 11 7 ray
+N 12 -27.766 3.370 16.570
+E 11 12 walk
+E 12 5 ray
+E 12 3 ray
+E 12 4 ray
+N 13 -28.417 3.370 16.686
+E 12 13 walk
+E 13 11 ray
+E 13 5 ray
+E 13 3 ray
+E 13 10 ray
+N 14 -26.725 3.370 16.728
+E 13 14 walk
+E 14 12 ray
+E 14 5 ray
+E 14 4 ray
+N 15 -29.320 3.370 17.279
+E 14 15 walk
+E 15 13 ray
+E 15 7 ray
+E 15 8 ray
+N 16 -31.350 3.370 19.092
+E 15 16 walk
+E 16 1 ray
+E 16 10 ray
+E 16 7 ray
+E 16 2 ray
+E 16 8 ray
+N 17 -33.305 3.370 20.102
+E 16 17 walk
+E 17 1 ray
+E 17 3 ray
+E 17 2 ray
+E 3 0 ray
+E 3 15 ray
+E 3 14 ray
+N 18 -29.384 3.370 17.733
+E 3 18 walk
+E 18 13 ray
+E 18 12 ray
+E 18 2 ray
+E 18 16 ray
+N 19 -28.689 3.370 16.145
+E 18 19 walk
+E 19 11 ray
+E 19 12 ray
+E 19 15 ray
+E 19 10 ray
+N 20 -32.505 3.370 18.582
+E 20 0 ray
+E 20 7 ray
+E 20 16 ray
+E 20 2 ray
+E 20 17 ray
+E 20 9 ray

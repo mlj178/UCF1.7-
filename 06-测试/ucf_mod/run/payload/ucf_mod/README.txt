@@ -85,4 +85,3 @@ UCF 插件 · 怎么用
   Del     删除准星最近的标记    Ctrl+0  显示/隐藏标记球
   Ctrl+V  导航可视化总开关      Ctrl+H  快捷键面板
   Ctrl+Shift+X   只读采集        Ctrl+Shift+L   文字标签
-  Ctrl+Shift+7   方向罗盘开关

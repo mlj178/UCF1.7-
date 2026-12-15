@@ -735,8 +735,9 @@ def list_snapshots():
     for kind, folder in kinds:
         entries = []
         if kind == "maps":
-            # 新布局：每张图一个文件夹 `<图>\map.json`；旧布局：maps\*.json
-            entries = P.map_files(DATA)
+            # 新布局：每张图一个文件夹 `<图>\map.json`；旧布局：maps\*.json。
+            # ① 备份版的点图在 <图>\native\map.json，不能去读编辑中的 edit\map.json。
+            entries = P.map_files(DATA, P.NATIVE_SUB if PROFILE == "native" else "")
         else:
             try:
                 files = sorted(os.listdir(folder))
@@ -899,7 +900,11 @@ def list_backups(fp):
     dirs = [NAV] + [os.path.dirname(p) for _rel, p in P.map_files(DATA)]
     dirs.extend(sorted({os.path.dirname(p) for _fp, p in _final_files()}))
     for pk in collect_packs():
-        dirs.append(os.path.join(PACKS_DIR, *str(pk.get("name") or "").split("/")))
+        base = os.path.join(PACKS_DIR, *str(pk.get("name") or "").split("/"))
+        dirs.append(base)
+        for sub in (P.EDIT_SUB, os.path.join(P.EDIT_SUB, P.OUT_SUB),
+                    os.path.join(P.EDIT_SUB, P.BACKUP_SUB, "edit")):
+            dirs.append(os.path.join(base, sub))
     seen = set()
     for d in dirs:
         if not os.path.isdir(d):
@@ -1013,8 +1018,30 @@ def _effective_fp(folder):
         hits = [fn[:-4] for fn in os.listdir(folder)
                 if fn.lower().endswith(".txt") and FP_RE.match(fn[:-4])]
     except OSError:
-        return ""
+        hits = []
+    if not hits:
+        try:
+            hits = [fn[:-4] for fn in os.listdir(P.runtime_dir(folder))
+                    if fn.lower().endswith(".txt") and FP_RE.match(fn[:-4])]
+        except OSError:
+            return ""
     return hits[0] if len(hits) == 1 else ""
+
+
+def _markers_path(folder):
+    r"""图文件夹 / edit 根 → markers.txt：新布局在 edit\output\markers.txt，老布局在 edit\ 根。"""
+    p = os.path.normpath(str(folder or ""))
+    if os.path.basename(p).lower() == P.EDIT_SUB:
+        cands = [os.path.join(p, P.OUT_SUB, "markers.txt"),
+                 os.path.join(p, "markers.txt")]
+    else:
+        cands = [os.path.join(p, "markers.txt"),
+                 os.path.join(p, P.EDIT_SUB, P.OUT_SUB, "markers.txt"),
+                 os.path.join(p, P.EDIT_SUB, "markers.txt")]
+    for c in cands:
+        if os.path.isfile(c):
+            return c
+    return cands[0]
 
 
 def _markers_features(folder):
@@ -1024,9 +1051,7 @@ def _markers_features(folder):
     游戏里 F2 加的守卫点全在 markers.txt，不解析就一个都看不到。
     字段和插件导出的 map.json features 对齐：kind / name / aux / p。
     """
-    path = os.path.join(folder, "markers.txt")
-    if not os.path.isfile(path):                  # 传进来的是图文件夹根：标记在 edit\ 里
-        path = os.path.join(folder, P.EDIT_SUB, "markers.txt")
+    path = _markers_path(folder)
     out = []
     if not os.path.isfile(path):
         return out
@@ -1148,7 +1173,7 @@ def _map_info(path):
         return None
     # markers.txt 里的守卫点/区会并进统计，标记改了也要让缓存失效
     try:
-        mk = os.stat(os.path.join(os.path.dirname(path), "markers.txt"))
+        mk = os.stat(_markers_path(os.path.dirname(path)))
         key = (PROFILE, st.st_mtime, st.st_size, mk.st_mtime, mk.st_size)
     except OSError:
         key = (PROFILE, st.st_mtime, st.st_size, 0, 0)
@@ -1488,7 +1513,10 @@ def collect_maps():
     out = []
     seen = set()
     seen_levels = set()
-    for fn, p in P.map_files(DATA):
+    # ① 备份版的点图在 <图>\native\map.json；② 成品/编辑中仍读 edit\ 或图根。
+    # 不按档位选目录的话，备份版里没有可走面的运输船 / 生化酒店会被当成 missing 禁用。
+    map_sub = P.NATIVE_SUB if PROFILE == "native" else ""
+    for fn, p in P.map_files(DATA, map_sub):
         info = _map_info(p)
         if not info or info.get("error"):
             continue
@@ -1598,18 +1626,19 @@ def _is_pack_dir(path):
     if os.path.isfile(os.path.join(path, "manifest.json")):
         return True
     try:
-        return any(re.match(r"^n\d+-[0-9a-fA-F]{16}\.txt$", fn) for fn in os.listdir(path))
+        return any(re.match(r"^n\d+-[0-9a-fA-F]{16}\.txt$", fn)
+                   for fn in os.listdir(P.runtime_dir(path)))
     except OSError:
         return False
 
 
 def _pack_path(name):
-    r"""包 id（图文件夹名 / 老布局「图/包」）→ 真正放草稿的目录（新布局在 <图>\edit\）。"""
+    r"""包 id（图文件夹名 / 老布局「图/包」）→ 运行时目录（新布局在 <图>\edit\output\）。"""
     d = os.path.join(PACKS_DIR, *str(name).split("/"))
     if not _is_pack_dir(d):
         cand = os.path.join(d, P.EDIT_SUB)
         if _is_pack_dir(cand):
-            return cand
+            return P.runtime_dir(cand)
     return d
 
 
@@ -1642,7 +1671,7 @@ def collect_packs():
         d = _pack_path(name)
         manifest = {}
         try:
-            with open(os.path.join(d, "manifest.json"), "r", encoding="utf-8") as f:
+            with open(os.path.join(P.edit_root_of(d), "manifest.json"), "r", encoding="utf-8") as f:
                 manifest = json.load(f) or {}
         except (OSError, ValueError):
             manifest = {}
@@ -1739,7 +1768,7 @@ def collect_events(limit=24):
     elif PROFILE == "pack":
         # ② 的编辑中：packs\<图>\<包>\<指纹>.txt
         for pk in collect_packs():
-            d = os.path.join(PACKS_DIR, *pk["name"].split("/"))
+            d = _pack_path(pk["name"])
             try:
                 names = sorted(os.listdir(d))
             except OSError:
@@ -1749,9 +1778,9 @@ def collect_events(limit=24):
                     _add("编辑中", "%s · %s" % (pk["name"], fn),
                          os.path.join(d, fn))
     for pk in collect_packs():
-        d = os.path.join(PACKS_DIR, *pk["name"].split("/"))
+        d = _pack_path(pk["name"])
         _add("测试包", "%s · %s · %d 条指令" % (pk["name"], pk["label"] or pk["level"], pk["ops"]),
-             os.path.join(d, "manifest.json"))
+             os.path.join(P.edit_root_of(d), "manifest.json"))
     events.sort(key=lambda e: e["ts"], reverse=True)
     return events[:limit]
 
@@ -1785,7 +1814,7 @@ def _packs_stats():
         name = str(pk.get("name") or "")
         if pk.get("folder"):
             folders.add(str(pk["folder"]))
-        d = os.path.join(PACKS_DIR, *name.split("/"))
+        d = _pack_path(name)
         try:
             files = sorted(os.listdir(d))
         except OSError:
@@ -2076,7 +2105,8 @@ class Handler(SimpleHTTPRequestHandler):
                     mdir = os.path.join(MAPS, mp)
                     cands = ([os.path.join(mdir, P.FINAL_SUB, fp + ".txt")]
                              if PROFILE == "final" else [])
-                    cands += [os.path.join(mdir, P.EDIT_SUB, fp + ".txt"),
+                    cands += [os.path.join(mdir, P.EDIT_SUB, P.OUT_SUB, fp + ".txt"),
+                              os.path.join(mdir, P.EDIT_SUB, fp + ".txt"),
                               os.path.join(mdir, fp + ".txt")]
                     for cand in cands:
                         if os.path.isfile(cand):
@@ -2114,10 +2144,12 @@ class Handler(SimpleHTTPRequestHandler):
                             break
                 p = os.path.join(pdir, fp + ".txt")
                 if not os.path.isfile(p):
-                    # 一张图一个草稿的新布局：草稿在 <图>\edit\<指纹>.txt
-                    alt = os.path.join(pdir, P.EDIT_SUB, fp + ".txt")
-                    if os.path.isfile(alt):
-                        p = alt
+                    # 一张图一个草稿的新布局：草稿在 <图>\edit\output\<指纹>.txt（旧布局 edit\）
+                    for alt in (os.path.join(pdir, P.EDIT_SUB, P.OUT_SUB, fp + ".txt"),
+                                os.path.join(pdir, P.EDIT_SUB, fp + ".txt")):
+                        if os.path.isfile(alt):
+                            p = alt
+                            break
                 if not os.path.isfile(p):
                     return self.send_json({"ok": True, "name": name, "fp": fp,
                                            "text": "", "exists": False})

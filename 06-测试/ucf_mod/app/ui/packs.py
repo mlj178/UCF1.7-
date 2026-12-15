@@ -243,17 +243,19 @@ def pack_dir(pid):
     if len(parts) == 1:
         base = os.path.join(PACKS, parts[0])
         ed = os.path.join(base, P.EDIT_SUB)
-        return ed if os.path.isdir(ed) else base
+        if os.path.isdir(ed):
+            return P.runtime_dir(ed)          # 新布局 <图>\edit\output\；老布局退回 edit\
+        return base
     return os.path.join(PACKS, *parts)
 
 
 def _is_pack_dir(path):
-    r"""目录里有没有包的内容：manifest.json 或 <指纹>.txt。"""
+    r"""目录里有没有包的内容：manifest.json 或 <指纹>.txt（新布局在 output\ 里）。"""
     if os.path.isfile(os.path.join(path, "manifest.json")):
         return True
     try:
         return any(re.match(r"^n\d+-[0-9a-fA-F]{16}\.txt$", fn)
-                   for fn in os.listdir(path))
+                   for fn in os.listdir(P.runtime_dir(path)))
     except OSError:
         return False
 
@@ -294,9 +296,9 @@ def runtime_fp(lv, fp=""):
 
 
 def pack_manifest(pid):
-    r"""读 packs/<地图文件夹>/<包名>/manifest.json；没有就返回空 dict。"""
+    r"""读 <图>\edit\manifest.json（老布局在 <图>\ 根下 / packs\<图>\<包>\）；没有就返回空 dict。"""
     try:
-        with open(os.path.join(pack_dir(pid), "manifest.json"), "r", encoding="utf-8") as f:
+        with open(os.path.join(P.edit_root_of(pack_dir(pid)), "manifest.json"), "r", encoding="utf-8") as f:
             doc = json.load(f)
         return doc if isinstance(doc, dict) else {}
     except (OSError, ValueError):
@@ -368,11 +370,14 @@ def write_nav_cmd(cmd, name="", fp="", extra=None):
 
     seq 必须单调递增：同一毫秒点两下也不能被插件当成同一条。
     extra 是附加行（例如 brush=normal / menu=on），插件按 key=value 读。
-    name 传的是图文件夹名：一图一夹会自动补成「<图>\edit」，插件据此找草稿和 markers。
+    name 传的是图文件夹名：一图一夹会自动补成「<图>\edit\output」，插件据此找草稿和 markers。
     """
     if name and "/" not in name and "\\" not in name:
         base = os.path.join(PACKS, name)
-        if os.path.isdir(os.path.join(base, P.EDIT_SUB)):
+        ed = os.path.join(base, P.EDIT_SUB)
+        if os.path.isdir(os.path.join(ed, P.OUT_SUB)):
+            name = name + "\\" + P.EDIT_SUB + "\\" + P.OUT_SUB
+        elif os.path.isdir(ed):
             name = name + "\\" + P.EDIT_SUB
     global _CMD_SEQ
     ms = int(time.time() * 1000)
@@ -693,10 +698,14 @@ class PackMixin:
         return pack_dir(folder) if folder else ""
 
     def draft_exists(self):
-        d = self.draft_dir()
+        folder = self.current_folder() if hasattr(self, "opt_map") else ""
+        if not folder:
+            return False
+        d = pack_dir(folder)
         if not d or not os.path.isdir(d):
             return False
-        if os.path.isfile(os.path.join(d, "manifest.json")):
+        root = P.edit_root_of(d)
+        if os.path.isfile(os.path.join(root, "manifest.json")):
             return True
         try:
             return any(_FINAL_FP_RE.match(fn) for fn in os.listdir(d))
@@ -722,13 +731,13 @@ class PackMixin:
     # 2026-11-25 用户问「守卫区怎么删了还在」：这些标记根本不在草稿 txt 里 ——
     # 草稿只装路点/边/跳跃；标记由插件每次进图重放 markers\<图>\markers.txt。
     def marker_path(self):
-        r"""当前地图的编辑标记文件：② data\maps\<地图文件夹>\edit\markers.txt（旧布局退回根下）。"""
+        r"""当前地图的编辑标记文件：<图>\edit\output\markers.txt（旧布局退回 edit\ 或图根）。"""
         folder = self.current_folder() if hasattr(self, "opt_map") else ""
         if not folder:
             return ""
         base = os.path.join(MARKERS, folder)
         ed = os.path.join(base, P.EDIT_SUB)
-        return os.path.join(ed if os.path.isdir(ed) else base, "markers.txt")
+        return os.path.join(P.runtime_dir(ed) if os.path.isdir(ed) else base, "markers.txt")
 
     def marker_counts(self, path=""):
         r"""当前图标记条数 {area/nanopos/crouch/tag/spawn: n}；没文件全 0。
@@ -783,7 +792,7 @@ class PackMixin:
         lines = ["「%s」的编辑标记整份清掉。" % (self.folder_label(folder) or folder),
                  "",
                  "现有：" + summary,
-                 "文件：%s\\edit\\markers.txt" % folder.replace("/", "\\")]
+                 "文件：%s\\edit\\output\\markers.txt" % folder.replace("/", "\\")]
         if fp and os.path.isfile(fp):
             lines.append("成品目录里还有一份 final\\markers.txt（成品档读的是它），一并清。")
         lines += ["",
@@ -814,7 +823,7 @@ class PackMixin:
     # 2026-12-03：用户「删除本图草稿只删路点，维度太少」。弹窗里逐项列条数 + 一行说明，
     # 勾谁清谁；每类各进自己的回收站，清错一项不影响别的。
     def navmesh_path(self):
-        r"""编辑中的可走面：<图>\edit\navmesh.bin（插件编辑中档和成品档都读这份）。"""
+        r"""编辑中的可走面：<图>\edit\output\navmesh.bin（插件编辑中档和成品档都读这份）。"""
         d = self.draft_dir()
         return os.path.join(d, P.NAVMESH) if d else ""
 
@@ -826,11 +835,11 @@ class PackMixin:
     def clean_state(self):
         r"""当前图可清理项的现状：文件、条数、体积。弹窗和按钮都读这一个字典。
 
-        2026-12-13 加两档：补块（navedit.txt）并进「可走面」，另外一档是
-        其他编辑残留（bake\ / 走图采样 / 标记备份）。
-
-        用户自己复制的「edit - 副本」一类目录永远不算残留，不扫、不动；
-        2026-12-13 晚误把它归档过一次，恢复后从规则里彻底去掉。
+        新布局（2026-12-15）：
+            <图>\edit\output\   路线 / 可走面 / 标记 / 补块 / nogen（运行时 = 发布源）
+            <图>\edit\input\    走图采样 walk_graph（来源）
+            <图>\edit\_backup\  edit\（*.bak）/ bake\ / walk_graph\（备份）
+        老布局（运行时文件还在 edit 根下）照样认。用户自己复制的「edit - 副本」一类目录不扫、不动。
         """
         folder = self.current_folder() if hasattr(self, "opt_map") else ""
         st = {"folder": folder,
@@ -841,13 +850,24 @@ class PackMixin:
               "patch": {"path": "", "bytes": 0, "add": 0, "cut": 0,
                         "backups": [], "bak_bytes": 0,
                         "navcut": "", "navcut_bytes": 0},
-              "misc": {"bake_path": "", "bake_files": 0, "bake_bytes": 0,
-                       "walk_path": "", "walk_files": 0, "walk_bytes": 0,
-                       "walk_txts": [], "marker_baks": [], "marker_bak_bytes": 0}}
+              "misc": {"bake_path": "", "bake_paths": [], "bake_files": 0, "bake_bytes": 0,
+                       "walk_path": "", "walk_paths": [], "walk_files": 0, "walk_bytes": 0,
+                       "walk_txts": [], "marker_baks": [], "marker_bak_bytes": 0},
+              "dirs": {}}
         if not folder:
             return st
-        d = self.draft_dir()
-        if d and os.path.isdir(d):
+        d = self.draft_dir()                  # 运行时目录（新布局 edit\output）
+        if not d:
+            return st
+        root = P.edit_root_of(d)              # 草稿根（新布局 edit\，老布局同 d）
+        bdir = os.path.join(root, P.BACKUP_SUB)
+        b_edit = os.path.join(bdir, "edit")
+        b_bake = os.path.join(bdir, "bake")
+        b_walk = os.path.join(bdir, "walk_graph")
+        idir = os.path.join(root, P.INPUT_SUB)
+        st["dirs"] = {"output": d, "edit": root, "input": idir, "backup": bdir}
+
+        if os.path.isdir(d):
             try:
                 for fn in sorted(os.listdir(d)):
                     p = os.path.join(d, fn)
@@ -857,46 +877,94 @@ class PackMixin:
                         st["draft"]["files"].append(p)
                         st["draft"]["bytes"] += os.path.getsize(p)
                         if ".txt." in fn:
-                            st["draft"]["backups"] += 1      # .bak-rec- / .bak-jump- 这类
-                    elif fn in ("manifest.json", "nogen.txt"):
+                            st["draft"]["backups"] += 1
+                    elif fn == "nogen.txt":
                         st["meta"]["files"].append(p)
                         st["meta"]["bytes"] += os.path.getsize(p)
             except OSError:
                 pass
-            # 补块 / 挖洞：edit\navedit.txt，连带老 navcut.txt 和每次 Ctrl+S 写的备份
-            st["patch"]["path"] = os.path.join(d, "navedit.txt")
-            if os.path.isfile(st["patch"]["path"]):
-                st["patch"]["bytes"] = os.path.getsize(st["patch"]["path"])
-                st["patch"]["add"], st["patch"]["cut"] = _read_navedit_counts(
-                    st["patch"]["path"])
-            st["patch"]["navcut"] = os.path.join(d, "navcut.txt")
-            if os.path.isfile(st["patch"]["navcut"]):
-                st["patch"]["navcut_bytes"] = os.path.getsize(st["patch"]["navcut"])
-            # 其他残留：bake\ 合并归档 + 走图采样目录
-            for key, sub in (("bake", "bake"), ("walk", "walk_graph")):
-                p = os.path.join(d, sub)
-                if os.path.isdir(p):
-                    n, b = _path_tree_size(p)
-                    st["misc"][key + "_path"] = p
-                    st["misc"][key + "_files"] = n
-                    st["misc"][key + "_bytes"] = b
-            try:
-                for fn in sorted(os.listdir(d)):
-                    p = os.path.join(d, fn)
-                    if not os.path.isfile(p):
-                        continue
-                    if fn.startswith("navedit.txt.bak-"):
-                        st["patch"]["backups"].append(p)
-                        st["patch"]["bak_bytes"] += os.path.getsize(p)
-                    elif fn.startswith("walk_graph_"):
-                        st["misc"]["walk_txts"].append(p)
-                        st["misc"]["walk_files"] += 1
-                        st["misc"]["walk_bytes"] += os.path.getsize(p)
-                    elif fn.startswith("markers.txt.bak-"):
-                        st["misc"]["marker_baks"].append(p)
-                        st["misc"]["marker_bak_bytes"] += os.path.getsize(p)
-            except OSError:
-                pass
+        # 备份目录 edit\：路线备份 / 补块备份 / 标记备份
+        try:
+            names_b = sorted(os.listdir(b_edit))
+        except OSError:
+            names_b = []
+        for fn in names_b:
+            p = os.path.join(b_edit, fn)
+            if not os.path.isfile(p):
+                continue
+            if _DRAFT_ANY_RE.match(fn):
+                st["draft"]["backups"] += 1
+                st["draft"]["bytes"] += os.path.getsize(p)
+            elif fn.startswith("navedit.txt.bak-"):
+                st["patch"]["backups"].append(p)
+                st["patch"]["bak_bytes"] += os.path.getsize(p)
+            elif fn.startswith("markers.txt.bak-"):
+                st["misc"]["marker_baks"].append(p)
+                st["misc"]["marker_bak_bytes"] += os.path.getsize(p)
+        # manifest.json 在草稿根（老布局在运行时目录 / 图根）
+        for cand in (os.path.join(root, "manifest.json"), os.path.join(d, "manifest.json")):
+            if os.path.isfile(cand) and cand not in st["meta"]["files"]:
+                st["meta"]["files"].append(cand)
+                st["meta"]["bytes"] += os.path.getsize(cand)
+        # 补块 / 老挖洞：output\navedit.txt（老布局在 edit 根）
+        st["patch"]["path"] = os.path.join(d, "navedit.txt")
+        if os.path.isfile(st["patch"]["path"]):
+            st["patch"]["bytes"] = os.path.getsize(st["patch"]["path"])
+            st["patch"]["add"], st["patch"]["cut"] = _read_navedit_counts(st["patch"]["path"])
+        for cand in (os.path.join(d, "navcut.txt"), os.path.join(root, "navcut.txt")):
+            if os.path.isfile(cand):
+                st["patch"]["navcut"] = cand
+                st["patch"]["navcut_bytes"] = os.path.getsize(cand)
+                break
+        # 老布局里还在 edit 根下的补块备份 / 标记备份 / 走图文件
+        try:
+            names_r = sorted(os.listdir(root))
+        except OSError:
+            names_r = []
+        for fn in names_r:
+            p = os.path.join(root, fn)
+            if not os.path.isfile(p):
+                continue
+            if fn.startswith("navedit.txt.bak-") and p not in st["patch"]["backups"]:
+                st["patch"]["backups"].append(p)
+                st["patch"]["bak_bytes"] += os.path.getsize(p)
+            elif fn.startswith("markers.txt.bak-") and p not in st["misc"]["marker_baks"]:
+                st["misc"]["marker_baks"].append(p)
+                st["misc"]["marker_bak_bytes"] += os.path.getsize(p)
+            elif fn.startswith("walk_graph_"):
+                st["misc"]["walk_txts"].append(p)
+                st["misc"]["walk_files"] += 1
+                st["misc"]["walk_bytes"] += os.path.getsize(p)
+        # 走图采样：新布局 input\walk_graph\ + input\walk_graph_*.txt；老布局在 edit 根
+        for wd in (os.path.join(idir, "walk_graph"), os.path.join(root, "walk_graph"), b_walk):
+            if os.path.isdir(wd):
+                n, b = _path_tree_size(wd)
+                if n:
+                    st["misc"]["walk_paths"].append(wd)
+                    if not st["misc"]["walk_path"]:
+                        st["misc"]["walk_path"] = wd
+                    st["misc"]["walk_files"] += n
+                    st["misc"]["walk_bytes"] += b
+        try:
+            names_i = sorted(os.listdir(idir))
+        except OSError:
+            names_i = []
+        for fn in names_i:
+            p = os.path.join(idir, fn)
+            if os.path.isfile(p) and fn.startswith("walk_graph_") and fn.endswith(".txt"):
+                st["misc"]["walk_txts"].append(p)
+                st["misc"]["walk_files"] += 1
+                st["misc"]["walk_bytes"] += os.path.getsize(p)
+        # bake（合并归档 + 试作面 + 报告）：新布局 _backup\bake\，老布局 edit\bake\
+        for bd in (b_bake, os.path.join(root, "bake")):
+            if os.path.isdir(bd):
+                n, b = _path_tree_size(bd)
+                if n:
+                    st["misc"]["bake_paths"].append(bd)
+                    if not st["misc"]["bake_path"]:
+                        st["misc"]["bake_path"] = bd
+                    st["misc"]["bake_files"] += n
+                    st["misc"]["bake_bytes"] += b
         st["draft"]["node"], st["draft"]["edge"] = self.draft_counts()
 
         p = self.marker_path()
@@ -980,7 +1048,7 @@ class PackMixin:
 
     # ---- 定稿：补块并进 bin，navedit 进回收站 ------------------------------
     def finalize_navmesh(self, ask=True):
-        r"""定稿：把 edit\navedit.txt 的补块焊进 edit\navmesh.bin，再把 navedit 挪进回收站。
+        r"""定稿：把 output\navedit.txt 的补块焊进 output\navmesh.bin，再把 navedit 挪进回收站。
 
         离线做，规则和插件 nr_merge_all / nr_tsplit 一致（app/core/navmesh_merge.py）。
         合并前先备份旧 bin；合并失败什么都不动。返回 (True, 说明) / (False, 原因)。
@@ -1004,10 +1072,10 @@ class PackMixin:
             if not self._guard_game("合并补块并归档"):
                 return False, ""
             st = self.clean_state()["patch"]
-            lines = ["「%s」定稿：把 edit\\navedit.txt 的 %d 块补块焊进 navmesh.bin。" % (
+            lines = ["「%s」定稿：把 output\\navedit.txt 的 %d 块补块焊进 navmesh.bin。" % (
                         where, st["add"]), ""]
-            lines += ["· 合并前把旧 bin 备份到 edit\\bake\\navmesh.bak-final-<时间>.bin",
-                      "· 合并后 navedit.txt 挪进 archive\\navmesh_trash\\，edit\\ 里不再有补块",
+            lines += ["· 合并前把旧 bin 备份到 edit\\_backup\\bake\\navmesh.bak-final-<时间>.bin",
+                      "· 合并后 navedit.txt 挪进 archive\\navmesh_trash\\，output\\ 里不再有补块",
                       "· 游戏里要重进图；分发只带 bin"]
             if not self.confirm_danger("合并补块并归档", lines, ok_text="合并并归档"):
                 return False, ""
@@ -1016,11 +1084,17 @@ class PackMixin:
         except Exception as exc:            # noqa: BLE001
             return False, "合并失败：%s" % exc
         if p and os.path.isfile(p):
-            bdir = os.path.join(os.path.dirname(p), "bake")
+            bdir = os.path.join(P.edit_root_of(os.path.dirname(p)), P.BACKUP_SUB, "bake")
             try:
                 os.makedirs(bdir, exist_ok=True)
                 shutil.copy2(p, os.path.join(
                     bdir, "navmesh.bak-final-%s.bin" % time.strftime("%Y%m%d-%H%M%S")))
+                olds = sorted(fn for fn in os.listdir(bdir) if fn.startswith("navmesh.bak-final-"))
+                for fn in olds[:-5]:
+                    try:
+                        os.remove(os.path.join(bdir, fn))
+                    except OSError:
+                        pass
             except OSError:
                 pass
         meta = {"source": "console-finalize", "add": stats["rects"],
@@ -1042,7 +1116,7 @@ class PackMixin:
             return True, ("已合并 %d 块（%d 顶点 / %d 三角），但 navedit.txt 没挪走：%s"
                           % (stats["rects"], len(v), len(t), exc))
         return True, ("已合并 %d 块：%d 顶点 / %d 三角，跳过 %d 格（已被面盖住）；"
-                      "navedit.txt 已归档，edit\\ 里只剩 bin"
+                      "navedit.txt 已归档，output\\ 里只剩 bin"
                       % (stats["rects"], len(v), len(t), stats["skipped"]))
 
     def finalize_navmesh_btn(self):
@@ -1145,10 +1219,10 @@ class PackMixin:
         has_nat = bool(nat and os.path.isfile(nat))
         lines = ["「%s」编辑中的可走面归档。" % where, ""]
         if nm["bytes"]:
-            lines.append("面图：%s\\edit\\navmesh.bin（%s）" % (
+            lines.append("面图：%s\\edit\\output\\navmesh.bin（%s）" % (
                 folder.replace("/", "\\"), _size_text(nm["bytes"])))
         if pt["add"]:
-            lines.append("补块：edit\\navedit.txt（%d 块，%s）" % (
+            lines.append("补块：output\\navedit.txt（%d 块，%s）" % (
                 pt["add"], _size_text(pt["bytes"])))
         if pt["cut"]:
             lines.append("旧格式：navedit.txt 里还有 %d 行 cut（2026-12-14 起已废弃，先跑迁移脚本）" % pt["cut"])
@@ -1168,7 +1242,7 @@ class PackMixin:
                          "清掉补块就回到没有可走面的状态。")
         else:
             lines.append("这张图没有面图，只剩老挖洞文件；归档后回到没有可走面的状态。")
-        lines += ["编辑中档和成品档都读 edit\\ 这一份，两档同时生效。",
+        lines += ["编辑中档和成品档都读 output\\ 这一份，两档同时生效。",
                   "误删能从 archive\\navmesh_trash\\ 挪回。"]
         if not self.confirm_danger("清理可走面", lines, ok_text="清理可走面"):
             return
@@ -1213,10 +1287,10 @@ class PackMixin:
         dst_dir = os.path.join(P.ARCHIVE, "misc_trash",
                                "%s__%s" % (folder, time.strftime("%Y%m%d_%H%M%S")))
         items = []
-        if mc["bake_path"]:
-            items.append((mc["bake_path"], "bake"))
-        if mc["walk_path"]:
-            items.append((mc["walk_path"], "walk_graph"))
+        for bp in (mc.get("bake_paths") or ([mc["bake_path"]] if mc["bake_path"] else [])):
+            items.append((bp, "bake"))
+        for wp in (mc.get("walk_paths") or ([mc["walk_path"]] if mc["walk_path"] else [])):
+            items.append((wp, "walk_graph"))
         items += [(p, os.path.basename(p)) for p in mc["walk_txts"]]
         items += [(p, os.path.basename(p)) for p in mc["marker_baks"]]
         moved = 0
@@ -1848,12 +1922,18 @@ class PackMixin:
         mode = out["mode"]
         if not mode:
             return
-        pdir = pack_dir(folder)
-        tpath = os.path.join(pdir, fp + ".txt")
+        root = os.path.join(PACKS, folder, P.EDIT_SUB)
+        base = os.path.join(PACKS, folder)
+        if not os.path.isdir(root) and os.path.isdir(base) and _is_pack_dir(base):
+            root = base                  # 老布局：草稿还在图文件夹根下
+        odir = P.runtime_dir(root)       # 新布局：<图>\edit\output
+        pdir = root
+        tpath = os.path.join(odir, fp + ".txt")
         keep = mode.startswith("原版")
         grow = mode.startswith("空白")
         try:
             os.makedirs(pdir, exist_ok=True)
+            os.makedirs(odir, exist_ok=True)
             if mode.startswith("从成品"):
                 shutil.copyfile(ND.final_store_map(fp, folder), tpath)
             elif keep:
@@ -1862,7 +1942,7 @@ class PackMixin:
             else:
                 with open(tpath, "w", encoding="utf-8", newline="\n") as f:
                     f.write("# ucf-navedit v1 fp=%s\ngrow\n" % fp)
-            with open(os.path.join(pdir, "nogen.txt"), "w", encoding="utf-8") as f:
+            with open(os.path.join(odir, "nogen.txt"), "w", encoding="utf-8") as f:
                 f.write("")                       # 空图标记（兼容旧数据；插件不再自动铺点）
             now = time.strftime("%Y-%m-%d %H:%M:%S")
             summ = pack_summary(folder, fp)

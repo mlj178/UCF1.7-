@@ -307,18 +307,18 @@ class WaypointTab:
         self.lbl_clean_navmesh = clean_cell(
             1, 1, "清理可走面", "#24506b", "#2d6285", self.clean_navmesh_btn, "btn_clean_navmesh",
             "—",
-            "面图 edit\\navmesh.bin + 补块 edit\\navedit.txt（含备份；挖面已经直接改 bin）；"
+            "面图 edit\\output\\navmesh.bin + 补块 edit\\output\\navedit.txt（含备份；挖面已经直接改 bin）；"
             "删掉先归档，再把 native\\navmesh.bin 复制回来退回原生。")
         self.lbl_misc = clean_cell(
             2, 0, "清理其他残留", "#3d4d6b", "#4a5f85", self.clean_misc_btn, "btn_clean_misc",
             "—",
-            "合并归档 bake\\、走图采样 walk_graph、标记备份；"
+            "合并归档 _backup\\bake\\、走图采样 input\\walk_graph、备份 _backup\\；"
             "草稿 / 可走面 / 标记原件都不动。")
         self.lbl_finalize = clean_cell(
             3, 0, "合并补块并归档（定稿）", "#1f5a3a", "#276b47", self.finalize_navmesh_btn,
             "btn_finalize_navmesh",
             "—",
-            "定稿用：把 edit\\navedit.txt 的补块焊进 edit\\navmesh.bin，再把 navedit 挪进 "
+            "定稿用：把 edit\\output\\navedit.txt 的补块焊进 edit\\output\\navmesh.bin，再把 navedit 挪进 "
             "archive\\navmesh_trash\\；分发只带 bin，合并前自动备份旧 bin。", span=2)
         # 旧名兼容（自检 / 截图脚本按 btn_clear_markers 找）
         self.btn_clear_markers = self.btn_clean_markers
@@ -336,7 +336,7 @@ class WaypointTab:
         self.wp_meta.pack(fill="x", padx=12, pady=(6, 0))
         ctk.CTkLabel(
             box,
-            text="草稿目录：data\\maps\\<序号_场景名中文名>\\edit\\，一张图一个，不再有包名/版本号。\n"
+            text="草稿目录：data\\maps\\<序号_场景名中文名>\\edit\\：output\\ 游戏读、input\\ 原料、_backup\\ 备份。\n"
                  "两种底图：空白地图（grow，原生点全禁用、从 0 画）/ 原版基础 + 新增（keep，原版路线照常走；"
                  "可删点、移点、加点）。\n"
                  "建法也写进 edit\\_建法-*.txt 的文件名（_建法-空白地图(grow) / _建法-原版加新增(keep) / "
@@ -360,8 +360,8 @@ class WaypointTab:
         box = self.wp_card(frames["发布到成品"], "发布这张图", "编辑中 → 成品（只读）")
         ctk.CTkLabel(
             box,
-            text="发布 = 把本图草稿的 <指纹>.txt、可走面 edit\\navmesh.bin、补块 edit\\navedit.txt、"
-                 "标记 edit\\markers.txt 一起复制到 final\\（没有的文件跳过）。\n"
+            text="发布 = 把本图 edit\\output\\ 里的 <指纹>.txt、可走面 navmesh.bin、补块 navedit.txt、"
+                 "标记 markers.txt 一起复制到 final\\（没有的文件跳过）。\n"
                  "成品里同图那份会被覆盖；覆盖前旧文件自动进 archive\\final_prev\\（每图最近 5 份，界面不出现）。\n"
                  "成品文件自动只读；发完切到「成品」页，开始游戏就是它。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",

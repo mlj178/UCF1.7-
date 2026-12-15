@@ -205,7 +205,7 @@ typedef struct {
   int aid;
   int parent;
   int prm;
-  float yaw;    /* 朝向（度，0=北 90=东，与屏幕罗盘同一套；YAW_NONE = 未知） */
+  float yaw;    /* 朝向（度，0=北 90=东，与朝向工具同一套；YAW_NONE = 未知） */
   P   go;
   P   comp;
   P   vis;
@@ -240,7 +240,7 @@ typedef struct {
  *   守卫区 Init() 还会把 area.entrancePos 并进每个守卫点的 zoomPos ——
  *   所以原生守卫点多数 zoomPos 是空的，实际张望方向来自入口点（实测 沙漠要塞 51 个里
  *   只有 2 个自带 zoomPos）。
- * 我们只存一个角度（度，0=北、90=东，和屏幕罗盘 compass_bucket 同一套约定），
+ * 我们只存一个角度（度，0=北、90=东，和朝向工具同一套约定），
  * 写回游戏时换算成 p + dir*DIR_RANGE 的世界点（同高度 = 只定方向、不定俯仰）。
  * YAW_NONE = 没设过 / 读不到：画虚线 + 菜单写「未知」，绝不默认成 0° 骗人。 */
 #define YAW_NONE   (-999.0f)
@@ -534,7 +534,7 @@ int nav_conn_get(P nd, P* out);    /* 定义在后面（跨边表校验） */
 
 /* ================= 方向层：蹲守点 / 守卫点「朝哪看」 =========================
  * 2026-11-27（用户：「蹲守点、守卫点有方向，可是光显示一个球，看不出来」）
- * 只做这两类（用户指定范围），罗盘不算在内。
+ * 只做这两类（用户指定范围）。
  *
  * 数据：MK.yaw（我们自己建的）/ VF.yaw[]（从游戏 zoomPos 读的，见 read_zoom）。
  * 显示（方案 C = 射线 + 近点度数文本，用户 2026-11-27 选定）：
@@ -559,32 +559,6 @@ int nav_conn_get(P nd, P* out);    /* 定义在后面（跨边表校验） */
  * so the viewer can recompute an id for any coordinate. */
 #define R_OBJ_GETNAME 0x4EA1B0
 
-/* ---- 方向罗盘（屏幕下方正中，汉字；刻意做成和工作台 3D 罗盘一个样子）----
- * 和路点工作台（workbench/nav-studio-app.js）、3D 查看器（tools/navview.html）
- * 的罗盘是同一套方向约定，改一处必须三处一起改：
- *     北 = 世界 -Z（俯视 / 平面图的正上方）   东 = 世界 +X（右）
- *     南 = 世界 +Z（下）                     西 = 世界 -X（左）
- *
- * 样子：
- *   · 一圈**刻度**围成表盘（每 10° 一根：每 90° 金色长刻度、每 30° 亮短刻度、
- *     其余小点）。刻度是「丨/|」这类竖线字形绕圆心摆出来的，所以天生是径向的。
- *   · 表盘挂在「旋转容器」下面，容器绕 Z 转 = 圈在转：相机朝向 a（0=北、90=东）
- *     时容器转 a 度，当前那一格正好转到正上方。
- *   · 北/东/南/西 四个汉字**不挂在容器里、也从不旋转**：位置按「方位角 - 相机
- *     朝向」摆到圈上（compass_move_rose），字本身永远是正的。
- *     2026-11-20 用户反馈：以前四个字跟着容器一起转，转到东南就必须歪着头看，
- *     截图里 东/南 就是躺着的 —— 所以改成「刻度转、字不转」。
- *   · 最靠近正上方的那一格点亮成金色（其余灰蓝），圈心写八向朝向（不转）
- *   · 圈外正上方一个金色三角 = 指针
- * 每帧只改「容器一个 eulerAngles + 四个字的 anchoredPosition」，不重建文字网格，
- * 10 ms 采样定时器里节流到 ~30 Hz 也几乎不花 CPU。
- * 开关：ucf_mod.json 的 vis_compass（默认开），游戏内 Ctrl+Shift+7 随时切。
- * 与可视化总开关无关：visualizer 关着也照样显示。 */
-#define COMPASS_CY      112.0f  /* 圈心离屏幕下沿的像素 */
-#define COMPASS_LABEL_R 44.0f   /* 方位字半径（在刻度圈里面） */
-#define COMPASS_PTR_DY  84.0f   /* 金三角在圈心上方多少像素（贴在刻度圈外沿） */
-#define COMPASS_TICK_R  64.0f   /* 刻度圈半径 */
-#define COMPASS_TICKS   36      /* 刻度数：每 10° 一根（90/180/270 处正好是直角刻度） */
 
 void overlay_reset(void);
 
@@ -765,7 +739,7 @@ void nav_ground_here(void);
 void nav_link_one(void);
 
 /* 菜单选中项的高亮：UGUI Text 的富文本（这个 Text 是我们自己 AddComponent 建的，
- * 默认 supportRichText 就是开着的）。#FFD24A 和罗盘「当前朝向」同一个金 —— 深色场景
+ * 默认 supportRichText 就是开着的）。#FFD24A 用金色：深色场景
  * 上比纯黄 #FFFF00 更清楚，也不至于和守卫区金框撞色到分不出来。 */
 #define MENU_HI_ON  "<color=#FFD24A>"
 #define MENU_HI_OFF "</color>"
@@ -861,10 +835,6 @@ unsigned long long pt_hash(const V3* p, unsigned int seed);
 P mk_text_ui(P canvasTr, const char* name, float ax, float ay, float px, float py,
                     float x, float y, float w, float h, int fs);
 P find_cjk_font(void);
-int compass_bucket(const V3* fwd);
-void compass_tick(void);
-void editor_compass_tick(void);
-void compass_apply(int on);
 int overlay_init(void);
 void toast_ok(const char* fmt, ...);
 void toast_bad(const char* fmt, ...);
@@ -1157,7 +1127,6 @@ extern int g_visSupply;
 extern int g_visBox;
 extern int g_visJump;
 extern int g_visTag;
-extern int g_visCompass;
 extern int g_nmWireTri, g_nmWireVert;
 extern int g_nmDirty;
 extern int g_sceneAge;
@@ -1177,7 +1146,7 @@ extern unsigned g_dirSig;
 extern P g_dirLabel, g_dirLabelGo;
 extern int g_dirSrc;
 extern int g_dirIdx;
-extern int g_dbgNoEmpty, g_dbgInactive, g_dbgNoDots, g_dbgNoCompass, g_dbgNoSetText;
+extern int g_dbgInactive;
 extern int g_hookCalls, g_hookLogs;
 extern P g_rmA[4096], g_rmB[4096];
 extern P g_ghostGo, g_ghostMf, g_ghostMr;

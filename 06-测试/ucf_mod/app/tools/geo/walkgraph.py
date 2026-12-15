@@ -395,7 +395,7 @@ def build_pack(g, fp="auto", merge_path="", cap=EDIT_CAP, y_fix=Y_FIX):
 
 
 def default_out(graph_path):
-    d = os.path.join(os.path.dirname(os.path.abspath(graph_path)), "bake")
+    d = os.path.dirname(os.path.dirname(os.path.abspath(graph_path)))   # <图>\edit\input
     return os.path.join(d, "walk_pack.txt")
 
 
@@ -453,7 +453,7 @@ def cmd_json(args):
             edges.append([ia, ib, kind])
     data = {"nodes": nodes, "edges": edges}
     out = args.out or os.path.join(os.path.dirname(os.path.abspath(args.graph)),
-                                   "bake", "walk_graph.json")
+                                   "walk_graph.json")
     d = os.path.dirname(os.path.abspath(out))
     if d:
         os.makedirs(d, exist_ok=True)

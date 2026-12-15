@@ -121,7 +121,12 @@ def main():
 
     markers = args.path
     if os.path.isdir(markers):
-        markers = os.path.join(markers, "edit", "markers.txt")
+        for cand in (os.path.join(markers, "edit", "output", "markers.txt"),
+                     os.path.join(markers, "edit", "markers.txt"),
+                     os.path.join(markers, "markers.txt")):
+            if os.path.isfile(cand):
+                markers = cand
+                break
     if not os.path.isfile(markers):
         print("找不到 markers.txt：%s" % markers)
         return 2

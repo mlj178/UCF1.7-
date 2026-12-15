@@ -80,8 +80,6 @@ GROUPS = [
                                                   "改完路线按 R 用当前图重算；右键清除，F8 退出（结果保留）。独立于 Ctrl+V 总开关；不走 Seeker 平滑，看到的是人机真正会走的节点折线。", True),
         ("vis_tag", "标签区（PointNodeTagModifier）", "橙色线框小方块", True),
         ("navmesh_show", "可走面（NavMeshGraph）", "绿色三角网线框（人机真正在上面跑的面）；Ctrl+Shift+6 随时开关；与可视化总开关无关", True),
-        # 2026-11-20 用户要求：工作台 / 3D 查看器 / 游戏里都要有「东南西北」，方向约定三处统一。
-        ("vis_compass", "方向罗盘（东南西北）", "汉字罗盘：北 = 世界 -Z（和工作台平面图一致）、东 = +X、南 = +Z、西 = -X；圈心金字 = 你正对着哪；Ctrl+Shift+7 开关；与可视化总开关无关", True),
     ]),
     # 2026-11-27 用户要求：「快捷键」页删除（热键速查；F2 菜单里本来就有，用不着单独一页）。
     # 2026-11-19 用户要求：删除「自动铺设」整块（auto_waypoints / auto_crouch / ghost_areas）。
@@ -153,7 +151,6 @@ VIS_COLORS = {
     "vis_pathtest": ("#1AFF40", "#FF261F", "#1AF2F2"),
     "vis_tag": ("#FF8C0D",),
     "navmesh_show": ("#26FF8C",),
-    "vis_compass": ("#F2CC47", "#A3BDE0"),
 }
 
 
@@ -192,7 +189,6 @@ LIVE_VIS_KEYS = {
     "vis_pathtest": "pathtest",
     "vis_tag": "tag",
     "navmesh_show": "navmesh",
-    "vis_compass": "compass",
 }
 
 
@@ -244,7 +240,7 @@ HUD_NOTES = (
 # 车测页底部的「车测是干什么的」：用户不熟车测，按「能 / 不能 / 注意」逐条列清楚
 AT_CAN = [
     ("1. 崩溃回归（主用途）", "改完 DLL 跑一遍，没有 !!! crash = 没破坏加载链路；崩了日志里有崩溃栈"),
-    ("2. 采数据", "走图采点写 <图>/edit/walk_graph/walk_graph.txt；录制轨迹写 _inbox/rec/<图>/"),
+    ("2. 采数据", "走图采点写 <图>/edit/input/walk_graph/walk_graph.txt；录制轨迹写 _inbox/rec/<图>/"),
     ("3. 验数据链路", "日志 naved: grow / keep / pack: skip / pack: nav 证明编辑中、空白地图、成品切换真的生效"),
     ("4. 核对图号映射", "scene[0..15] + LOAD levelN + OK (map='沙漠要塞') 确认 buildIndex 对应哪张图"),
     ("5. 看导航数据", "[nav] diag: graphs=1 / waiting for PointGraph 看出这张图有没有 PointGraph / NavMeshGraph"),

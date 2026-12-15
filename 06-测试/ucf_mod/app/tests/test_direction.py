@@ -60,7 +60,7 @@ def main():
     check("fabsf(y - out[0]) < 2.0f" in rz, "重复方向去重（Init 会把入口点并进来，常见重复）")
 
     print("[2] 放置时朝向 = 相机朝向")
-    check("static float cam_dir_yaw(void)" in ed, "有相机朝向（0=北 90=东，和罗盘同一套）")
+    check("static float cam_dir_yaw(void)" in ed, "有相机朝向（0=北 90=东，和朝向工具同一套）")
     check("make_crouch(V3 p, float yaw)" in ed, "make_crouch 收朝向")
     check("make_nanopos(int aid, V3 p, int safety, float yaw)" in ed, "make_nanopos 收朝向")
     crouch = section(ed, "static int make_crouch(V3 p, float yaw) {", "static P vec3_arr_new")

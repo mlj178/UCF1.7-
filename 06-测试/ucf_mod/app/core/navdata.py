@@ -619,7 +619,7 @@ def _fp_to_folder():
                 fp = ""
         if not fp:
             try:
-                hits = [fn[:-4] for fn in os.listdir(d)
+                hits = [fn[:-4] for fn in os.listdir(P.runtime_dir(d))
                         if re.match(r"^n\d+-[0-9a-fA-F]{16}\.txt$", fn)]
             except OSError:
                 hits = []
@@ -729,8 +729,14 @@ def _store_prune_prev(d, keep=5):
 
 
 def _pack_map_dir(pdir):
-    r"""草稿目录 -> 图文件夹。新布局是 <图>\edit，旧布局草稿就在 <图> 下。"""
-    return os.path.dirname(pdir) if os.path.basename(pdir) == P.EDIT_SUB else pdir
+    r"""草稿运行时目录 -> 图文件夹。新布局是 <图>\edit\output，旧布局草稿就在 <图> 下。"""
+    p = os.path.normpath(pdir)
+    base = os.path.basename(p)
+    if base == P.OUT_SUB:
+        return os.path.dirname(os.path.dirname(p))
+    if base == P.EDIT_SUB:
+        return os.path.dirname(p)
+    return p
 
 
 def _final_target(pdir, fp):
@@ -907,8 +913,12 @@ def summary(root, sub=""):
     if not os.path.isdir(root):
         return {"path": root, "exists": False, "files": 0, "bytes": 0, "mtime": "-", "sub": {}}
     maps = P.map_files(root, sub)
-    bins = P.navmesh_files(root, sub)
-    routes = [] if sub else P.route_files(root)
+    if sub == P.EDIT_SUB:
+        bins = P.navmesh_files(root)
+        routes = P.route_files(root)
+    else:
+        bins = P.navmesh_files(root, sub)
+        routes = [] if sub else P.route_files(root)
     sub = {"图": len(maps), "可走面": len(bins), "路线": len(routes)}
     size, latest = 0, 0
     for _key, path in list(maps) + list(bins) + list(routes):
@@ -1407,7 +1417,10 @@ def cmd_restore(args):
         base = P.edit_dir(folder)
         if not os.path.isdir(base) and os.path.isdir(P.folder_dir(folder)):
             base = P.folder_dir(folder)       # 旧布局：map.json 原来在根下
-        dst = os.path.join(base, rest.replace("/", os.sep))
+        rest = rest.replace("/", os.sep)
+        if os.path.basename(rest).lower() == P.NAVMESH.lower():
+            base = P.runtime_dir(base)        # 可走面是运行时文件，进 edit\output\
+        dst = os.path.join(base, rest)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         if os.path.exists(dst):
             make_writable(dst)
@@ -1602,7 +1615,8 @@ def _is_pack(path):
     if os.path.isfile(os.path.join(path, "manifest.json")):
         return True
     try:
-        return any(re.match(r"^n\d+-[0-9a-fA-F]{16}\.txt$", fn) for fn in os.listdir(path))
+        return any(re.match(r"^n\d+-[0-9a-fA-F]{16}\.txt$", fn)
+                   for fn in os.listdir(P.runtime_dir(path)))
     except OSError:
         return False
 
@@ -1651,16 +1665,19 @@ def pack_draft_files(pdir):
     2026-11-27 的事故：删草稿把整份目录搬进回收站，运输船 / 小型工厂的 map.json
     跟着进了 archive\pack_trash\，控制台地图下拉里这两张图直接消失。
     """
-    out = []
-    try:
-        names = sorted(os.listdir(pdir))
-    except OSError:
-        return out
-    for fn in names:
-        if fn in _DRAFT_FIXED or _DRAFT_TXT.match(fn) or DRAFT_MARK_RE.match(fn):
-            p = os.path.join(pdir, fn)
-            if os.path.isfile(p):
-                out.append(p)
+    root = P.edit_root_of(pdir)
+    out, seen = [], set()
+    for base in (root, P.runtime_dir(root)):
+        try:
+            names = sorted(os.listdir(base))
+        except OSError:
+            continue
+        for fn in names:
+            if fn in _DRAFT_FIXED or _DRAFT_TXT.match(fn) or DRAFT_MARK_RE.match(fn):
+                p = os.path.join(base, fn)
+                if os.path.isfile(p) and p not in seen:
+                    seen.add(p)
+                    out.append(p)
     return out
 
 
@@ -1670,9 +1687,10 @@ def draft_kind(pdir):
     manifest.json 优先；没有 manifest（旧草稿 / 只删了元数据）就看草稿头那行 grow / keep；
     两者都没有算「增量」（从成品复制后继续改，或者还没写建法）。
     """
+    root = P.edit_root_of(pdir)
     man = {}
     try:
-        with open(os.path.join(pdir, "manifest.json"), "r", encoding="utf-8") as f:
+        with open(os.path.join(root, "manifest.json"), "r", encoding="utf-8") as f:
             doc = json.load(f)
         man = doc if isinstance(doc, dict) else {}
     except (OSError, ValueError):
@@ -1683,11 +1701,12 @@ def draft_kind(pdir):
         return "keep"
     cands = []
     fp = str(man.get("fp") or "")
+    rdir = P.runtime_dir(root)
     if fp:
-        cands.append(os.path.join(pdir, fp + ".txt"))
+        cands.append(os.path.join(rdir, fp + ".txt"))
     try:
-        for fn in sorted(os.listdir(pdir)):
-            p = os.path.join(pdir, fn)
+        for fn in sorted(os.listdir(rdir)):
+            p = os.path.join(rdir, fn)
             if _DRAFT_TXT.match(fn) and p not in cands:
                 cands.append(p)
     except OSError:
@@ -1703,7 +1722,7 @@ def draft_kind(pdir):
 
 def draft_mark_path(pdir, kind=""):
     r"""建法标记的完整路径：edit\_建法-空白地图(grow).txt（文件名就是建法）。"""
-    return os.path.join(pdir, draft_mark_name(kind or draft_kind(pdir)))
+    return os.path.join(P.edit_root_of(pdir), draft_mark_name(kind or draft_kind(pdir)))
 
 
 def sync_draft_mark(pdir):
@@ -1712,6 +1731,7 @@ def sync_draft_mark(pdir):
     内容固定（两行说明 + 一句行为），反复调用不会反复改盘。文件只给人看，插件不读；
     控制台刷新草稿面板、pack new 建草稿时都会调一次。返回标记路径，没有草稿返回空串。
     """
+    pdir = P.edit_root_of(pdir) if pdir else pdir
     if not pdir or not os.path.isdir(pdir):
         return ""
     kind = draft_kind(pdir) if _is_pack(pdir) else ""
@@ -1877,9 +1897,11 @@ def find_pack(name):
                     pdir = cand
     if not pdir or not os.path.isdir(pdir):
         sys.exit("这张图还没有草稿：%r。先看 python navdata.py pack list" % name)
+    edit_root = pdir
+    pdir = P.runtime_dir(edit_root)
     man = {}
     try:
-        man = read_json(os.path.join(pdir, "manifest.json")) or {}
+        man = read_json(os.path.join(edit_root, "manifest.json")) or {}
     except (OSError, ValueError):
         pass
     fp = str(man.get("fp") or "")
@@ -1904,15 +1926,16 @@ def cmd_pack_list(args):
     print("| --- | --- | --- | --- | --- | --- |")
     for n in names:
         pdir = _resolve_draft(os.path.join(root, *n.split("/")))
+        rdir = P.runtime_dir(pdir)
         try:
             man = read_json(os.path.join(pdir, "manifest.json")) or {}
         except (OSError, ValueError):
             man = {}
         fp = str(man.get("fp") or "")
         if not fp:
-            txts = [f for f in os.listdir(pdir) if _DRAFT_TXT.match(f)]
+            txts = [f for f in os.listdir(rdir) if _DRAFT_TXT.match(f)]
             fp = txts[0][:-4] if txts else ""
-        nd, ed = edit_counts(os.path.join(pdir, fp + ".txt")) if fp else (0, 0)
+        nd, ed = edit_counts(os.path.join(rdir, fp + ".txt")) if fp else (0, 0)
         kind = draft_kind(pdir) if _is_pack(pdir) else "inc"
         print("| %s | %s | %s %s | %s | node %d / edge %d%s | %s |" % (
             n, man.get("name", "-"), man.get("level", "?"), man.get("label", ""), fp or "-", nd, ed,
@@ -1944,11 +1967,13 @@ def cmd_pack_new(args):
     if not fp:
         sys.exit("%s 没有指纹（这张图没有路点图，草稿对它没有意义）" % args.level)
     folder = map_table.folder_name(info["level"], info.get("scene") or "", info.get("label") or "")
-    pdir = draft_dir(folder)
+    pdir = P.edit_dir(folder)              # 草稿根：<图>\edit\；运行时文件进 <图>\edit\output\
     if os.path.isdir(pdir) and _is_pack(pdir) and not getattr(args, "force", False):
         sys.exit("这张图已经有草稿：%s\n要重做请加 --force（只覆盖草稿，成品不受影响）" % pdir)
     os.makedirs(pdir, exist_ok=True)
-    dst = os.path.join(pdir, fp + ".txt")
+    odir = os.path.join(pdir, P.OUT_SUB)
+    os.makedirs(odir, exist_ok=True)
+    dst = os.path.join(odir, fp + ".txt")
     grow = bool(getattr(args, "grow", False))
     keep = bool(getattr(args, "keep", False))
     if grow and keep:
@@ -1978,7 +2003,7 @@ def cmd_pack_new(args):
                 f.write("# ucf-navedit v1 fp=%s\n" % fp)
             source = "empty"
             print("成品里还没有这张图：已建一份空清单")
-    with open(os.path.join(pdir, "nogen.txt"), "w", encoding="utf-8") as f:
+    with open(os.path.join(odir, "nogen.txt"), "w", encoding="utf-8") as f:
         f.write("")
     man = {
         "name": "%s_%s" % (info.get("scene") or info["level"], time.strftime("%Y%m%d")),
@@ -1999,7 +2024,7 @@ def cmd_pack_new(args):
     write_json(os.path.join(pdir, "manifest.json"), man)
     sync_draft_mark(pdir)          # edit\_建法-*.txt：文件名把建法说清楚
     print("")
-    print("已建草稿：%s" % pdir)
+    print("已建草稿：%s（运行时文件在 %s）" % (pdir, odir))
     print("  名称 %s   地图 %s(%s)   指纹 %s" % (man["name"], info["label"], info["level"], fp))
     print("下一步：控制台 → 人机路点 → 编辑中 → 地图（%s）→ 开始游戏" % info["label"])
     return 0
@@ -2141,9 +2166,9 @@ def pack_store_remove(name, hard=False):
     """
     pdir, _man, fp = find_pack(name)
     nd, ed = edit_counts(os.path.join(pdir, fp + ".txt"))
-    # 新布局 pdir 是 <图>\edit\，父级 <图>\ 才是图文件夹；老布局的包目录整份挪
+    # 新布局 pdir 是 <图>\edit\output\，父级再往上是 <图>\；老布局的包目录整份挪
     whole = not (is_map_folder(pdir) or is_map_folder(os.path.dirname(pdir)))
-    draft = [] if whole else pack_draft_files(pdir)
+    draft = [] if whole else pack_draft_files(P.edit_root_of(pdir))
     if not whole and not draft:
         sys.exit("这张图没有草稿文件可删（manifest.json / <指纹>.txt / nogen.txt / _建法-*.txt）：%s" % pdir)
     if hard:

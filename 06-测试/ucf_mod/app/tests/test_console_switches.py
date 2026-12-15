@@ -47,14 +47,12 @@ TABS = ["地图", "可视化"]             # 「测试数据」「数据」「�
 CUSTOM = {"wp_menu": "人机路点", "wp_autoground": "人机路点",
           "bot_crouchjump": "录制", "bot_crouchwalk": "录制"}
 # 2026-11-19：可视化改成逐类开关（读+画同一颗），全部落在「可视化」页
-# 2026-11-20：加 vis_compass（方向罗盘，东南西北）——它不读游戏数据，但同样是
-#              「画不画」，所以和可走面一样归在「可视化」页并在 editor.c 里读。
 # 2026-11-21：原始轨迹采集搬进新页「日志采集」；
 #              该页的开关不在 GROUPS 里，单独定义在控制台的 DEV_ITEMS。
 # 2026-11-26：vis_guard（旧守卫 Bot_GuardArea/GuardPos）已删 —— 游戏没用这份数据。
 VIS_DATA = ("vis_nodes", "vis_crouch", "vis_nano", "vis_alabel", "vis_born",
             "vis_supply", "vis_box", "vis_jump", "vis_nmlink", "vis_bot", "vis_bot_all",
-            "vis_pathtest", "vis_tag", "navmesh_show", "vis_compass")
+            "vis_pathtest", "vis_tag", "navmesh_show")
 DEV_PAGE = "日志采集"
 
 
@@ -141,6 +139,7 @@ def main():
         assert seen.get(key) == "可视化", \
             "可视化开关 %s 必须在「可视化」页（2026-11-19 用户要求）" % key
     assert "vis_player_marks" not in seen, "玩家坐标记录已删除，不能再出现在任何页"
+    assert "vis_compass" not in seen, "方向罗盘已删除，不能再出现在任何页"
 
     # 2026-12-02 拆分后没有 editor.c 了：拼所有 .c 做静态检索
     src_dir = os.path.join(PROJ, "src")
@@ -165,6 +164,7 @@ def main():
     assert live.get("visualizer") == "on" and live.get("vis_jump") == "jump", \
         "LIVE_VIS_KEYS 映射不对"
     assert "vis_player_marks" not in live, "玩家坐标记录已删除，LIVE_VIS_KEYS 不能再有"
+    assert "vis_compass" not in live, "方向罗盘已删除，LIVE_VIS_KEYS 不能再有"
     for key, field in live.items():
         assert key in seen, "实时下发的开关 %s 不在任何页" % key
         assert ('sscanf(line, "%s=%%d"' % field) in editor_c, \

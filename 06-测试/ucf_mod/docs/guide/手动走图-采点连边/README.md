@@ -43,7 +43,7 @@
 
 ### 3.2 文件
 
-`<图>\edit\walk_graph\seg_<YYYYmmdd-HHMMSS>.txt`，UTF-8。**一次「开始走图」= 一个文件**，下一段和上一段没有关系。
+`<图>\edit\input\walk_graph\seg_<YYYYmmdd-HHMMSS>.txt`，UTF-8。**一次「开始走图」= 一个文件**，下一段和上一段没有关系。
 
 ```text
 # ucf-walk-graph v1 gap=2.00 dup=0.35 link=6.00 rise=0.60 ny=0.96 sect=8
@@ -79,7 +79,7 @@ dat=<UTF-8 路径>
 
 | 数据 | 形态 | 谁用 | 和本文的关系 |
 | --- | --- | --- | --- |
-| `walk_graph.txt` | 稀疏三维点 + 边 | 本文工具、导出点图包 | 点图数据；同一个 x、z 可以多层 |
+| `seg_*.txt` | 稀疏三维点 + 边 | 本文工具、导出点图包 | 点图数据；同一个 x、z 可以多层 |
 | `<指纹>.txt` | `node add` / `edge add` 增量包 | 插件 `nav_apply_grow` | 导出目标；人机实际走的是它 |
 | 录制结果 | 一条链 | 录制页复盘、落盘 | 第 1 种方法；本文包含它的走线段 |
 
@@ -311,7 +311,7 @@ static int wg_los(const V3* a, const V3* b) {
 
 ```powershell
 python app/tools/geo/walkgraph.py stats ^
-  --graph "06-测试/ucf_mod/data/maps/<图>/edit/walk_graph/walk_graph.txt"
+  --graph "06-测试/ucf_mod/data/maps/<图>/edit/input/walk_graph/seg_<时间>.txt"
 ```
 
 输出节点数、边数（walk / ray 分开）、连通块数、最大块占比、孤立点、平均度、最长边、bbox、按高度分层点数。连通块 > 1 时打印每块的一个代表点，照着坐标去补走。
@@ -320,11 +320,11 @@ python app/tools/geo/walkgraph.py stats ^
 
 ```powershell
 python app/tools/geo/walkgraph.py export ^
-  --graph "06-测试/ucf_mod/data/maps/<图>/edit/walk_graph/walk_graph.txt" ^
+  --graph "06-测试/ucf_mod/data/maps/<图>/edit/input/walk_graph/seg_<时间>.txt" ^
   --fp <指纹> ^
   --map-json "06-测试/ucf_mod/data/maps/<图>/edit/map.json" ^
-  --merge "06-测试/ucf_mod/data/maps/<图>/edit/<指纹>.txt" ^
-  --out "06-测试/ucf_mod/data/maps/<图>/edit/walk_graph_<指纹>.txt"
+  --merge "06-测试/ucf_mod/data/maps/<图>/edit/output/<指纹>.txt" ^
+  --out "06-测试/ucf_mod/data/maps/<图>/edit/input/walk_graph_<指纹>.txt"
 ```
 
 导出做四件事。
@@ -334,7 +334,7 @@ python app/tools/geo/walkgraph.py export ^
 - `--merge` 给的现有包里 0.35 m 内的点直接复用，边改写到保留的点上；端点合并成同一个点的边丢掉；输出是「现有包 + 新增行」的完整包，覆盖前仍要备份；
 - 统计输出包的总编辑行数（现有包 + 新增节点 + 2 × 新增边），超过 8192 就报错，提示先删边或分块。
 
-不给 `--merge` 时只输出走图这一份，适合新图或纯点图。成品固定写 `edit\walk_graph_<指纹>.txt`；插件不读这个文件，按钮会再复制一份到 `edit\<指纹>.txt` 让插件读。
+不给 `--merge` 时只输出走图这一份，适合新图或纯点图。成品固定写 `edit\input\walk_graph_<指纹>.txt`；插件不读这个文件，按钮会再复制一份到 `edit\output\<指纹>.txt` 让插件读。
 
 **grow 和 keep 二选一，不要混。** 按钮和工具都通过 `--merge` 原样保留现有包的模式：
 
@@ -349,29 +349,32 @@ python app/tools/geo/walkgraph.py export ^
 
 ```text
 data/maps/<图>/edit/
-  walk_graph/
-    walk_graph.txt                 原料，插件追加、可重走
-    walk_graph_<指纹>.bak-<时间>.txt        上次成品备份
-    walk_graph_<指纹>.live-bak-<时间>.txt   上次现役包备份
-  walk_graph_<指纹>.txt            成品（名字带 walk_graph_ 前缀；工具生成）
-  <指纹>.txt                       现役副本，插件唯一读的就是它
-  map.json                         原生点；--map-json 用它校准 Y_FIX
+  output/
+    <指纹>.txt                     现役副本，插件唯一读的就是它
+  input/
+    walk_graph/
+      seg_<时间>.txt                每一段走图原料
+      .last_install.json            上次安装记录
+    walk_graph_<指纹>.txt           成品（名字带 walk_graph_ 前缀；工具生成）
+  _backup/
+    walk_graph/                     安装前备份
+  map.json                          原生点；--map-json 用它校准 Y_FIX
 log/
-  walk_graph.log / .status         会话日志 / 控制台计数
-app/tools/geo/walkgraph.py         工具代码，不放数据
+  walk_graph.log / .status          会话日志 / 控制台计数
+app/tools/geo/walkgraph.py          工具代码，不放数据
 ```
 
 按钮会自动备份；命令行手动装时先备份现役包，再复制成品。
 
 ```powershell
-Copy-Item "…\edit\<指纹>.txt" "…\edit\walk_graph\walk_graph_<指纹>.live-bak-<时间>.txt" -Force
-Copy-Item "…\edit\walk_graph_<指纹>.txt" "…\edit\<指纹>.txt" -Force
+Copy-Item "…\edit\output\<指纹>.txt" "…\edit\_backup\walk_graph\walk_graph_<指纹>.live-bak-<时间>.txt" -Force
+Copy-Item "…\edit\input\walk_graph_<指纹>.txt" "…\edit\output\<指纹>.txt" -Force
 ```
 
 ### 8.3 JSON
 
 ```powershell
-python app/tools/geo/walkgraph.py json --graph <图>\edit\walk_graph\walk_graph.txt --out <图>\edit\walk_graph\walk_graph.json
+python app/tools/geo/walkgraph.py json --graph <图>\edit\input\walk_graph\seg_<时间>.txt --out <图>\edit\input\walk_graph\walk_graph.json
 ```
 
 格式 `{"nodes":[[x,y,z],...],"edges":[[a,b,"walk|ray"],...]}`，给三维查看器或外部工具用。视频里的网页查看器（179 点 / 773 边 / 21 条路径）就是这个用途，本项目暂时只出 JSON，不做前端。
@@ -380,12 +383,12 @@ python app/tools/geo/walkgraph.py json --graph <图>\edit\walk_graph\walk_graph.
 
 像录制一样：**一次「开始走图」= 一段，走完这段就完成这一段**。下一段从 0 点起，和上一段没有关系。
 
-1. 点「开始走图」：插件在 `edit\walk_graph\` 新建 `seg_<YYYYmmdd-HHMMSS>.txt`，
+1. 点「开始走图」：插件在 `edit\input\walk_graph\` 新建 `seg_<YYYYmmdd-HHMMSS>.txt`，
    内存里清空，不读上一段；节点 id 从 0 开始。
 2. 走完点「停止走图」：这一段就写完了，文件留着。
 3. 控制台「段」下拉框里选中这一段，点「生成并安装（本段）」：只导这一段，
    和现役 `<指纹>.txt` 合并时按 2 m 去重（避免和之前段落的点重复），成品另存
-   `edit\walk_graph_<指纹>.txt`。
+   `edit\input\walk_graph_<指纹>.txt`。
 4. 想再走一块：再点「开始走图」，新的一段，互不影响；地图的点图按段累加（每个段各装各的）。
 
 段文件之间没有先后依赖：删掉某一段不影响别的段；也可以只重新生成其中一段。
@@ -394,7 +397,7 @@ python app/tools/geo/walkgraph.py json --graph <图>\edit\walk_graph\walk_graph.
 
 下拉框会跟着走：每走完一段，「段」自动切到刚走完的那一段（手动选了旧段不会被顶掉，除非又走了新段）。同一段重复安装时状态行会提示「这一段上次已经装过」。
 
-**装错了**：点「撤销上次安装」。安装前会写 `edit\walk_graph\.last_install.json`，记录现役包
+**装错了**：点「撤销上次安装」。安装前会写 `edit\input\walk_graph\.last_install.json`，记录现役包
 和成品包各自的备份；撤销按它还原，再发一条 `apply` 让游戏重载。原来没有现役包的话，撤销会把
 这次装的删掉。
 
@@ -413,7 +416,7 @@ python app/tools/geo/walkgraph.py json --graph <图>\edit\walk_graph\walk_graph.
 
 ### 9.1 位置
 
-`app/tabs/dev/tab.py` 的 `build_dev_tab()` 里已经接好 `self.build_walk_card(body)`，排在原始轨迹采集后面。
+`app/tabs/walk/tab.py` 的 `build_walk_tab()` 里已经接好 `self.build_walk_card(body)`，走图在「路线制作 → 走图」页。
 
 ### 9.2 卡片内容
 
@@ -428,10 +431,10 @@ python app/tools/geo/walkgraph.py json --graph <图>\edit\walk_graph\walk_graph.
 │ 跨过去的捷径要三根射线都通才连。                          │
 │ 游戏里：绿色线网=边，青色点=节点，黄色折线=本次走的路，   │
 │ 左上角一行字=点数/边数。                                  │
-│ 产物：edit\walk_graph\walk_graph.txt · log\walk_graph.log  │
+│ 产物：edit\input\walk_graph\seg_*.txt · log\walk_graph.log │
 │                                                            │
 │ [开始走图] [停止走图] [生成并安装（本段）]                │
-│ [打开地图数据文件夹] → walk_graph\walk_graph.txt            │
+│ [打开地图数据文件夹] → input\walk_graph\seg_*.txt            │
 │ [打开 log 文件夹]    → walk_graph.log · walk_graph.status   │
 │ ● 走图中：点 179 · 边 773（本次 +12/+31）                  │
 └────────────────────────────────────────────────────────────┘
@@ -445,8 +448,8 @@ python app/tools/geo/walkgraph.py json --graph <图>\edit\walk_graph\walk_graph.
 | --- | --- |
 | 开始走图 | `write_nav_cmd("walk", "", "", {"act": "start"})`，按钮置灰，700 ms 后开始轮询 |
 | 停止走图 | `{"act": "stop"}`，恢复按钮 |
-| 生成并安装点图 | 跑 `walkgraph.py export`（带 `--map-json`、`--merge`）写成品 `edit\walk_graph_<指纹>.txt`；备份后复制到 `edit\<指纹>.txt`，再发 `cmd=apply` 重载；`grow` / `keep` 跟现有包走 |
-| 打开地图数据文件夹 | `os.startfile(PACKS)`，和跟随卡片一致 |
+| 生成并安装（本段） | 跑 `walkgraph.py export`（带 `--map-json`、`--merge`）写成品 `edit\input\walk_graph_<指纹>.txt`；备份到 `edit\_backup\walk_graph\` 后复制到 `edit\output\<指纹>.txt`，再发 `cmd=apply` 重载；`grow` / `keep` 跟现有包走 |
+| 打开地图数据文件夹 | `os.startfile(PACKS)` |
 | 打开 log 文件夹 | `os.startfile(LOG_DIR)` |
 
 插件侧命令长这样。
@@ -477,7 +480,7 @@ link=6.0       # 可选，缺省用 WG_LINK
 | `src/ed_sample.c` | 在 `gf_*` 后面加 `wg_*` 实现。复用同文件的 `tr_player`、`tr_read_player`、`gfp`、`g_mapDirName`、`ucf_log_file`；新增 `wg_player_center`、`wg_ground_here`、`wg_paths`、`wglog`、`wg_status`、`wg_draw` |
 | `src/ed_core.c` | `nav_cmd_tick` 里解析 `gap=` / `link=`；`cmd=walk` 分派；心跳里 `gf_tick()` 后面加 `wg_tick()` |
 | `src/ed_vis.c` | 场景加载处 `gf_scene_off()` 旁边加 `wg_scene_off()` |
-| `app/tabs/dev/tab.py` | `build_walk_card` + `walk_start / walk_stop / walk_poll` |
+| `app/tabs/walk/tab.py` | `build_walk_card` + `walk_start / walk_stop / walk_poll` |
 | `app/tools/geo/walkgraph.py` | 统计 / 导出 / JSON |
 | `app/tests/test_walkgraph.py` | 解析、连通块、导出、8192 上限的单测 |
 
@@ -507,7 +510,7 @@ static char     g_wgMap[160];
 
 ### 10.3 落盘与读回
 
-`wg_paths(force)` 和 `gf_paths` 同一套：图名优先 `g_mapDirName`，其次 `g_packName`，拼 `<root>\<图>\edit\walk_graph\walk_graph.txt`；目录不存在就建；认不出图退回日志目录。进图后图名变了要重算路径、补文件头、读回，和 `gf_step` 一样。`wg_header` 只在新建 / 空文件时写头。`wg_load` 读回 `N` / `E` 行，按 id 建索引，重复 id 丢弃，边端点不存在也丢弃。
+`wg_paths(force)` 和 `gf_paths` 同一套：图名优先 `g_mapDirName`，其次 `g_packName`，拼 `<root>\<图>\edit\input\walk_graph\`；目录不存在就建；认不出图退回日志目录。每次开走新建一个 `seg_<时间>.txt`，`wg_reset()` 清空内存，不读旧段；换图时 `wg_stop()` 结束当前段，不再切图续写。`wg_header` 只在新建 / 空文件时写头，节点 / 边按 id 索引，重复 id 丢弃，边端点不存在也丢弃。
 
 节点和边追加写。新点落盘写 1 行 `N` 加 0~9 行 `E`；复用旧点只写 `E`。写完 `fclose`。写失败只提示一次，已采的留在内存里。
 
@@ -546,7 +549,7 @@ if (!strcmp(cmd, "walk")) {
 | 连通块很多 | 平行线太稀、楼层之间没走楼梯、坡上没有补点（跨度 > 3 m） | 跑 `stats` 看每块代表点，补走缺口；楼梯和坡都正常走，别跳 |
 | 边穿过墙 | 多半是 `walk` 边跨了拐角；`ray` 边也可能从门洞、窗口穿过去 | 拐角处放慢或把 `WG_GAP` 调小；导出前用 `stats` 的 bbox 和截图核对 |
 | 人机不走新图 | 没导出 / 没装包 / 超过 8192 行 / y 偏了 | 看 `naved: applied` 的节点数；`stats` 看 y 范围；重新导出并备份 |
-| 节点浮空或埋地 | `Y_FIX` 不对，或者节点 y 用了容器中心 | 节点 y 必须是 `hit.y`；导出抬 1.48 m |
+| 节点浮空或埋地 | `Y_FIX` 不对，或者节点 y 用了容器中心 | 节点 y 必须是 `hit.y`；导出按 `Y_FIX` 抬（默认 1.48 m，带 `--map-json` 自动校准） |
 | 导出撞 8192 | 扇区太密、连边半径太大 | 把 `WG_SECT` 改成 4（编译期常量），或者把 `WG_LINK` 降到 4.5 m、分块导出 |
 | 采样时游戏卡 | 每 250 ms 查周围节点，节点几千 | 空间格只查 3×3；画面上限 1200 条边 |
 

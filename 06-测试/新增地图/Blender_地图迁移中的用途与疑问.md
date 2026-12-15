@@ -18,7 +18,7 @@
 
 版本要求：3.x / 4.x / 5.x 都能用（本机实测 5.3），对版本不敏感。
 
-本案例文件：`D:\trae_project\ucf1.7-modifier\06-测试\新增地图\地图原始文件\ForbiddenTD_Classic.GLB`
+本案例文件：`D:\trae_project\ucf1.7-modifier\06-测试\新增地图\01-纯模型\紫禁城\ForbiddenTD_Classic.GLB`
 
 ---
 

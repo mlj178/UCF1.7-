@@ -1139,9 +1139,12 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
                 env.pop(k, None)
             note = "mod + 纯面图 %s（不套路线：这张图没有点图）" % (pk.get("label") or pk.get("map"))
         elif pk.get("on") and pk.get("name"):
-            # 一图一夹：草稿在 <图>\edit\，包名带一层子目录（插件 pack_ok_id 允许「图\子目录」）
+            # 一图一夹：运行时文件在 <图>\edit\output\（2026-12-15 起）；老布局退回 <图>\edit\
             draft = os.path.join(PACKS, pk["name"])
-            if os.path.isdir(os.path.join(draft, P.EDIT_SUB)):
+            ed = os.path.join(draft, P.EDIT_SUB)
+            if os.path.isdir(os.path.join(ed, P.OUT_SUB)):
+                env["UCF_PACK"] = pk["name"] + "\\" + P.EDIT_SUB + "\\" + P.OUT_SUB
+            elif os.path.isdir(ed):
                 env["UCF_PACK"] = pk["name"] + "\\" + P.EDIT_SUB
             else:
                 env["UCF_PACK"] = pk["name"]   # 还没迁移的旧布局：草稿在 <图>\ 根下

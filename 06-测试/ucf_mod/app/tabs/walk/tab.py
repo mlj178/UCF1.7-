@@ -4,7 +4,7 @@ r"""「走图」页：手动走图采点（2026-12-08 落地）。
 
 2026-12-13 用户要求：从「日志采集」页（当时在开发调试栏）搬到新栏「路线制作」，和「录制」并排。
 数据流不变：按钮 -> ucf_navcmd.txt 的 cmd=walk act=start|stop -> 插件 4 Hz 记脚下 ->
-追加 <图>\edit\walk_graph\walk_graph.txt -> walkgraph.py export 成点图包并安装。
+追加 <图>\edit\input\walk_graph\walk_graph.txt -> walkgraph.py export 成点图包并安装。
 """
 
 
@@ -20,7 +20,7 @@ from tkinter import messagebox
 import customtkinter as ctk
 
 from ui.consts import FONT_S
-from ui.env import APP, LOG_DIR, PACKS
+from ui.env import APP, LOG_DIR, PACKS, P
 from ui.packs import write_nav_cmd
 from ui.util import _python, find_log, game_running
 
@@ -44,13 +44,13 @@ class WalkTab:
         self.build_walk_card(body)
 
     # ---- 手动走图采点（2026-12-08）--------------------------------------
-    # 左上角一行字显示点 / 边计数；数据 <图>\edit\walk_graph\walk_graph.txt，状态 log\walk_graph.status。
+    # 左上角一行字显示点 / 边计数；数据 <图>\edit\input\walk_graph\walk_graph.txt，状态 log\walk_graph.status。
     def build_walk_card(self, parent):
         r"""手动走图采点卡片：开始 / 停止 / 计数 / 打开目录。
 
         数据流：按钮 -> ucf_navcmd.txt 的 cmd=walk act=start|stop
                 -> 插件 4 Hz 读玩家脚下，2 m 落点、6 m 内三射线连边
-                -> 追加 <图>\edit\walk_graph\walk_graph.txt（认不出图时退回 log 目录）
+                -> 追加 <图>\edit\input\walk_graph\walk_graph.txt（认不出图时退回 log 目录）
                 -> 会话日志 log\walk_graph.log、实时状态 log\walk_graph.status
         游戏内：绿色线网 = 边，青色点 = 节点，黄色折线 = 本次轨迹，
                 粉色十字 = 最新点；左上角一行字是计数。
@@ -65,11 +65,11 @@ class WalkTab:
                  "平行路线间隔 ≤5 米，射线才连得上。站得住的面都收：平地、斜坡、土丘；"
                  "坡上自动加密补点，曲面上只连走出来的边；腾空 / 跳下不记点。\n"
                  "游戏里：绿色线网=边，青色点=节点，黄色折线=本次走的路，粉色十字=最新点。\n"
-                 "一次「开始走图」= 一段，存成 edit\\walk_graph\\seg_时间.txt，下一段和上一段没关系。\n"
+                 "一次「开始走图」= 一段，存成 edit\\input\\walk_graph\\seg_时间.txt，下一段和上一段没关系。\n"
                  "走完点「生成并安装（本段）」：只把选中的这一段焊进现役 <图>\\edit\\<指纹>.txt"
-                 "（自动备份到 edit\\walk_graph\\），成品另存 walk_graph_<指纹>.txt；grow / keep 跟现有包走。\n"
+                 "（自动备份到 edit\\_backup\\walk_graph\\），成品另存 walk_graph_<指纹>.txt；grow / keep 跟现有包走。\n"
                  "装错了点「撤销上次安装」。\n"
-                 "产物：data\\maps\\<图>\\edit\\walk_graph\\walk_graph.txt（点 + 边）、"
+                 "产物：data\\maps\\<图>\\edit\\input\\walk_graph\\walk_graph.txt（点 + 边）、"
                  "log\\walk_graph.log（会话日志）、log\\walk_graph.status（计数）。",
             font=FONT_S, text_color="#9aa0a6", anchor="w", justify="left",
             wraplength=600).pack(fill="x", padx=12, pady=(0, 6))
@@ -112,7 +112,7 @@ class WalkTab:
                          text_color="#8a8f96", anchor="w").pack(anchor="w", pady=(2, 0))
 
         open_cell(brow_open, "打开地图数据文件夹", 140, lambda: os.startfile(PACKS),
-                  "walk_graph\\walk_graph.txt（<图>\\edit\\walk_graph\\）")
+                  "seg_*.txt（<图>\\edit\\input\\walk_graph\\）")
         open_cell(brow_open, "打开 log 文件夹", 120, lambda: os.startfile(LOG_DIR),
                   "walk_graph.log · walk_graph.status")
         self.wk_stat = ctk.CTkLabel(box, text="没在走。点「开始走图」，进图把能走的地方走一遍。",
@@ -125,8 +125,10 @@ class WalkTab:
 
     # ---- 走图分段：一次「开始走图」= 一个 seg_时间.txt，互不相接 ----------------
     def _walk_paths(self, folder, fp):
-        walkdir = os.path.join(PACKS, folder, "edit", "walk_graph")
-        return walkdir, "", os.path.join(PACKS, folder, "edit", fp + ".txt")
+        ed = os.path.join(PACKS, folder, "edit")
+        walkdir = os.path.join(ed, P.INPUT_SUB, "walk_graph")
+        live = os.path.join(P.runtime_dir(ed), fp + ".txt")
+        return walkdir, "", live
 
     @staticmethod
     def _count_lines(path):
@@ -141,7 +143,7 @@ class WalkTab:
         folder = self.current_folder() if hasattr(self, "current_folder") else ""
         cmap = self.current_map() if hasattr(self, "current_map") else ("", "", "")
         fp = cmap[2] if len(cmap) > 2 else ""
-        walkdir = os.path.join(PACKS, folder, "edit", "walk_graph") if folder else ""
+        walkdir = os.path.join(PACKS, folder, "edit", "input", "walk_graph") if folder else ""
         self._walk_refresh_segments(walkdir or "")
 
     def _walk_refresh_segments(self, walkdir):
@@ -205,7 +207,7 @@ class WalkTab:
         self.after(600, self.refresh_walk_segments)
         self.after(1800, self.refresh_walk_segments)   # 插件写盘慢一点也能自动选中新段
         self.wk_stat.configure(
-            text="已发停止命令。这一段会存成 edit\\walk_graph\\seg_时间.txt；"
+            text="已发停止命令。这一段会存成 edit\\input\\walk_graph\\seg_时间.txt；"
                  "再点「开始走图」是新的一段，和上一段没关系。",
             text_color="#9aa0a6")
 
@@ -259,9 +261,9 @@ class WalkTab:
         2026-12-14：一段一文件。插件每次「开始走图」新建 seg_时间.txt，这里只导
         下拉框选中的那一段，和别的段互不影响。
 
-        成品：edit\walk_graph_<指纹>.txt；现役：edit\<指纹>.txt（插件只读这个）。
+        成品：edit\input\walk_graph_<指纹>.txt；现役：edit\output\<指纹>.txt（插件只读这个）。
         grow / keep 跟现有包走：walkgraph.py --merge 保留原包头和 grow/keep 行，
-        新点、新边追加在后面。安装前备份到 edit\walk_graph\walk_graph_<指纹>.bak-<时间>.txt。
+        新点、新边追加在后面。安装前备份到 edit\_backup\walk_graph\walk_graph_<指纹>.bak-<时间>.txt。
         """
         if self.wk_state in ("starting", "on"):
             self.wk_stat.configure(text="采样还开着：先点「停止走图」再生成", text_color="#c9a227")
@@ -277,7 +279,8 @@ class WalkTab:
             self.wk_stat.configure(text="先在「地图路点管理」页选中这张图（要有草稿和指纹）",
                                    text_color="#c05050")
             return
-        walkdir = os.path.join(PACKS, folder, "edit", "walk_graph")
+        ed = os.path.join(PACKS, folder, "edit")
+        walkdir = os.path.join(ed, "input", "walk_graph")
         self._walk_refresh_segments(walkdir)
         # 下拉框里放的是文件名（seg_时间.txt），完整路径在 _walk_seg_map 里。
         # 2026-12-14：这里以前拿显示出来的文件名直接当路径 isfile，永远判成没选段。
@@ -287,7 +290,7 @@ class WalkTab:
             self.wk_stat.configure(text="先在上面选一段（还没有段就点「开始走图」走一段）",
                                    text_color="#c05050")
             return
-        live = os.path.join(PACKS, folder, "edit", fp + ".txt")
+        live = os.path.join(P.runtime_dir(ed), fp + ".txt")
         mapjson = os.path.join(PACKS, folder, "edit", "map.json")
         self.wk_btn_make.configure(state="disabled")
         self.wk_stat.configure(text="正在生成这一段并安装…（大图要几秒）", text_color="#9aa0a6")
@@ -305,11 +308,14 @@ class WalkTab:
     def _walk_make_worker_inner(self, folder, fp, graph, live, mapjson):
         ts = time.strftime("%Y%m%d-%H%M%S")
         walkdir = os.path.dirname(graph)
-        edit = os.path.dirname(walkdir)
+        edit = os.path.dirname(walkdir)          # <图>\edit\input
         made = os.path.join(edit, "walk_graph_%s.txt" % fp)
         out = os.path.join(walkdir, "walk_graph_%s.tmp.txt" % fp)
+        edit_root = os.path.dirname(edit)
+        bakdir = os.path.join(edit_root, P.BACKUP_SUB, "walk_graph")
         try:
             os.makedirs(walkdir, exist_ok=True)
+            os.makedirs(bakdir, exist_ok=True)
         except OSError as exc:
             self.after(0, lambda m="建 walk_graph 目录失败：%s" % exc: self._walk_make_done(False, m))
             return
@@ -359,11 +365,18 @@ class WalkTab:
             last_seg = ""
         try:
             if made_existed:
-                backup = os.path.join(walkdir, "walk_graph_%s.bak-%s.txt" % (fp, ts))
+                backup = os.path.join(bakdir, "walk_graph_%s.bak-%s.txt" % (fp, ts))
                 shutil.copy2(made, backup)
             if live_existed:
-                live_backup = os.path.join(walkdir, "walk_graph_%s.live-bak-%s.txt" % (fp, ts))
+                live_backup = os.path.join(bakdir, "walk_graph_%s.live-bak-%s.txt" % (fp, ts))
                 shutil.copy2(live, live_backup)
+            for pref in ("walk_graph_%s.bak-" % fp, "walk_graph_%s.live-bak-" % fp):
+                olds = sorted(fn for fn in os.listdir(bakdir) if fn.startswith(pref))
+                for fn in olds[:-5]:
+                    try:
+                        os.remove(os.path.join(bakdir, fn))
+                    except OSError:
+                        pass
             # 记下安装前的状态，「撤销上次安装」按它还原
             with open(os.path.join(walkdir, ".last_install.json"), "w", encoding="utf-8") as f:
                 json.dump({"ts": ts, "seg": graph, "fp": fp, "folder": folder, "live": live,
@@ -422,7 +435,7 @@ class WalkTab:
             return
         if not messagebox.askyesno(
                 "撤销上次安装",
-                "把现役点图恢复成 %s 安装前的样子？\n\n会覆盖 edit\\%s.txt，"
+                "把现役点图恢复成 %s 安装前的样子？\n\n会覆盖 output\\%s.txt，"
                 "然后发重载命令。" % (rec.get("ts", "上次"), fp)):
             return
         try:
@@ -542,4 +555,3 @@ def _read_status(path):
             return out or None
     except OSError:
         return None
-

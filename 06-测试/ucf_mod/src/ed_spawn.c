@@ -495,7 +495,7 @@ float cam_yaw(void) {
   return atan2f(fw.x, fw.z) * 57.29578f;
 }
 
-/* 相机朝向，按「方向」那套约定给（0=北 90=东，和屏幕罗盘 / 朝向工具页同一个数）。
+/* 相机朝向，按朝向那套约定给（0=北 90=东，和朝向工具页同一个数）。
  * 出生点仍然用 cam_yaw（游戏里 SpawnPoint.yaw 是另一套：atan2(x,z)，0=+Z），别混用。 */
 float cam_dir_yaw(void) {
   V3 cp, fw;

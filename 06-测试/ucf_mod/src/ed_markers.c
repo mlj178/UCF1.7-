@@ -24,7 +24,7 @@ static void jump_unregister(P comp);
 static void marker_unregister(MK* m);
 
 
-/* 方向向量 → 角度（0=北=-Z，90=东=+X）。和 compass_bucket 同一套约定。 */
+/* 方向向量 → 角度（0=北=-Z，90=东=+X）。和朝向工具同一套约定。 */
 float yaw_of_dir(const V3* d) {
   float y;
   if (!d) return YAW_NONE;
@@ -45,7 +45,7 @@ float yaw_norm(float yaw) {
   if (y < 0.0f) y += 360.0f;
   return y;
 }
-/* 八分区中文名：复用罗盘那张表，菜单里写「东北 42°」 */
+/* 八分区中文名：北 / 东北 / 东 …，菜单里写「东北 42°」 */
 const char* yaw_zh(float yaw) {
   static const char* const cn[8] = { "北","东北","东","东南","南","西南","西","西北" };
   float a;
@@ -879,7 +879,7 @@ void mk_set_path(void) {
   ucf_mkdir_p(dir);
   if (g_navSearch) {
     /* 成品档：优先用成品目录自带的 markers.txt（发布时随 final 一起走，只读也能生效），
-     * 没有才退回 edit（编辑中的最新数据）。 */
+     * 没有才退回 edit\output（编辑中的最新数据）。 */
     char fp2[MAX_PATH];
     FILE* probe;
     snprintf(fp2, sizeof fp2, "%s\\final\\markers.txt", dir);
@@ -889,7 +889,7 @@ void mk_set_path(void) {
       snprintf(g_file, sizeof g_file, "%s", fp2);
       return;
     }
-    snprintf(dir + strlen(dir), sizeof(dir) - strlen(dir), "\\edit");
+    snprintf(dir + strlen(dir), sizeof(dir) - strlen(dir), "\\edit\\output");
     ucf_mkdir_p(dir);
   }
   snprintf(g_file, sizeof g_file, "%s\\markers.txt", dir);
@@ -913,6 +913,7 @@ static int g_climbMoveN;
 static int g_climbMoveSlot[CLIMB_MOVE_MAX];
 static V3  g_climbMoveFrom[CLIMB_MOVE_MAX];
 static P g_climbBots[64];
+static P g_climbBotObjs[64];     /* 同一只人机的 Bot 对象：读 A* 路径判断它是不是真要爬梯子 */
 static P g_climbLocal;
 static int g_climbBotN;
 static DWORD g_climbScanAt;
@@ -922,6 +923,7 @@ static DWORD g_climbScanAt;
 #define CLIMB_GRACE_MAX 8
 static P g_climbGraceP[CLIMB_GRACE_MAX];
 static DWORD g_climbGraceAt[CLIMB_GRACE_MAX];
+static float g_climbGraceTop[CLIMB_GRACE_MAX];
 
 static void climb_update_ref(CLIMB* c) {
   V3 top, e;
@@ -1124,9 +1126,11 @@ void climb_reset(void) {
   g_climbLocal = 0;
   g_climbScanAt = 0;
   memset(g_climbBots, 0, sizeof g_climbBots);
+  memset(g_climbBotObjs, 0, sizeof g_climbBotObjs);
   memset(g_climb, 0, sizeof g_climb);
   memset(g_climbGraceP, 0, sizeof g_climbGraceP);   /* 换图后旧 Player 指针作废 */
   memset(g_climbGraceAt, 0, sizeof g_climbGraceAt);
+  memset(g_climbGraceTop, 0, sizeof g_climbGraceTop);
   /* 换图 / 重读 markers：梯子槽位整个换掉，撤销记录里的 slot 不再可信 */
   g_climbEdN = 0;
   g_climbRedoN = 0;
@@ -1415,6 +1419,10 @@ int climb_remove_slot(int slot) {
   return 1;
 }
 
+/* 角色 Transform（胶囊中心）比地面/路点系高约 1.35 m；重力约 29~32 m/s²。 */
+#define CLIMB_CENTER_UP 1.35f
+#define CLIMB_GRAV      32.0f
+
 static int climb_inside(const CLIMB* c, const V3* pos) {
   float rad = 0.01745329252f;
   float s = sinf(c->yaw * rad), co = cosf(c->yaw * rad);
@@ -1424,8 +1432,9 @@ static int climb_inside(const CLIMB* c, const V3* pos) {
   float lx = dx * co + dz * s;
   float lz = dx * s - dz * co;
   float mh = 0.35f;
-  float my = 0.35f;  /* 传进来的是脚底，竖直只留一点余量；以前用根 Transform 才要放宽 1 m */
-  if (dy < -my || dy > c->h + my) return 0;
+  float my = 0.35f;
+  float mtop = 0.35f + CLIMB_CENTER_UP;  /* 顶多留 1.7 m：站在平台/从平台口踩空时中心还在上面 */
+  if (dy < -my || dy > c->h + mtop) return 0;
   if (fabsf(lx) > c->w * 0.5f + mh) return 0;
   if (fabsf(lz) > c->d * 0.5f + mh) return 0;
   return 1;
@@ -1455,16 +1464,32 @@ static int climb_grace_on(P pl) {
     if (g_climbGraceP[i] == pl) return (now - g_climbGraceAt[i]) < CLIMB_GRACE_MS;
   return 0;
 }
-static void climb_grace_set(P pl) {
+static float climb_grace_top(P pl) {
+  int i;
+  for (i = 0; i < CLIMB_GRACE_MAX; i++)
+    if (g_climbGraceP[i] == pl) return g_climbGraceTop[i];
+  return 0.0f;
+}
+static void climb_grace_clear(P pl) {
+  int i;
+  for (i = 0; i < CLIMB_GRACE_MAX; i++)
+    if (g_climbGraceP[i] == pl) {
+      g_climbGraceP[i] = 0; g_climbGraceAt[i] = 0; g_climbGraceTop[i] = 0.0f;
+    }
+}
+static void climb_grace_set(P pl, float top) {
   int i, slot = 0;
   DWORD now = GetTickCount();
   for (i = 0; i < CLIMB_GRACE_MAX; i++) {
-    if (g_climbGraceP[i] == pl) { g_climbGraceAt[i] = now; return; }
+    if (g_climbGraceP[i] == pl) {
+      g_climbGraceAt[i] = now; g_climbGraceTop[i] = top; return;
+    }
     if (!g_climbGraceP[i]) { slot = i; break; }
     if (now - g_climbGraceAt[i] > CLIMB_GRACE_MS) { slot = i; break; }
   }
   g_climbGraceP[slot] = pl;
   g_climbGraceAt[slot] = now;
+  g_climbGraceTop[slot] = top;
 }
 /* 给速度朝 (dx,dz) 推一下：水平 speed，另外抬一点，帮它跨过平台边沿。 */
 static void climb_push(P pl, float dx, float dz, float speed, float up) {
@@ -1478,38 +1503,54 @@ static void climb_push(P pl, float dx, float dz, float speed, float up) {
   *(float*)((char*)vel + PV_VELOCITY + 8) = dz / len * speed;
 }
 
-/* 到顶但上不去：离顶端不到 0.55 m、竖直速度几乎为 0、顶上有接地点。
- * 返回 1 = 已经把人从攀爬状态里送出去。 */
+/* 2026-12-15（第二次）：到顶跨平台。
+ * climb 行和节点是地面/路点系，而 Player 的 Transform 在胶囊中心、比地面高约 1.35 m：
+ * 人机爬梯爬到顶时中心在 y≈25.1，而站上平台需要中心到 25.12+1.35≈26.47，差 1.35 m。
+ * 人机到顶后目标（平台路点 y=25.1）已经在脚下，它不会再给"向上"的输入，
+ * 光靠一次 2.4 m/s 的小推不够跨这 1.35 m（之前会滑到平台口边上抖动）。
+ * 这里改成：到顶停住（vy 很小）时，按到接点的水平距离和到平台站立高度的高差算一段
+ * 抛物线——竖直初速按 v=sqrt(2*g*(rise+0.22))，水平速度按 (d+0.15)/上升时间，
+ * 跳到接地点上方再落回平台；没跳上去（掉回梯口）由宽限取消 + 重新挂梯兜底。 */
 static int climb_top_landing(P pl, CLIMB* c, const V3* pos, int bot) {
-  float top, dy, dx, dz, d;
+  float top, dy, dx, dz, d, rise, vup, hspd, tasc;
   P vel;
   if (!c || !pos) return 0;
   if (c->anchorTop < 0) return 0;
   top = c->p.y + c->h;
   dy = top - pos->y;
-  if (dy > 0.55f || dy < -0.50f) return 0;          /* 不在顶端附近 */
+  if (dy < -0.50f || dy > 0.85f) return 0;          /* 不在顶端附近 */
   vel = *(P*)((char*)pl + PL_VELDATA);
   if (vel && pr_readable((char*)vel + PV_VELOCITY, 12)) {
     float vy = *(float*)((char*)vel + PV_VELOCITY + 4);
-    if (vy > 0.6f || vy < -1.2f) return 0;          /* 还在往上冲 / 正在掉：先别插手 */
+    if (vy > 2.2f || vy < -2.2f) return 0;          /* 还在往上冲 / 正在掉：先别插手 */
   }
   dx = c->anchorTopP.x - pos->x;
   dz = c->anchorTopP.z - pos->z;
   d = sqrtf(dx * dx + dz * dz);
-  if (d < 0.10f || d > 2.50f) return 0;             /* 接点太远：推也推不过去 */
-  climb_push(pl, dx, dz, 2.4f, 2.4f);
+  if (d < 0.05f || d > 2.50f) return 0;
+  rise = (c->anchorTopP.y + CLIMB_CENTER_UP) - pos->y;   /* 到平台站立中心的高差 */
+  if (rise < 0.05f) rise = 0.05f;
+  if (rise > 2.60f) return 0;
+  vup = sqrtf(2.0f * CLIMB_GRAV * (rise + 0.22f));
+  if (vup > 11.5f) vup = 11.5f;
+  tasc = vup / CLIMB_GRAV;
+  if (tasc < 0.20f) tasc = 0.20f;
+  hspd = (d + 0.15f) / tasc;
+  if (hspd < 1.8f) hspd = 1.8f;
+  if (hspd > 3.8f) hspd = 3.8f;
+  climb_push(pl, dx, dz, hspd, vup);
   climb_set_stair(pl, 0);
-  climb_grace_set(pl);
-  elog("climb: #%d top exit (%s) at %.2f %.2f %.2f -> 朝接点 (%.2f %.2f %.2f) 推 %.2f m",
+  climb_grace_set(pl, top);
+  elog("climb: #%d top exit (%s) at %.2f %.2f %.2f -> 接点 (%.2f %.2f %.2f) d=%.2f rise=%.2f v=%.2f h=%.2f",
        c->id, bot ? "bot" : "player", pos->x, pos->y, pos->z,
-       c->anchorTopP.x, c->anchorTopP.y, c->anchorTopP.z, d);
+       c->anchorTopP.x, c->anchorTopP.y, c->anchorTopP.z, d, rise, vup, hspd);
   return 1;
 }
 
-/* 判定位置用脚底，不用 Player 根 Transform：根 Transform 在胶囊中心，比脚高约 0.9 m。
- * 以前拿根 Transform 去比，竖直方向只能放宽 1 m 去凑；结果人机爬到一根梯子顶上
- * 还留在"体积里"，状态交不上去，就悬在接缝上（2026-12-12 的 trace：
- * 12.23 / 12.46 悬停 24~29 秒，反复第一次进图都卡在这）。 */
+/* Player 给的 Transform 在胶囊中心，比地面/路点系高约 1.35 m（站在底层地板时读到 1.27，
+ * 地面上 / 路点里是 -0.13；站在顶平台 25.12 时读到 26.42）。
+ * 攀爬判定（体积、到顶、宽限）都用这个 Transform 坐标去和 climb 行的地面系数值比，
+ * 需要补高差时显式加 CLIMB_CENTER_UP（见 climb_top_landing）。 */
 static int climb_pos(P pl, V3* out) {
   P tr;
   if (!pl || !out) return 0;
@@ -1526,15 +1567,50 @@ static int climb_pos(P pl, V3* out) {
  *   2. 顶已经低于脚底的那根不再挂状态（等于"这根据说爬完了"），避免人机到了
  *      一根的顶端又被按钮回攀爬、悬在半空；
  *   3. 原生的 climbStair（不是我们设的）永远优先，绝不抢。 */
-static void climb_process_one(P pl, int bot) {
+/* 2026-12-15：人机只在「A* 路径真要上下楼」时才挂梯子。
+ * 路径里有一个点落在某根梯子的生成节点水平 0.25 m 内、且和当前脚底高差 >= 2.4 m → 真爬；
+ * 同层路过的、在梯子脚下横穿的、在顶平台上过路的人机都不挂，免得被攀爬体积吸住。
+ * 读不到路径（对象没就绪 / 不是人机）返回 1，保持老行为。 */
+static int climb_bot_path_wants(P botObj, const CLIMB* c, const V3* feet) {
+  P path, lst;
+  int n, i, k;
+  V3 p;
+  if (!botObj || !pr_readable((char*)botObj + 0x80, 4)) return 1;
+  path = *(P*)((char*)botObj + 0x80);
+  if (!path || !pr_readable(path, 0x40)) return 1;
+  lst = *(P*)((char*)path + 0x2C);
+  if (!lst || !pr_readable(lst, 0x20)) return 1;
+  n = *(int*)((char*)lst + 0xC);
+  if (n <= 0) return 0;
+  if (n > 512) n = 512;
+  for (i = 0; i < n; i++) {
+    if (arr_v3(*(P*)((char*)lst + 0x8), i, &p) != 1) break;
+    if (fabsf(p.y - feet->y) < 2.0f) continue;
+    for (k = 0; k < c->nodeN; k++) {
+      float dx = p.x - c->nodePos[k].x, dz = p.z - c->nodePos[k].z;
+      if (dx * dx + dz * dz <= 0.0625f) return 1;
+    }
+  }
+  return 0;
+}
+
+static void climb_process_one(P pl, P botObj, int bot) {
   P cs;
   V3 pos;
   CLIMB* cur = 0;
   CLIMB* on = 0;
-  int i, ours = 0;
+  int i, ours = 0, gnd = 0;
   if (!pl || !uobj_live(pl)) return;
-  if (!climb_pos(pl, &pos)) return;
-  if (climb_grace_on(pl)) return;          /* 刚从顶上送出去：给它落地 + 重新寻路的时间 */
+  if (!climb_pos(pl, &pos)) return;        /* pos = 角色 Transform（胶囊中心），地面系数值 + 1.35 */
+  gnd = *(unsigned char*)((char*)pl + PL_GROUNDED) ? 1 : 0;
+  if (climb_grace_on(pl)) {
+    float gtop = climb_grace_top(pl);
+    if (!gnd && gtop > 0.0f && pos.y < gtop - 0.45f) {
+      climb_grace_clear(pl);               /* 没跨上平台、掉回梯口：取消宽限，允许重新挂 */
+    } else {
+      return;                              /* 刚从顶上送出去：给它落地 + 重新寻路的时间 */
+    }
+  }
   cs = climb_stair(pl);
   for (i = 0; i < CLIMB_MAX; i++) {
     if (cs && cs == g_climb[i].refTr) { on = &g_climb[i]; ours = 1; break; }
@@ -1546,9 +1622,10 @@ static void climb_process_one(P pl, int bot) {
     float top;
     if (!c->refGo || !c->live) continue;
     if (!(c->flags & (bot ? 1 : 2))) continue;
-    if (!climb_inside(c, &pos)) continue;
     top = c->p.y + c->h;
-    if (top <= pos.y) continue;            /* 这根的顶已经在脚下了 */
+    if (pos.y > top + 1.0f) continue;                /* 中心已经高过顶面 1 m 以上（站在平台/跨上去了） */
+    if (!ours && gnd && pos.y > top - 0.15f) continue; /* 站在顶面 / 平台上的：不挂 */
+    if (!climb_inside(c, &pos)) continue;
     if (!cur || top > (cur->p.y + cur->h)) cur = c;
   }
   if (!cur) {
@@ -1560,6 +1637,17 @@ static void climb_process_one(P pl, int bot) {
   }
   if (cs && !ours) return;                 /* 原生 / 别人的触发器优先 */
   if (on == cur) return;                   /* 已经挂在正确的那根上 */
+  if (!ours && bot) {
+    if (!climb_bot_path_wants(botObj, cur, &pos)) {
+      float vy = 0.0f;
+      P vel = *(P*)((char*)pl + PL_VELDATA);
+      if (vel && pr_readable((char*)vel + PV_VELOCITY, 12))
+        vy = *(float*)((char*)vel + PV_VELOCITY + 4);
+      /* 半空 / 中段（从平台口踩空、顶上一把没跨上去）掉回体积里的：照抓，别自由落体 */
+      if (!(!gnd && vy < 0.5f && pos.y - cur->p.y > 2.4f))
+        return;
+    }
+  }
   climb_set_stair(pl, cur->refTr);
   if (!ours) {
     climb_clear_gravity(pl);
@@ -1612,7 +1700,10 @@ void climb_tick(void) {
           P pl;
           if (!b || !uobj_live(b)) continue;
           pl = *(P*)((char*)b + 0x24);   /* Bot.thisPlayer */
-          if (pl && uobj_live(pl) && g_climbBotN < 64) g_climbBots[g_climbBotN++] = pl;
+          if (pl && uobj_live(pl) && g_climbBotN < 64) {
+            g_climbBotObjs[g_climbBotN] = b;
+            g_climbBots[g_climbBotN++] = pl;
+          }
         }
       }
     }
@@ -1629,8 +1720,8 @@ void climb_tick(void) {
       }
     }
   }
-  for (i = 0; i < g_climbBotN; i++) climb_process_one(g_climbBots[i], 1);
-  if (g_climbLocal) climb_process_one(g_climbLocal, 0);
+  for (i = 0; i < g_climbBotN; i++) climb_process_one(g_climbBots[i], g_climbBotObjs[i], 1);
+  if (g_climbLocal) climb_process_one(g_climbLocal, 0, 0);
 }
 
 void climb_adjust(int what, float delta) {

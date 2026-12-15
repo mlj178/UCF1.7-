@@ -12,7 +12,8 @@ r"""控制台 0.2 安装包数据分拣：把用户 + 开发者运行需要的�
         run\gamepatch\...   所有启用补丁（跳过 _archive）
         .ucfroot
 
-0.2 起开发者身份可直接在 exe 里编辑 / 发布，所以 edit\ 整个目录都带
+0.2 起开发者身份可直接在 exe 里编辑 / 发布，所以 edit\ 整个目录都带，
+但 edit\ 下以 _ 开头的目录（_backup\ 等）一律不带 —— 备份不发给用户。
 （导出证据、_inbox、_archive、native、workbench-data、tests、tools 仍不带）。
 """
 import os
@@ -35,7 +36,7 @@ RUN = os.path.join(ROOT, "run")
 
 #: 用户包要带「当前编辑中」而不是旧成品的图。
 #: 2026-12-05：storm 的旧 final 是 268 点 / 496 边，用户当前编辑中是 12 点 / 15 边；
-#: 打包时用 edit\<路由>.txt + edit\navmesh.bin 覆盖 stage 里的 final 副本。
+#: 打包时用 edit\output\<路由>.txt + edit\output\navmesh.bin + markers.txt 覆盖 stage 里的 final 副本。
 LATEST_EDIT_AS_FINAL = {
     "10_Nano30_Storm飓风危城": "n0-0000000000000000.txt",
 }
@@ -65,7 +66,10 @@ def use_edit_as_final(name, route_name):
     只改 stage，不动工程里的 final。目标文件从项目 final 复制过来时带只读位，
     覆盖前先去掉只读，否则 Windows 上 copy2 会失败。
     """
-    edit_dir = os.path.join(MAPS, name, "edit")
+    edit_root = os.path.join(MAPS, name, "edit")
+    edit_dir = os.path.join(edit_root, "output")
+    if not os.path.isdir(edit_dir):
+        edit_dir = edit_root                 # 旧布局：运行时文件还在 edit 根下
     final_dir = os.path.join(STAGE, "data", "maps", name, "final")
     os.makedirs(final_dir, exist_ok=True)
     n = 0
@@ -88,12 +92,13 @@ def use_edit_as_final(name, route_name):
     return n
 
 
-def copy_tree(src, dst, skip=()):
+def copy_tree(src, dst, skip=(), skip_underscore=False):
     if not os.path.isdir(src):
         return 0
     n = 0
     for base, dirs, files in os.walk(src):
-        dirs[:] = [d for d in dirs if d not in skip and not d.startswith("__pycache__")]
+        dirs[:] = [d for d in dirs if d not in skip and not d.startswith("__pycache__")
+                   and not (skip_underscore and d.startswith("_"))]
         rel = os.path.relpath(base, src)
         out = dst if rel == "." else os.path.join(dst, rel)
         os.makedirs(out, exist_ok=True)
@@ -128,8 +133,9 @@ def main():
         if not os.path.isdir(src):
             continue
         # 开发者身份要能直接改草稿 / 发布，edit\ 整目录都带；导出证据不带。
+        # 2026-12-15：edit\ 下以 _ 开头的目录（_backup\）不带 —— 备份不进安装包。
         n_maps += copy_tree(os.path.join(src, "edit"), os.path.join(maps_stage, name, "edit"),
-                            skip={"导出"})
+                            skip={"导出"}, skip_underscore=True)
         final = os.path.join(src, "final")
         if os.path.isdir(final):
             n_final += copy_tree(final, os.path.join(maps_stage, name, "final"))

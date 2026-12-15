@@ -129,40 +129,6 @@ class Kit:
         for lg in legends:                          # 图例前面还有缩进和色块，留 30
             lg.configure(wraplength=max(120, textw - 30))
 
-    def vis_dashed_sep(self, parent, row):
-        r"""跨三列的虚线分隔行：Tk 没有原生虚线，用 Canvas 一段段画。"""
-        wrap = ctk.CTkFrame(parent, fg_color="transparent")
-        wrap.grid(row=row, column=0, columnspan=3, sticky="ew", pady=(12, 6))
-        bg = self._app_bg(wrap)
-        kw = {"height": 2, "highlightthickness": 0, "bd": 0}
-        if bg:
-            kw["bg"] = bg
-        cv = tk.Canvas(wrap, **kw)
-        cv.pack(fill="x")
-
-        def redraw(_e=None):
-            cv.delete("all")
-            w = cv.winfo_width()
-            for x in range(0, max(w, 1), 10):
-                cv.create_line(x, 1, x + 5, 1, fill="#5f6670", width=1)
-        cv.bind("<Configure>", redraw)
-
-    def _app_bg(self, widget):
-        r"""往上找一个不透明的背景色，给 Canvas 当底色（Canvas 不支持 transparent）。"""
-        w = widget
-        while w is not None:
-            try:
-                c = w.cget("fg_color")
-            except Exception:
-                c = None
-            if c and c != "transparent":
-                try:
-                    return w._apply_appearance_mode(c)
-                except Exception:
-                    return c
-            w = w.master
-        return None
-
     def vis_legend_row(self, parent, key, text):
         r"""图例行：色块 + 游戏里的形状说明（颜色和形状照抄 editor.c 的 vis_draw）。"""
         row = ctk.CTkFrame(parent, fg_color="transparent")

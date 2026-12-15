@@ -35,9 +35,9 @@ while not os.path.isfile(os.path.join(ROOT, ".ucfroot")) and os.path.dirname(ROO
     ROOT = os.path.dirname(ROOT)
 
 DEFAULT_MAP = os.path.join(ROOT, "data", "maps", "10_Nano30_Storm飓风危城", "edit")
-DEFAULT_NAV = os.path.join(DEFAULT_MAP, "bake", "unity_level9.navmesh")
+DEFAULT_NAV = os.path.join(DEFAULT_MAP, "_backup", "bake", "unity_level9.navmesh")
 DEFAULT_GEO = os.path.join(ROOT, "workbench-data", "geo", "level9.npz")
-DEFAULT_N0 = os.path.join(DEFAULT_MAP, "n0-0000000000000000.txt")
+DEFAULT_N0 = os.path.join(DEFAULT_MAP, "output", "n0-0000000000000000.txt")
 NODE_CENTER_OFFSET = 1.40
 
 

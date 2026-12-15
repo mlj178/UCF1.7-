@@ -385,6 +385,13 @@ COMMON = "00_公共"          # 公共文件（names / 清单 / 台账）不属�
 MAP_JSON = "map.json"       # 图文件夹里的点图（原 maps\NN_中文名.json）
 NAVMESH = "navmesh.bin"     # 图文件夹里的可走面（原 vis\navmesh_nm<顶点>-<指纹>.bin）
 EDIT_SUB = "edit"           # ② 编辑中：<图>\edit\（map.json / 草稿 / 标记 / manifest 都在这）
+OUT_SUB = "output"         # <图>\edit\output\   游戏运行时读的那一份 = 发布源
+INPUT_SUB = "input"        # <图>\edit\input\    来源（走图采样），游戏不读
+BACKUP_SUB = "_backup"     # <图>\edit\_backup\  备份（以 _ 开头，打包不带）
+
+#: 运行时文件名：<指纹>.txt / markers.txt / navmesh.bin / navedit.txt / nogen.txt
+_RUNTIME_TXT_RE = re.compile(r"^n\d+-[0-9a-fA-F]{16}\.txt", re.I)
+_RUNTIME_FIXED = ("markers.txt", "navmesh.bin", "navedit.txt", "nogen.txt")
 
 _FOLDER = {}
 
@@ -420,6 +427,62 @@ def native_dir(name, root=None):
 def edit_dir(name, root=None):
     r"""② 编辑中：<图>\edit\。"""
     return os.path.join(folder_dir(name, root), EDIT_SUB)
+
+
+def output_dir(name, root=None):
+    r"""编辑中运行时目录：<图>\edit\output\（路线 / 可走面 / 标记 / nogen / 补块）。"""
+    return os.path.join(edit_dir(name, root), OUT_SUB)
+
+
+def input_dir(name, root=None):
+    r"""来源目录：<图>\edit\input\（走图采样 walk_graph）。"""
+    return os.path.join(edit_dir(name, root), INPUT_SUB)
+
+
+def backup_dir(name, root=None):
+    r"""备份目录：<图>\edit\_backup\（edit / bake / walk_graph 三类）。"""
+    return os.path.join(edit_dir(name, root), BACKUP_SUB)
+
+
+def backup_edit_dir(name, root=None):
+    return os.path.join(backup_dir(name, root), "edit")
+
+
+def backup_bake_dir(name, root=None):
+    return os.path.join(backup_dir(name, root), "bake")
+
+
+def backup_walk_dir(name, root=None):
+    return os.path.join(backup_dir(name, root), "walk_graph")
+
+
+def edit_root_of(path):
+    r"""<图>\edit\output → <图>\edit；其它路径原样返回（去末尾分隔符）。"""
+    p = os.path.normpath(str(path or ""))
+    if os.path.basename(p).lower() == OUT_SUB:
+        return os.path.dirname(p)
+    return p
+
+
+def runtime_dir(edit_root):
+    r"""编辑中运行时目录：新布局 <图>\edit\output；老布局（运行时文件还在 edit 根下）退回 edit 根。
+
+    新布局里 edit 根只剩 manifest.json / map.json / _建法-*.txt 和 output\ input\ _backup\；
+    老测试夹具 / 还没迁移的图把 <指纹>.txt 直接放在 edit 根下，读的时候照样认。
+    目录还不存在时返回 output（写方 makedirs 就建在新位置）。
+    """
+    root = edit_root_of(edit_root)
+    out = os.path.join(root, OUT_SUB)
+    if os.path.isdir(out):
+        return out
+    if os.path.isdir(root):
+        try:
+            for fn in os.listdir(root):
+                if _RUNTIME_TXT_RE.match(fn) or fn in _RUNTIME_FIXED:
+                    return root
+        except OSError:
+            pass
+    return out
 
 
 def final_dir(name, root=None):
@@ -616,12 +679,15 @@ def navmesh_file(root, level):
     """
     d = map_dir(root, level)
     if os.path.isdir(d):
-        p = os.path.join(d, NAVMESH)
-        if os.path.isfile(p):
-            return p
-        for name in sorted(os.listdir(d)):
-            if name.startswith("navmesh") and name.lower().endswith(".bin"):
-                return os.path.join(d, name)
+        for cand in (os.path.join(d, OUT_SUB), d):
+            if not os.path.isdir(cand):
+                continue
+            p = os.path.join(cand, NAVMESH)
+            if os.path.isfile(p):
+                return p
+            for name in sorted(os.listdir(cand)):
+                if name.startswith("navmesh") and name.lower().endswith(".bin"):
+                    return os.path.join(cand, name)
     # 旧布局：vis\navmesh_<指纹>.bin 或 vis\navmesh\ 下同名（插件落盘用 nm<顶点数> 指纹）
     bases = (os.path.join(root, "vis"), os.path.join(root, "vis", "navmesh"))
     prefixes = []
@@ -663,7 +729,8 @@ def navmesh_files(root=None, sub=""):
         if sub:
             dirs = [os.path.join(root, name, sub)]
         else:
-            dirs = [os.path.join(root, name, EDIT_SUB), os.path.join(root, name)]
+            dirs = [os.path.join(root, name, EDIT_SUB, OUT_SUB),
+                    os.path.join(root, name, EDIT_SUB), os.path.join(root, name)]
         for d in dirs:
             if not os.path.isdir(d):
                 continue
@@ -695,7 +762,7 @@ def route_files(root):
                     continue
                 ed = os.path.join(base, EDIT_SUB)
                 if os.path.isdir(ed):
-                    roots.append(ed)
+                    roots.append(runtime_dir(ed))
                 roots.append(base)
         except OSError:
             pass

@@ -107,12 +107,34 @@ static void nr_stamp(char* out, size_t cap) {
            st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
 }
 
-static void nr_mkdir(const char* p) { if (p && p[0]) CreateDirectoryA(p, 0); }
+
+/* 2026-12-15：备份统一进 <图>\edit\_backup\<leaf>（leaf = edit / bake）。
+ * 打包只带 edit\ 和 final\，以 _ 开头的目录不进安装包。 */
+static int nr_backup_root(const char* dir, char* out, size_t cap, const char* leaf) {
+  char map[160];
+  const char* p;
+  const char* sl;
+  int n;
+  if (!dir || !dir[0] || !leaf || !out || cap < 16) return 0;
+  p = strstr(dir, "\\edit");
+  if (p && p > dir) {
+    n = (int)(p - dir);
+  } else {
+    sl = strchr(dir, '\\');
+    n = sl ? (int)(sl - dir) : (int)strlen(dir);
+  }
+  if (n <= 0) return 0;
+  if (n >= (int)sizeof map) n = (int)sizeof map - 1;
+  memcpy(map, dir, (size_t)n);
+  map[n] = 0;
+  snprintf(out, cap, "%s\\%s\\edit\\_backup\\%s", g_packRoot, map, leaf);
+  return 1;
+}
 
 /* 2026-12-13：每按一次 Ctrl+S，上一版会被复制成 navedit.txt.bak-<时间>。
- * 备份只留最新的 3 份，多的当场删掉，免得 edit 目录越攒越大。
+ * 备份只留最新的 5 份（2026-12-15 用户定 5 份），多的当场删掉。
  * 文件名里的时间戳是 YYYYMMDD-HHMMSS，按名字排序就是时间顺序。 */
-#define NR_BAK_KEEP 3
+#define NR_BAK_KEEP 5
 static void nr_prune_baks(const char* file) {
   char pat[MAX_PATH];
   WIN32_FIND_DATAA fd;
@@ -157,8 +179,8 @@ static int nr_cells(float len) {
 }
 
 /* ---- 可走面目录 ------------------------------------------------------
- * 编辑中：g_packName（本身带 \edit）。
- * 成品档：<图>\<g_navSub>（控制台传 final）；这张图没发过可走面就退回 <图>\edit。
+ * 编辑中：g_packName（本身带 \edit\output）。
+ * 成品档：<图>\<g_navSub>（控制台传 final）；这张图没发过可走面就退回 <图>\edit\output。
  * 返回 0 = 认不出这张图。 */
 int nav_map_dir(char* out, size_t cap) {
   char p[MAX_PATH];
@@ -175,7 +197,7 @@ int nav_map_dir(char* out, size_t cap) {
     if (GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES) return 1;
     snprintf(p, sizeof p, "%s\\%s\\navmesh_auto.bin", g_packRoot, out);
     if (GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES) return 1;
-    snprintf(out, cap, "%s\\edit", map);
+    snprintf(out, cap, "%s\\edit\\output", map);
     return 1;
   }
   if (!g_packName[0]) return 0;
@@ -319,14 +341,22 @@ static int nr_write_empty(void) {
 
 int nmrect_save(void) {
   char path[MAX_PATH], bak[MAX_PATH], stamp[32];
+  char bdir[200], bakbase[MAX_PATH];
   if (g_navSearch) { elog("navedit: 成品档只读，拒绝保存"); return 0; }
   FILE* f;
   int i, j;
   if (!nr_path(path, sizeof path)) return 0;
+  bakbase[0] = 0;
+  if (g_packName[0] && nr_backup_root(g_packName, bdir, sizeof bdir, "edit")) {
+    ucf_mkdir_p(bdir);
+    snprintf(bakbase, sizeof bakbase, "%s\\navedit.txt", bdir);
+  }
   if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) {
     nr_stamp(stamp, sizeof stamp);
-    snprintf(bak, sizeof bak, "%s.bak-%s", path, stamp);
-    CopyFileA(path, bak, FALSE);
+    if (bakbase[0]) {
+      snprintf(bak, sizeof bak, "%s.bak-%s", bakbase, stamp);
+      CopyFileA(path, bak, FALSE);
+    }
   }
   f = fopen(path, "w");
   if (!f) { elog("navedit: 写不进 %s", path); toast_bad("写不进 navedit.txt"); return 0; }
@@ -345,7 +375,7 @@ int nmrect_save(void) {
     }
   }
   fclose(f);
-  nr_prune_baks(path);
+  if (bakbase[0]) nr_prune_baks(bakbase);
   g_dirty = 0;
   elog("navedit: saved %d rect -> %s", g_nrN, path);
   return 1;
@@ -637,11 +667,13 @@ int nmrect_write_base_bin(void) {
   free(remap);
   if (w <= 0 || nv2 <= 0) { free(v); free(t); return 0; }
   snprintf(path, sizeof path, "%s\\%s\\navmesh.bin", g_packRoot, dir);
-  snprintf(bake, sizeof bake, "%s\\%s\\bake", g_packRoot, dir);
-  nr_mkdir(bake);
+  bake[0] = 0;
+  if (nr_backup_root(dir, bake, sizeof bake, "bake")) ucf_mkdir_p(bake);
   nr_stamp(stamp, sizeof stamp);
-  snprintf(bak, sizeof bak, "%s\\navmesh.bak-cut-%s.bin", bake, stamp);
-  if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) CopyFileA(path, bak, FALSE);
+  if (bake[0]) {
+    snprintf(bak, sizeof bak, "%s\\navmesh.bak-cut-%s.bin", bake, stamp);
+    if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) CopyFileA(path, bak, FALSE);
+  }
   if (!nmbin_write(path, v, nv2, t, w, 0, 0)) {
     free(v); free(t);
     elog("navedit: 挖面后写 bin 失败 %s", path);
@@ -1967,14 +1999,17 @@ static int nr_merge_to_bin(void) {
     }
   }
   outV = rb.nv; outT = rb.nt;
-  snprintf(bake, sizeof bake, "%s\\%s\\bake", g_packRoot, dir);
-  nr_mkdir(bake);
+  bake[0] = 0;
+  if (nr_backup_root(dir, bake, sizeof bake, "bake")) ucf_mkdir_p(bake);
   nr_stamp(stamp, sizeof stamp);
-  snprintf(bak, sizeof bak, "%s\\navmesh.bak-%s.bin", bake, stamp);
-  CopyFileA(path, bak, FALSE);
+  if (bake[0]) {
+    snprintf(bak, sizeof bak, "%s\\navmesh.bak-%s.bin", bake, stamp);
+    CopyFileA(path, bak, FALSE);
+  }
   nr_path(nvpath, sizeof nvpath);
   arc[0] = 0;
   if (GetFileAttributesA(nvpath) != INVALID_FILE_ATTRIBUTES) {
+    if (!bake[0]) { rb_free(&rb); toast_bad("认不出备份目录，没合并"); return 0; }
     snprintf(arc, sizeof arc, "%s\\navedit-merged-%s.txt", bake, stamp);
     if (!CopyFileA(nvpath, arc, FALSE)) {
       rb_free(&rb);
@@ -2000,7 +2035,7 @@ static int nr_merge_to_bin(void) {
   g_nrN = 0; g_dirty = 0; g_exN = 0; g_mode = 0;
   rb_free(&rb);
   g_nmDirty = 1;
-  toast_ok("已合并：%d 顶点 / %d 三角；文本归档到 bake\\；重进图生效", outV, outT);
+  toast_ok("已合并：%d 顶点 / %d 三角；文本归档到 _backup\\bake\\；重进图生效", outV, outT);
   elog("navedit: merged into %s (%d v / %d t, add=%d)", path, outV, outT, addN);
   return 1;
 }

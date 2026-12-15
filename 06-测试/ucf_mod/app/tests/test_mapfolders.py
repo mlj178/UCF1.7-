@@ -145,6 +145,19 @@ def main():
     rows = S.collect_maps()
     check(len(rows) == 12, "网页编辑器 12 行（对照表补全 04/07/12）")
     check(len([r for r in rows if r.get("file")]) == 9, "网页编辑器 9 行有文件")
+    old_profile = S.PROFILE
+    try:
+        S.set_profile("native")
+        nrows = S.collect_maps()
+        by_level = {r.get("level"): r for r in nrows}
+        for lv in ("level1", "level8"):
+            r = by_level.get(lv) or {}
+            check(r.get("status") != "missing" and bool(r.get("file")),
+                  "① 备份版 %s 有 native map.json 可打开（没有可走面也能进）" % lv)
+        check(any(x.get("level") == "level1" for x in S.list_snapshots()),
+              "① 备份版快照列表包含运输船")
+    finally:
+        S.set_profile(old_profile)
     dev_ver = S._dir_version(S.DEV)
     check(dev_ver["maps"] == n_maps and dev_ver["navmesh"] == n_bins,
           "网页编辑器版本统计 (%d 图, %d 面)" % (dev_ver["maps"], dev_ver["navmesh"]))

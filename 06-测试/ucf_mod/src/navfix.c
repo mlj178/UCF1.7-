@@ -880,14 +880,12 @@ static LRESULT CALLBACK NavProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
   }
   if (msg == WM_TIMER && w == UCF_HI_TIMER_ID) {
     void editor_freecam_tick(void);
-    void editor_compass_tick(void);
     void editor_rec_tick(void);
     void editor_spawn_tick(void);
     void botall_label_tick(void);
     InterlockedIncrement(&g_hiTicks);   /* 诊断：这个定时器到底有没有在派发 */
     if (!ucf_user_mode()) {
       editor_freecam_tick();
-      editor_compass_tick();      /* 方向罗盘跟着镜头转（函数内部节流到 ~30 Hz） */
       editor_rec_tick();          /* rec/trace 在这里按各自 hz 取样本（QPC 闸门） */
     }
     /* 出生点：进房间时 MapManager 一就绪就写数组（≈15 ms 一跳）。

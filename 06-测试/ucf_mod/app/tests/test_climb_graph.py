@@ -117,26 +117,36 @@ def main():
     check("贴墙对齐" in yawitem and "相机 +180°" in yawitem, "toast 说明这次是按墙还是按相机")
 
     print("[7] 叠起来的梯子当一列：爬到顶把攀爬状态交给上面那根")
-    proc = section(marks, "static void climb_process_one(P pl, int bot) {", "\nvoid climb_tick")
+    proc = section(marks, "static void climb_process_one(P pl, P botObj, int bot) {", "\nvoid climb_tick")
     check("player_feet_any(pl, out)" in marks, "体积判定用脚底坐标")
+    check("#define CLIMB_CENTER_UP 1.35f" in marks,
+          "角色 Transform 比地面/路点系高 1.35 m，跨平台按这个高差补")
     check("int player_feet_any(P pl, V3* out);" in read(os.path.join("src", "ucf.h")),
           "player_feet_any 在 ucf.h 声明")
     body = section(marks, "static int climb_inside(const CLIMB* c, const V3* pos) {", "\n}\n")
     check("float my = 0.35f;" in body and "1.0f" not in body,
           "竖直余量从 1 m 收到 0.35 m（脚底判定不需要再放宽）")
-    check("top <= pos.y" in proc, "顶已经低于脚底的那根不再挂状态（爬完了就放手）")
+    check("pos.y > top + 1.0f" in proc, "中心已高过顶面 1 m 的那根不再挂状态")
+    check("if (!ours && gnd && pos.y > top - 0.15f) continue;" in proc,
+          "站在顶面 / 平台上的不挂攀爬（玩家在人机平台上走过去不会被抓）")
     check("top > (cur->p.y + cur->h)" in proc, "同列取顶最高的那根，一路交接到最上面")
     check("if (cs && !ours) return;" in proc, "原生的 climbStair 优先，不抢")
     check("climb: #%d -> #%d handoff" in proc, "交接时写一行日志（能看出爬到哪根）")
+    check("climb_bot_path_wants" in proc,
+          "人机只在 A* 路径真要上下楼（2.4 m 外的梯子节点）时才挂 climb")
 
     print("[8] 到顶要能跨上平台")
     land = section(marks, "static int climb_top_landing(P pl, CLIMB* c, const V3* pos, int bot) {", "\n}\n")
     check("if (c->anchorTop < 0) return 0;" in land, "顶上没有接地点就不硬推")
-    check("if (dy > 0.55f || dy < -0.50f) return 0;" in land, "只在顶端附近 0.5 m 内动手")
-    check("if (vy > 0.6f || vy < -1.2f) return 0;" in land, "还在往上冲 / 正在掉的时候先不插手")
-    check("climb_push(pl, dx, dz, 2.4f, 2.4f);" in land, "朝接地点推一把（水平 + 抬升）")
-    check("climb_grace_set(pl);" in land, "推完给一段宽限，别马上又挂回体积里")
+    check("if (dy < -0.50f || dy > 0.85f) return 0;" in land, "只在顶端附近动手")
+    check("if (vy > 2.2f || vy < -2.2f) return 0;" in land, "还在往上冲 / 正在掉的时候先不插手")
+    check("rise = (c->anchorTopP.y + CLIMB_CENTER_UP) - pos->y;" in land,
+          "按到平台站立中心（接地点地面 y + 1.35）的高差算竖直初速")
+    check("climb_push(pl, dx, dz, hspd, vup);" in land, "朝接地点跳一把（水平 + 抛物线抬升）")
+    check("climb_grace_set(pl, top);" in land, "推完给一段宽限，别马上又挂回体积里")
     check("climb_grace_on(pl)" in proc, "宽限期内不再挂攀爬状态")
+    check("climb_grace_clear(pl)" in proc and "pos.y < gtop - 0.45f" in proc,
+          "没跨上平台、掉回梯口时取消宽限，允许重新挂（不再一摔到底）")
     push = section(marks, "static void climb_push(P pl, float dx, float dz, float speed, float up) {", "\n}\n")
     check("PL_VELDATA" in push and "PV_VELOCITY" in push, "推力写在 PlayerVelocity.velocity 上")
     check("top exit" in land, "日志写明是从顶上送出去的")

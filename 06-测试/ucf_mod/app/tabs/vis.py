@@ -25,9 +25,7 @@ class VisTab:
         by = {k: (label, desc, default) for k, label, desc, default in items}
         if "visualizer" in by:
             self.switch_card(body, "visualizer", *by["visualizer"])
-        # 2026-11-20 用户要求：罗盘单独排到最后一排，前面拉一条虚线隔开
-        tail = [k for k in ("vis_compass",) if k in by]
-        keys = [k for k in by if k != "visualizer" and k not in tail] + tail
+        keys = [k for k in by if k != "visualizer"]
         box = ctk.CTkFrame(body, corner_radius=8)
         box.pack(fill="x", padx=10, pady=(8, 0))
         ctk.CTkLabel(box, text="画哪些数据", font=("Microsoft YaHei UI", 12, "bold"),
@@ -38,19 +36,12 @@ class VisTab:
         # CTkCheckBox 的文字不会换行，所以勾选框留空，文字用旁边可换行的 CTkLabel 画。
         txts, legends = [], []
         grow, gcol = 0, 0
-        sep_done = False
         for key in keys:
-            if key in tail and not sep_done:
-                if gcol:                      # 虚线要独占一行：先把当前行封口
-                    grow, gcol = grow + 1, 0
-                self.vis_dashed_sep(grid, grow)
-                grow += 1
-                sep_done = True
             label, desc, default = by[key]
             var = tk.BooleanVar(value=bool(self.feats.get(key, default)))
             self.vars[key] = var
             cell = ctk.CTkFrame(grid, fg_color="transparent")
-            # sticky="nw"：同一行里说明长短不一时顶对齐，不再垂直居中错开（罗盘那排）
+            # sticky="nw"：同一行里说明长短不一时顶对齐，不再垂直居中错开
             cell.grid(row=grow, column=gcol, sticky="nw", padx=(0, 18), pady=6)
             row = ctk.CTkFrame(cell, fg_color="transparent")
             row.pack(anchor="w")

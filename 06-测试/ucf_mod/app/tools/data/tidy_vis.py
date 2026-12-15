@@ -146,7 +146,7 @@ def main():
             if not level:
                 print("跳过（认不出是哪张图）%s" % os.path.relpath(src, VIS))
                 continue
-            want_dir = P.map_dir(DATA, level)
+            want_dir = P.runtime_dir(P.map_dir(DATA, level))
             dst = os.path.join(want_dir, P.NAVMESH)
             if os.path.abspath(src) == os.path.abspath(dst):
                 continue
@@ -205,7 +205,7 @@ def main():
         "_inbox/ 里以前的导出（插件 2026-11-30 起不再自动落可走面，这里只处理历史文件）：",
         "跑一次 tools/data/tidy_vis.py 就归位：",
         "    认得出的图 -> data\\maps\\<图>\\edit\\导出\\<时间>_<指纹>.json",
-        "                   data\\maps\\<图>\\edit\\navmesh.bin（可走面，同一张图只留一份）",
+        "                   data\\maps\\<图>\\edit\\output\\navmesh.bin（可走面，同一张图只留一份）",
         "    认不出的   -> 留在 raw\\，不删、等你确认",
         "_state/   插件内部去重标记 _seen_*（不用看）",
         "",

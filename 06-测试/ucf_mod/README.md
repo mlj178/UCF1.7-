@@ -22,14 +22,15 @@ UnityCrossFire 1.7.1（Unity + IL2CPP）的文件化插件。
 
 ```
 ① 冻结副本（只读） 工程端 data\maps\<图>\native     只有 navdata.py freeze 会写
-② 编辑中（唯一源） 工程端 data\maps\<图>\edit       编辑器 / 插件导出 / 控制台「整理导出」「发布到成品」
+② 编辑中（唯一源） 工程端 data\maps\<图>\edit\output  编辑器 / 插件导出 / 控制台「整理导出」「发布到成品」
 ③ 游戏目录         游戏目录（不再有 ucf_mod\）       只放加载器 + 本体补丁（2026-11-25 起）
 运行时状态          工程端 run\runtime\              ucf_mod.json / ucf_navcmd.txt / deploy 清单
 ```
 
-**一张图一个文件夹**（2026-11-27 起，2026-11-29 分三个子目录）：`native\` 是备份（只读）、
-`edit\` 是编辑中（点图 `map.json`、可走面 `navmesh.bin`、草稿 `<指纹>.txt`、标记 `markers.txt`、
-草稿信息 `manifest.json`、建法标记 `_建法-*.txt` 都在这里）、`final\<指纹>.txt` 是成品。
+**一张图一个文件夹**（2026-11-27 起，2026-11-29 分三个子目录，2026-12-15 `edit\` 内再分三层）：`native\` 是备份（只读）、
+`edit\` 是编辑中（运行时文件在 `edit\output\`：点图 `<指纹>.txt`、可走面 `navmesh.bin`、标记 `markers.txt`、
+补块 `navedit.txt`、`nogen.txt`；`map.json`、`manifest.json`、`_建法-*.txt` 留在 `edit\` 根；
+走图来源在 `edit\input\`，备份在 `edit\_backup\`）、`final\<指纹>.txt` 是成品。
 `_inbox\` 是导出收件箱，`_archive\` 是回收站（都挂在 `data\maps\` 下，不属于任何一张图）。
 
 ### 三档启动（控制台底部按钮）
@@ -37,11 +38,11 @@ UnityCrossFire 1.7.1（Unity + IL2CPP）的文件化插件。
 | 档 | 插件读哪 | 能写吗 |
 |---|---|---|
 | 成品 | `UCF_PACK_DIR=data\maps` + `UCF_NAV_SEARCH=1` + `UCF_NAV_SUB=final`（按当前图指纹找 `<图>\final\<指纹>.txt`） | 不能（文件带只读属性） |
-| 编辑中 | `UCF_PACK_DIR=data\maps` + `UCF_PACK=<地图文件夹>\edit`（读 `<图>\edit\<指纹>.txt`） | 可写，游戏内存回草稿 |
+| 编辑中 | `UCF_PACK_DIR=data\maps` + `UCF_PACK=<地图文件夹>\edit\output`（读 `<图>\edit\output\<指纹>.txt`） | 可写，游戏内存回草稿 |
 | 原版 | 插件待机 | — |
 
 成品是**一张图一份**（没有版本号）：发布 = 覆盖 `<图>\final\<指纹>.txt`，可走面 `navmesh.bin` 和标记 `markers.txt` 一起进 `final\`；覆盖前旧成品自动进 `_archive\final_prev\`（每图最近 5 份）。
-成品档和编辑中走完全相同的加载逻辑，所以 grow / keep / 增量发布过去后行为一致；草稿在 `<图>\edit\` 里，一张图只有一个。
+成品档和编辑中走完全相同的加载逻辑，所以 grow / keep / 增量发布过去后行为一致；草稿在 `<图>\edit\output\` 里，一张图只有一个。
 成品档不设 `UCF_PACK`（没有"唯一一张图"），插件按场景指纹去各图文件夹里找，一次启动照样能玩全部图。
 
 数据流：**游戏导出 → _inbox →（整理导出）→ `<图>\edit\map.json`；草稿做完 →（发布这张图）→ `final\` 下的 `<指纹>.txt` / `navmesh.bin` / `markers.txt` → 成品档**。
@@ -94,7 +95,7 @@ ucf_mod/
 │   │   │   └── tab.py         手动走图采点（开始 / 停止 / 生成并安装点图）
 │   │   ├── record/            录制
 │   │   │   ├── tab.py         三态页（录前准备 / 录制中 / 复盘）
-│   │   │   └── ucf_rec.py     识别算法：4 m 重采样、跳 / 落 / 岔路（纯计算）
+│   │   │   └── ucf_rec.py     识别算法：采样抽点 / 连边 / 跳链 / 岔路（纯计算）
 │   │   ├── data.py            数据（三区路径与时间、部署 / 还原 / 校验）
 │   │   ├── deploy/            部署
 │   │   │   ├── deploy_tab.py  页签 UI + 六道闸门
@@ -120,8 +121,8 @@ ucf_mod/
 │   │   ├── geo/               extract_geo.py  geo2web.py  fetch_tex.py
 │   │   ├── data/              tidy_vis.py  organize_maps.py  check_jumps.py  make_practice.py  scan_native_nav.py
 │   │   └── _oneoff/           历史迁移脚本（已执行完，留档）
-│   └── tests/                 ★ 静态自检（12 个）
-├── src/                     C 源码：cfg.c(配置) plugin.c(加载/注入) navfix.c(A*导航) editor.c(可视化/编辑/菜单/录制) autotest.c
+│   └── tests/                 ★ 静态自检（50 个 test_*.py）
+├── src/                     C 源码：cfg.c(配置) plugin.c(加载/注入) navfix.c(A*导航) ed_*.c(可视化/编辑/菜单/标记/导航/录制/梯子/补块，2026-12-02 由 editor.c 拆分) autotest.c
 │   └── proxy/               winhttp 加载器源码 + 编译脚本
 ├── data/                    ★ 数据
 │   ├── geo/                 *.npz 地形源；web/、tex/ 由脚本生成（gitignore）
@@ -170,7 +171,7 @@ ucf_mod/
 表在 `app/ui/consts.py`：
 
 - **用户**（`USER_PAGES`）：地图、成品、部署 —— 平铺三页；成品页只读，没有发布 / 撤销 / 对比。隐藏「路点工作台」「去人机路点改」等开发入口。
-- **开发者**（`TAB_GROUPS`）：8 个顶层页分 4 组；地图 / 部署是其中两页，成品对应「人机路点 → 成品」：
+- **开发者**（`TAB_GROUPS`）：9 个顶层页分 6 组；地图 / 部署是其中两页，成品对应「人机路点 → 成品」：
 
 | 组 | 页签 | 代码 | 说明 |
 |---|---|---|---|
@@ -255,7 +256,7 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
 | 蹲守点、守卫区 / 守卫点、入口 / 逃跑点 | 不显示 | 显示 |
 | 出生点、补给箱、标签区 | 不显示 | 显示 |
 | 人机路径 / 目标 / 行为标签 | 不显示 | 显示 |
-| 方向罗盘、头顶编号、状态 HUD | 不显示 | 显示 |
+| 头顶编号、状态 HUD | 不显示 | 显示 |
 | F2 路点菜单、长按 T | 不打开 | 可用 |
 | `Ctrl+V` 可视化总开关 | 不响应 | 可用 |
 | `F8` 现场寻路、`F9` 人机路线 | 不响应 | 可用 |
@@ -300,7 +301,7 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
   编辑中卡片上的动作：打开草稿目录 / 五个**单项清理按钮** /
   「清理这张图…」（弹窗，五类一次勾选）。五个按钮各清一类，按钮下面一行写清包含什么：
   清理路点草稿（`<指纹>.txt` 连录制、调参备份，草稿元数据跟着走）、清理草稿元数据（`manifest.json` + `nogen.txt`，
-  只删这两件、路线文件留着）、清理本图标记（`markers.txt`）、清理可走面（`edit\navmesh.bin` + 补块
+  只删这两件、路线文件留着）、清理本图标记（`markers.txt`）、清理可走面（`edit\output\navmesh.bin` + 补块
   `edit\navedit.txt`，连老 `navcut.txt` 和补块备份一起）、清理其他残留（`bake\` 合并归档、走图采样、
   标记备份）。
   删路点草稿后这张图回到「还没有草稿」；**点图 `map.json` / `native\` / 成品都原地不动**，要撤发布走成品页。
@@ -352,10 +353,10 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
   游戏里两端都画（2026-12-06）：起点 = 实心方块 + 竖杆，落点 = 空心框，连线中间有方向箭头；
   包里有 `jump add` 但没建成组件的，两端画灰框并在悬停信息里标「未建成」。
 - **方向可视化**：A 起点 = 绿色方块 + 竖条；准星虚线框按身份上色（起点绿 / 终点红 / 非法灰）；
-  单向边的箭头层只在菜单打开时显示。
+  单向边箭头常显，显隐跟随可视化与路点图层；双向边另有青色反向箭头。
 - **蹲守点的朝向**（2026-11-27；2026-11-28 守卫点不再单独设方向）：球看不出朝向，准星对着蹲守点时，
   地上画**射线 + 箭头**（多方向最多 3 条），准星下方一行「朝向 东北 42°」；读不到方向的画虚线写「未知」。
-  放置时朝向 = **相机朝向**；放完在 `F2 → 3 标记 → 7 蹲守朝向` 里改：设为相机朝向 / 顺逆 15° / 清空 / 显示样式。
+  放置时朝向 = **相机朝向**；放完在 `F2 → 3 标记 → 8 蹲守朝向` 里改：设为相机朝向 / 顺逆 15° / 清空 / 显示样式。
   **守卫点没有自己的方向**：张望方向来自守卫区入口（`4 守卫区 → 3 加入口`）；
   没有入口时插件自动补一个区中心入口，防止 `zoomPos` 为空。原生守卫点只读、不能改。
 - **加守卫点子页 / 只建点，不连带建区**（2026-11-27；2026-11-28 子页）：
@@ -386,9 +387,9 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
   只动插件自己建的区；原生区保持只读（和原生守卫点不能改方向同一条边界）。
 - **预置虚影**：选好类型后，准星处先显示虚线框，按下去之前就能看清会不会被拒绝（灰框 = 会失败）。
 - **出生点编辑**（2026-11-25；2026-11-27 加中立）：`3 标记 → 2/3/4 = 出生点 BL/GR/中立`，
-  准星落点 + 当前朝向；`3 标记 → 8 删除标记 → 2/3/4` 删三种出生点（至少保留 1 个）；
+  准星落点 + 当前朝向；`3 标记 → 9 删除标记 → 2/3/4` 删三种出生点（至少保留 1 个）；
   删除守卫区走 `4 守卫区 → 9`。改的是 `MapManager.SP_BL/SP_GR/SP_Netural` 运行时数组，
-  不写原图；新增/删除先记在内存，Ctrl+S 才写 `markers\<图>\markers.txt`（`spawn` / `spawndel`，队号 0/1/2），
+  不写原图；新增/删除先记在内存，Ctrl+S 才写 `data\maps\<图>\edit\output\markers.txt`（`spawn` / `spawndel`，队号 0/1/2），
   保存后每次进图自动重套。
   **第一次出生**：写数组抢不过"地图加载那一帧"，事后挪玩家又会闪退，最终改成
   **整函数替换 `MapManager.GetSpawnPoint`**（入口 5 字节 `E9`，2026-11-27）：
@@ -420,16 +421,6 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
 - **只读边界**：保存 / 部署 / 还原 / 加点全部没有；`navview.html` 的 `VIEWONLY` 固定 true；
   服务端只有 `/api/marks` 接受 POST，其它 POST 仍返回 405；路线数据不写，唯一写入是坐标标记日志。
 
-### 方向约定（三处必须一致）
-
-```text
-北 = 世界 -Z（平面图 / 3D 俯视的正上方）    东 = 世界 +X
-南 = 世界 +Z（下）                          西 = 世界 -X
-```
-
-约定写在 `app/workbench/web/nav-studio-app.js` 的 `DIR4/dirScreen`、`app/workbench/web/navview.html` 的同名函数、
-`src/editor.c` 的 `compass_bucket` 三处，改要一起改。游戏内还有一份汉字罗盘（控制台「可视化」→「方向罗盘」勾选，运行中实时生效）。
-
 ### 3D 地形与贴图
 
 - 地形来自 `workbench-data/geo/*.npz`，`app/tools/geo/geo2web.py` 转成 `workbench-data/geo/web/<关卡>.bin`（UCFG v2：位置 + 法线 + UV + 每块贴图号）。
@@ -460,10 +451,11 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
   上升 / 同高 = 跳链，落点低 0.5 m 以上 = 只写 A->B 单向边。
   插件结算的跳事件（起跳速度 v0 ≥ 6 m/s）一律写 `jump add`，**长度不裁剪、不提示上限**
   （2026-12-06 用户要求：能跳到哪一步由录制的人自己定）；落地帧被吸附到下层时按下一帧当落点。
-  **连续跳链接缝**（2026-12-05；2026-12-06 去掉跳距闸门）：上一跳落点 → 下一跳起点水平 ≤2.5 m、
-  高差 ≤0.5 m 就合成一个节点，合并后下一跳变长也照写 —— 以前按 3.0 m 拒绝，跳链前面会多出一个小路点。
-  跳跃起点前 0.8 m 内的普通近点也并到起跳点上（跳点坐标不动）；普通节点仍按 0.35 m 去重，
-  不再用 1.05 m 全局吸点（那会把新点吸到路点外）。
+  **连续跳链接缝**（2026-12-05；2026-12-09 收紧）：上一跳落点 → 下一跳起点水平 ≤0.35 m、
+  高差 ≤0.15 m 就合成一个节点，合并后下一跳变长也照写。
+  跳跃起点前 0.8 m 内的普通近点并到起跳点上（跳点坐标不动）；上一节点距起跳点超过 1 m 时，
+  在来路 0.4 m 处补一个普通点（`jump_gate` 开关默认开），避免人机在两点中点就提前起跳。
+  普通节点仍按 0.35 m 去重，不再用 1.05 m 全局吸点（那会把新点吸到路点外）。
   **起跳速度提示**（2026-12-06）：人机跑图的起跳速度约 8 m/s（风暴实测 7.4~8.8），
   玩家慢慢跳（4~7 m/s）录的短跳，人机会多飞 (8-run)×滞空，落点越过录的点；
   复盘问题栏会写「起跳速度只有 X m/s，人机会多飞 Y m」，见 [人机跳不上录制跳链](docs/record/人机跳不上录制跳链_2026-12-06.md)。
@@ -491,9 +483,9 @@ python app\tabs\deploy\deploy_mod.py --game-exe "..." --uninstall
 
 ```powershell
 python app/tests/test_console_switches.py   # cfg.c 开关表 ↔ 控制台页签分组
-python app/tests/test_blank_pack.py         # grow/keep 建包链路（editor.c / navdata / navserver / navview / 控制台）
+python app/tests/test_blank_pack.py         # grow/keep 建包链路（src/ed_*.c / navdata / navserver / navview / 控制台）
 python app/tests/test_mapfolders.py         # 一图一夹：native 冻结副本 / 草稿 / 成品 / 四个读法数字一致
-python app/tests/test_navsearch_c.py       # 成品档按指纹找图的 C 实现（从 editor.c 抽函数编译跑）
+python app/tests/test_navsearch_c.py       # 成品档按指纹找图的 C 实现（从 ed_core.c 抽函数编译跑）
 python app/tests/test_console_packcmd.py    # 包统计 + ucf_navcmd.txt
 python app/tests/test_trace.py              # 轨迹 / 路线日志字段表 C/Python 对钉
 python app/tests/test_ucf_rec.py            # 录制识别（合成轨迹）
@@ -532,7 +524,7 @@ python app/tests/test_guard_zone_ops.py    # 删除入口 / 删除逃跑点 / �
 | `docs/record/寻路测试_2026-12-04.md` | F8 寻路测试的实现记录：ABPath 调用顺序、重复 Claim 崩溃坑、真机数据 |
 | `docs/record/人机路线查看_2026-12-05.md` | F9 人机路线查看的实现记录：路径 / 轨迹 / 交互 / 性能边界 |
 | `docs/record/人机路线只看选中_2026-12-06.md` | 2026-12-06：F9 从画全场路径改成只画选中那一只 |
-| `docs/record/录跳点前小路点与悬停信息_2026-12-06.md` | 2026-12-06：接缝合并去掉跳距闸门、跳点前不留小点；跳跃点两端分开画 + Ctrl+V 悬停中文指标 |
+| `docs/record/录跳点前小路点与悬停信息_2026-12-06.md` | 2026-12-06：接缝合并、起跳点前规则、跳跃点两端分开画 + Ctrl+V 悬停中文指标（规则见顶部 2026-12-15 修正） |
 | `docs/record/接面网重进图断开_2026-12-06.md` | 2026-12-06：float→毫米截断导致 nodelink 重进图差 1 mm 断开；旧行不再挡重接 |
 | `docs/record/人机跳不上录制跳链_2026-12-06.md` | 2026-12-06：节点高度没问题；玩家 4~7 m/s 录的短跳，人机 8 m/s 飞过头、连跳累积 |
 | `docs/record/跳链接缝合并_2026-12-05.md` | 运输船跳链接缝修复：nearN≠njs 的死锁、合并坐标、录制算法去缝 |
@@ -542,7 +534,6 @@ python app/tests/test_guard_zone_ops.py    # 删除入口 / 删除逃跑点 / �
 | `docs/record/一图一夹_2026-11-27.md` | ★ 2026-11-27 一图一夹：navdata 四处并进 data/maps，成品进 <图>/final |
 | `docs/record/目录重构_2026-11-24.md` | 2026-11-24 目录重构：旧路径 → 新路径对照 |
 | `docs/record/身份与页签_2026-11-24.md` | 2026-11-24 身份（用户/开发）：页表、切换、迁移、自检 |
-| `docs/record/游戏目录清理_2026-11-25.md` | 2026-11-25 清游戏目录 + 直读 + 一键部署改造记录 |
 | `docs/record/出生点编辑与删除拆分_2026-11-25.md` | 2026-11-25 出生点 BL/GR 增删 + 删除点位/删除区域拆分 |
 | `docs/record/出生点三阵营_2026-11-27.md` | **为什么"加了出生点没人出生"**：模式↔数组映射、人机重生路径、三阵营编辑 + 新增点优先 |
 | `docs/record/守卫区入口逃跑点_2026-11-28.md` | 守卫区工具 3/4 接线：入口只影响张望方向、逃跑点随机撤退、markers 格式 |
@@ -554,8 +545,8 @@ python app/tests/test_guard_zone_ops.py    # 删除入口 / 删除逃跑点 / �
 | `docs/record/走路下蹲_2026-12-03.md` | **走路蹲怎么留下来**：node add 第 5 列、蹲段边界落点、人机蹲走驱动（不改节点 Tag） |
 | `docs/record/手动保存_2026-11-25.md` | 2026-11-25 游戏内编辑必须手动保存（Ctrl+S 唯一入口，退房间丢弃未保存） |
 | `docs/record/逆向速查_版本偏移与地址.md` | 引擎版本 + md5、字段偏移、函数 RVA |
-| `docs/record/` | 每轮实现笔记（文件名带日期）；只作历史证据，现状看本文件 |
-| `app/workbench/web/README.md` | 工作台七页的数据来源、方向约定、3D 操作 |
+| `docs/record/` | 每轮实现笔记（文件名带日期）；只作历史证据，现状看本文件；旧记录若标了「2026-12-15 现状修正」，以修正说明和现行代码为准 |
+| `app/workbench/web/README.md` | 工作台七页的数据来源、3D 操作 |
 | `archive/README-原文_2026-11-23.md` | 上次整理前的 README 原文（逐字保留） |
 
 ---
@@ -571,7 +562,7 @@ python app/tests/test_guard_zone_ops.py    # 删除入口 / 删除逃跑点 / �
    `--game-exe` 为准，不再用 `build.ps1 -Deploy` 往游戏目录拷 dll。
 3. 运行时配置 `run\runtime\ucf_mod.json` 和部署清单 `run\runtime\deploy\` 是机器相关文件，已 gitignore；
    换机器/重装工程端时，第一次启动会从旧部署端 `ucf_mod.json` 自动搬一次（如果还在），否则用默认值。
-3. `src/editor.c` 里还留着 5 个 `UCF_UI_*` 环境变量（2026-11-20 排查进图闪退用的调试开关），代码自述“定位完就删”；
+3. `src/ed_hud.c` 里还留着 1 个 `UCF_UI_INACTIVE` 环境变量（2026-11-20 排查进图闪退用的调试开关），代码自述“定位完就删”；
    删之前要真机验证一次。
 4. 2026-11-24 目录重构删掉了几份历史快照（`archive/probe_map_loader/`、`data/navdata/dev/archive/` 下的四个迁移快照），
    它们是 git 跟踪过的文件，需要时用 `git log -- archive/probe_map_loader` 找回。

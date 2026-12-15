@@ -603,7 +603,7 @@ void editor_rec_tick(void) {
  * 任一满足就补点，3D 0.35 m 内复用旧点。
  * 连边：走过的相邻两点直接连 walk 边（|dy| <= 0.6、水平 <= 3 m）；
  * 新点按 8 个水平扇区各取最近候选，三根射线都通才连 ray 边。
- * 落盘：<图>\edit\walk_graph\walk_graph.txt，追加写，走几趟累计。
+ * 落盘：<图>\edit\input\walk_graph\walk_graph.txt，追加写，走几趟累计。
  * 画：绿边 / 青点 / 黄轨迹 / 粉十字；左上角一行字是计数。
  * ================================================================= */
 #define WG_HASH   4096
@@ -1149,10 +1149,14 @@ static void wg_paths(int force) {
     size_t dl;
     snprintf(dir, sizeof dir, "%s\\%s", root, map);
     dl = strlen(dir);
+    if (dl >= 7 && _stricmp(dir + dl - 7, "\\output") == 0) {
+      dir[dl - 7] = 0;                      /* <图>\edit\output -> <图>\edit */
+      dl = strlen(dir);
+    }
     if (dl < 5 || _stricmp(dir + dl - 5, "\\edit") != 0)
       snprintf(dir + dl, sizeof(dir) - dl, "\\edit");
     ucf_mkdir_p(dir);
-    snprintf(wdir, sizeof wdir, "%s\\walk_graph", dir);
+    snprintf(wdir, sizeof wdir, "%s\\input\\walk_graph", dir);
     ucf_mkdir_p(wdir);
     snprintf(g_wgDir, sizeof g_wgDir, "%s", wdir);
     snprintf(g_wgDat, sizeof g_wgDat, "%s\\walk_graph.txt", wdir);   /* 未开走时的占位 */

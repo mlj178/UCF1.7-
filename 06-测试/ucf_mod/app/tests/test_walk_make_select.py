@@ -160,9 +160,10 @@ def main():
     folder = "mapA"
     fp = "n0-test"
     edit = os.path.join(root, "maps", folder, "edit")
-    walkdir = os.path.join(edit, "walk_graph")
+    walkdir = os.path.join(edit, "input", "walk_graph")
     os.makedirs(walkdir)
-    live = os.path.join(edit, fp + ".txt")
+    os.makedirs(os.path.join(edit, "output"), exist_ok=True)
+    live = os.path.join(edit, "output", fp + ".txt")
     with open(live, "w", encoding="utf-8", newline="\n") as f:
         f.write("# ucf-navedit v1 fp=%s\ngrow\n" % fp)
     old = os.path.join(walkdir, "seg_20260101-000000.txt")

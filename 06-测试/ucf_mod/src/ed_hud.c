@@ -1,4 +1,4 @@
-/* ed_hud.c - 屏幕 HUD：toast、方向罗盘、分类面板、朝向层（射线 / 扇形）
+/* ed_hud.c - 屏幕 HUD：toast、分类面板、朝向层（射线 / 扇形）
  *
  * 由 editor.c（13791 行）拆分而来，2026-12-02。逻辑一行未改，只搬了位置。
  * 共享类型 / 宏 / 跨文件原型 / 共享状态声明都在 ucf.h。
@@ -41,37 +41,7 @@ static int  g_dirYawN;
 
 static int  g_dirUnknown;
 
-static const char* const g_dirCn[8] = { "北","东北","东","东南","南","西南","西","西北" };
-
-static const char* const g_dirEn[8] = { "N","NE","E","SE","S","SW","W","NW" };
-
-static const COL COL_DIR_ROSE = { 0.66f, 0.75f, 0.86f, 1.0f };   /* 方位字：灰蓝（同工作台 #a8bed6） */
-
-static const COL COL_DIR_HEAD = { 1.00f, 0.82f, 0.29f, 1.0f };   /* 当前朝向：金（同工作台 #ffd24a） */
-
-static const COL COL_DIR_CENT = { 0.91f, 0.95f, 1.00f, 1.0f };   /* 圈心朝向字（同工作台 #e8f2ff） */
-
-static const COL COL_DIR_RING = { 0.49f, 0.62f, 0.77f, 0.45f };   /* 细圈 ○ */
-
 static const COL COL_MENU_HINT = { 0.63f, 0.71f, 0.78f, 1.0f };  /* 路点菜单右列：灰蓝 */
-
-static P g_compRoot;        /* 罗盘根：显隐只动它一个 */
-
-static P g_compRing;        /* 旋转容器：四个方位字挂它下面，转它 = 圈在转 */
-
-static P g_compRose[4];     /* 北 东 南 西（挂在 g_compRing 下，本地坐标不动） */
-
-static P g_compHead;        /* 圈心：当前朝向（不转） */
-
-static P g_compPtr;         /* 顶部金色三角（不转） */
-
-static float g_compRot = -999.0f;  /* 上次写进容器的 Z 旋转（度，-999 = 还没写） */
-
-static int g_compDir = -1;  /* 上次写进圈心的扇区（0=北 … 7=西北，-1=还没写） */
-
-static int g_compLit = -1;  /* 上次点亮的是哪个方位字（0=北 1=东 2=南 3=西） */
-
-static int g_compOn;        /* 现在是不是显示着（省掉重复 SetActive） */
 
 static int g_dbgRead;
 
@@ -85,13 +55,6 @@ static void dir_draw(void);
 static void dir_label_set(const char* s, const COL* col);
 static int dbg_env(const char* name);
 static void dbg_init(void);
-static void compass_reset(void);
-static void compass_text(P t, const char* s, const COL* col);
-static void txt_quiet(P t, const char* s, const COL* col);
-static void compass_move_rose(float a);
-static void compass_show(int on);
-static void compass_update(void);
-static void compass_build(P canvasTr);
 static int cat_count(int lo, int hi);
 static void cat_refresh(void);
 static void toast_build(P canvasTr);
@@ -415,278 +378,10 @@ static int dbg_env(const char* name) {
 static void dbg_init(void) {
   if (g_dbgRead) return;
   g_dbgRead = 1;
-  g_dbgNoEmpty   = dbg_env("UCF_UI_NOEMPTY");
-  g_dbgInactive  = dbg_env("UCF_UI_INACTIVE");
-  g_dbgNoDots    = dbg_env("UCF_UI_NODOTS");
-  g_dbgNoCompass = dbg_env("UCF_UI_NOCOMPASS");
-  g_dbgNoSetText = dbg_env("UCF_UI_NOSETTEXT");
-  elog("ui: dbg flags noempty=%d inactive=%d nodots=%d nocompass=%d nosettext=%d",
-       g_dbgNoEmpty, g_dbgInactive, g_dbgNoDots, g_dbgNoCompass, g_dbgNoSetText);
+  g_dbgInactive = dbg_env("UCF_UI_INACTIVE");
+  elog("ui: dbg flags inactive=%d", g_dbgInactive);
 }
 
-static void compass_reset(void) {
-  int i;
-  g_compRoot = 0;
-  g_compRing = 0;
-  for (i = 0; i < 4; i++) g_compRose[i] = 0;
-  g_compHead = 0;
-  g_compPtr = 0;
-  g_compRot = -999.0f;
-  g_compDir = -1;
-  g_compLit = -1;
-  g_compOn = 0;
-}
-
-static void compass_text(P t, const char* s, const COL* col) {
-  if (!t || !uobj_live(t)) return;
-  ((set_txt_t)RVA(R_TEXT_SETTEXT))(t, x_string_new(s), 0);
-  if (col) ((set_col_t)RVA(R_GRAPHIC_COL))(t, *col, 0);
-}
-
-/* 静默版：刻度有 36 根，逐根打 compass: text 会把日志刷爆 */
-static void txt_quiet(P t, const char* s, const COL* col) {
-  dbg_init();
-  if (g_dbgNoSetText) return;
-  if (g_dbgNoEmpty && (!s || !s[0])) return;
-  if (!t || !uobj_live(t)) return;
-  ((set_txt_t)RVA(R_TEXT_SETTEXT))(t, x_string_new(s), 0);
-  if (col) ((set_col_t)RVA(R_GRAPHIC_COL))(t, *col, 0);
-}
-
-/* 四个方位字绕圈心摆位：bearing = 方位角(0=北) - 相机朝向 a。
- * 只改 anchoredPosition，**从不改 rotation** —— 这就是「字永远是正的」。
- * 屏幕坐标：x 右、y 上；bearing 从正上方顺时针量。 */
-
-static void compass_move_rose(float a) {
-  int i;
-  V2 v;
-  for (i = 0; i < 4; i++) {
-    P tr;
-    float b, rad;
-    if (!g_compRose[i] || !uobj_live(g_compRose[i])) continue;
-    tr = comp_tr(g_compRose[i]);
-    if (!tr) continue;
-    b = (float)i * 90.0f - a;
-    rad = b * 0.0174533f;
-    v.x = sinf(rad) * COMPASS_LABEL_R;
-    v.y = cosf(rad) * COMPASS_LABEL_R;
-    ((set_v2_t)RVA(R_RT_APOS))(tr, v, 0);
-  }
-}
-
-/* 所有零件都挂在 g_compRoot 下，显隐只动根物体一次 */
-static void compass_show(int on) {
-  P go;
-  if (!g_compRoot || !uobj_live(g_compRoot)) { g_compOn = 0; return; }
-  go = ((get_go_t)RVA(R_GETGO))(g_compRoot, 0);
-  if (go) UCF_SET_ACTIVE(go, (unsigned char)(on ? 1 : 0), 0);
-  g_compOn = on ? 1 : 0;
-}
-
-/* 视线 → 八向扇区（0 = 北）。只看水平分量，抬头低头不影响方向。 */
-int compass_bucket(const V3* fwd) {
-  float a = atan2f(fwd->x, -fwd->z) * 57.29578f;
-  int b;
-  if (!(a == a)) return -1;                  /* NaN：相机还没就位 */
-  a += 22.5f;
-  a = fmodf(a, 360.0f);
-  if (a < 0.0f) a += 360.0f;
-  b = (int)(a / 45.0f) % 8;
-  return b;
-}
-
-/* 一圈转到位：容器绕 Z 转 a 度 → 当前朝向那一格正好在正上方 */
-static void compass_update(void) {
-  V3 pos, fwd, eul;
-  float a, best = 1e9f;
-  int b, i, lit = 0;
-  if (!g_compHead || !uobj_live(g_compHead)) return;
-  if (!cam_ray(&pos, &fwd)) return;
-  a = atan2f(fwd.x, -fwd.z) * 57.29578f;      /* 0 = 北，90 = 东：和工作台/游戏里同一个方向约定 */
-  if (!(a == a)) return;                       /* NaN：相机还没就位 */
-  a -= floorf(a / 360.0f) * 360.0f;            /* 归到 [0,360) */
-  {
-    /* 节流：转不到 0.08° 就一次都不算。表盘（刻度）和四个字共用一个阈值，
-     * 这样「刻度转到哪、字就摆到哪」永远同步。 */
-    float d = a - g_compRot;
-    while (d > 180.0f) d -= 360.0f;
-    while (d < -180.0f) d += 360.0f;
-    if (fabsf(d) > 0.08f) {
-      if (g_compRing && uobj_live(g_compRing)) {
-        P tr = comp_tr(g_compRing);            /* 组件 → Transform 必须用 Component.get_transform */
-        if (tr) {
-          eul.x = 0.0f; eul.y = 0.0f; eul.z = a;
-          ((set_pos_t)RVA(R_SET_EULER))(tr, eul, 0);
-        }
-      }
-      compass_move_rose(a);                    /* 字只挪位置、不转，见 compass_move_rose */
-      g_compRot = a;
-    }
-  }
-  /* 离正上方最近的方位字点亮（正好 45° 时取先出现的那个，和网页端同一规则） */
-  for (i = 0; i < 4; i++) {
-    float d = a - i * 90.0f;
-    while (d > 180.0f) d -= 360.0f;
-    while (d < -180.0f) d += 360.0f;
-    if (fabsf(d) < best) { best = fabsf(d); lit = i; }
-  }
-  b = compass_bucket(&fwd);
-  if (b < 0) return;
-  if (b == g_compDir && lit == g_compLit) return;
-  g_compDir = b;
-  if (lit != g_compLit) {
-    g_compLit = lit;
-    for (i = 0; i < 4; i++)
-      compass_text(g_compRose[i], g_cjk ? g_dirCn[i * 2] : g_dirEn[i * 2],
-                   i == lit ? &COL_DIR_HEAD : &COL_DIR_ROSE);
-  }
-  compass_text(g_compHead, g_cjk ? g_dirCn[b] : g_dirEn[b], &COL_DIR_CENT);
-}
-
-/* 挂在 UCF_HUD 这张 Canvas 下：锚点 = 屏幕下沿正中，锚点坐标是像素。
- * 结构：根 → { 表盘小点 ×32（不转）, 旋转容器 → 四个方位字, 圈心朝向, 指针 }
- * 建的顺序 = 绘制顺序，所以小点在字下面。 */
-static void compass_build(P canvasTr) {
-  static const float lx[4] = { 0.0f, COMPASS_LABEL_R, 0.0f, -COMPASS_LABEL_R };   /* 北 东 南 西 */
-  static const float ly[4] = { COMPASS_LABEL_R, 0.0f, -COMPASS_LABEL_R, 0.0f };
-  static const char* const nm[4] = { "UCF_HUD_DirN", "UCF_HUD_DirE", "UCF_HUD_DirS", "UCF_HUD_DirW" };
-  const char* dot = "|";
-  const char* minor = "·";
-  P rootTr = 0, ringTr = 0;
-  int i;
-  compass_reset();
-  if (!canvasTr) return;
-
-  /* 根：空 Text 只当 RectTransform 用；显隐、定位都动它 */
-  g_compRoot = mk_text_ui(canvasTr, "UCF_HUD_DirRoot", 0.5f, 0.0f, 0.5f, 0.5f,
-                          0.0f, COMPASS_CY, 8.0f, 8.0f, 10);
-  if (!g_compRoot) { elog("compass: root text failed"); return; }
-  root_put(g_compRoot);
-  compass_text(g_compRoot, "", 0);
-  rootTr = comp_tr(g_compRoot);   /* 传 GameObject 的 get_transform 会把 Text* 当 GameObject* 用 → 崩 */
-
-  /* 旋转容器：只装**刻度**。转它 = 表盘在转，刻度天然是径向的。 */
-  elog("compass: stage ring");
-  g_compRing = mk_text_ui(rootTr ? rootTr : canvasTr, "UCF_HUD_DirRing", 0.5f, 0.5f, 0.5f, 0.5f,
-                          0.0f, 0.0f, 8.0f, 8.0f, 10);
-  if (g_compRing) {
-    root_put(g_compRing);
-    compass_text(g_compRing, "", 0);
-    ringTr = comp_tr(g_compRing);
-  }
-  elog("compass: stage ticks ringTr=%p", ringTr);
-
-  /* 刻度圈：每 10° 一根。竖线字形绕圆心摆 + 各自转成径向：
-   *   每 90°（0/90/180/270）金色长刻度，每 30° 亮短刻度，其余小点。 */
-  if (g_guiFont && ((has_char_t)RVA(R_FONT_HASCHAR))(g_guiFont, 0x4E28, 0)) dot = "丨";
-  else if (g_guiFont && ((has_char_t)RVA(R_FONT_HASCHAR))(g_guiFont, 0x007C, 0)) dot = "|";
-  else dot = ".";   /* 字体里连竖线都没有（几乎不可能）：退化成小点 */
-  if (!(g_guiFont && ((has_char_t)RVA(R_FONT_HASCHAR))(g_guiFont, 0x00B7, 0))) minor = ".";
-  elog("compass: stage ticks (%d, bar='%s')", COMPASS_TICKS, dot);
-  for (i = 0; i < COMPASS_TICKS && !g_dbgNoDots; i++) {
-    float deg = (float)i * (360.0f / (float)COMPASS_TICKS);
-    float rad = deg * 0.0174533f;
-    int cardinal = ((i % (COMPASS_TICKS / 4)) == 0);    /* 0 / 90 / 180 / 270 */
-    int major = ((i % (COMPASS_TICKS / 12)) == 0);      /* 每 30° */
-    const char* glyph = major ? dot : minor;
-    P t = mk_text_ui(ringTr ? ringTr : canvasTr, "UCF_HUD_DirTick", 0.5f, 0.5f, 0.5f, 0.5f,
-                     sinf(rad) * COMPASS_TICK_R, cosf(rad) * COMPASS_TICK_R,
-                     16.0f, 18.0f, cardinal ? 15 : (major ? 12 : 10));
-    if (!t) continue;
-    ((set_int1_t)RVA(R_TEXT_ALIGN))(t, 4, 0);           /* MiddleCenter */
-    root_put(t);
-    txt_quiet(t, glyph, cardinal ? &COL_DIR_HEAD : (major ? &COL_DIR_ROSE : &COL_DIR_RING));
-    {
-      P tr = comp_tr(t);
-      V3 e;
-      if (tr) {
-        e.x = 0.0f; e.y = 0.0f; e.z = -deg;             /* 竖线转成「指向圆心」的径向刻度 */
-        ((set_pos_t)RVA(R_SET_EULER))(tr, e, 0);
-      }
-    }
-  }
-
-  /* 四个方位字：挂根物体、**从不旋转**（跟着容器转会变成截图里那种歪字），
-   * 位置由 compass_move_rose() 每帧按「方位角 - 朝向」摆到圈上。 */
-  elog("compass: stage labels");
-  for (i = 0; i < 4; i++) {
-    P t = mk_text_ui(rootTr ? rootTr : canvasTr, nm[i], 0.5f, 0.5f, 0.5f, 0.5f,
-                     lx[i], ly[i], 56.0f, 20.0f, 13);
-    if (!t) continue;
-    ((set_int1_t)RVA(R_TEXT_ALIGN))(t, 4, 0);           /* MiddleCenter */
-    g_compRose[i] = t;
-    root_put(t);
-    compass_text(t, g_cjk ? g_dirCn[i * 2] : g_dirEn[i * 2], &COL_DIR_ROSE);
-  }
-
-  /* 圈心朝向（不转）+ 顶部金三角指针（不转） */
-  elog("compass: stage head");
-  g_compHead = mk_text_ui(rootTr ? rootTr : canvasTr, "UCF_HUD_DirHead", 0.5f, 0.5f, 0.5f, 0.5f,
-                          0.0f, 0.0f, 60.0f, 20.0f, 15);
-  if (g_compHead) {
-    ((set_int1_t)RVA(R_TEXT_ALIGN))(g_compHead, 4, 0);
-    root_put(g_compHead);
-    compass_text(g_compHead, "--", &COL_DIR_CENT);   /* 紧接着的 compass_update 会写成真朝向 */
-  }
-  {
-    const char* ptr = 0;
-    if (g_guiFont && ((has_char_t)RVA(R_FONT_HASCHAR))(g_guiFont, 0x25B2, 0)) ptr = "▲";
-    else if (g_guiFont && ((has_char_t)RVA(R_FONT_HASCHAR))(g_guiFont, 0x25B3, 0)) ptr = "△";
-    else ptr = "^";
-    g_compPtr = mk_text_ui(rootTr ? rootTr : canvasTr, "UCF_HUD_DirPtr", 0.5f, 0.5f, 0.5f, 0.5f,
-                           0.0f, COMPASS_PTR_DY, 34.0f, 24.0f, 18);
-    if (g_compPtr) {
-      ((set_int1_t)RVA(R_TEXT_ALIGN))(g_compPtr, 4, 0);
-      root_put(g_compPtr);
-      compass_text(g_compPtr, ptr, &COL_DIR_HEAD);
-    }
-  }
-
-  g_compOn = 1;
-  g_compRot = -999.0f;
-  g_compDir = -1;
-  g_compLit = -1;
-  elog("compass: stage update");
-  compass_update();                    /* 立刻写一次，别等下一个 tick */
-  elog("compass: stage update done");
-  if (!g_visCompass) compass_show(0);
-  elog("compass: built (%s) root=%p dot='%s' x%d ring=%p rose=%p head=%p ptr='%s'",
-       g_cjk ? "CJK" : "ASCII", g_compRoot, dot, COMPASS_TICKS, g_compRing,
-       g_compRose[0], g_compHead, g_compPtr ? "set" : "none");
-}
-
-/* 每 tick（navfix 的 250 ms 心跳）跑一次：管建 / 显示 / 隐藏 */
-void compass_tick(void) {
-  if (!g_visCompass) {
-    if (g_compOn) compass_show(0);
-    return;
-  }
-  if (!g_compHead || !uobj_live(g_compHead)) return;   /* 还没建 / 换图重建中 */
-  if (!g_compOn) compass_show(1);
-  compass_update();
-}
-
-/* 转镜头时用的快 tick（navfix 的 10 ms 采样定时器，节流到 ~30 Hz）：
- * 只做「容器转几度 + 换字/换色」，对象没建好时立刻返回。 */
-void editor_compass_tick(void) {
-  static int spin;
-  if (!g_visCompass || !g_compOn) return;
-  if (!g_compRing || !uobj_live(g_compRing)) return;
-  if (spin++ & 1) return;
-  compass_update();
-}
-
-/* 罗盘开关（控制台「可视化」页 vis_compass 实时下发；原来的 Ctrl+Shift+7 已下线） */
-void compass_apply(int on) {
-  g_visCompass = on ? 1 : 0;
-  elog("compass: %s (vis_compass)", g_visCompass ? "ON" : "OFF");
-  if (!g_visCompass) { compass_show(0); return; }
-  if (!g_compHead || !uobj_live(g_compHead)) {          /* 画布还没建：整块重建 */
-    overlay_reset();
-    overlay_refresh();
-  }
-  compass_tick();
-}
 int overlay_init(void) {
   P canvasGo, canvasTr, comp;
   if (g_cat) return 1;
@@ -786,11 +481,6 @@ int overlay_init(void) {
     if (g_hudLineGo) UCF_SET_ACTIVE(g_hudLineGo, 0, 0);
     g_hudLineText[0] = 0;
   }
-  /* 方向罗盘（东南西北）：和出生点图例共用这张 Canvas，开关见 vis_compass */
-  dbg_init();
-  elog("ui: step compass-begin");
-  if (!g_dbgNoCompass) compass_build(canvasTr);
-  elog("ui: step compass-done");
   /* 记下 Transform 的类对象：comp_pos 用它区分「真 Transform」和野指针 */
   if (!g_trKlass && g_cat) {
     P t = comp_tr(g_cat);
@@ -901,7 +591,6 @@ void overlay_reset(void) {
   wpinfo_reset();           /* 路点悬停浮字也挂这张 Canvas，指针一起作废 */
   g_dirGo = 0; g_dirMf = 0; g_dirMr = 0; g_dirMesh = 0; g_dirSig = 0; g_dirShown = 0;
   g_hudLine = 0; g_hudLineGo = 0; g_hudLineText[0] = 0;
-  compass_reset();          /* 罗盘挂在同一张 Canvas 上，一起丢 */
   area_label_reset();       /* 守卫区头顶编号也挂这张 Canvas */
 }
 

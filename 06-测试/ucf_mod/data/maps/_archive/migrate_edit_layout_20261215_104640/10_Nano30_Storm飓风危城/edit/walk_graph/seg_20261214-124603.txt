@@ -1,0 +1,120 @@
+# ucf-walk-graph v1 gap=2.00 slopegap=0.80 dup=0.35 link=6.00 rise=0.60 ny=0.70 flat=0.96 sect=8
+# N <id> <x> <y> <z>   y = 地面高度（米）
+# E <a> <b> <walk|ray> 无向边，a < b
+# --- 2026-12-14 12:46:03 开走：ny 0.70 平面 0.96 间距 2.00 坡上 0.80 连边 6.00
+N 0 -16.222 9.533 -19.949
+N 1 -17.396 9.533 -23.098
+E 1 0 ray
+N 2 -16.767 9.533 -24.677
+E 1 2 walk
+E 2 0 ray
+N 3 -16.761 9.533 -22.301
+E 2 3 walk
+E 3 1 ray
+E 3 0 ray
+N 4 -16.924 9.533 -20.242
+E 3 4 walk
+E 4 1 ray
+E 4 2 ray
+N 5 -15.241 9.533 -18.588
+E 4 5 walk
+E 5 0 ray
+N 6 -13.224 9.533 -18.500
+E 5 6 walk
+E 6 0 ray
+E 6 3 ray
+N 7 -11.216 9.533 -18.607
+E 6 7 walk
+E 7 0 ray
+E 7 5 ray
+N 8 -11.840 9.533 -22.342
+E 8 2 ray
+E 8 7 ray
+E 8 6 ray
+E 8 3 ray
+N 9 -11.379 9.533 -24.391
+E 8 9 walk
+E 9 2 ray
+E 9 7 ray
+E 9 3 ray
+N 10 -15.247 9.533 -25.034
+E 10 3 ray
+E 10 2 ray
+N 11 -17.344 9.533 -24.901
+E 10 11 walk
+E 11 3 ray
+E 11 1 ray
+N 12 -16.144 9.533 -21.617
+E 12 1 ray
+E 12 10 ray
+E 12 7 ray
+E 12 5 ray
+E 12 4 ray
+N 13 -14.733 9.533 -20.042
+E 12 13 walk
+E 13 4 ray
+E 13 3 ray
+E 13 7 ray
+E 13 6 ray
+E 13 5 ray
+E 13 0 ray
+N 14 -12.854 9.533 -20.748
+E 13 14 walk
+E 14 12 ray
+E 14 7 ray
+E 14 6 ray
+E 14 5 ray
+N 15 -12.108 9.533 -23.456
+E 14 15 walk
+E 15 10 ray
+E 15 9 ray
+E 15 8 ray
+E 15 13 ray
+E 15 12 ray
+N 16 -13.727 9.533 -22.066
+E 15 16 walk
+E 16 3 ray
+E 16 10 ray
+E 16 8 ray
+E 16 14 ray
+E 16 13 ray
+E 16 12 ray
+N 17 -15.707 9.533 -19.600
+E 17 4 ray
+E 17 12 ray
+E 17 16 ray
+E 17 13 ray
+E 17 6 ray
+E 17 5 ray
+N 18 -17.414 9.533 -18.608
+E 17 18 walk
+E 18 4 ray
+E 18 13 ray
+E 18 5 ray
+N 19 -16.654 9.533 -19.908
+E 18 19 walk
+E 19 3 ray
+E 19 12 ray
+E 19 13 ray
+E 19 5 ray
+N 20 -17.536 9.533 -19.966
+E 19 20 walk
+E 20 12 ray
+E 20 13 ray
+E 20 0 ray
+E 20 18 ray
+N 21 -19.211 8.970 -15.958
+N 22 -19.081 8.970 -13.954
+E 21 22 walk
+N 23 -19.014 8.970 -11.907
+E 22 23 walk
+E 23 21 ray
+N 24 -19.014 8.970 -9.861
+E 23 24 walk
+E 24 22 ray
+N 25 -18.942 8.970 -9.065
+E 24 25 walk
+E 25 23 ray
+N 26 -17.460 8.970 -9.047
+E 25 26 walk
+E 25 22 ray

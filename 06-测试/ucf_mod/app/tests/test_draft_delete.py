@@ -55,7 +55,7 @@ def static_checks():
     assert '"rm", help=' in nav, "navdata.py 没注册 pack rm 子命令"
     assert "--hard" in nav, "navdata.py pack rm 丢了 --hard"
     rm = nav[nav.index("def pack_store_remove"):nav.index("def cmd_pack_rm")]
-    assert "pack_draft_files(pdir)" in rm, "pack rm 不再按草稿清单搬文件"
+    assert "pack_draft_files(P.edit_root_of(pdir))" in rm, "pack rm 不再按草稿清单搬文件"
     assert "is_map_folder(pdir)" in rm, "pack rm 不再区分「图文件夹」和「老布局的包目录」"
     assert "for p in draft:" in rm, "pack rm 没有逐个搬草稿文件"
     assert rm.count("shutil.move(") >= 1 and "shutil.move(pdir, dst)" in rm, \

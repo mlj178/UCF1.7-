@@ -51,7 +51,7 @@ static int nav_cmd_set_pack(P g, const char* pack, const char* fp);
  *
  * 2026-11-26 热键大精简：游戏里只留 F2 菜单 + 下面这几个键。
  * 删掉的：Ctrl+0/1/2/3/4/5/6/7/8/9（编辑模式那一套）、Ctrl+Shift+A/N/J/D/Z/R/S、
- * Ctrl+Shift+6/+7（可走面 / 罗盘）。它们做的事 F2 菜单里都有；可视化各层改由控制台
+ * Ctrl+Shift+6（可走面）。它们做的事 F2 菜单里都有；可视化各层改由控制台
  * 「插件开关 → 可视化」实时下发（ucf_navcmd 的 cmd=vis，0.5 s 内生效）。
  *
  * Ctrl+S  SAVE ALL（markers + 点图）        Ctrl+V  可视化总开关（数据 + 点位小球）
@@ -66,7 +66,6 @@ static int nav_cmd_set_pack(P g, const char* pack, const char* fp);
  * F2 menu 5: typed point delete (1 crouch 2 guard pos 3 jump 4 tag 5 spawn BL
  *            6 spawn GR 7 any point)   F2 menu 6: delete area (guard area)
  * Ctrl+Shift+6  A* navmesh wireframe on/off            (cfg navmesh_show)
- * Ctrl+Shift+7  compass rose on/off (汉字东南西北)      (cfg vis_compass)
  *
  * Marker colours: crouch=red  nanopos=green  area=blue  jumplink=yellow
  */
@@ -241,7 +240,7 @@ static int pack_ok_name(const char* s) {
   return 1;
 }
 
-/* 测试包 id：允许一层地图子目录，如 TransportShip运输船\blank_b（/ 也认）。
+/* 测试包 id：允许最多三层，如 TransportShip运输船\edit\output（/ 也认）。
  * 地图文件夹可以是中文（系统代码页 GBK 下 ANSI 路径能读；UTF-8 beta 模式会挂）。
  * 只挡 Windows 非法字符、空格（navcmd 用空格分字段）和 . / .. 段。 */
 static int pack_ok_id(const char* s) {
@@ -252,7 +251,7 @@ static int pack_ok_id(const char* s) {
     c = (unsigned char)s[i];
     if (c == '\\' || c == '/') {
       int only_dots = (dot && (seglen == dot));
-      if (seglen == 0 || segs >= 2) return 0;
+      if (seglen == 0 || segs >= 3) return 0;
       if (only_dots && seglen <= 2) return 0;   /* "." / ".." */
       segs++;
       seglen = 0;
@@ -349,6 +348,17 @@ void pack_init(void) {
     } else {
       strcpy(g_packName, buf);
       pack_norm_id(g_packName);
+      /* 2026-12-15：新布局运行时文件在 <图>\edit\output\；旧控制台还传 <图>\edit，
+       * 只要 output\ 目录在就自动补上，免得拿旧路径进图是空的。 */
+      {
+        size_t nl = strlen(g_packName);
+        if (nl > 5 && _stricmp(g_packName + nl - 5, "\\edit") == 0 && nl < 100) {
+          char probe[MAX_PATH];
+          snprintf(probe, sizeof probe, "%s\\%s\\output", g_packRoot, g_packName);
+          if ((GetFileAttributesA(probe) & FILE_ATTRIBUTE_DIRECTORY) != 0)
+            strcat(g_packName, "\\output");
+        }
+      }
       ucf_mkdir_p(g_packRoot);
       sprintf(g_navDir, "%s\\%s", g_packRoot, g_packName);
       ucf_mkdir_p(g_navDir);          /* 地图文件夹 + 包目录一起建 */
@@ -471,7 +481,7 @@ void nav_cmd_tick(P g) {
   int have = 0;
   /* 可视化实时下发（控制台「插件开关 → 可视化」）：-1 = 这条命令没带这个字段，别动 */
   int v_on = -1, v_nodes = -1, v_nano = -1, v_alabel = -1, v_crouch = -1, v_born = -1, v_supply = -1;
-  int v_jump = -1, v_tag = -1, v_navmesh = -1, v_compass = -1;
+  int v_jump = -1, v_tag = -1, v_navmesh = -1;
   int v_entry = -1, v_escape = -1, v_eline = -1, v_box = -1, v_nmlink = -1, v_bot = -1;
   int v_botall = -1, v_pathtest = -1;
   if (!g_navCmdPath[0]) return;
@@ -506,7 +516,6 @@ void nav_cmd_tick(P g) {
     if (sscanf(line, "bot=%d", &v_bot) == 1) continue;
     if (sscanf(line, "tag=%d", &v_tag) == 1) continue;
     if (sscanf(line, "navmesh=%d", &v_navmesh) == 1) continue;
-    if (sscanf(line, "compass=%d", &v_compass) == 1) continue;
     if (sscanf(line, "entry=%d", &v_entry) == 1) continue;
     if (sscanf(line, "escape=%d", &v_escape) == 1) continue;
     if (sscanf(line, "eline=%d", &v_eline) == 1) continue;
@@ -604,10 +613,9 @@ void nav_cmd_tick(P g) {
     else { vis_show(0); g_visDirty = 0; }
     mk_vis_apply();
     area_label_tick();              /* 编号标签跟着 vis_nano / vis_alabel 立即显隐 */
-    if (v_compass >= 0) compass_apply(v_compass);
-    elog("vis cmd: on=%d nodes=%d nmlink=%d bot=%d botall=%d pathtest=%d nano=%d alabel=%d entry=%d escape=%d eline=%d crouch=%d born=%d supply=%d box=%d jump=%d tag=%d nm=%d compass=%d",
+    elog("vis cmd: on=%d nodes=%d nmlink=%d bot=%d botall=%d pathtest=%d nano=%d alabel=%d entry=%d escape=%d eline=%d crouch=%d born=%d supply=%d box=%d jump=%d tag=%d nm=%d",
          g_visOn, g_visNodes, g_visNmlink, g_visBot, g_visBotAll, v_pathtest, g_visNano, g_visAreaLabel, g_visEntry, g_visEscape, g_visELine, g_visCrouch, g_visBorn, g_visSupply,
-         g_visBox, g_visJump, g_visTag, g_nmShow, g_visCompass);
+         g_visBox, g_visJump, g_visTag, g_nmShow);
     return;
   }
   if (!strcmp(cmd, "stopall")) {                  /* 关控制台的收尾命令（旧版控制台还在发） */
@@ -688,7 +696,6 @@ void editor_tick(void) {
   nav_route_probe();          /* 守卫点能不能走到：起点/终点连通块、可达、点链挂没挂上 */
   pathtest_tick();            /* 寻路测试：真实 ABPath 查询 / 画面（F8 现场点 A/B） */
   nm_tick();                  /* 可走面独立于可视化：Ctrl+V 关着也能显示 */
-  compass_tick();             /* 方向罗盘独立于可视化：Ctrl+Shift+7 开关 */
   ghost_tick();               /* 放置前的虚影预览：独立于可视化，菜单一开就在 */
   nmrect_pending_tick();      /* 落块后、重进图前的「待生效」补块：实线青色网格 */
   dir_tick();                 /* 蹲守点 / 守卫点的朝向：只画准星正对着的那一个 */
@@ -766,7 +773,7 @@ void editor_on_key_mod(unsigned vk, int shift) {
 
   /* 2026-11-26 用户要求：游戏内只留 F2 菜单 + Ctrl+S + Ctrl+V + Delete。
    * 下线的键：Ctrl+0/1/2/3/4/5/6/7/8/9（编辑模式那一套）、Ctrl+Shift+A/N/J/D/Z/R/S、
-   * Ctrl+Shift+6/+7（可走面 / 罗盘）。理由：它们做的事 F2 菜单里都有；
+   * Ctrl+Shift+6（可走面）。理由：它们做的事 F2 菜单里都有；
    * 可视化那几类改成控制台「插件开关 → 可视化」实时下发（ucf_navcmd 的 cmd=vis），
    * 不再占手键，也不用为了切图层去记键位。
    * 同一天又删了 Ctrl+E（手动导出 JSON）和 Ctrl+Shift+X（只读采集）。 */
@@ -840,7 +847,6 @@ void editor_start(const char* modDir) {
   g_visBox     = cfg_bool("vis_box", 1);
   g_visJump    = cfg_bool("vis_jump", 1);
   g_visTag     = cfg_bool("vis_tag", 1);
-  g_visCompass = cfg_bool("vis_compass", 1);
   g_wpMenuOn   = cfg_bool("wp_menu", 1);
   g_wpAutoGround = cfg_bool("wp_autoground", 1);
   /* 方向层样式：0=关 1=射线 2=扇形（游戏里用「朝向工具」页切，cfg 只是记住上次） */
@@ -860,7 +866,6 @@ void editor_start(const char* modDir) {
   elog("vis data: nodes=%d nmlink=%d bot=%d nano=%d alabel=%d entry=%d escape=%d eline=%d crouch=%d born=%d supply=%d box=%d jump=%d tag=%d",
        g_visNodes, g_visNmlink, g_visBot, g_visNano, g_visAreaLabel, g_visEntry, g_visEscape, g_visELine,
        g_visCrouch, g_visBorn, g_visSupply, g_visBox, g_visJump, g_visTag);
-  elog("compass: vis_compass=%d (屏幕下方汉字罗盘；北=世界 -Z，Ctrl+Shift+7 开关)", g_visCompass);
   pathtest_init();
   elog("packs=%s officialNavSave=%s",
        g_packRoot, g_navReadOnly ? "blocked(read-only)" : "allowed");

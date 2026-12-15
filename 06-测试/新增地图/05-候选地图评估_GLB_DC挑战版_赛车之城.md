@@ -11,9 +11,9 @@
 
 | 候选 | 位置 | 能直接用吗 | 处理后能用吗 | 主要缺口 | 工作量 |
 | --- | --- | --- | --- | --- | --- |
-| **A. ForbiddenTD_Classic.GLB** | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\地图原始文件\ | ❌ | ✅ **已经做出来了** | 碰撞、光照、出生点、寻路 | 低（已完成） |
+| **A. ForbiddenTD_Classic.GLB** | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\01-纯模型\紫禁城\ | ❌ | ✅ **已经做出来了** | 碰撞、光照、出生点、寻路 | 低（已完成） |
 | **B. DC 挑战版（神秘营地）** | C:\Users\17242\Downloads\DC穿越火线挑战版本\ | ❌ | ✅ 能，但剥得多 | 脚本、NPC、版本升级 | 中 |
-| **C. 赛车之城（CS 1.6）** | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\地图原始文件\赛车之城\ | ❌ | ⚠️ 勉强能 | 22 张贴图丢失、光照、比例 | 高 |
+| **C. 赛车之城（CS 1.6）** | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\03-CS1.6成品地图包\赛车之城\ | ❌ | ⚠️ 勉强能 | 22 张贴图丢失、光照、比例 | 高 |
 
 **一句话**：A 最省事且已跑通；B 资产最完整、最像 CF；C 是另一个引擎的东西，做得出但性价比最低。
 
@@ -137,7 +137,7 @@
 
 | 内容 | 路径 |
 | --- | --- |
-| 原始文件 | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\地图原始文件\ForbiddenTD_Classic.GLB（7.97 MB） |
+| 原始文件 | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\01-纯模型\紫禁城\ForbiddenTD_Classic.GLB（7.97 MB） |
 | 已转好的 FBX | D:\trae_project\ucf1.7-modifier\06-测试\ucf_mod\unity-map-project\12_TestMap12龙城\unity\Assets\Models\ForbiddenTD_Classic.fbx（3.03 MB） |
 | 已导出的贴图 | D:\trae_project\ucf1.7-modifier\06-测试\ucf_mod\unity-map-project\12_TestMap12龙城\unity\Assets\Textures\（52 张 PNG） |
 | 合并材质 | D:\trae_project\ucf1.7-modifier\06-测试\ucf_mod\unity-map-project\12_TestMap12龙城\unity\Assets\Merged\（112 个 .asset） |
@@ -301,11 +301,11 @@
 
 | 内容 | 路径 |
 | --- | --- |
-| 地图文件 | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\地图原始文件\赛车之城\cstrike\maps\#XL_racecity.bsp（4,882 KB） |
+| 地图文件 | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\03-CS1.6成品地图包\赛车之城\cstrike\maps\#XL_racecity.bsp（4,882 KB） |
 | 寻路文件 | 同目录 #XL_racecity.nav（469 KB） |
 | 资源清单 | 同目录 #XL_racecity.res（0 KB，空） |
 | 模型 | cstrike\models\racecity\sobol.mdl（675 KB）、Sul-DC_Viper-red.mdl（260 KB） |
-| 同批还有 | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\地图原始文件\夜幕山庄\夜幕山庄\（另一张 CS 图 NH_NANO4MANSION.bsp 5,158 KB） |
+| 同批还有 | D:\trae_project\ucf1.7-modifier\06-测试\新增地图\03-CS1.6成品地图包\夜幕山庄\cstrike\maps\NH_NANO4MANSION.bsp（另一张 CS 图，5,158 KB） |
 
 ### 4.2 格式
 
@@ -535,4 +535,3 @@
     probe_monoscript.py 把 pathID 解析成类名
     probe_hist.py       DC / UCF 对比
     probe_ext.py        外部引用表
-

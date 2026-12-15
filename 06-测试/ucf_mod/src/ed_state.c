@@ -401,8 +401,6 @@ int g_visJump   = 1;       /* Bot_JumpLink：跳点（FindObjectsOfType，不是
 
 int g_visTag    = 1;       /* PointNodeTagModifier：标签区（同上） */
 
-int g_visCompass = 1;      /* 方向罗盘：屏幕下方汉字东南西北（独立于可视化总开关） */
-
 int g_nmWireTri, g_nmWireVert;  /* 可走面当前三角形/顶点数（日志显示） */
 
 int g_nmDirty = 1;         /* 换图/开关变化后要重建 */
@@ -448,7 +446,7 @@ int  g_dirSrc;              /* 0=没有 1=自己的标记(g_mk) 2=游戏里的�
 
 int  g_dirIdx = -1;         /* 对应来源的下标（菜单里操作同一个点） */
 
-int g_dbgNoEmpty, g_dbgInactive, g_dbgNoDots, g_dbgNoCompass, g_dbgNoSetText;
+int g_dbgInactive;
 
 int g_hookCalls, g_hookLogs;
 
@@ -490,5 +488,4 @@ unsigned* g_nmTris;
 unsigned char* g_nmTriFlag;  /* 每个三角形：bit0 = 底座，bit1 = 还没进 A* 的补块 */
 
 /* ---- 用 RESOLVE 宏间接引用的绑定（宏拼接，按名字扫不到，必须留在共享状态里）---- */
-
 
