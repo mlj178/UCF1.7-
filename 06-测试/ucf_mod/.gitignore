@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# 工程端入库范围：app/ src/ docs/ 文档 + workbench-data/geo/*.npz + data/maps 数据
+# 工程端入库范围：app/ src/ docs/ 文档 + workbench-data/geo 资产 + data/maps 数据
 # 运行期产物、可再生产物、部署端数据 全部排除
 #
 # 2026-11-24 目录重构后：代码进 app/，数据进 data/，产物进 run/，日志留在 log/
@@ -37,10 +37,6 @@ run/runtime/
 # 一键部署的"覆盖前备份"：工程端安全副本，机器相关，不进库
 run/deploy_backup/
 *.dll
-
-# 可再生产物（从 workbench-data/geo/*.npz 重建）
-workbench-data/geo/web/
-workbench-data/geo/tex/
 
 # 本机路径配置
 app/tools/deploy.json
