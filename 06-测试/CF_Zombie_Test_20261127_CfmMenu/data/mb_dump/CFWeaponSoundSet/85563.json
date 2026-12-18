@@ -1,0 +1,97 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "sg552__rez",
+ "family": "SG552",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/SG552/G_MZC_SG552_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24477,
+    "type": "AudioClip",
+    "name": "G_MZC_SG552_CLIPIN__12c182271781"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/SG552/G_MZC_SG552_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24228,
+    "type": "AudioClip",
+    "name": "G_MZC_SG552_CLIPOUT__84ff91ed9cd4"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/SG552/G_RELOAD_SG552.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24046,
+    "type": "AudioClip",
+    "name": "G_RELOAD_SG552__ceb97e001b6c"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/SG552/G_SHOOT_SG552_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24065,
+    "type": "AudioClip",
+    "name": "G_SHOOT_SG552_1__6a540b49e69a"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24065,
+     "type": "AudioClip",
+     "name": "G_SHOOT_SG552_1__6a540b49e69a"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24477,
+     "type": "AudioClip",
+     "name": "G_MZC_SG552_CLIPIN__12c182271781"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24228,
+     "type": "AudioClip",
+     "name": "G_MZC_SG552_CLIPOUT__84ff91ed9cd4"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24046,
+     "type": "AudioClip",
+     "name": "G_RELOAD_SG552__ceb97e001b6c"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

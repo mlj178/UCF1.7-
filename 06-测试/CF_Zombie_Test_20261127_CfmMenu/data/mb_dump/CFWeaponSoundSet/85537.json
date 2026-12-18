@@ -1,0 +1,132 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "hk417__rez",
+ "family": "HK417",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/HK417/HK417_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23983,
+    "type": "AudioClip",
+    "name": "HK417_ClipIn__9b9f001efa54"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/HK417/HK417_ClipOut.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24441,
+    "type": "AudioClip",
+    "name": "HK417_ClipOut__00b0284dacfa"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/HK417/HK417_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23962,
+    "type": "AudioClip",
+    "name": "HK417_Reload__de21fffe4e9c"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/HK417/HK417_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24014,
+    "type": "AudioClip",
+    "name": "HK417_Select__9b1a75cd5ebe"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/HK417/HK417_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24043,
+    "type": "AudioClip",
+    "name": "HK417_SHOOT_1__60f418c2b190"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/HK417/HK417_SHOOT_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24010,
+    "type": "AudioClip",
+    "name": "HK417_SHOOT_2__370a76152247"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24043,
+     "type": "AudioClip",
+     "name": "HK417_SHOOT_1__60f418c2b190"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24010,
+     "type": "AudioClip",
+     "name": "HK417_SHOOT_2__370a76152247"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24014,
+     "type": "AudioClip",
+     "name": "HK417_Select__9b1a75cd5ebe"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23983,
+     "type": "AudioClip",
+     "name": "HK417_ClipIn__9b9f001efa54"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24441,
+     "type": "AudioClip",
+     "name": "HK417_ClipOut__00b0284dacfa"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23962,
+     "type": "AudioClip",
+     "name": "HK417_Reload__de21fffe4e9c"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

@@ -1,0 +1,152 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "colt__rez",
+ "family": "COLT",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/COLT1911/G_MZC_COLT1911_BBACK.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24055,
+    "type": "AudioClip",
+    "name": "G_MZC_COLT1911_BBACK__3851232c8985"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/COLT1911/G_MZC_COLT1911_BCBACK.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24672,
+    "type": "AudioClip",
+    "name": "G_MZC_COLT1911_BCBACK__a78663622631"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/COLT1911/G_MZC_COLT1911_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24523,
+    "type": "AudioClip",
+    "name": "G_MZC_COLT1911_CLIPIN__8f05c8eb1d31"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/COLT1911/G_MZC_COLT1911_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24455,
+    "type": "AudioClip",
+    "name": "G_MZC_COLT1911_CLIPOUT__03c8a0ae4016"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/COLT1911/G_RELOAD_COLT1911.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24274,
+    "type": "AudioClip",
+    "name": "G_RELOAD_COLT1911__5aaf7186cd3b"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/COLT1911/G_SHOOT_COLT1911_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23955,
+    "type": "AudioClip",
+    "name": "G_SHOOT_COLT1911_1__550dc0495934"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/COLT1911/G_SHOOT_COLT1911_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24464,
+    "type": "AudioClip",
+    "name": "G_SHOOT_COLT1911_2__65b5e92ff24d"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23955,
+     "type": "AudioClip",
+     "name": "G_SHOOT_COLT1911_1__550dc0495934"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24464,
+     "type": "AudioClip",
+     "name": "G_SHOOT_COLT1911_2__65b5e92ff24d"
+    }
+   ]
+  },
+  {
+   "role": "WeaponBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24055,
+     "type": "AudioClip",
+     "name": "G_MZC_COLT1911_BBACK__3851232c8985"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24523,
+     "type": "AudioClip",
+     "name": "G_MZC_COLT1911_CLIPIN__8f05c8eb1d31"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24455,
+     "type": "AudioClip",
+     "name": "G_MZC_COLT1911_CLIPOUT__03c8a0ae4016"
+    }
+   ]
+  },
+  {
+   "role": "WeaponDelBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24672,
+     "type": "AudioClip",
+     "name": "G_MZC_COLT1911_BCBACK__a78663622631"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24274,
+     "type": "AudioClip",
+     "name": "G_RELOAD_COLT1911__5aaf7186cd3b"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

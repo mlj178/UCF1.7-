@@ -1,0 +1,109 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "Audio_9_Hands_PV-MechanicArcane_GR",
+ "family": "MechanicHero",
+ "sourceMappingEvidence": "Native event roles retained; supplementary WAV families matched by explicit hero prefix; firearm shots stay on gameplay actor to prevent doubles.",
+ "sourceClips": [
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/MechanicHero_Attack_1.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24373,
+    "type": "AudioClip",
+    "name": "MechanicHero_Attack_1"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/MechanicHero_Attack_2.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24179,
+    "type": "AudioClip",
+    "name": "MechanicHero_Attack_2"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/MechanicHero_Attack_3.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24205,
+    "type": "AudioClip",
+    "name": "MechanicHero_Attack_3"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/MechanicHero_Die.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23967,
+    "type": "AudioClip",
+    "name": "MechanicHero_Die"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/MechanicHero_Rezen.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24514,
+    "type": "AudioClip",
+    "name": "MechanicHero_Rezen"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/MechanicHero_Select.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24675,
+    "type": "AudioClip",
+    "name": "MechanicHero_Select"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Heroes/Audio/MechanicHero_Attack_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24102,
+    "type": "AudioClip",
+    "name": "MechanicHero_Attack_1"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Heroes/Audio/MechanicHero_Attack_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24544,
+    "type": "AudioClip",
+    "name": "MechanicHero_Attack_2"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Heroes/Audio/MechanicHero_Attack_3.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24263,
+    "type": "AudioClip",
+    "name": "MechanicHero_Attack_3"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24675,
+     "type": "AudioClip",
+     "name": "MechanicHero_Select"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": "\f"
+}

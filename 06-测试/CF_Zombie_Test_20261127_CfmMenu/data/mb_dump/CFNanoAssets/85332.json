@@ -1,0 +1,899 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 28085059584,
+  "unresolved": true
+ },
+ "m_Name": "CFNano4Assets",
+ "red": [
+  {
+   "file_id": 0,
+   "path_id": 48149,
+   "type": "GameObject",
+   "name": "RedNano_84155a63b9"
+  },
+  {
+   "file_id": 0,
+   "path_id": 40388,
+   "type": "GameObject",
+   "name": "RedNano_5e2787288e"
+  },
+  {
+   "file_id": 0,
+   "path_id": 32986,
+   "type": "GameObject",
+   "name": "RedNano_b0c45b18fc"
+  }
+ ],
+ "hulk": [
+  {
+   "file_id": 0,
+   "path_id": 43677,
+   "type": "GameObject",
+   "name": "HulkNano_a152389b42"
+  },
+  {
+   "file_id": 0,
+   "path_id": 30664,
+   "type": "GameObject",
+   "name": "HulkNano_686e86b247"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25666,
+   "type": "GameObject",
+   "name": "HulkNano_7e0749c25b"
+  }
+ ],
+ "nurses": [
+  {
+   "file_id": 0,
+   "path_id": 32222,
+   "type": "GameObject",
+   "name": "CrazyNano_d8f18cadb2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 52356,
+   "type": "GameObject",
+   "name": "CrazyNano_d37587668d"
+  },
+  {
+   "file_id": 0,
+   "path_id": 26159,
+   "type": "GameObject",
+   "name": "CrazyNano_1e00726888"
+  }
+ ],
+ "nurse": {
+  "file_id": 0,
+  "path_id": 32222,
+  "type": "GameObject",
+  "name": "CrazyNano_d8f18cadb2"
+ },
+ "terminator": {
+  "file_id": 0,
+  "path_id": 47790,
+  "type": "GameObject",
+  "name": "Terminator_22d1aa0abd"
+ },
+ "master": {
+  "file_id": 0,
+  "path_id": 34260,
+  "type": "GameObject",
+  "name": "GrandTerminator_bc794cc62b"
+ },
+ "heroBody": {
+  "file_id": 0,
+  "path_id": 26772,
+  "type": "GameObject",
+  "name": "HumanHeroTerminator_fa46c069b6"
+ },
+ "nanoHands": {
+  "file_id": 0,
+  "path_id": 32622,
+  "type": "GameObject",
+  "name": "NanoHands"
+ },
+ "heroHands": {
+  "file_id": 0,
+  "path_id": 34127,
+  "type": "GameObject",
+  "name": "HeroHands"
+ },
+ "terminatorHands": {
+  "file_id": 0,
+  "path_id": 28745,
+  "type": "GameObject",
+  "name": "TerminatorHands"
+ },
+ "masterHands": {
+  "file_id": 0,
+  "path_id": 41153,
+  "type": "GameObject",
+  "name": "MasterHands"
+ },
+ "hulkHands": {
+  "file_id": 0,
+  "path_id": 52027,
+  "type": "GameObject",
+  "name": "HulkHands"
+ },
+ "nurseHands": {
+  "file_id": 0,
+  "path_id": 45718,
+  "type": "GameObject",
+  "name": "NurseHands"
+ },
+ "grenadeRound": {
+  "file_id": 0,
+  "path_id": 33184,
+  "type": "GameObject",
+  "name": "FAL40mm"
+ },
+ "redStageHands": [
+  {
+   "file_id": 0,
+   "path_id": 32622,
+   "type": "GameObject",
+   "name": "NanoHands"
+  },
+  {
+   "file_id": 0,
+   "path_id": 32622,
+   "type": "GameObject",
+   "name": "NanoHands"
+  },
+  {
+   "file_id": 0,
+   "path_id": 46436,
+   "type": "GameObject",
+   "name": "RedMasterHands"
+  }
+ ],
+ "hulkStageHands": [
+  {
+   "file_id": 0,
+   "path_id": 52027,
+   "type": "GameObject",
+   "name": "HulkHands"
+  },
+  {
+   "file_id": 0,
+   "path_id": 50982,
+   "type": "GameObject",
+   "name": "HulkHostHands"
+  },
+  {
+   "file_id": 0,
+   "path_id": 40704,
+   "type": "GameObject",
+   "name": "HulkMasterHands"
+  }
+ ],
+ "nurseStageHands": [
+  {
+   "file_id": 0,
+   "path_id": 45718,
+   "type": "GameObject",
+   "name": "NurseHands"
+  },
+  {
+   "file_id": 0,
+   "path_id": 36648,
+   "type": "GameObject",
+   "name": "NurseHostHands"
+  },
+  {
+   "file_id": 0,
+   "path_id": 41370,
+   "type": "GameObject",
+   "name": "NurseMasterHands"
+  }
+ ],
+ "spark": {
+  "file_id": 0,
+  "path_id": 6133,
+  "type": "Texture2D",
+  "name": "T_Spark_Core.TGA"
+ },
+ "fireball": {
+  "file_id": 0,
+  "path_id": 4712,
+  "type": "Texture2D",
+  "name": "FIREBALL1"
+ },
+ "shieldFrames": [
+  {
+   "file_id": 0,
+   "path_id": 3295,
+   "type": "Texture2D",
+   "name": "ECL0000.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 2274,
+   "type": "Texture2D",
+   "name": "ECL0001.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 3283,
+   "type": "Texture2D",
+   "name": "ECL0002.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 4791,
+   "type": "Texture2D",
+   "name": "ECL0003.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 6164,
+   "type": "Texture2D",
+   "name": "ECL0004.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 6505,
+   "type": "Texture2D",
+   "name": "ECL0005.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 6460,
+   "type": "Texture2D",
+   "name": "ECL0006.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 2802,
+   "type": "Texture2D",
+   "name": "ECL0007.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 2168,
+   "type": "Texture2D",
+   "name": "ECL0008.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 4046,
+   "type": "Texture2D",
+   "name": "ECL0009.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 3918,
+   "type": "Texture2D",
+   "name": "ECL0010.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 3377,
+   "type": "Texture2D",
+   "name": "ECL0011.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 4751,
+   "type": "Texture2D",
+   "name": "ECL0012.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 2607,
+   "type": "Texture2D",
+   "name": "ECL0013.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 6203,
+   "type": "Texture2D",
+   "name": "ECL0014.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 2029,
+   "type": "Texture2D",
+   "name": "ECL0015.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 5195,
+   "type": "Texture2D",
+   "name": "ECL0016.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 4450,
+   "type": "Texture2D",
+   "name": "ECL0017.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 3045,
+   "type": "Texture2D",
+   "name": "ECL0018.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 4258,
+   "type": "Texture2D",
+   "name": "ECL0019.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 5979,
+   "type": "Texture2D",
+   "name": "ECL0020.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 4909,
+   "type": "Texture2D",
+   "name": "ECL0021.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 4366,
+   "type": "Texture2D",
+   "name": "ECL0022.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 4886,
+   "type": "Texture2D",
+   "name": "ECL0023.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 4127,
+   "type": "Texture2D",
+   "name": "ECL0024.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 2126,
+   "type": "Texture2D",
+   "name": "ECL0025.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 4713,
+   "type": "Texture2D",
+   "name": "ECL0026.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 2787,
+   "type": "Texture2D",
+   "name": "ECL0027.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 5656,
+   "type": "Texture2D",
+   "name": "ECL0028.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 2099,
+   "type": "Texture2D",
+   "name": "ECL0029.DTX"
+  }
+ ],
+ "hud": [
+  {
+   "file_id": 0,
+   "path_id": 25035,
+   "type": "Sprite",
+   "name": "AIBossDamage"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24992,
+   "type": "Sprite",
+   "name": "AIDamageEffect"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25056,
+   "type": "Sprite",
+   "name": "badge_criticaldamage"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24775,
+   "type": "Sprite",
+   "name": "Bonuskill01"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24906,
+   "type": "Sprite",
+   "name": "Bonuskill02"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25005,
+   "type": "Sprite",
+   "name": "Bonuskill03"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24949,
+   "type": "Sprite",
+   "name": "BonusNanoAC"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24902,
+   "type": "Sprite",
+   "name": "BonusNanoAC_500"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24919,
+   "type": "Sprite",
+   "name": "BonusNanoTerminatorAC"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24806,
+   "type": "Sprite",
+   "name": "BonusNanoTerminatorAC_1500"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24847,
+   "type": "Sprite",
+   "name": "BonusNanoTerminatorAC_500"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24858,
+   "type": "Sprite",
+   "name": "BonusPoint"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24929,
+   "type": "Sprite",
+   "name": "BoostingMark"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24801,
+   "type": "Sprite",
+   "name": "BossDamage"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24893,
+   "type": "Sprite",
+   "name": "BossScore"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24750,
+   "type": "Sprite",
+   "name": "DefenseNano"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24913,
+   "type": "Sprite",
+   "name": "NanoDamege1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24784,
+   "type": "Sprite",
+   "name": "NanoDamege10"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24991,
+   "type": "Sprite",
+   "name": "NanoDamege2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24824,
+   "type": "Sprite",
+   "name": "NanoDamege3"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24905,
+   "type": "Sprite",
+   "name": "NanoDamege4"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25022,
+   "type": "Sprite",
+   "name": "NanoDamege5"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24867,
+   "type": "Sprite",
+   "name": "NanoDamege6"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25009,
+   "type": "Sprite",
+   "name": "NanoDamege7"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24870,
+   "type": "Sprite",
+   "name": "NanoDamege8"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25118,
+   "type": "Sprite",
+   "name": "NanoDamege9"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24916,
+   "type": "Sprite",
+   "name": "NanoStepUpMark"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24979,
+   "type": "Sprite",
+   "name": "NANO_multi1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24760,
+   "type": "Sprite",
+   "name": "NANO_multi2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24988,
+   "type": "Sprite",
+   "name": "NANO_multi3"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24742,
+   "type": "Sprite",
+   "name": "NANO_multi4"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25045,
+   "type": "Sprite",
+   "name": "NoBossEffect"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24762,
+   "type": "Sprite",
+   "name": "NoBossSerpent"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24756,
+   "type": "Sprite",
+   "name": "NoBossSide100"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24957,
+   "type": "Sprite",
+   "name": "NoBossSide2500"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25086,
+   "type": "Sprite",
+   "name": "NoBossSide500"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25111,
+   "type": "Sprite",
+   "name": "NoBossSide5000"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24976,
+   "type": "Sprite",
+   "name": "NoBossStar"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24912,
+   "type": "Sprite",
+   "name": "ParasiteKillMark"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25076,
+   "type": "Sprite",
+   "name": "PVScreenHeroEvasion_0"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24815,
+   "type": "Sprite",
+   "name": "PVScreenHeroEvasion_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24871,
+   "type": "Sprite",
+   "name": "PVScreenHeroEvasion_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25063,
+   "type": "Sprite",
+   "name": "PVScreenHeroNanokill_0"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24844,
+   "type": "Sprite",
+   "name": "PVScreenHeroNanokill_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24777,
+   "type": "Sprite",
+   "name": "PVScreenHeroNanokill_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24804,
+   "type": "Sprite",
+   "name": "PVScreenHeroNanokill_3"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25029,
+   "type": "Sprite",
+   "name": "PVScreenHeroNanokill_4"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24908,
+   "type": "Sprite",
+   "name": "PVScreenHeroNanokill_5"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24783,
+   "type": "Sprite",
+   "name": "PVScreenHeroNanokill_6"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24846,
+   "type": "Sprite",
+   "name": "PVScreenHeroReload_0"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25052,
+   "type": "Sprite",
+   "name": "PVScreenHeroReload_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24765,
+   "type": "Sprite",
+   "name": "PVScreenHeroReload_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24828,
+   "type": "Sprite",
+   "name": "PVScreenHeroReload_3"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24855,
+   "type": "Sprite",
+   "name": "PVScreenHeroReload_4"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25004,
+   "type": "Sprite",
+   "name": "PVScreenHeroSpeedup_0"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24747,
+   "type": "Sprite",
+   "name": "PVScreenHeroSpeedup_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24739,
+   "type": "Sprite",
+   "name": "PVScreenInvincible_0"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24839,
+   "type": "Sprite",
+   "name": "PVScreenInvincible_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24953,
+   "type": "Sprite",
+   "name": "PVScreenInvincible_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24981,
+   "type": "Sprite",
+   "name": "PVScreenNanoShield_0"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24947,
+   "type": "Sprite",
+   "name": "PVScreenNanoShield_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24780,
+   "type": "Sprite",
+   "name": "PVScreenNanoShield_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24877,
+   "type": "Sprite",
+   "name": "THROW_KNIFE_NANO_KILL"
+  }
+ ],
+ "claws": {
+  "file_id": 0,
+  "path_id": 85350,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "cowsins.Weapon_SO"
+ },
+ "blades": {
+  "file_id": 0,
+  "path_id": 85349,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "cowsins.Weapon_SO"
+ },
+ "gatling": {
+  "file_id": 0,
+  "path_id": 85096,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "cowsins.Weapon_SO"
+ },
+ "launcher": {
+  "file_id": 0,
+  "path_id": 85094,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "cowsins.Weapon_SO"
+ },
+ "hitSound": {
+  "file_id": 0,
+  "path_id": 24200,
+  "type": "AudioClip",
+  "name": "NewHitmarker_SFX"
+ },
+ "alarm": null,
+ "meleeHit": {
+  "file_id": 0,
+  "path_id": 24671,
+  "type": "AudioClip",
+  "name": "G_HIT_NANO_KNIFE_CBODY"
+ },
+ "heroSelect": {
+  "file_id": 0,
+  "path_id": 24203,
+  "type": "AudioClip",
+  "name": "HeroSelect"
+ },
+ "nanoSelect": {
+  "file_id": 0,
+  "path_id": 24639,
+  "type": "AudioClip",
+  "name": "K_OUT_NANOKNIFE"
+ },
+ "terminatorAppear": {
+  "file_id": 0,
+  "path_id": 24529,
+  "type": "AudioClip",
+  "name": "TerminatorAppear"
+ },
+ "heroReady": {
+  "file_id": 0,
+  "path_id": 24501,
+  "type": "AudioClip",
+  "name": "HumanBossReady"
+ },
+ "terminatorDeath": {
+  "file_id": 0,
+  "path_id": 23981,
+  "type": "AudioClip",
+  "name": "TerminatorDeath"
+ },
+ "fireballSound": {
+  "file_id": 0,
+  "path_id": 24548,
+  "type": "AudioClip",
+  "name": "FireballFx"
+ },
+ "launcherShot": {
+  "file_id": 0,
+  "path_id": 24307,
+  "type": "AudioClip",
+  "name": "FALCUSTOM_STRAY_SHOOT_1"
+ },
+ "roar": {
+  "file_id": 0,
+  "path_id": 24512,
+  "type": "AudioClip",
+  "name": "GrandTerminator_ATTACK_3"
+ },
+ "clawSwings": [
+  {
+   "file_id": 0,
+   "path_id": 23953,
+   "type": "AudioClip",
+   "name": "K_SHOOT_NANOKNIFE_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24547,
+   "type": "AudioClip",
+   "name": "K_SHOOT_NANOKNIFE_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24081,
+   "type": "AudioClip",
+   "name": "K_SHOOT_NANOKNIFE_3"
+  }
+ ],
+ "heroSwings": [
+  {
+   "file_id": 0,
+   "path_id": 23968,
+   "type": "AudioClip",
+   "name": "Hero-Kukri_ATTACK_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24063,
+   "type": "AudioClip",
+   "name": "Hero-Kukri_ATTACK_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24312,
+   "type": "AudioClip",
+   "name": "Hero-Kukri_ATTACK_3"
+  }
+ ]
+}

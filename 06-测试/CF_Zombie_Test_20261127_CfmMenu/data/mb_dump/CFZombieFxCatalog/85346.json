@@ -1,0 +1,2380 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 7365197824,
+  "unresolved": true
+ },
+ "m_Name": "CFZombieFxCatalog",
+ "profiles": [
+  {
+   "nanoType": 1,
+   "weaponIndex": 120,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 2,
+   "weaponIndex": 120,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 3,
+   "weaponIndex": 182,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 4,
+   "weaponIndex": 176,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 5,
+   "weaponIndex": 177,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 6,
+   "weaponIndex": 178,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 7,
+   "weaponIndex": 223,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 8,
+   "weaponIndex": 224,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 9,
+   "weaponIndex": 225,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 10,
+   "weaponIndex": 302,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 11,
+   "weaponIndex": 303,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 12,
+   "weaponIndex": 304,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 13,
+   "weaponIndex": 404,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 14,
+   "weaponIndex": 405,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 15,
+   "weaponIndex": 406,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 16,
+   "weaponIndex": 540,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "PV_N_Termi_combo",
+     "trigger": "@attack1",
+     "socket": "effect_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Termi_combo",
+     "trigger": "@attack2",
+     "socket": "effect_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Termi_combo",
+     "trigger": "@attack3",
+     "socket": "effect_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Termi_combo",
+     "trigger": "@attack3",
+     "socket": "effect_L",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 17,
+   "weaponIndex": 540,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "PV_N_Termi_combo",
+     "trigger": "@attack1",
+     "socket": "effect_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Termi_combo",
+     "trigger": "@attack2",
+     "socket": "effect_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Termi_combo",
+     "trigger": "@attack3",
+     "socket": "effect_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Termi_combo",
+     "trigger": "@attack3",
+     "socket": "effect_L",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 18,
+   "weaponIndex": 540,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "PV_N_Termi_combo",
+     "trigger": "@attack1",
+     "socket": "effect_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Termi_combo",
+     "trigger": "@attack2",
+     "socket": "effect_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Termi_combo",
+     "trigger": "@attack3",
+     "socket": "effect_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Termi_combo",
+     "trigger": "@attack3",
+     "socket": "effect_L",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 19,
+   "weaponIndex": 672,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "PV_N_Grand_Terminator_combo",
+     "trigger": "@attack1",
+     "socket": "effect_S_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Grand_Terminator_combo",
+     "trigger": "@attack2",
+     "socket": "effect_S_L",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Grand_Terminator_bigshot",
+     "trigger": "@attack3",
+     "socket": "effect_S_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Grand_Terminator_bigshot",
+     "trigger": "@heavySecondary",
+     "socket": "effect_S_L",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 20,
+   "weaponIndex": 672,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "PV_N_Grand_Terminator_combo",
+     "trigger": "@attack1",
+     "socket": "effect_S_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Grand_Terminator_combo",
+     "trigger": "@attack2",
+     "socket": "effect_S_L",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Grand_Terminator_bigshot",
+     "trigger": "@attack3",
+     "socket": "effect_S_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Grand_Terminator_bigshot",
+     "trigger": "@heavySecondary",
+     "socket": "effect_S_L",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 21,
+   "weaponIndex": 672,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "PV_N_Grand_Terminator_combo",
+     "trigger": "@attack1",
+     "socket": "effect_S_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Grand_Terminator_combo",
+     "trigger": "@attack2",
+     "socket": "effect_S_L",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Grand_Terminator_bigshot",
+     "trigger": "@attack3",
+     "socket": "effect_S_R",
+     "mode": 0
+    },
+    {
+     "effect": "PV_N_Grand_Terminator_bigshot",
+     "trigger": "@heavySecondary",
+     "socket": "effect_S_L",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 22,
+   "weaponIndex": 1655,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_devil_combo_01",
+     "trigger": "@attack1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_devil_combo_02",
+     "trigger": "@attack2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_devil_bigshot",
+     "trigger": "@attack3",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 23,
+   "weaponIndex": 1655,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_devil_combo_01",
+     "trigger": "@attack1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_devil_combo_02",
+     "trigger": "@attack2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_devil_bigshot",
+     "trigger": "@attack3",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 24,
+   "weaponIndex": 1655,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_devil_combo_01",
+     "trigger": "@attack1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_devil_combo_02",
+     "trigger": "@attack2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_devil_bigshot",
+     "trigger": "@attack3",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 25,
+   "weaponIndex": 1094,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 26,
+   "weaponIndex": 1095,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 27,
+   "weaponIndex": 1096,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 28,
+   "weaponIndex": 1070,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_armornano_attack1_trail",
+     "trigger": "@cycle:combo_1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_armornano_attack2_trail",
+     "trigger": "@cycle:combo_2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_armornano_bigshot_trail",
+     "trigger": "@cycle:bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 29,
+   "weaponIndex": 1070,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_armornano_attack1_trail",
+     "trigger": "@cycle:combo_1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_armornano_attack2_trail",
+     "trigger": "@cycle:combo_2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_armornano_bigshot_trail",
+     "trigger": "@cycle:bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 30,
+   "weaponIndex": 1070,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_armornano_attack1_trail",
+     "trigger": "@cycle:combo_1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_armornano_attack2_trail",
+     "trigger": "@cycle:combo_2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_armornano_bigshot_trail",
+     "trigger": "@cycle:bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 31,
+   "weaponIndex": 1656,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_archdevil_combo_01",
+     "trigger": "@attack1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_combo_02",
+     "trigger": "@attack2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_bigshot",
+     "trigger": "@attack3",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 32,
+   "weaponIndex": 1656,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_archdevil_combo_01",
+     "trigger": "@attack1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_combo_02",
+     "trigger": "@attack2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_bigshot",
+     "trigger": "@attack3",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 33,
+   "weaponIndex": 1656,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_archdevil_combo_01",
+     "trigger": "@attack1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_combo_02",
+     "trigger": "@attack2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_bigshot",
+     "trigger": "@attack3",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 34,
+   "weaponIndex": 2105,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 35,
+   "weaponIndex": 2106,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 36,
+   "weaponIndex": 2107,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 37,
+   "weaponIndex": 2461,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 38,
+   "weaponIndex": 2462,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 39,
+   "weaponIndex": 2463,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 40,
+   "weaponIndex": 2975,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_evil_master_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_combo",
+     "trigger": "combo_1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_combo",
+     "trigger": "combo_2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 41,
+   "weaponIndex": 3496,
+   "source": "curated ArchDevil-red family reuse; exact Demon callback not yet verified",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_archdevil_red_combo_01",
+     "trigger": "@attack1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_combo_02",
+     "trigger": "@attack2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_bigshot",
+     "trigger": "@attack3",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 42,
+   "weaponIndex": 3832,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_void_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_void_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_void_terminator_combo01",
+     "trigger": "trail_01",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_void_terminator_combo02",
+     "trigger": "trail_02",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 43,
+   "weaponIndex": 4177,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_queen_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura",
+     "trigger": "skill_bigen/end",
+     "socket": "",
+     "mode": 2
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura_fire",
+     "trigger": "skill_fire",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 44,
+   "weaponIndex": 4181,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 45,
+   "weaponIndex": 4182,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 46,
+   "weaponIndex": 4183,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 47,
+   "weaponIndex": 3496,
+   "source": "curated ArchDevil-red family reuse; exact Demon callback not yet verified",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_archdevil_red_combo_01",
+     "trigger": "@attack1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_combo_02",
+     "trigger": "@attack2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_bigshot",
+     "trigger": "@attack3",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 48,
+   "weaponIndex": 3496,
+   "source": "curated ArchDevil-red family reuse; exact Demon callback not yet verified",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_archdevil_red_combo_01",
+     "trigger": "@attack1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_combo_02",
+     "trigger": "@attack2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_bigshot",
+     "trigger": "@attack3",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 49,
+   "weaponIndex": 3496,
+   "source": "curated ArchDevil-red family reuse; exact Demon callback not yet verified",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_archdevil_red_combo_01",
+     "trigger": "@attack1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_combo_02",
+     "trigger": "@attack2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_bigshot",
+     "trigger": "@attack3",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 50,
+   "weaponIndex": 3832,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_void_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_void_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_void_terminator_combo01",
+     "trigger": "trail_01",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_void_terminator_combo02",
+     "trigger": "trail_02",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 51,
+   "weaponIndex": 3832,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_void_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_void_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_void_terminator_combo01",
+     "trigger": "trail_01",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_void_terminator_combo02",
+     "trigger": "trail_02",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 52,
+   "weaponIndex": 3832,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_void_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_void_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_void_terminator_combo01",
+     "trigger": "trail_01",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_void_terminator_combo02",
+     "trigger": "trail_02",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 53,
+   "weaponIndex": 4177,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_queen_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura",
+     "trigger": "skill_bigen/end",
+     "socket": "",
+     "mode": 2
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura_fire",
+     "trigger": "skill_fire",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 54,
+   "weaponIndex": 4177,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_queen_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura",
+     "trigger": "skill_bigen/end",
+     "socket": "",
+     "mode": 2
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura_fire",
+     "trigger": "skill_fire",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 55,
+   "weaponIndex": 4177,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_queen_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura",
+     "trigger": "skill_bigen/end",
+     "socket": "",
+     "mode": 2
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura_fire",
+     "trigger": "skill_fire",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 56,
+   "weaponIndex": 4854,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_outlaw_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_axe_swing",
+     "trigger": "swing",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 57,
+   "weaponIndex": 4854,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_outlaw_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_axe_swing",
+     "trigger": "swing",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 58,
+   "weaponIndex": 4854,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_outlaw_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_axe_swing",
+     "trigger": "swing",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 59,
+   "weaponIndex": 2975,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_evil_master_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_combo",
+     "trigger": "combo_1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_combo",
+     "trigger": "combo_2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 60,
+   "weaponIndex": 2975,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_evil_master_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_combo",
+     "trigger": "combo_1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_combo",
+     "trigger": "combo_2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 61,
+   "weaponIndex": 2975,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_evil_master_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_combo",
+     "trigger": "combo_1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_combo",
+     "trigger": "combo_2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 62,
+   "weaponIndex": 4916,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_darkness_terminator_combo1",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_darkness_terminator_combo2",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_darkness_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 63,
+   "weaponIndex": 4916,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_darkness_terminator_combo1",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_darkness_terminator_combo2",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_darkness_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 64,
+   "weaponIndex": 4916,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_darkness_terminator_combo1",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_darkness_terminator_combo2",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_darkness_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 65,
+   "weaponIndex": 2975,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_evil_master_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_combo",
+     "trigger": "combo_1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_combo",
+     "trigger": "combo_2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_master_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 66,
+   "weaponIndex": 3496,
+   "source": "curated ArchDevil-red family reuse; exact Demon callback not yet verified",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_archdevil_red_combo_01",
+     "trigger": "@attack1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_combo_02",
+     "trigger": "@attack2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_bigshot",
+     "trigger": "@attack3",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 67,
+   "weaponIndex": 3832,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_void_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_void_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_void_terminator_combo01",
+     "trigger": "trail_01",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_void_terminator_combo02",
+     "trigger": "trail_02",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 68,
+   "weaponIndex": 4177,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_queen_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura",
+     "trigger": "skill_bigen/end",
+     "socket": "",
+     "mode": 2
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura_fire",
+     "trigger": "skill_fire",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 69,
+   "weaponIndex": 4854,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_outlaw_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_axe_swing",
+     "trigger": "swing",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 71,
+   "weaponIndex": 5823,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_queen_terminator_fa_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_queen_terminator_fa_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_fa_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_fa_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_fa_hp_up_aura",
+     "trigger": "skill_bigen/end",
+     "socket": "",
+     "mode": 2
+    },
+    {
+     "effect": "pv_n_queen_terminator_fa_hp_up_aura_fire",
+     "trigger": "skill_fire",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 72,
+   "weaponIndex": 5950,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 73,
+   "weaponIndex": 5977,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 74,
+   "weaponIndex": 1070,
+   "source": "native client callback",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_armornano_attack1_trail",
+     "trigger": "@cycle:combo_1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_armornano_attack2_trail",
+     "trigger": "@cycle:combo_2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_armornano_bigshot_trail",
+     "trigger": "@cycle:bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 75,
+   "weaponIndex": 6232,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_void_terminator_idle_red",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_void_terminator_red_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_void_terminator_red_combo01",
+     "trigger": "trail_01",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_void_terminator_red_combo02",
+     "trigger": "trail_02",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 78,
+   "weaponIndex": 6751,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_viper_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_viper_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_select",
+     "trigger": "select",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_skill_01",
+     "trigger": "skill01",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 79,
+   "weaponIndex": 6751,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_viper_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_viper_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_select",
+     "trigger": "select",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_skill_01",
+     "trigger": "skill01",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 80,
+   "weaponIndex": 6751,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_viper_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_viper_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_select",
+     "trigger": "select",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_skill_01",
+     "trigger": "skill01",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 81,
+   "weaponIndex": 6751,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_viper_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_viper_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_select",
+     "trigger": "select",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_skill_01",
+     "trigger": "skill01",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 82,
+   "weaponIndex": 6754,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_evil_terminator_daji_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_evil_terminator_daji_combo01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_terminator_daji_combo02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_terminator_daji_bigshot01",
+     "trigger": "bigshot1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_terminator_daji_bigshot02",
+     "trigger": "bigshot2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_evil_terminator_daji_sphere_cast",
+     "trigger": "cast",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 83,
+   "weaponIndex": 6903,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_dreadterminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_dreadterminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_dreadterminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_dreadterminator_select",
+     "trigger": "select",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 84,
+   "weaponIndex": 6903,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_dreadterminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_dreadterminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_dreadterminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_dreadterminator_select",
+     "trigger": "select",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 85,
+   "weaponIndex": 6903,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_dreadterminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_dreadterminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_dreadterminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_dreadterminator_select",
+     "trigger": "select",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 86,
+   "weaponIndex": 6903,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_dreadterminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_dreadterminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_dreadterminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_dreadterminator_select",
+     "trigger": "select",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 87,
+   "weaponIndex": 6901,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 88,
+   "weaponIndex": 6901,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 89,
+   "weaponIndex": 6902,
+   "source": "WeaponBute",
+   "clawRibbon": 1,
+   "bindings": []
+  },
+  {
+   "nanoType": 90,
+   "weaponIndex": 3496,
+   "source": "curated ArchDevil-red family reuse; exact Demon callback not yet verified",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_archdevil_red_combo_01",
+     "trigger": "@attack1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_combo_02",
+     "trigger": "@attack2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_bigshot",
+     "trigger": "@attack3",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 91,
+   "weaponIndex": 4854,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_outlaw_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_axe_swing",
+     "trigger": "swing",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 92,
+   "weaponIndex": 4177,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_queen_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura",
+     "trigger": "skill_bigen/end",
+     "socket": "",
+     "mode": 2
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura_fire",
+     "trigger": "skill_fire",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 93,
+   "weaponIndex": 4177,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_queen_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura",
+     "trigger": "skill_bigen/end",
+     "socket": "",
+     "mode": 2
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura_fire",
+     "trigger": "skill_fire",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 94,
+   "weaponIndex": 4177,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_queen_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura",
+     "trigger": "skill_bigen/end",
+     "socket": "",
+     "mode": 2
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura_fire",
+     "trigger": "skill_fire",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 95,
+   "weaponIndex": 7196,
+   "source": "curated ArchDevil-red family reuse; exact Demon callback not yet verified",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_archdevil_red_combo_01",
+     "trigger": "@attack1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_combo_02",
+     "trigger": "@attack2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_archdevil_red_bigshot",
+     "trigger": "@attack3",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 96,
+   "weaponIndex": 5755,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_outlaw_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_outlaw_terminator_axe_swing",
+     "trigger": "swing",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 97,
+   "weaponIndex": 7197,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_queen_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura",
+     "trigger": "skill_bigen/end",
+     "socket": "",
+     "mode": 2
+    },
+    {
+     "effect": "pv_n_queen_terminator_hp_up_aura_fire",
+     "trigger": "skill_fire",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": 98,
+   "weaponIndex": 7510,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_demon_terminator_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_demon_terminator_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_demon_terminator_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_demon_terminator_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  },
+  {
+   "nanoType": -6752,
+   "weaponIndex": 6752,
+   "source": "WeaponBute",
+   "clawRibbon": 0,
+   "bindings": [
+    {
+     "effect": "pv_n_viper_terminator_dagger_idle",
+     "trigger": "",
+     "socket": "",
+     "mode": 1
+    },
+    {
+     "effect": "pv_n_viper_terminator_dagger_combo_01",
+     "trigger": "combo1",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_dagger_combo_02",
+     "trigger": "combo2",
+     "socket": "",
+     "mode": 0
+    },
+    {
+     "effect": "pv_n_viper_terminator_dagger_bigshot",
+     "trigger": "bigshot",
+     "socket": "",
+     "mode": 0
+    }
+   ]
+  }
+ ]
+}

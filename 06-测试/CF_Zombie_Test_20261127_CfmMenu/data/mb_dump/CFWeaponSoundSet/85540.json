@@ -1,0 +1,132 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "kriss__rez",
+ "family": "KRISS",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/KRISS/G_MZC_KRISS_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24505,
+    "type": "AudioClip",
+    "name": "G_MZC_KRISS_CLIPIN__aa414cd85219"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KRISS/G_MZC_KRISS_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24391,
+    "type": "AudioClip",
+    "name": "G_MZC_KRISS_CLIPOUT__7abea566d362"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KRISS/G_MZC_KRISS_SELECT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24372,
+    "type": "AudioClip",
+    "name": "G_MZC_KRISS_SELECT__1ae9658b86c4"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KRISS/G_RELOAD_KRISS.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24264,
+    "type": "AudioClip",
+    "name": "G_RELOAD_KRISS__58a4cf968d0a"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KRISS/G_SHOOT_KRISS_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24206,
+    "type": "AudioClip",
+    "name": "G_SHOOT_KRISS_1__1c490bcbd9b6"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KRISS/G_SHOOT_KRISS_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24164,
+    "type": "AudioClip",
+    "name": "G_SHOOT_KRISS_2__1c490bcbd9b6"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24206,
+     "type": "AudioClip",
+     "name": "G_SHOOT_KRISS_1__1c490bcbd9b6"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24164,
+     "type": "AudioClip",
+     "name": "G_SHOOT_KRISS_2__1c490bcbd9b6"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24372,
+     "type": "AudioClip",
+     "name": "G_MZC_KRISS_SELECT__1ae9658b86c4"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24505,
+     "type": "AudioClip",
+     "name": "G_MZC_KRISS_CLIPIN__aa414cd85219"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24391,
+     "type": "AudioClip",
+     "name": "G_MZC_KRISS_CLIPOUT__7abea566d362"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24264,
+     "type": "AudioClip",
+     "name": "G_RELOAD_KRISS__58a4cf968d0a"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

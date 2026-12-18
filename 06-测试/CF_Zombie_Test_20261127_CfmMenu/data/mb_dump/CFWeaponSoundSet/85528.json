@@ -1,0 +1,117 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "barret__rez",
+ "family": "BARRET",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/BARRET/BARRET_SELECT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24325,
+    "type": "AudioClip",
+    "name": "BARRET_SELECT__566e1c07afd7"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/BARRET/G_MZC_BARRET_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24349,
+    "type": "AudioClip",
+    "name": "G_MZC_BARRET_CLIPIN__d0f50843a874"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/BARRET/G_MZC_BARRET_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24432,
+    "type": "AudioClip",
+    "name": "G_MZC_BARRET_CLIPOUT__a1836bf01a0f"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/BARRET/G_RELOAD_BARRET.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24144,
+    "type": "AudioClip",
+    "name": "G_RELOAD_BARRET__8e9dfce8f1f3"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/BARRET/G_SHOOT_BARRET.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24284,
+    "type": "AudioClip",
+    "name": "G_SHOOT_BARRET__a3a9d46ec9e5"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24284,
+     "type": "AudioClip",
+     "name": "G_SHOOT_BARRET__a3a9d46ec9e5"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24325,
+     "type": "AudioClip",
+     "name": "BARRET_SELECT__566e1c07afd7"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24349,
+     "type": "AudioClip",
+     "name": "G_MZC_BARRET_CLIPIN__d0f50843a874"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24432,
+     "type": "AudioClip",
+     "name": "G_MZC_BARRET_CLIPOUT__a1836bf01a0f"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24144,
+     "type": "AudioClip",
+     "name": "G_RELOAD_BARRET__8e9dfce8f1f3"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

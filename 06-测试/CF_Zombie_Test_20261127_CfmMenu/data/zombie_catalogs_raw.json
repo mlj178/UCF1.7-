@@ -1,0 +1,3928 @@
+{
+ "85344": {
+  "stages": [
+   {
+    "nanoType": 1,
+    "nextType": 3,
+    "skillId": 111,
+    "ability": 0,
+    "weaponIndex": 120,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "RedNano",
+    "label": "RedNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:RedNano_84155a63b9#48149",
+    "hands": "GameObject:NanoType_1#39913",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_nano_59f064da#3157",
+    "hpLine": "Texture2D:hp_fline_nano_d30880f8#3262",
+    "hpEffect": "Sprite:resources_7262_HP_FBGEFFECT_NANO#24727",
+    "icons": [
+     "Texture2D:skill_nano_key_f_f7fbd5e9#2239",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 0.8999999761581421,
+    "normalReach": 3.0,
+    "heavyReach": 3.0
+   },
+   {
+    "nanoType": 2,
+    "nextType": 1,
+    "skillId": 110,
+    "ability": 0,
+    "weaponIndex": 120,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "RedNano",
+    "label": "RedNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:RedNano_5e2787288e#40388",
+    "hands": "GameObject:NanoType_2#40246",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_nano_59f064da#3157",
+    "hpLine": "Texture2D:hp_fline_nano_d30880f8#3262",
+    "hpEffect": "Sprite:resources_7262_HP_FBGEFFECT_NANO#24727",
+    "icons": [
+     "Texture2D:skill_nano_key_f_f7fbd5e9#2239",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 0.8999999761581421,
+    "normalReach": 3.0,
+    "heavyReach": 3.0
+   },
+   {
+    "nanoType": 3,
+    "nextType": 0,
+    "skillId": 111,
+    "ability": 0,
+    "weaponIndex": 182,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "RedNano",
+    "label": "RedNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:RedNano_b0c45b18fc#32986",
+    "hands": "GameObject:NanoType_3#29569",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_nano_59f064da#3157",
+    "hpLine": "Texture2D:hp_fline_nano_d30880f8#3262",
+    "hpEffect": "Sprite:resources_7262_HP_FBGEFFECT_NANO#24727",
+    "icons": [
+     "Texture2D:skill_nano_key_f_f7fbd5e9#2239",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 0.8999999761581421,
+    "heavyRate": 0.8999999761581421,
+    "normalReach": 3.0,
+    "heavyReach": 3.0
+   },
+   {
+    "nanoType": 4,
+    "nextType": 5,
+    "skillId": 112,
+    "ability": 0,
+    "weaponIndex": 176,
+    "addHP": 2000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "HulkNano",
+    "label": "HulkNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:HulkNano_a152389b42#43677",
+    "hands": "GameObject:NanoType_4#26885",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_hulk_08d3d15e#2127",
+    "hpLine": "Texture2D:hp_fline_hulk_e254311e#5748",
+    "hpEffect": "Sprite:resources_7226_HP_FEFFECT_HULK#24900",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.399999976158142,
+    "heavyRate": 1.600000023841858,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 5,
+    "nextType": 6,
+    "skillId": 113,
+    "ability": 0,
+    "weaponIndex": 177,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "HulkNano",
+    "label": "HulkNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:HulkNano_686e86b247#30664",
+    "hands": "GameObject:NanoType_5#46296",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_hulk_08d3d15e#2127",
+    "hpLine": "Texture2D:hp_fline_hulk_e254311e#5748",
+    "hpEffect": "Sprite:resources_7226_HP_FEFFECT_HULK#24900",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.399999976158142,
+    "heavyRate": 1.7000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 6,
+    "nextType": 0,
+    "skillId": 113,
+    "ability": 0,
+    "weaponIndex": 178,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "HulkNano",
+    "label": "HulkNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:HulkNano_7e0749c25b#25666",
+    "hands": "GameObject:NanoType_6#42671",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_hulk_08d3d15e#2127",
+    "hpLine": "Texture2D:hp_fline_hulk_e254311e#5748",
+    "hpEffect": "Sprite:resources_7226_HP_FEFFECT_HULK#24900",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.399999976158142,
+    "heavyRate": 1.7000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 7,
+    "nextType": 8,
+    "skillId": 77,
+    "ability": 1,
+    "weaponIndex": 223,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "CrazyNano",
+    "label": "CrazyNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:CrazyNano_d8f18cadb2#32222",
+    "hands": "GameObject:NanoType_7#36580",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 8,
+    "nextType": 9,
+    "skillId": 119,
+    "ability": 1,
+    "weaponIndex": 224,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "CrazyNano",
+    "label": "CrazyNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:CrazyNano_d37587668d#52356",
+    "hands": "GameObject:NanoType_8#49686",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 9,
+    "nextType": 0,
+    "skillId": 119,
+    "ability": 1,
+    "weaponIndex": 225,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "CrazyNano",
+    "label": "CrazyNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:CrazyNano_1e00726888#26159",
+    "hands": "GameObject:NanoType_9#44348",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 10,
+    "nextType": 11,
+    "skillId": 3,
+    "ability": 0,
+    "weaponIndex": 302,
+    "addHP": 3000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "SmokeNano",
+    "label": "SmokeNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:SmokeNano_bdea88ded8#51902",
+    "hands": "GameObject:NanoType_10#51885",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_smoke_7a6679d7#3724",
+    "hpLine": "Texture2D:hp_fline_smoke_e991329d#4822",
+    "hpEffect": "Sprite:hp_feffect_smoke_e60a3b23#24938",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 11,
+    "nextType": 12,
+    "skillId": 114,
+    "ability": 0,
+    "weaponIndex": 303,
+    "addHP": 2000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "SmokeNano",
+    "label": "SmokeNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:SmokeNano_eed90b66bb#45534",
+    "hands": "GameObject:NanoType_11#48883",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_smoke_7a6679d7#3724",
+    "hpLine": "Texture2D:hp_fline_smoke_e991329d#4822",
+    "hpEffect": "Sprite:hp_feffect_smoke_e60a3b23#24938",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 12,
+    "nextType": 0,
+    "skillId": 114,
+    "ability": 0,
+    "weaponIndex": 304,
+    "addHP": 2000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "SmokeNano",
+    "label": "SmokeNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:SmokeNano_ed6fcc2794#31513",
+    "hands": "GameObject:NanoType_12#50786",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_smoke_7a6679d7#3724",
+    "hpLine": "Texture2D:hp_fline_smoke_e991329d#4822",
+    "hpEffect": "Sprite:hp_feffect_smoke_e60a3b23#24938",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 13,
+    "nextType": 14,
+    "skillId": 9,
+    "ability": 0,
+    "weaponIndex": 404,
+    "addHP": 2000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "AssassinNano",
+    "label": "AssassinNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:AssassinNano_877877d332#27749",
+    "hands": "GameObject:NanoType_13#26659",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_assassin_43b4cad1#6467",
+    "hpLine": "Texture2D:hp_fline_assassin_7152a565#4830",
+    "hpEffect": "Sprite:hp_feffect_assassin_0bba9a20#25055",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 14,
+    "nextType": 15,
+    "skillId": 9,
+    "ability": 0,
+    "weaponIndex": 405,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "AssassinNano",
+    "label": "AssassinNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:AssassinNano_b53561ce0f#39870",
+    "hands": "GameObject:NanoType_14#25563",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_assassin_43b4cad1#6467",
+    "hpLine": "Texture2D:hp_fline_assassin_7152a565#4830",
+    "hpEffect": "Sprite:hp_feffect_assassin_0bba9a20#25055",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 15,
+    "nextType": 0,
+    "skillId": 9,
+    "ability": 0,
+    "weaponIndex": 406,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "AssassinNano",
+    "label": "AssassinNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:AssassinNano_64d393f12f#48041",
+    "hands": "GameObject:NanoType_15#41590",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_assassin_43b4cad1#6467",
+    "hpLine": "Texture2D:hp_fline_assassin_7152a565#4830",
+    "hpEffect": "Sprite:hp_feffect_assassin_0bba9a20#25055",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 16,
+    "nextType": 17,
+    "skillId": 10,
+    "ability": 0,
+    "weaponIndex": 540,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1500,
+    "heavyDamage": 2500,
+    "resource": "Terminator",
+    "label": "Terminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:Terminator_22d1aa0abd#47790",
+    "hands": "GameObject:NanoType_16#45286",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_terminator_01a16318#3331",
+    "hpLine": "Texture2D:hp_fline_terminator_0b726366#3800",
+    "hpEffect": "Sprite:hp_feffect_terminator_ff3ba9e1#25057",
+    "icons": [
+     "Texture2D:skill_terminator_default_shield_409e1102#2949",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.5,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 17,
+    "nextType": 18,
+    "skillId": 118,
+    "ability": 0,
+    "weaponIndex": 540,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1500,
+    "heavyDamage": 2500,
+    "resource": "Terminator",
+    "label": "Terminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:Terminator_22d1aa0abd#47790",
+    "hands": "GameObject:NanoType_17#45290",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_terminator_01a16318#3331",
+    "hpLine": "Texture2D:hp_fline_terminator_0b726366#3800",
+    "hpEffect": "Sprite:hp_feffect_terminator_ff3ba9e1#25057",
+    "icons": [
+     "Texture2D:skill_terminator_default_shield_409e1102#2949",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.5,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 18,
+    "nextType": 0,
+    "skillId": 118,
+    "ability": 0,
+    "weaponIndex": 540,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1500,
+    "heavyDamage": 2500,
+    "resource": "Terminator",
+    "label": "Terminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:Terminator_22d1aa0abd#47790",
+    "hands": "GameObject:NanoType_18#49729",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_terminator_01a16318#3331",
+    "hpLine": "Texture2D:hp_fline_terminator_0b726366#3800",
+    "hpEffect": "Sprite:hp_feffect_terminator_ff3ba9e1#25057",
+    "icons": [
+     "Texture2D:skill_terminator_default_shield_409e1102#2949",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.5,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 19,
+    "nextType": 20,
+    "skillId": 10,
+    "ability": 0,
+    "weaponIndex": 672,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3000,
+    "resource": "GrandTerminator",
+    "label": "GrandTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:GrandTerminator_bc794cc62b#34260",
+    "hands": "GameObject:NanoType_19#25135",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_grandterminator_38445212#4059",
+    "hpLine": "Texture2D:hp_fline_grandterminator_021b34cd#6190",
+    "hpEffect": "Sprite:hp_feffect_grandterminator_6ddb9c66#24860",
+    "icons": [
+     "Texture2D:skill_terminator_default_shield_409e1102#2949",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.5,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 20,
+    "nextType": 21,
+    "skillId": 118,
+    "ability": 0,
+    "weaponIndex": 672,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3000,
+    "resource": "GrandTerminator",
+    "label": "GrandTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:GrandTerminator_bc794cc62b#34260",
+    "hands": "GameObject:NanoType_20#33771",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_grandterminator_38445212#4059",
+    "hpLine": "Texture2D:hp_fline_grandterminator_021b34cd#6190",
+    "hpEffect": "Sprite:hp_feffect_grandterminator_6ddb9c66#24860",
+    "icons": [
+     "Texture2D:skill_terminator_default_shield_409e1102#2949",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.5,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 21,
+    "nextType": 0,
+    "skillId": 118,
+    "ability": 0,
+    "weaponIndex": 672,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3000,
+    "resource": "GrandTerminator",
+    "label": "GrandTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:GrandTerminator_bc794cc62b#34260",
+    "hands": "GameObject:NanoType_21#44838",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_grandterminator_38445212#4059",
+    "hpLine": "Texture2D:hp_fline_grandterminator_021b34cd#6190",
+    "hpEffect": "Sprite:hp_feffect_grandterminator_6ddb9c66#24860",
+    "icons": [
+     "Texture2D:skill_terminator_default_shield_409e1102#2949",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.5,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 22,
+    "nextType": 23,
+    "skillId": 10,
+    "ability": 0,
+    "weaponIndex": 1655,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3000,
+    "resource": "DevilTerminator",
+    "label": "DevilTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DevilTerminator_f6bfb973ec#45569",
+    "hands": "GameObject:NanoType_22#40506",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_devilterminator_8084d2c9#2613",
+    "hpLine": "Texture2D:hp_fline_devilterminator_4afda585#2670",
+    "hpEffect": "Sprite:hp_feffect_devilterminator_0dd75bba#24946",
+    "icons": [
+     "Texture2D:skill_nano_parasite_501d8e2f#5801",
+     "Texture2D:skill_terminator_default_shield_409e1102#2949"
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_f_2_552da674#2507",
+     "Texture2D:icon_key_g_2_16d427e6#4058"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 23,
+    "nextType": 24,
+    "skillId": 118,
+    "ability": 0,
+    "weaponIndex": 1655,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3000,
+    "resource": "DevilTerminator",
+    "label": "DevilTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DevilTerminator_f6bfb973ec#45569",
+    "hands": "GameObject:NanoType_23#52274",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_devilterminator_8084d2c9#2613",
+    "hpLine": "Texture2D:hp_fline_devilterminator_4afda585#2670",
+    "hpEffect": "Sprite:hp_feffect_devilterminator_0dd75bba#24946",
+    "icons": [
+     "Texture2D:skill_nano_parasite_501d8e2f#5801",
+     "Texture2D:skill_terminator_default_shield_409e1102#2949"
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_f_2_552da674#2507",
+     "Texture2D:icon_key_g_2_16d427e6#4058"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 24,
+    "nextType": 0,
+    "skillId": 118,
+    "ability": 0,
+    "weaponIndex": 1655,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3000,
+    "resource": "DevilTerminator",
+    "label": "DevilTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DevilTerminator_f6bfb973ec#45569",
+    "hands": "GameObject:NanoType_24#50443",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_devilterminator_8084d2c9#2613",
+    "hpLine": "Texture2D:hp_fline_devilterminator_4afda585#2670",
+    "hpEffect": "Sprite:hp_feffect_devilterminator_0dd75bba#24946",
+    "icons": [
+     "Texture2D:skill_nano_parasite_501d8e2f#5801",
+     "Texture2D:skill_terminator_default_shield_409e1102#2949"
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_f_2_552da674#2507",
+     "Texture2D:icon_key_g_2_16d427e6#4058"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 25,
+    "nextType": 26,
+    "skillId": 56,
+    "ability": 1,
+    "weaponIndex": 1094,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "JiangshiNano",
+    "label": "JiangshiNano",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:JiangshiNano_ce7e3ebc68#49848",
+    "hands": "GameObject:NanoType_25#45227",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_corpsenano_bc7753b4#2201",
+    "hpLine": "Texture2D:hp_fline_corpsenano_1cae306b#4053",
+    "hpEffect": "Sprite:hp_feffect_corpsenano_6e38130e#25098",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 26,
+    "nextType": 27,
+    "skillId": 116,
+    "ability": 1,
+    "weaponIndex": 1095,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "JiangshiNano",
+    "label": "JiangshiNano",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:JiangshiNano_b519fe76bb#42901",
+    "hands": "GameObject:NanoType_26#31732",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_corpsenano_bc7753b4#2201",
+    "hpLine": "Texture2D:hp_fline_corpsenano_1cae306b#4053",
+    "hpEffect": "Sprite:hp_feffect_corpsenano_6e38130e#25098",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 27,
+    "nextType": 0,
+    "skillId": 116,
+    "ability": 1,
+    "weaponIndex": 1096,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "JiangshiNano",
+    "label": "JiangshiNano",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:JiangshiNano_3b034bfa51#36155",
+    "hands": "GameObject:NanoType_27#29196",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_corpsenano_bc7753b4#2201",
+    "hpLine": "Texture2D:hp_fline_corpsenano_1cae306b#4053",
+    "hpEffect": "Sprite:hp_feffect_corpsenano_6e38130e#25098",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 28,
+    "nextType": 29,
+    "skillId": 10,
+    "ability": 0,
+    "weaponIndex": 1070,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "ArmoredTerminator",
+    "label": "ArmoredTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:ArmoredTerminator_55056890c3#48574",
+    "hands": "GameObject:NanoType_28#26131",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_armored terminator_1568a55d#2617",
+    "hpLine": "Texture2D:hp_fline_armored terminator_8aeb302e#5907",
+    "hpEffect": "Sprite:hp_feffect_armored terminator_545f0acb#24885",
+    "icons": [
+     "Texture2D:ed9c75cc0b_SKILL_GRANDTERMINATOR_DEFAULT_ROAR#4928",
+     "Texture2D:8872b46720_SKILL_GRANDTERMINATOR_DEFAULT_SHIELD#4430"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 29,
+    "nextType": 30,
+    "skillId": 10,
+    "ability": 0,
+    "weaponIndex": 1070,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "ArmoredTerminator",
+    "label": "ArmoredTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:ArmoredTerminator_55056890c3#48574",
+    "hands": "GameObject:NanoType_29#51151",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_armored terminator_1568a55d#2617",
+    "hpLine": "Texture2D:hp_fline_armored terminator_8aeb302e#5907",
+    "hpEffect": "Sprite:hp_feffect_armored terminator_545f0acb#24885",
+    "icons": [
+     "Texture2D:ed9c75cc0b_SKILL_GRANDTERMINATOR_DEFAULT_ROAR#4928",
+     "Texture2D:8872b46720_SKILL_GRANDTERMINATOR_DEFAULT_SHIELD#4430"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 30,
+    "nextType": 0,
+    "skillId": 10,
+    "ability": 0,
+    "weaponIndex": 1070,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "ArmoredTerminator",
+    "label": "ArmoredTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:ArmoredTerminator_55056890c3#48574",
+    "hands": "GameObject:NanoType_30#49722",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_armored terminator_1568a55d#2617",
+    "hpLine": "Texture2D:hp_fline_armored terminator_8aeb302e#5907",
+    "hpEffect": "Sprite:hp_feffect_armored terminator_545f0acb#24885",
+    "icons": [
+     "Texture2D:ed9c75cc0b_SKILL_GRANDTERMINATOR_DEFAULT_ROAR#4928",
+     "Texture2D:8872b46720_SKILL_GRANDTERMINATOR_DEFAULT_SHIELD#4430"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 31,
+    "nextType": 32,
+    "skillId": -1,
+    "ability": 0,
+    "weaponIndex": 1656,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3000,
+    "resource": "ArchDevilTerminator",
+    "label": "ArchDevilTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:ArchDevilTerminator_28c6427b3c#39031",
+    "hands": "GameObject:NanoType_31#31213",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_archdevilterminator_644bac6e#2914",
+    "hpLine": "Texture2D:hp_fline_archdevilterminator_1d2d1ac2#3035",
+    "hpEffect": "Sprite:hp_feffect_archdevilterminator_9d686660#24954",
+    "icons": [
+     "",
+     ""
+    ],
+    "keyIcons": [
+     "",
+     ""
+    ],
+    "keys": [
+     "",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 32,
+    "nextType": 33,
+    "skillId": -1,
+    "ability": 0,
+    "weaponIndex": 1656,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3000,
+    "resource": "ArchDevilTerminator",
+    "label": "ArchDevilTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:ArchDevilTerminator_28c6427b3c#39031",
+    "hands": "GameObject:NanoType_32#33256",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_archdevilterminator_644bac6e#2914",
+    "hpLine": "Texture2D:hp_fline_archdevilterminator_1d2d1ac2#3035",
+    "hpEffect": "Sprite:hp_feffect_archdevilterminator_9d686660#24954",
+    "icons": [
+     "",
+     ""
+    ],
+    "keyIcons": [
+     "",
+     ""
+    ],
+    "keys": [
+     "",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 33,
+    "nextType": 0,
+    "skillId": -1,
+    "ability": 0,
+    "weaponIndex": 1656,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3000,
+    "resource": "ArchDevilTerminator",
+    "label": "ArchDevilTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:ArchDevilTerminator_28c6427b3c#39031",
+    "hands": "GameObject:NanoType_33#41626",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_archdevilterminator_644bac6e#2914",
+    "hpLine": "Texture2D:hp_fline_archdevilterminator_1d2d1ac2#3035",
+    "hpEffect": "Sprite:hp_feffect_archdevilterminator_9d686660#24954",
+    "icons": [
+     "",
+     ""
+    ],
+    "keyIcons": [
+     "",
+     ""
+    ],
+    "keys": [
+     "",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 34,
+    "nextType": 35,
+    "skillId": 77,
+    "ability": 1,
+    "weaponIndex": 2105,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "PsychoNano",
+    "label": "PsychoNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:PsychoNano_48d267e423#52130",
+    "hands": "GameObject:NanoType_34#39941",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_psycho_nano_4cb14290#5973",
+    "hpLine": "Texture2D:hp_fline_psycho_nano_1f638a96#3903",
+    "hpEffect": "Sprite:hp_feffect_psycho_nano_a4bed570#24901",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 35,
+    "nextType": 36,
+    "skillId": 119,
+    "ability": 1,
+    "weaponIndex": 2106,
+    "addHP": 2000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "PsychoNano",
+    "label": "PsychoNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:PsychoNano_7277cbd06c#29260",
+    "hands": "GameObject:NanoType_35#47300",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_psycho_nano_4cb14290#5973",
+    "hpLine": "Texture2D:hp_fline_psycho_nano_1f638a96#3903",
+    "hpEffect": "Sprite:hp_feffect_psycho_nano_a4bed570#24901",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 36,
+    "nextType": 0,
+    "skillId": 119,
+    "ability": 1,
+    "weaponIndex": 2107,
+    "addHP": 2000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "PsychoNano",
+    "label": "PsychoNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:PsychoNano_a7b794e085#30202",
+    "hands": "GameObject:NanoType_36#35344",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_psycho_nano_4cb14290#5973",
+    "hpLine": "Texture2D:hp_fline_psycho_nano_1f638a96#3903",
+    "hpEffect": "Sprite:hp_feffect_psycho_nano_a4bed570#24901",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 37,
+    "nextType": 38,
+    "skillId": 110,
+    "ability": 0,
+    "weaponIndex": 2461,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "SpiderNano",
+    "label": "SpiderNano",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:SpiderNano_f312041442#29222",
+    "hands": "GameObject:NanoType_37#32605",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_spidernano_cb370103#4915",
+    "hpLine": "Texture2D:hp_fline_spidernano_29ce1713#4547",
+    "hpEffect": "Sprite:hp_feffect_spidernano_1f24a2f5#24842",
+    "icons": [
+     "Texture2D:skill_nano_key_f_f7fbd5e9#2239",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 38,
+    "nextType": 39,
+    "skillId": 110,
+    "ability": 0,
+    "weaponIndex": 2462,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "SpiderNano",
+    "label": "SpiderNano",
+    "pose": "Nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:SpiderNano_d842b9a5ac#48435",
+    "hands": "GameObject:NanoType_38#34684",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_spidernano_cb370103#4915",
+    "hpLine": "Texture2D:hp_fline_spidernano_29ce1713#4547",
+    "hpEffect": "Sprite:hp_feffect_spidernano_1f24a2f5#24842",
+    "icons": [
+     "Texture2D:skill_nano_key_f_f7fbd5e9#2239",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 39,
+    "nextType": 0,
+    "skillId": 110,
+    "ability": 0,
+    "weaponIndex": 2463,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "SpiderNano",
+    "label": "SpiderNano",
+    "pose": "Nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:SpiderNano_f464624aca#45871",
+    "hands": "GameObject:NanoType_39#45996",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_spidernano_cb370103#4915",
+    "hpLine": "Texture2D:hp_fline_spidernano_29ce1713#4547",
+    "hpEffect": "Sprite:hp_feffect_spidernano_1f24a2f5#24842",
+    "icons": [
+     "Texture2D:skill_nano_key_f_f7fbd5e9#2239",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 40,
+    "nextType": 0,
+    "skillId": 80,
+    "ability": 0,
+    "weaponIndex": 2975,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1750,
+    "heavyDamage": 2750,
+    "resource": "EvilTerminator",
+    "label": "EvilTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:EvilTerminator_d004aea8ed#49698",
+    "hands": "GameObject:NanoType_40#39596",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [
+     "Texture2D:080515bfb2_SKILL_EVILTERMINATOR_DEFAULT_FIREBALL#2529",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.5,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 41,
+    "nextType": 0,
+    "skillId": 142,
+    "ability": 0,
+    "weaponIndex": 3496,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3250,
+    "resource": "DemonTerminator",
+    "label": "DemonTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DemonTerminator_6d97bfa039#31460",
+    "hands": "GameObject:NanoType_41#28677",
+    "held": [],
+    "passiveIcon": "Texture2D:012b445ed9_SKILL_DEMONTERMINATOR_DEFAULT_GLIDE#3933",
+    "hpBackground": "Texture2D:hp_fbg_demonterminator_603e3ec8#3037",
+    "hpLine": "Texture2D:hp_fline_demonterminator_32c42ef9#4900",
+    "hpEffect": "Sprite:hp_feffect_demonterminator_4d35d17d#24802",
+    "icons": [
+     "Texture2D:6eedc1cded_SKILL_DEMONTERMINATOR_DEFAULT_DIVEBOMB#4824",
+     "Texture2D:4a5be03f53_SKILL_DEMONTERMINATOR_DEFAULT_DASH#5900"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.2000000476837158,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 42,
+    "nextType": 0,
+    "skillId": 83,
+    "ability": 0,
+    "weaponIndex": 3832,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 7000,
+    "resource": "VoidTerminator",
+    "label": "VoidTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:VoidTerminator_c44450cb33#46124",
+    "hands": "GameObject:NanoType_42#39504",
+    "held": [
+     "GameObject:QV-VoidTerminator#47080"
+    ],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_voidterminator_3c8b58b4#4286",
+    "hpLine": "Texture2D:hp_fline_voidterminator_0e4ef7d0#2644",
+    "hpEffect": "Sprite:hp_feffect_voidterminator_78501e16#25039",
+    "icons": [
+     "Texture2D:fc575bf76a_SKILL_VOIDTERMINATOR_DEFAULT_INSTALL#2509",
+     "Texture2D:1757996b14_SKILL_VOIDTERMINATOR_DEFAULT_WARP#5151"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 5.5,
+    "heavyReach": 6.0
+   },
+   {
+    "nanoType": 43,
+    "nextType": 0,
+    "skillId": 85,
+    "ability": 0,
+    "weaponIndex": 4177,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "QueenTerminator",
+    "label": "QueenTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:QueenTerminator_ee06cef5d5#33427",
+    "hands": "GameObject:NanoType_43#29895",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_queenterminator_f60e0769#4880",
+    "hpLine": "Texture2D:hp_fline_queenterminator_422c045e#3576",
+    "hpEffect": "Sprite:hp_feffect_queenterminator_2bff4216#25037",
+    "icons": [
+     "Texture2D:1e07d1a87f_SKILL_QUEENTERMINATOR_DEFAULT_INVISIBLE#4325",
+     "Texture2D:792b0d4988_SKILL_QUEENTERMINATOR_DEFAULT_BUFF#5110"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 44,
+    "nextType": 45,
+    "skillId": 89,
+    "ability": 0,
+    "weaponIndex": 4181,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "FakeNano",
+    "label": "FakeNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:FakeNano_42a73ef596#26559",
+    "hands": "GameObject:NanoType_44#46637",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_fakenano_f55a9ceb#4923",
+    "hpLine": "Texture2D:hp_fline_fakenano_55de62ab#3327",
+    "hpEffect": "Sprite:hp_fline_fakenano_55de62ab#24838",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 45,
+    "nextType": 46,
+    "skillId": 117,
+    "ability": 0,
+    "weaponIndex": 4182,
+    "addHP": 2000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "FakeNano",
+    "label": "FakeNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:FakeNano_0cbb0bc5c6#43527",
+    "hands": "GameObject:NanoType_45#43717",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_fakenano_f55a9ceb#4923",
+    "hpLine": "Texture2D:hp_fline_fakenano_55de62ab#3327",
+    "hpEffect": "Sprite:hp_fline_fakenano_55de62ab#24838",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 46,
+    "nextType": 0,
+    "skillId": 117,
+    "ability": 0,
+    "weaponIndex": 4183,
+    "addHP": 2000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "FakeNano",
+    "label": "FakeNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:FakeNano_55c5296d27#40373",
+    "hands": "GameObject:NanoType_46#37460",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_fakenano_f55a9ceb#4923",
+    "hpLine": "Texture2D:hp_fline_fakenano_55de62ab#3327",
+    "hpEffect": "Sprite:hp_fline_fakenano_55de62ab#24838",
+    "icons": [
+     "Texture2D:e663968e37_SKILL_NANO_KEY_F#5207",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 47,
+    "nextType": 48,
+    "skillId": 142,
+    "ability": 0,
+    "weaponIndex": 3496,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3250,
+    "resource": "DemonTerminator",
+    "label": "DemonTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DemonTerminator_6d97bfa039#31460",
+    "hands": "GameObject:NanoType_47#52452",
+    "held": [],
+    "passiveIcon": "Texture2D:012b445ed9_SKILL_DEMONTERMINATOR_DEFAULT_GLIDE#3933",
+    "hpBackground": "Texture2D:hp_fbg_demonterminator_603e3ec8#3037",
+    "hpLine": "Texture2D:hp_fline_demonterminator_32c42ef9#4900",
+    "hpEffect": "Sprite:hp_feffect_demonterminator_4d35d17d#24802",
+    "icons": [
+     "Texture2D:6eedc1cded_SKILL_DEMONTERMINATOR_DEFAULT_DIVEBOMB#4824",
+     "Texture2D:4a5be03f53_SKILL_DEMONTERMINATOR_DEFAULT_DASH#5900"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.2000000476837158,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 48,
+    "nextType": 49,
+    "skillId": 142,
+    "ability": 0,
+    "weaponIndex": 3496,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3250,
+    "resource": "DemonTerminator",
+    "label": "DemonTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DemonTerminator_6d97bfa039#31460",
+    "hands": "GameObject:NanoType_48#49532",
+    "held": [],
+    "passiveIcon": "Texture2D:012b445ed9_SKILL_DEMONTERMINATOR_DEFAULT_GLIDE#3933",
+    "hpBackground": "Texture2D:hp_fbg_demonterminator_603e3ec8#3037",
+    "hpLine": "Texture2D:hp_fline_demonterminator_32c42ef9#4900",
+    "hpEffect": "Sprite:hp_feffect_demonterminator_4d35d17d#24802",
+    "icons": [
+     "Texture2D:6eedc1cded_SKILL_DEMONTERMINATOR_DEFAULT_DIVEBOMB#4824",
+     "Texture2D:4a5be03f53_SKILL_DEMONTERMINATOR_DEFAULT_DASH#5900"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.2000000476837158,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 49,
+    "nextType": 0,
+    "skillId": 142,
+    "ability": 0,
+    "weaponIndex": 3496,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3250,
+    "resource": "DemonTerminator",
+    "label": "DemonTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DemonTerminator_6d97bfa039#31460",
+    "hands": "GameObject:NanoType_49#36567",
+    "held": [],
+    "passiveIcon": "Texture2D:012b445ed9_SKILL_DEMONTERMINATOR_DEFAULT_GLIDE#3933",
+    "hpBackground": "Texture2D:hp_fbg_demonterminator_603e3ec8#3037",
+    "hpLine": "Texture2D:hp_fline_demonterminator_32c42ef9#4900",
+    "hpEffect": "Sprite:hp_feffect_demonterminator_4d35d17d#24802",
+    "icons": [
+     "Texture2D:6eedc1cded_SKILL_DEMONTERMINATOR_DEFAULT_DIVEBOMB#4824",
+     "Texture2D:4a5be03f53_SKILL_DEMONTERMINATOR_DEFAULT_DASH#5900"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.2000000476837158,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 50,
+    "nextType": 51,
+    "skillId": 83,
+    "ability": 0,
+    "weaponIndex": 3832,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 7000,
+    "resource": "VoidTerminator",
+    "label": "VoidTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:VoidTerminator_c44450cb33#46124",
+    "hands": "GameObject:NanoType_50#43833",
+    "held": [
+     "GameObject:QV-VoidTerminator#47080"
+    ],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_voidterminator_3c8b58b4#4286",
+    "hpLine": "Texture2D:hp_fline_voidterminator_0e4ef7d0#2644",
+    "hpEffect": "Sprite:hp_feffect_voidterminator_78501e16#25039",
+    "icons": [
+     "Texture2D:fc575bf76a_SKILL_VOIDTERMINATOR_DEFAULT_INSTALL#2509",
+     "Texture2D:1757996b14_SKILL_VOIDTERMINATOR_DEFAULT_WARP#5151"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 5.5,
+    "heavyReach": 6.0
+   },
+   {
+    "nanoType": 51,
+    "nextType": 52,
+    "skillId": 83,
+    "ability": 0,
+    "weaponIndex": 3832,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 7000,
+    "resource": "VoidTerminator",
+    "label": "VoidTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:VoidTerminator_c44450cb33#46124",
+    "hands": "GameObject:NanoType_51#30089",
+    "held": [
+     "GameObject:QV-VoidTerminator#47080"
+    ],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_voidterminator_3c8b58b4#4286",
+    "hpLine": "Texture2D:hp_fline_voidterminator_0e4ef7d0#2644",
+    "hpEffect": "Sprite:hp_feffect_voidterminator_78501e16#25039",
+    "icons": [
+     "Texture2D:fc575bf76a_SKILL_VOIDTERMINATOR_DEFAULT_INSTALL#2509",
+     "Texture2D:1757996b14_SKILL_VOIDTERMINATOR_DEFAULT_WARP#5151"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 5.5,
+    "heavyReach": 6.0
+   },
+   {
+    "nanoType": 52,
+    "nextType": 0,
+    "skillId": 83,
+    "ability": 0,
+    "weaponIndex": 3832,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 7000,
+    "resource": "VoidTerminator",
+    "label": "VoidTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:VoidTerminator_c44450cb33#46124",
+    "hands": "GameObject:NanoType_52#43109",
+    "held": [
+     "GameObject:QV-VoidTerminator#47080"
+    ],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_voidterminator_3c8b58b4#4286",
+    "hpLine": "Texture2D:hp_fline_voidterminator_0e4ef7d0#2644",
+    "hpEffect": "Sprite:hp_feffect_voidterminator_78501e16#25039",
+    "icons": [
+     "Texture2D:fc575bf76a_SKILL_VOIDTERMINATOR_DEFAULT_INSTALL#2509",
+     "Texture2D:1757996b14_SKILL_VOIDTERMINATOR_DEFAULT_WARP#5151"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 5.5,
+    "heavyReach": 6.0
+   },
+   {
+    "nanoType": 53,
+    "nextType": 54,
+    "skillId": 85,
+    "ability": 0,
+    "weaponIndex": 4177,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "QueenTerminator",
+    "label": "QueenTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:QueenTerminator_ee06cef5d5#33427",
+    "hands": "GameObject:NanoType_53#32318",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_queenterminator_f60e0769#4880",
+    "hpLine": "Texture2D:hp_fline_queenterminator_422c045e#3576",
+    "hpEffect": "Sprite:hp_feffect_queenterminator_2bff4216#25037",
+    "icons": [
+     "Texture2D:1e07d1a87f_SKILL_QUEENTERMINATOR_DEFAULT_INVISIBLE#4325",
+     "Texture2D:792b0d4988_SKILL_QUEENTERMINATOR_DEFAULT_BUFF#5110"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 54,
+    "nextType": 55,
+    "skillId": 85,
+    "ability": 0,
+    "weaponIndex": 4177,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "QueenTerminator",
+    "label": "QueenTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:QueenTerminator_ee06cef5d5#33427",
+    "hands": "GameObject:NanoType_54#42606",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_queenterminator_f60e0769#4880",
+    "hpLine": "Texture2D:hp_fline_queenterminator_422c045e#3576",
+    "hpEffect": "Sprite:hp_feffect_queenterminator_2bff4216#25037",
+    "icons": [
+     "Texture2D:1e07d1a87f_SKILL_QUEENTERMINATOR_DEFAULT_INVISIBLE#4325",
+     "Texture2D:792b0d4988_SKILL_QUEENTERMINATOR_DEFAULT_BUFF#5110"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 55,
+    "nextType": 0,
+    "skillId": 85,
+    "ability": 0,
+    "weaponIndex": 4177,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "QueenTerminator",
+    "label": "QueenTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:QueenTerminator_ee06cef5d5#33427",
+    "hands": "GameObject:NanoType_55#50270",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_queenterminator_f60e0769#4880",
+    "hpLine": "Texture2D:hp_fline_queenterminator_422c045e#3576",
+    "hpEffect": "Sprite:hp_feffect_queenterminator_2bff4216#25037",
+    "icons": [
+     "Texture2D:1e07d1a87f_SKILL_QUEENTERMINATOR_DEFAULT_INVISIBLE#4325",
+     "Texture2D:792b0d4988_SKILL_QUEENTERMINATOR_DEFAULT_BUFF#5110"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 56,
+    "nextType": 57,
+    "skillId": 93,
+    "ability": 0,
+    "weaponIndex": 4854,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "OutlawTerminator",
+    "label": "OutlawTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:OutlawTerminator_51c0240c86#27971",
+    "hands": "GameObject:NanoType_56#38620",
+    "held": [
+     "GameObject:QV-Outlawterminator_Axe#40025",
+     "GameObject:QV-Outlawterminator_Blunt#33719"
+    ],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_outlawterminator_58ce4176#4575",
+    "hpLine": "Texture2D:hp_fline_outlawterminator_5ff55ff6#6141",
+    "hpEffect": "Sprite:hp_feffect_outlawterminator_1139ea51#25060",
+    "icons": [
+     "Texture2D:4825b8752c_SKILL_OUTLAWTERMINATOR_DEFAULT_SHATTER#3184",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.800000190734863,
+    "heavyReach": 5.0
+   },
+   {
+    "nanoType": 57,
+    "nextType": 58,
+    "skillId": 93,
+    "ability": 0,
+    "weaponIndex": 4854,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "OutlawTerminator",
+    "label": "OutlawTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:OutlawTerminator_51c0240c86#27971",
+    "hands": "GameObject:NanoType_57#47894",
+    "held": [
+     "GameObject:QV-Outlawterminator_Axe#40025",
+     "GameObject:QV-Outlawterminator_Blunt#33719"
+    ],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_outlawterminator_58ce4176#4575",
+    "hpLine": "Texture2D:hp_fline_outlawterminator_5ff55ff6#6141",
+    "hpEffect": "Sprite:hp_feffect_outlawterminator_1139ea51#25060",
+    "icons": [
+     "Texture2D:4825b8752c_SKILL_OUTLAWTERMINATOR_DEFAULT_SHATTER#3184",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.800000190734863,
+    "heavyReach": 5.0
+   },
+   {
+    "nanoType": 58,
+    "nextType": 0,
+    "skillId": 93,
+    "ability": 0,
+    "weaponIndex": 4854,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "OutlawTerminator",
+    "label": "OutlawTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:OutlawTerminator_51c0240c86#27971",
+    "hands": "GameObject:NanoType_58#32779",
+    "held": [
+     "GameObject:QV-Outlawterminator_Axe#40025",
+     "GameObject:QV-Outlawterminator_Blunt#33719"
+    ],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_outlawterminator_58ce4176#4575",
+    "hpLine": "Texture2D:hp_fline_outlawterminator_5ff55ff6#6141",
+    "hpEffect": "Sprite:hp_feffect_outlawterminator_1139ea51#25060",
+    "icons": [
+     "Texture2D:4825b8752c_SKILL_OUTLAWTERMINATOR_DEFAULT_SHATTER#3184",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.800000190734863,
+    "heavyReach": 5.0
+   },
+   {
+    "nanoType": 59,
+    "nextType": 60,
+    "skillId": 80,
+    "ability": 0,
+    "weaponIndex": 2975,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1750,
+    "heavyDamage": 2750,
+    "resource": "EvilTerminator",
+    "label": "EvilTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:EvilTerminator_d004aea8ed#49698",
+    "hands": "GameObject:NanoType_59#47186",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [
+     "Texture2D:080515bfb2_SKILL_EVILTERMINATOR_DEFAULT_FIREBALL#2529",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.5,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 60,
+    "nextType": 61,
+    "skillId": 80,
+    "ability": 0,
+    "weaponIndex": 2975,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1750,
+    "heavyDamage": 2750,
+    "resource": "EvilTerminator",
+    "label": "EvilTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:EvilTerminator_d004aea8ed#49698",
+    "hands": "GameObject:NanoType_60#30986",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [
+     "Texture2D:080515bfb2_SKILL_EVILTERMINATOR_DEFAULT_FIREBALL#2529",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.5,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 61,
+    "nextType": 0,
+    "skillId": 80,
+    "ability": 0,
+    "weaponIndex": 2975,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1750,
+    "heavyDamage": 2750,
+    "resource": "EvilTerminator",
+    "label": "EvilTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:EvilTerminator_d004aea8ed#49698",
+    "hands": "GameObject:NanoType_61#26952",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [
+     "Texture2D:080515bfb2_SKILL_EVILTERMINATOR_DEFAULT_FIREBALL#2529",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.5,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 62,
+    "nextType": 63,
+    "skillId": 94,
+    "ability": 0,
+    "weaponIndex": 4916,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 5000,
+    "resource": "DarknessTerminator",
+    "label": "DarknessTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DarknessTerminator_064e05668f#29935",
+    "hands": "GameObject:NanoType_62#41696",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_darknessterminator_539ae6cb#4747",
+    "hpLine": "Texture2D:hp_fline_darknessterminator_2597d8c2#2397",
+    "hpEffect": "Sprite:hp_feffect_darknessterminator_a9e8a2a3#24971",
+    "icons": [
+     "Texture2D:95c480ad51_SKILL_NANO_DEFAULT_DarknessTerminator#2694",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 63,
+    "nextType": 64,
+    "skillId": 94,
+    "ability": 0,
+    "weaponIndex": 4916,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 5000,
+    "resource": "DarknessTerminator",
+    "label": "DarknessTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DarknessTerminator_064e05668f#29935",
+    "hands": "GameObject:NanoType_63#28637",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_darknessterminator_539ae6cb#4747",
+    "hpLine": "Texture2D:hp_fline_darknessterminator_2597d8c2#2397",
+    "hpEffect": "Sprite:hp_feffect_darknessterminator_a9e8a2a3#24971",
+    "icons": [
+     "Texture2D:95c480ad51_SKILL_NANO_DEFAULT_DarknessTerminator#2694",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 64,
+    "nextType": 0,
+    "skillId": 94,
+    "ability": 0,
+    "weaponIndex": 4916,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 5000,
+    "resource": "DarknessTerminator",
+    "label": "DarknessTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DarknessTerminator_064e05668f#29935",
+    "hands": "GameObject:NanoType_64#40721",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_darknessterminator_539ae6cb#4747",
+    "hpLine": "Texture2D:hp_fline_darknessterminator_2597d8c2#2397",
+    "hpEffect": "Sprite:hp_feffect_darknessterminator_a9e8a2a3#24971",
+    "icons": [
+     "Texture2D:95c480ad51_SKILL_NANO_DEFAULT_DarknessTerminator#2694",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 65,
+    "nextType": 0,
+    "skillId": 80,
+    "ability": 0,
+    "weaponIndex": 2975,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1750,
+    "heavyDamage": 2750,
+    "resource": "EvilTerminator",
+    "label": "EvilTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:EvilTerminator_d004aea8ed#49698",
+    "hands": "GameObject:NanoType_65#38905",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [
+     "Texture2D:0817c74a30_SKILL_EVILTERMINATOR_ULTIMATE_FIREBALL#3020",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.5,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 66,
+    "nextType": 0,
+    "skillId": 142,
+    "ability": 0,
+    "weaponIndex": 3496,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3250,
+    "resource": "DemonTerminator",
+    "label": "DemonTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DemonTerminator_6d97bfa039#31460",
+    "hands": "GameObject:NanoType_66#35915",
+    "held": [],
+    "passiveIcon": "Texture2D:012b445ed9_SKILL_DEMONTERMINATOR_DEFAULT_GLIDE#3933",
+    "hpBackground": "Texture2D:hp_fbg_demonterminator_603e3ec8#3037",
+    "hpLine": "Texture2D:hp_fline_demonterminator_32c42ef9#4900",
+    "hpEffect": "Sprite:hp_feffect_demonterminator_4d35d17d#24802",
+    "icons": [
+     "Texture2D:6eedc1cded_SKILL_DEMONTERMINATOR_DEFAULT_DIVEBOMB#4824",
+     "Texture2D:bb3368f9c0_SKILL_DEMONTERMINATOR_ULTIMATE_DASH#5406"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.2000000476837158,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 67,
+    "nextType": 0,
+    "skillId": 83,
+    "ability": 0,
+    "weaponIndex": 3832,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 7000,
+    "resource": "VoidTerminator",
+    "label": "VoidTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:VoidTerminator_c44450cb33#46124",
+    "hands": "GameObject:NanoType_67#45874",
+    "held": [
+     "GameObject:QV-VoidTerminator#47080"
+    ],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_voidterminator_3c8b58b4#4286",
+    "hpLine": "Texture2D:hp_fline_voidterminator_0e4ef7d0#2644",
+    "hpEffect": "Sprite:hp_feffect_voidterminator_78501e16#25039",
+    "icons": [
+     "Texture2D:be6fd2719e_SKILL_VOIDTERMINATOR_ULTIMATE_INSTALL#2279",
+     "Texture2D:752d83cb1b_SKILL_VOIDTERMINATOR_ULTIMATE_WARP#4206"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 5.5,
+    "heavyReach": 6.0
+   },
+   {
+    "nanoType": 68,
+    "nextType": 0,
+    "skillId": 85,
+    "ability": 0,
+    "weaponIndex": 4177,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "QueenTerminator",
+    "label": "QueenTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:QueenTerminator_ee06cef5d5#33427",
+    "hands": "GameObject:NanoType_68#51796",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_queenterminator_f60e0769#4880",
+    "hpLine": "Texture2D:hp_fline_queenterminator_422c045e#3576",
+    "hpEffect": "Sprite:hp_feffect_queenterminator_2bff4216#25037",
+    "icons": [
+     "Texture2D:1e07d1a87f_SKILL_QUEENTERMINATOR_DEFAULT_INVISIBLE#4325",
+     "Texture2D:2f75af5e06_SKILL_QUEENTERMINATOR_ULTIMATE_BUFF#2555"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 69,
+    "nextType": 0,
+    "skillId": 93,
+    "ability": 0,
+    "weaponIndex": 4854,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "OutlawTerminator",
+    "label": "OutlawTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:OutlawTerminator_51c0240c86#27971",
+    "hands": "GameObject:NanoType_69#48418",
+    "held": [
+     "GameObject:QV-Outlawterminator_Axe#40025",
+     "GameObject:QV-Outlawterminator_Blunt#33719"
+    ],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_outlawterminator_58ce4176#4575",
+    "hpLine": "Texture2D:hp_fline_outlawterminator_5ff55ff6#6141",
+    "hpEffect": "Sprite:hp_feffect_outlawterminator_1139ea51#25060",
+    "icons": [
+     "Texture2D:bc17e6d5c5_SKILL_OUTLAWTERMINATOR_ULTIMATE_SHATTER#2983",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.800000190734863,
+    "heavyReach": 5.0
+   },
+   {
+    "nanoType": 71,
+    "nextType": 0,
+    "skillId": 85,
+    "ability": 0,
+    "weaponIndex": 5823,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "QueenTerminator_FA",
+    "label": "QueenTerminator_FA",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:QueenTerminator_FA_d0fe770c29#28009",
+    "hands": "GameObject:NanoType_71#50187",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_queenterminater_fa_2a999ee3#4635",
+    "hpLine": "Texture2D:hp_fline_queenterminater_fa_2c06d5f4#5413",
+    "hpEffect": "Sprite:hp_feffect_queenterminater_fa_f729835d#24807",
+    "icons": [
+     "Texture2D:1e07d1a87f_SKILL_QUEENTERMINATOR_DEFAULT_INVISIBLE#4325",
+     "Texture2D:792b0d4988_SKILL_QUEENTERMINATOR_DEFAULT_BUFF#5110"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 72,
+    "nextType": 0,
+    "skillId": 9,
+    "ability": 0,
+    "weaponIndex": 5950,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 1500,
+    "resource": "",
+    "label": "Assassin Arcade 72",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:nanoassassin_up_6ac65235ea#25207",
+    "hands": "GameObject:NanoType_72#50807",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [
+     "Texture2D:skill_nano_key_f_f7fbd5e9#2239",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 73,
+    "nextType": 0,
+    "skillId": 9,
+    "ability": 0,
+    "weaponIndex": 5977,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 1500,
+    "resource": "",
+    "label": "Assassin Arcade 73",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:nanoassassin_up_fca67cc636#25425",
+    "hands": "GameObject:NanoType_73#51193",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [
+     "Texture2D:skill_nano_key_f_f7fbd5e9#2239",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 74,
+    "nextType": 0,
+    "skillId": 10,
+    "ability": 0,
+    "weaponIndex": 1070,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2500,
+    "heavyDamage": 7000,
+    "resource": "ArmoredTerminator",
+    "label": "ArmoredTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:ArmoredTerminator_55056890c3#48574",
+    "hands": "GameObject:NanoType_74#30867",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_armored terminator_1568a55d#2617",
+    "hpLine": "Texture2D:hp_fline_armored terminator_8aeb302e#5907",
+    "hpEffect": "Sprite:hp_feffect_armored terminator_545f0acb#24885",
+    "icons": [
+     "Texture2D:ed9c75cc0b_SKILL_GRANDTERMINATOR_DEFAULT_ROAR#4928",
+     "Texture2D:8872b46720_SKILL_GRANDTERMINATOR_DEFAULT_SHIELD#4430"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 75,
+    "nextType": 51,
+    "skillId": 83,
+    "ability": 0,
+    "weaponIndex": 6232,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 7000,
+    "resource": "VoidTerminator_Anubis",
+    "label": "VoidTerminator_Anubis",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:VoidTerminator_Anubis_42be5e849d#50509",
+    "hands": "GameObject:NanoType_75#47758",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_voidterminator_anubis_c5125aac#6108",
+    "hpLine": "Texture2D:hp_fline_voidterminator_anubis_5860496d#3188",
+    "hpEffect": "Sprite:hp_feffect_voidterminator_anubis_b38b1b2d#24755",
+    "icons": [
+     "Texture2D:fc575bf76a_SKILL_VOIDTERMINATOR_DEFAULT_INSTALL#2509",
+     "Texture2D:1757996b14_SKILL_VOIDTERMINATOR_DEFAULT_WARP#5151"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 5.5,
+    "heavyReach": 6.0
+   },
+   {
+    "nanoType": 78,
+    "nextType": 79,
+    "skillId": 121,
+    "ability": 0,
+    "weaponIndex": 6751,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2500,
+    "heavyDamage": 7000,
+    "resource": "ViperTerminator",
+    "label": "ViperTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:ViperTerminator_ad07ce7bf3#46707",
+    "hands": "GameObject:NanoType_78#47951",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_viperterminator_163cb862#5230",
+    "hpLine": "Texture2D:hp_fline_viperterminator_d3b0a4a7#4322",
+    "hpEffect": "Sprite:hp_feffect_viperterminator_b9d17fdf#24876",
+    "icons": [
+     "Texture2D:d55572ce1c_SKILL_VIPERTERMINATOR_DEFAULT_FAKEBOX#5229",
+     "Texture2D:8f275ead3c_SKILL_VIPERTERMINATOR_DEFAULT_BURROWATTACK#5539"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 79,
+    "nextType": 80,
+    "skillId": 121,
+    "ability": 0,
+    "weaponIndex": 6751,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2500,
+    "heavyDamage": 7000,
+    "resource": "ViperTerminator",
+    "label": "ViperTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:ViperTerminator_ad07ce7bf3#46707",
+    "hands": "GameObject:NanoType_79#27268",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_viperterminator_163cb862#5230",
+    "hpLine": "Texture2D:hp_fline_viperterminator_d3b0a4a7#4322",
+    "hpEffect": "Sprite:hp_feffect_viperterminator_b9d17fdf#24876",
+    "icons": [
+     "Texture2D:d55572ce1c_SKILL_VIPERTERMINATOR_DEFAULT_FAKEBOX#5229",
+     "Texture2D:8f275ead3c_SKILL_VIPERTERMINATOR_DEFAULT_BURROWATTACK#5539"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 80,
+    "nextType": 0,
+    "skillId": 121,
+    "ability": 0,
+    "weaponIndex": 6751,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2500,
+    "heavyDamage": 7000,
+    "resource": "ViperTerminator",
+    "label": "ViperTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:ViperTerminator_ad07ce7bf3#46707",
+    "hands": "GameObject:NanoType_80#34910",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_viperterminator_163cb862#5230",
+    "hpLine": "Texture2D:hp_fline_viperterminator_d3b0a4a7#4322",
+    "hpEffect": "Sprite:hp_feffect_viperterminator_b9d17fdf#24876",
+    "icons": [
+     "Texture2D:d55572ce1c_SKILL_VIPERTERMINATOR_DEFAULT_FAKEBOX#5229",
+     "Texture2D:8f275ead3c_SKILL_VIPERTERMINATOR_DEFAULT_BURROWATTACK#5539"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 81,
+    "nextType": 0,
+    "skillId": 121,
+    "ability": 0,
+    "weaponIndex": 6751,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2500,
+    "heavyDamage": 7000,
+    "resource": "ViperTerminator",
+    "label": "ViperTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:ViperTerminator_ad07ce7bf3#46707",
+    "hands": "GameObject:NanoType_81#35437",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_viperterminator_163cb862#5230",
+    "hpLine": "Texture2D:hp_fline_viperterminator_d3b0a4a7#4322",
+    "hpEffect": "Sprite:hp_feffect_viperterminator_b9d17fdf#24876",
+    "icons": [
+     "Texture2D:a28ec71410_SKILL_VIPERTERMINATOR_ULTIMATE_FAKEBOX#3787",
+     "Texture2D:e57ca48f5a_SKILL_VIPERTERMINATOR_ULTIMATE_BURROWATTACK#2060"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 82,
+    "nextType": 0,
+    "skillId": 80,
+    "ability": 0,
+    "weaponIndex": 6754,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1750,
+    "heavyDamage": 2750,
+    "resource": "EvilTerminator_Daji",
+    "label": "EvilTerminator_Daji",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:EvilTerminator_Daji_ef54b91275#26833",
+    "hands": "GameObject:NanoType_82#31677",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_evilterminator_daji_e44b3449#5188",
+    "hpLine": "Texture2D:hp_fline_evilterminator_daji_77ae98c8#5120",
+    "hpEffect": "Sprite:hp_feffect_evilterminator_daji_788e17bd#25107",
+    "icons": [
+     "Texture2D:c75890bf67_SKILL_EVILTERMINATOR_DEFAULT_FOXFIREBALL#5640",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 83,
+    "nextType": 84,
+    "skillId": 125,
+    "ability": 0,
+    "weaponIndex": 6903,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 3000,
+    "heavyDamage": 0,
+    "resource": "DreadTerminator",
+    "label": "DreadTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DreadTerminator_2663de31d0#45638",
+    "hands": "GameObject:NanoType_83#48787",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_dreadterminator_817f7c1d#5225",
+    "hpLine": "Texture2D:hp_fline_dreadterminator_e45d808c#2086",
+    "hpEffect": "Sprite:hp_feffect_dreadterminator_7380883c#25042",
+    "icons": [
+     "Texture2D:0bce95aebd_SKILL_DREADTERMINATOR_DEFAULT_FRENZY#5446",
+     "Texture2D:7406b08423_WeaponSkill_DreadsSweep_ChargingSkill#5966"
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     "Texture2D:1941840a00_Mouse_Right#3017"
+    ],
+    "keys": [
+     "G",
+     "RMB"
+    ],
+    "normalRate": 1.5,
+    "heavyRate": 1.0,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 84,
+    "nextType": 85,
+    "skillId": 125,
+    "ability": 0,
+    "weaponIndex": 6903,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 3000,
+    "heavyDamage": 0,
+    "resource": "DreadTerminator",
+    "label": "DreadTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DreadTerminator_2663de31d0#45638",
+    "hands": "GameObject:NanoType_84#52611",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_dreadterminator_817f7c1d#5225",
+    "hpLine": "Texture2D:hp_fline_dreadterminator_e45d808c#2086",
+    "hpEffect": "Sprite:hp_feffect_dreadterminator_7380883c#25042",
+    "icons": [
+     "Texture2D:0bce95aebd_SKILL_DREADTERMINATOR_DEFAULT_FRENZY#5446",
+     "Texture2D:7406b08423_WeaponSkill_DreadsSweep_ChargingSkill#5966"
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     "Texture2D:1941840a00_Mouse_Right#3017"
+    ],
+    "keys": [
+     "G",
+     "RMB"
+    ],
+    "normalRate": 1.5,
+    "heavyRate": 1.0,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 85,
+    "nextType": 0,
+    "skillId": 125,
+    "ability": 0,
+    "weaponIndex": 6903,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 3000,
+    "heavyDamage": 0,
+    "resource": "DreadTerminator",
+    "label": "DreadTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DreadTerminator_2663de31d0#45638",
+    "hands": "GameObject:NanoType_85#30020",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_dreadterminator_817f7c1d#5225",
+    "hpLine": "Texture2D:hp_fline_dreadterminator_e45d808c#2086",
+    "hpEffect": "Sprite:hp_feffect_dreadterminator_7380883c#25042",
+    "icons": [
+     "Texture2D:0bce95aebd_SKILL_DREADTERMINATOR_DEFAULT_FRENZY#5446",
+     "Texture2D:7406b08423_WeaponSkill_DreadsSweep_ChargingSkill#5966"
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     "Texture2D:1941840a00_Mouse_Right#3017"
+    ],
+    "keys": [
+     "G",
+     "RMB"
+    ],
+    "normalRate": 1.5,
+    "heavyRate": 1.0,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 86,
+    "nextType": 0,
+    "skillId": 125,
+    "ability": 0,
+    "weaponIndex": 6903,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 3000,
+    "heavyDamage": 0,
+    "resource": "DreadTerminator",
+    "label": "DreadTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DreadTerminator_2663de31d0#45638",
+    "hands": "GameObject:NanoType_86#39968",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_dreadterminator_817f7c1d#5225",
+    "hpLine": "Texture2D:hp_fline_dreadterminator_e45d808c#2086",
+    "hpEffect": "Sprite:hp_feffect_dreadterminator_7380883c#25042",
+    "icons": [
+     "Texture2D:0bce95aebd_SKILL_DREADTERMINATOR_DEFAULT_FRENZY#5446",
+     "Texture2D:7406b08423_WeaponSkill_DreadsSweep_ChargingSkill#5966"
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     "Texture2D:1941840a00_Mouse_Right#3017"
+    ],
+    "keys": [
+     "G",
+     "RMB"
+    ],
+    "normalRate": 1.5,
+    "heavyRate": 1.0,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 87,
+    "nextType": 88,
+    "skillId": -1,
+    "ability": 0,
+    "weaponIndex": 6901,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 1500,
+    "resource": "RedNanoClassic",
+    "label": "RedNanoClassic",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:RedNanoClassic_ad61a89899#50495",
+    "hands": "GameObject:NanoType_87#46324",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_nano_59f064da#3157",
+    "hpLine": "Texture2D:hp_fline_nano_d30880f8#3262",
+    "hpEffect": "Sprite:resources_7262_HP_FBGEFFECT_NANO#24727",
+    "icons": [
+     "",
+     ""
+    ],
+    "keyIcons": [
+     "",
+     ""
+    ],
+    "keys": [
+     "",
+     ""
+    ],
+    "normalRate": 0.8999999761581421,
+    "heavyRate": 0.8999999761581421,
+    "normalReach": 3.0,
+    "heavyReach": 3.0
+   },
+   {
+    "nanoType": 88,
+    "nextType": 89,
+    "skillId": 1,
+    "ability": 0,
+    "weaponIndex": 6901,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 1500,
+    "resource": "RedNanoClassic",
+    "label": "RedNanoClassic",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:RedNanoClassic_1e05b4a1dc#30897",
+    "hands": "GameObject:NanoType_88#44610",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_nano_59f064da#3157",
+    "hpLine": "Texture2D:hp_fline_nano_d30880f8#3262",
+    "hpEffect": "Sprite:resources_7262_HP_FBGEFFECT_NANO#24727",
+    "icons": [
+     "Texture2D:skill_nano_key_f_f7fbd5e9#2239",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 0.8999999761581421,
+    "heavyRate": 0.8999999761581421,
+    "normalReach": 3.0,
+    "heavyReach": 3.0
+   },
+   {
+    "nanoType": 89,
+    "nextType": 0,
+    "skillId": 1,
+    "ability": 0,
+    "weaponIndex": 6902,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 1500,
+    "resource": "RedNanoClassic",
+    "label": "RedNanoClassic",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:RedNanoClassic_f638f0d09f#37008",
+    "hands": "GameObject:NanoType_89#41044",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_nano_59f064da#3157",
+    "hpLine": "Texture2D:hp_fline_nano_d30880f8#3262",
+    "hpEffect": "Sprite:resources_7262_HP_FBGEFFECT_NANO#24727",
+    "icons": [
+     "Texture2D:skill_nano_key_f_f7fbd5e9#2239",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 0.8999999761581421,
+    "heavyRate": 0.8999999761581421,
+    "normalReach": 3.0,
+    "heavyReach": 3.0
+   },
+   {
+    "nanoType": 90,
+    "nextType": 0,
+    "skillId": 10,
+    "ability": 0,
+    "weaponIndex": 3496,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3250,
+    "resource": "DemonTerminator",
+    "label": "DemonTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DemonTerminator_6d97bfa039#31460",
+    "hands": "GameObject:NanoType_90#39631",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_demonterminator_603e3ec8#3037",
+    "hpLine": "Texture2D:hp_fline_demonterminator_32c42ef9#4900",
+    "hpEffect": "Sprite:hp_feffect_demonterminator_4d35d17d#24802",
+    "icons": [
+     "Texture2D:skill_demonterminator_default_shield_6e5df346#4456",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.2000000476837158,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 91,
+    "nextType": 0,
+    "skillId": 127,
+    "ability": 0,
+    "weaponIndex": 4854,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "OutlawTerminator",
+    "label": "OutlawTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:OutlawTerminator_51c0240c86#27971",
+    "hands": "GameObject:NanoType_91#46028",
+    "held": [
+     "GameObject:QV-Outlawterminator_Axe#40025",
+     "GameObject:QV-Outlawterminator_Blunt#33719"
+    ],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_outlawterminator_58ce4176#4575",
+    "hpLine": "Texture2D:hp_fline_outlawterminator_5ff55ff6#6141",
+    "hpEffect": "Sprite:hp_feffect_outlawterminator_1139ea51#25060",
+    "icons": [
+     "Texture2D:skill_outlawterminator_default_shatter_1ee5aaa5#6290",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.800000190734863,
+    "heavyReach": 5.0
+   },
+   {
+    "nanoType": 92,
+    "nextType": 93,
+    "skillId": 128,
+    "ability": 0,
+    "weaponIndex": 4177,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "QueenTerminator",
+    "label": "QueenTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:QueenTerminator_ee06cef5d5#33427",
+    "hands": "GameObject:NanoType_92#31245",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_queenterminator_f60e0769#4880",
+    "hpLine": "Texture2D:hp_fline_queenterminator_422c045e#3576",
+    "hpEffect": "Sprite:hp_feffect_queenterminator_2bff4216#25037",
+    "icons": [
+     "Texture2D:skill_queenterminator_default_invisible_17689e06#6041",
+     "Texture2D:skill_queenterminator_default_buff_8b5210fb#2112"
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_f_2_552da674#2507",
+     "Texture2D:icon_key_g_2_16d427e6#4058"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 93,
+    "nextType": 94,
+    "skillId": 128,
+    "ability": 0,
+    "weaponIndex": 4177,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "QueenTerminator",
+    "label": "QueenTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:QueenTerminator_ee06cef5d5#33427",
+    "hands": "GameObject:NanoType_93#25340",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_queenterminator_f60e0769#4880",
+    "hpLine": "Texture2D:hp_fline_queenterminator_422c045e#3576",
+    "hpEffect": "Sprite:hp_feffect_queenterminator_2bff4216#25037",
+    "icons": [
+     "Texture2D:skill_queenterminator_default_invisible_17689e06#6041",
+     "Texture2D:skill_queenterminator_default_buff_8b5210fb#2112"
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_f_2_552da674#2507",
+     "Texture2D:icon_key_g_2_16d427e6#4058"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 94,
+    "nextType": 0,
+    "skillId": 128,
+    "ability": 0,
+    "weaponIndex": 4177,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "QueenTerminator",
+    "label": "QueenTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:QueenTerminator_ee06cef5d5#33427",
+    "hands": "GameObject:NanoType_94#27829",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_queenterminator_f60e0769#4880",
+    "hpLine": "Texture2D:hp_fline_queenterminator_422c045e#3576",
+    "hpEffect": "Sprite:hp_feffect_queenterminator_2bff4216#25037",
+    "icons": [
+     "Texture2D:skill_queenterminator_default_invisible_17689e06#6041",
+     "Texture2D:skill_queenterminator_default_buff_8b5210fb#2112"
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_f_2_552da674#2507",
+     "Texture2D:icon_key_g_2_16d427e6#4058"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 95,
+    "nextType": 0,
+    "skillId": 142,
+    "ability": 0,
+    "weaponIndex": 7196,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3250,
+    "resource": "DemonTerminator_Festival",
+    "label": "DemonTerminator_Festival",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DemonTerminator_29644f624f#50019",
+    "hands": "GameObject:NanoType_95#37607",
+    "held": [],
+    "passiveIcon": "Texture2D:012b445ed9_SKILL_DEMONTERMINATOR_DEFAULT_GLIDE#3933",
+    "hpBackground": "Texture2D:hp_fbg_demonterminator_festival_83c38374#4807",
+    "hpLine": "Texture2D:hp_fline_demonterminator_festival_a352edf6#5164",
+    "hpEffect": "Sprite:hp_feffect_demonterminator_festival_974cfb96#24808",
+    "icons": [
+     "Texture2D:6eedc1cded_SKILL_DEMONTERMINATOR_DEFAULT_DIVEBOMB#4824",
+     "Texture2D:4a5be03f53_SKILL_DEMONTERMINATOR_DEFAULT_DASH#5900"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.2000000476837158,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 96,
+    "nextType": 57,
+    "skillId": 93,
+    "ability": 0,
+    "weaponIndex": 5755,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "OutlawTerminator_Festival",
+    "label": "OutlawTerminator_Festival",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:OutlawTerminator_a4750cfbe0#27983",
+    "hands": "GameObject:NanoType_96#37165",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_outlawterminator_festival_1e1c94ff#5987",
+    "hpLine": "Texture2D:hp_fline_outlawterminator_festival_b1702fed#3260",
+    "hpEffect": "Sprite:hp_feffect_outlawterminator_festival_51b1ed4c#24790",
+    "icons": [
+     "Texture2D:4825b8752c_SKILL_OUTLAWTERMINATOR_DEFAULT_SHATTER#3184",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467",
+     ""
+    ],
+    "keys": [
+     "G",
+     ""
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.800000190734863,
+    "heavyReach": 5.0
+   },
+   {
+    "nanoType": 97,
+    "nextType": 0,
+    "skillId": 85,
+    "ability": 0,
+    "weaponIndex": 7197,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "QueenTerminator_Festival",
+    "label": "QueenTerminator_Festival",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:QueenTerminator_80dd9437eb#33527",
+    "hands": "GameObject:NanoType_97#40845",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "Texture2D:hp_fbg_queenterminater_festival_51f94a8a#4632",
+    "hpLine": "Texture2D:hp_fline_queenterminater_festival_0ae8e218#4416",
+    "hpEffect": "Sprite:hp_feffect_queenterminater_festival_1cb31556#24835",
+    "icons": [
+     "Texture2D:1e07d1a87f_SKILL_QUEENTERMINATOR_DEFAULT_INVISIBLE#4325",
+     "Texture2D:792b0d4988_SKILL_QUEENTERMINATOR_DEFAULT_BUFF#5110"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 98,
+    "nextType": 0,
+    "skillId": 142,
+    "ability": 0,
+    "weaponIndex": 7510,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3250,
+    "resource": "DemonTerminator_Reaper",
+    "label": "DemonTerminator_Reaper",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DemonTerminator_Reaper_95c0fac7bd#46116",
+    "hands": "GameObject:NanoType_98#49620",
+    "held": [],
+    "passiveIcon": "Texture2D:b4c4565199_SKILL_DEMONTERMINATOR_DEFAULT_REAPERGLIDE#5813",
+    "hpBackground": "Texture2D:hp_fbg_demonterminator_reaper_15af2455#5073",
+    "hpLine": "Texture2D:hp_fline_demonterminator_reaper_80350a34#2448",
+    "hpEffect": "Sprite:hp_feffect_demonterminator_reaper_9c57a9d3#24754",
+    "icons": [
+     "Texture2D:e7ee90ac83_SKILL_DEMONTERMINATOR_DEFAULT_REAPERDIVE#3849",
+     "Texture2D:e717178281_SKILL_DEMONTERMINATOR_DEFAULT_REAPERDASH#3438"
+    ],
+    "keyIcons": [
+     "Texture2D:e3a72323cd_Icon_Key_F_2#3046",
+     "Texture2D:1a534284f1_Icon_Key_G_2#4467"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.2000000476837158,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   },
+   {
+    "nanoType": 108,
+    "nextType": 0,
+    "skillId": 144,
+    "ability": 0,
+    "weaponIndex": 8430,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 6500,
+    "resource": "OutlawTerminator_Lubu",
+    "label": "Lu Bu · Preview",
+    "pose": "nano",
+    "source": "CFQQ NanoCharacterItem108 / BF005 weapon8430; skill144 pending REA",
+    "female": false,
+    "body": "GameObject:LuBu3P#49051",
+    "hands": "GameObject:LuBu1P#34995",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [],
+    "keyIcons": [],
+    "keys": [],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.800000190734863,
+    "heavyReach": 5.0
+   }
+  ],
+  "choices": [
+   2,
+   4,
+   7,
+   10,
+   13,
+   16,
+   19,
+   22,
+   25,
+   28,
+   31,
+   34,
+   37,
+   59,
+   47,
+   50,
+   53,
+   44,
+   56,
+   62,
+   71,
+   75,
+   78,
+   82,
+   83,
+   95,
+   96,
+   97,
+   98,
+   108
+  ],
+  "consumed": 29652,
+  "total": 29652
+ },
+ "85348": {
+  "stages": [
+   {
+    "nanoType": 423,
+    "nextType": -1,
+    "skillId": 9,
+    "ability": 0,
+    "weaponIndex": 423,
+    "addHP": 1000,
+    "skillCost": 500,
+    "normalDamage": 1000,
+    "heavyDamage": 2300,
+    "resource": "AssassinNano",
+    "label": "AssassinNano",
+    "pose": "Bossknife",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:AssassinWorld#50074",
+    "hands": "GameObject:NanoType_423#35730",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [
+     "Texture2D:skill_nano_key_f_f7fbd5e9#2239",
+     ""
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_g_2_16d427e6#4058",
+     ""
+    ],
+    "keys": [
+     "G",
+     "F"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 3.0,
+    "heavyReach": 3.5
+   },
+   {
+    "nanoType": 6752,
+    "nextType": -1,
+    "skillId": 121,
+    "ability": 0,
+    "weaponIndex": 6752,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2500,
+    "heavyDamage": 7000,
+    "resource": "ViperTerminator",
+    "label": "ViperTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": true,
+    "body": "GameObject:ViperTerminator_ad07ce7bf3#46707",
+    "hands": "GameObject:NanoType_6752#30554",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [
+     "Texture2D:skill_viperterminator_default_fakebox_f8894eee#5210",
+     "Texture2D:skill_viperterminator_default_burrowattack_d0945e45#1926"
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_f_2_552da674#2507",
+     "Texture2D:icon_key_g_2_16d427e6#4058"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.100000023841858,
+    "heavyRate": 1.2000000476837158,
+    "normalReach": 4.0,
+    "heavyReach": 4.199999809265137
+   },
+   {
+    "nanoType": 1674,
+    "nextType": -1,
+    "skillId": 10,
+    "ability": 0,
+    "weaponIndex": 1674,
+    "addHP": 0,
+    "skillCost": 500,
+    "normalDamage": 2000,
+    "heavyDamage": 3000,
+    "resource": "DevilTerminator",
+    "label": "DevilTerminator",
+    "pose": "nano",
+    "source": "NanoCharacterItem.CFT / NanoCharacterWeapon.CFT",
+    "female": false,
+    "body": "GameObject:DevilTerminator_f6bfb973ec#45569",
+    "hands": "GameObject:NanoType_1674#49083",
+    "held": [],
+    "passiveIcon": "",
+    "hpBackground": "",
+    "hpLine": "",
+    "hpEffect": "",
+    "icons": [
+     "Texture2D:skill_nano_parasite_501d8e2f#5801",
+     "Texture2D:skill_terminator_default_shield_409e1102#2949"
+    ],
+    "keyIcons": [
+     "Texture2D:icon_key_f_2_552da674#2507",
+     "Texture2D:icon_key_g_2_16d427e6#4058"
+    ],
+    "keys": [
+     "F",
+     "G"
+    ],
+    "normalRate": 1.0,
+    "heavyRate": 1.0,
+    "normalReach": 4.400000095367432,
+    "heavyReach": 4.400000095367432
+   }
+  ],
+  "choices": [
+   423,
+   6752,
+   1674
+  ],
+  "consumed": 944,
+  "total": 944
+ }
+}

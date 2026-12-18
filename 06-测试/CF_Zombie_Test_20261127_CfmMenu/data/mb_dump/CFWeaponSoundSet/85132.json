@@ -1,0 +1,597 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "Audio_8_Hands_PV-Grenade_MysticHero_WOMAN_GR",
+ "family": "MysticHero",
+ "sourceMappingEvidence": "Native event roles retained; supplementary WAV families matched by explicit hero prefix; firearm shots stay on gameplay actor to prevent doubles.",
+ "sourceClips": [
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Attack_1.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24521,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Attack_1"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Attack_2.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24662,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Attack_2"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Attack_3.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24026,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Attack_3"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_BrokenGlass_Stab.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24641,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_BrokenGlass_Stab"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_BrokenGlass_Swing.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24419,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_BrokenGlass_Swing"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Carpet_Stab.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24181,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Carpet_Stab"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Carpet_Swing.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24242,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Carpet_Swing"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_ChangeModeStart.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24250,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeModeStart"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_ChangeMode_01.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23969,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_01"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_ChangeMode_02.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24322,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_02"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_ChangeMode_Attack_1.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24643,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_Attack_1"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_ChangeMode_Attack_2.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24191,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_Attack_2"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_ChangeMode_Attack_3.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24508,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_Attack_3"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_ChangeMode_Change.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24202,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_Change"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_ChangeMode_Select.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23972,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_Select"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Hit.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24158,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Hit"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Metal_Stab.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24617,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Metal_Stab"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Metal_Swing.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24616,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Metal_Swing"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Select.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24480,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Select"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Snow_Stab.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24035,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Snow_Stab"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Snow_Swing.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24527,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Snow_Swing"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Stone_Stab.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24289,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Stone_Stab"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Stone_Swing.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24074,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Stone_Swing"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Wood_Stab.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24127,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Wood_Stab"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/PlasmaKnife_Wood_Swing.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23982,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Wood_Swing"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Attack_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24066,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Attack_1"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Attack_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23961,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Attack_2"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Attack_3.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24308,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Attack_3"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_BrokenGlass_Stab.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24054,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_BrokenGlass_Stab"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_BrokenGlass_Swing.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24585,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_BrokenGlass_Swing"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Carpet_Stab.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23958,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Carpet_Stab"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Carpet_Swing.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24137,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Carpet_Swing"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_ChangeModeStart.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24197,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeModeStart"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_ChangeMode_01.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24546,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_01"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_ChangeMode_02.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24111,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_02"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_ChangeMode_Attack_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24108,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_Attack_1"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_ChangeMode_Attack_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24569,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_Attack_2"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_ChangeMode_Attack_3.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24265,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_Attack_3"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_ChangeMode_Change.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24171,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_Change"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_ChangeMode_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24517,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_ChangeMode_Select"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Hit.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24186,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Hit"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Metal_Stab.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24240,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Metal_Stab"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Metal_Swing.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24281,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Metal_Swing"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24397,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Select"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Snow_Stab.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24009,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Snow_Stab"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Snow_Swing.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24341,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Snow_Swing"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Stone_Stab.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24591,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Stone_Stab"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Stone_Swing.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24006,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Stone_Swing"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Wood_Stab.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24175,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Wood_Stab"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/PlasmaKnife_Wood_Swing.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24613,
+    "type": "AudioClip",
+    "name": "PlasmaKnife_Wood_Swing"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23972,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_Select"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24480,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_Select"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24517,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_Select"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24397,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_Select"
+    }
+   ]
+  },
+  {
+   "role": "Extra01SoundName",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24250,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeModeStart"
+    },
+    {
+     "file_id": 0,
+     "path_id": 23969,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_01"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24322,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_02"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24643,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_Attack_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24191,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_Attack_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24508,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_Attack_3"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24202,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_Change"
+    },
+    {
+     "file_id": 0,
+     "path_id": 23972,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_Select"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24197,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeModeStart"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24546,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_01"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24111,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_02"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24108,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_Attack_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24569,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_Attack_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24265,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_Attack_3"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24171,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_Change"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24517,
+     "type": "AudioClip",
+     "name": "PlasmaKnife_ChangeMode_Select"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": "\f"
+}

@@ -1,0 +1,64 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "HeartStimulaterSounds",
+ "family": "MysticHero",
+ "sourceMappingEvidence": "WeaponBute4178: ShotSoundStart=HeartStimulater_Attack (combat actor), ReloadSoundName=Fist_Select (native select key). No PlasmaKnife sound bindings.",
+ "sourceClips": [
+  {
+   "sourcePath": "Assets/CFNano/HeroCorrections/Mystic/Audio/HeartStimulater_Attack_1.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24048,
+    "type": "AudioClip",
+    "name": "HeartStimulater_Attack_1"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroCorrections/Mystic/Audio/HeartStimulater_Attack_2.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24165,
+    "type": "AudioClip",
+    "name": "HeartStimulater_Attack_2"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroCorrections/Mystic/Audio/HeartStimulater_Attack_3.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24267,
+    "type": "AudioClip",
+    "name": "HeartStimulater_Attack_3"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroCorrections/Mystic/Audio/Fist_Select.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24007,
+    "type": "AudioClip",
+    "name": "Fist_Select"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24007,
+     "type": "AudioClip",
+     "name": "Fist_Select"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": "\f"
+}

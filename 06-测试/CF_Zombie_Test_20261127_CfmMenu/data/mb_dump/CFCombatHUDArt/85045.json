@@ -1,0 +1,1026 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 31843155968,
+  "unresolved": true
+ },
+ "m_Name": "",
+ "radarMask": {
+  "file_id": 0,
+  "path_id": 24820,
+  "type": "Sprite",
+  "name": "534_MiniMapCircle"
+ },
+ "radarFrame": {
+  "file_id": 0,
+  "path_id": 24722,
+  "type": "Sprite",
+  "name": "1738_RADARFRAME"
+ },
+ "radarBG": {
+  "file_id": 0,
+  "path_id": 24778,
+  "type": "Sprite",
+  "name": "1580_RADARBG"
+ },
+ "teammate": {
+  "file_id": 0,
+  "path_id": 24998,
+  "type": "Sprite",
+  "name": "3361_Teammate"
+ },
+ "teammateFar": {
+  "file_id": 0,
+  "path_id": 25087,
+  "type": "Sprite",
+  "name": "2991_Teammate_Far"
+ },
+ "teammateTop": {
+  "file_id": 0,
+  "path_id": 25112,
+  "type": "Sprite",
+  "name": "3392_Teammate_Top"
+ },
+ "teammateBottom": {
+  "file_id": 0,
+  "path_id": 24774,
+  "type": "Sprite",
+  "name": "2944_Teammate_Bottom"
+ },
+ "teammateDead": {
+  "file_id": 0,
+  "path_id": 25108,
+  "type": "Sprite",
+  "name": "3468_Teammate_Death"
+ },
+ "headshot": {
+  "file_id": 0,
+  "path_id": 25036,
+  "type": "Sprite",
+  "name": "3063_SHOT_HEAD"
+ },
+ "weaponGlyphs": [
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84952,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24856,
+    "type": "Sprite",
+    "name": "3378_SHOT_WEAPON_AK-47"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84953,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24984,
+    "type": "Sprite",
+    "name": "Feed_AK74"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84951,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25047,
+    "type": "Sprite",
+    "name": "Feed_AK12"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84950,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25000,
+    "type": "Sprite",
+    "name": "Feed_AK103"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84981,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24978,
+    "type": "Sprite",
+    "name": "3486_SHOT_WEAPON_M4A1"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84982,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24897,
+    "type": "Sprite",
+    "name": "Feed_M4A1_SILENCER"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84978,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24758,
+    "type": "Sprite",
+    "name": "Feed_M16"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84955,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24735,
+    "type": "Sprite",
+    "name": "Feed_AUG"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84954,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25100,
+    "type": "Sprite",
+    "name": "Feed_AN94"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84967,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24922,
+    "type": "Sprite",
+    "name": "Feed_FAMAS"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85000,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25062,
+    "type": "Sprite",
+    "name": "Feed_SCAR"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85001,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25034,
+    "type": "Sprite",
+    "name": "Feed_SG552"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84997,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24959,
+    "type": "Sprite",
+    "name": "Feed_QBZ95"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84972,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24965,
+    "type": "Sprite",
+    "name": "Feed_HK417"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84956,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24983,
+    "type": "Sprite",
+    "name": "Feed_AWM"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84959,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25069,
+    "type": "Sprite",
+    "name": "Feed_Barrett"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84979,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24827,
+    "type": "Sprite",
+    "name": "Feed_M200_CheyTac"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84963,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24725,
+    "type": "Sprite",
+    "name": "Feed_DSR_1"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84994,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24823,
+    "type": "Sprite",
+    "name": "Feed_PSG1"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84984,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24792,
+    "type": "Sprite",
+    "name": "Feed_M700"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84974,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24752,
+    "type": "Sprite",
+    "name": "Feed_KAR98K"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84992,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24907,
+    "type": "Sprite",
+    "name": "Feed_Mosin_Nagant"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84968,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25084,
+    "type": "Sprite",
+    "name": "Feed_FR_F2"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85005,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24857,
+    "type": "Sprite",
+    "name": "Feed_TRG21"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84989,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24723,
+    "type": "Sprite",
+    "name": "Feed_MP5"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84990,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25012,
+    "type": "Sprite",
+    "name": "Feed_MP7"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84975,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24987,
+    "type": "Sprite",
+    "name": "Feed_KRISS"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84993,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24840,
+    "type": "Sprite",
+    "name": "Feed_P90"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85008,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24830,
+    "type": "Sprite",
+    "name": "Feed_UZI"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85006,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24734,
+    "type": "Sprite",
+    "name": "Feed_UMP45"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84985,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24936,
+    "type": "Sprite",
+    "name": "Feed_MAC10"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84960,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24899,
+    "type": "Sprite",
+    "name": "Feed_Bizon"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84966,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24864,
+    "type": "Sprite",
+    "name": "Feed_EVO3A1"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84949,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24933,
+    "type": "Sprite",
+    "name": "Feed_AA12"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85002,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24795,
+    "type": "Sprite",
+    "name": "Feed_SPAS12"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85009,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24989,
+    "type": "Sprite",
+    "name": "Feed_XM1014"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84999,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25007,
+    "type": "Sprite",
+    "name": "Feed_Remington870"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84976,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24852,
+    "type": "Sprite",
+    "name": "Feed_KSG15"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84973,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24759,
+    "type": "Sprite",
+    "name": "Feed_Jackhammer"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84983,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24958,
+    "type": "Sprite",
+    "name": "3373_SHOT_WEAPON_M60"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84980,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25021,
+    "type": "Sprite",
+    "name": "Feed_M249"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84986,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25043,
+    "type": "Sprite",
+    "name": "Feed_MG3"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84987,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25080,
+    "type": "Sprite",
+    "name": "Feed_MG4"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84998,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25082,
+    "type": "Sprite",
+    "name": "3397_SHOT_WEAPON_RPK"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84995,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24798,
+    "type": "Sprite",
+    "name": "Feed_Pecheneg"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84965,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25094,
+    "type": "Sprite",
+    "name": "Feed_Desert_Eagle"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84962,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25064,
+    "type": "Sprite",
+    "name": "Feed_Colt1911"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84970,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25122,
+    "type": "Sprite",
+    "name": "Feed_Glock18"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85007,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24963,
+    "type": "Sprite",
+    "name": "Feed_USP"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84957,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24813,
+    "type": "Sprite",
+    "name": "Feed_Anaconda"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84996,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24934,
+    "type": "Sprite",
+    "name": "Feed_Python"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84991,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24920,
+    "type": "Sprite",
+    "name": "2907_SHOT_WEAPON_Mouser-M1896"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84988,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25102,
+    "type": "Sprite",
+    "name": "Feed_MK23"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84977,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24974,
+    "type": "Sprite",
+    "name": "3454_SHOT_WEAPON_KNIFE"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84958,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24950,
+    "type": "Sprite",
+    "name": "3420_SHOT_WEAPON_AXE"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85003,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24829,
+    "type": "Sprite",
+    "name": "Feed_Shovel"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84971,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24874,
+    "type": "Sprite",
+    "name": "3056_SHOT_WEAPON_HEGRENADE"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84969,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24926,
+    "type": "Sprite",
+    "name": "Feed_Flash"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85004,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24740,
+    "type": "Sprite",
+    "name": "Feed_Smoke"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84961,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25059,
+    "type": "Sprite",
+    "name": "Feed_C4"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85515,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24910,
+    "type": "Sprite",
+    "name": "Feed_AK47"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 84964,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25094,
+    "type": "Sprite",
+    "name": "Feed_Desert_Eagle"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85096,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24805,
+    "type": "Sprite",
+    "name": "GATLINGGUN_LINE.DTX"
+   }
+  },
+  {
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85094,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24896,
+    "type": "Sprite",
+    "name": "FALCUSTOM-CAMO_LINE.DTX"
+   }
+  }
+ ]
+}

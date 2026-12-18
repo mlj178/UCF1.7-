@@ -1,0 +1,252 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "GhostSounds",
+ "family": "GhostBlade",
+ "sourceMappingEvidence": "CF WeaponBute1069/1110, native PV-Ghostblade string keys; attack audio owned by combat actor.",
+ "sourceClips": [
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/ghostblade_select.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24545,
+    "type": "AudioClip",
+    "name": "ghostblade_select"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/ghostblade_change01.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24363,
+    "type": "AudioClip",
+    "name": "ghostblade_change01"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/ghostblade_change02.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23960,
+    "type": "AudioClip",
+    "name": "ghostblade_change02"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/ghostbladedefense_defenseform.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24159,
+    "type": "AudioClip",
+    "name": "ghostbladedefense_defenseform"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/ghostbladedefense_defensesuccess.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24016,
+    "type": "AudioClip",
+    "name": "ghostbladedefense_defensesuccess"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/ghostbladedefense_ilsumstart.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24494,
+    "type": "AudioClip",
+    "name": "ghostbladedefense_ilsumstart"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/ghostbladedefense_ilsumend.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24385,
+    "type": "AudioClip",
+    "name": "ghostbladedefense_ilsumend"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/ghostbladedefense_ilsumsuccess.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24500,
+    "type": "AudioClip",
+    "name": "ghostbladedefense_ilsumsuccess"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/ghostbladedefense_dash.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24516,
+    "type": "AudioClip",
+    "name": "ghostbladedefense_dash"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/ghostbladedefense_attack_1.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24340,
+    "type": "AudioClip",
+    "name": "ghostbladedefense_attack_1"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/ghostbladedefense_attack_2.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23965,
+    "type": "AudioClip",
+    "name": "ghostbladedefense_attack_2"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/ghostblade_hit.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24570,
+    "type": "AudioClip",
+    "name": "ghostblade_hit"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24545,
+     "type": "AudioClip",
+     "name": "ghostblade_select"
+    }
+   ]
+  },
+  {
+   "role": "GhostFormIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24363,
+     "type": "AudioClip",
+     "name": "ghostblade_change01"
+    }
+   ]
+  },
+  {
+   "role": "GhostFormOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23960,
+     "type": "AudioClip",
+     "name": "ghostblade_change02"
+    }
+   ]
+  },
+  {
+   "role": "GhostDefenseEnter",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24159,
+     "type": "AudioClip",
+     "name": "ghostbladedefense_defenseform"
+    }
+   ]
+  },
+  {
+   "role": "GhostDefenseHit",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24016,
+     "type": "AudioClip",
+     "name": "ghostbladedefense_defensesuccess"
+    }
+   ]
+  },
+  {
+   "role": "GhostCounterStart",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24494,
+     "type": "AudioClip",
+     "name": "ghostbladedefense_ilsumstart"
+    }
+   ]
+  },
+  {
+   "role": "GhostCounterEnd",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24385,
+     "type": "AudioClip",
+     "name": "ghostbladedefense_ilsumend"
+    }
+   ]
+  },
+  {
+   "role": "GhostCounterSuccess",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24500,
+     "type": "AudioClip",
+     "name": "ghostbladedefense_ilsumsuccess"
+    }
+   ]
+  },
+  {
+   "role": "GhostDash",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24516,
+     "type": "AudioClip",
+     "name": "ghostbladedefense_dash"
+    }
+   ]
+  },
+  {
+   "role": "GhostBattleAttack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24340,
+     "type": "AudioClip",
+     "name": "ghostbladedefense_attack_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 23965,
+     "type": "AudioClip",
+     "name": "ghostbladedefense_attack_2"
+    }
+   ]
+  },
+  {
+   "role": "GhostHit",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24570,
+     "type": "AudioClip",
+     "name": "ghostblade_hit"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": "\f\u0000\u0000\u0000"
+}

@@ -1,0 +1,132 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "shremington870__rez",
+ "family": "SH_Remington870",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/Remington870/R870-Knife_KnifeAttack.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24047,
+    "type": "AudioClip",
+    "name": "R870-Knife_KnifeAttack__616121eca0ed"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/Remington870/Remington870_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23994,
+    "type": "AudioClip",
+    "name": "Remington870_ClipIn__ce86d06a405a"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/Remington870/Remington870_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24404,
+    "type": "AudioClip",
+    "name": "Remington870_Reload__5dcc050773cd"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/Remington870/Remington870_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24481,
+    "type": "AudioClip",
+    "name": "Remington870_Select__c795b0365c32"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/Remington870/Remington870_Shoot_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24277,
+    "type": "AudioClip",
+    "name": "Remington870_Shoot_1__a8ae52f3b9eb"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/Remington870/Remington870_Shoot_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24116,
+    "type": "AudioClip",
+    "name": "Remington870_Shoot_2__a8ae52f3b9eb"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24277,
+     "type": "AudioClip",
+     "name": "Remington870_Shoot_1__a8ae52f3b9eb"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24116,
+     "type": "AudioClip",
+     "name": "Remington870_Shoot_2__a8ae52f3b9eb"
+    }
+   ]
+  },
+  {
+   "role": "KnifeAttack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24047,
+     "type": "AudioClip",
+     "name": "R870-Knife_KnifeAttack__616121eca0ed"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24481,
+     "type": "AudioClip",
+     "name": "Remington870_Select__c795b0365c32"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23994,
+     "type": "AudioClip",
+     "name": "Remington870_ClipIn__ce86d06a405a"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24404,
+     "type": "AudioClip",
+     "name": "Remington870_Reload__5dcc050773cd"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

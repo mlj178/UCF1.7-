@@ -1,0 +1,141 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 5184159744,
+  "unresolved": true
+ },
+ "m_Name": "9ce0724b992755ea0f3775ceffe8df499c0e20dd9aa916afe4d26da7cb67fabd",
+ "nodes": [
+  {
+   "name": "Scene Root",
+   "parent": -1,
+   "flags": 0,
+   "globalBind": {
+    "m00": -1.0,
+    "m10": 0.0,
+    "m20": 0.0,
+    "m30": 0.0,
+    "m01": 0.0,
+    "m11": 1.0,
+    "m21": 0.0,
+    "m31": 0.0,
+    "m02": -0.0,
+    "m12": 0.0,
+    "m22": -1.0,
+    "m32": -0.0,
+    "m03": 0.0,
+    "m13": 0.0,
+    "m23": 0.0,
+    "m33": 1.0
+   }
+  },
+  {
+   "name": "Dummy001",
+   "parent": 0,
+   "flags": 0,
+   "globalBind": {
+    "m00": 1.0,
+    "m10": 0.0,
+    "m20": 0.0,
+    "m30": -0.0,
+    "m01": -0.0,
+    "m11": 1.0,
+    "m21": 0.0,
+    "m31": 0.0,
+    "m02": 0.0,
+    "m12": 0.0,
+    "m22": 1.0,
+    "m32": 0.0,
+    "m03": 0.0,
+    "m13": 0.0,
+    "m23": 0.0,
+    "m33": 1.0
+   }
+  },
+  {
+   "name": "Bone001",
+   "parent": 0,
+   "flags": 0,
+   "globalBind": {
+    "m00": 0.0,
+    "m10": -1.0,
+    "m20": 0.0,
+    "m30": -0.0,
+    "m01": 1.0,
+    "m11": 0.0,
+    "m21": -0.0,
+    "m31": 0.3857892155647278,
+    "m02": 0.0,
+    "m12": 0.0,
+    "m22": 1.0,
+    "m32": -0.08079242706298828,
+    "m03": 0.0,
+    "m13": 0.0,
+    "m23": 0.0,
+    "m33": 1.0
+   }
+  }
+ ],
+ "animations": [
+  {
+   "name": "QV-SentryGun_MechanicMaster_Body",
+   "interpolationMs": 0,
+   "times": [
+    0
+   ],
+   "events": "\u0000",
+   "translation": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "channels": [
+    {
+     "node": 0,
+     "positions": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotations": [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "node": 1,
+     "positions": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotations": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "node": 2,
+     "positions": [
+      0.0,
+      38.5625,
+      -8.0625
+     ],
+     "rotations": [
+      0.0,
+      0.0,
+      0.7070833444595337,
+      0.7070833444595337
+     ]
+    }
+   ]
+  }
+ ],
+ "sourceResource": "Models/WEAPONS/Nano4Terminator/QV-SentryGun_MechanicMaster_Body.LTB"
+}

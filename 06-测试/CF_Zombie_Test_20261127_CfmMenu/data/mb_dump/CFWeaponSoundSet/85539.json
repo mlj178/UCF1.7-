@@ -1,0 +1,437 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "knife__rez",
+ "family": "KNIFE",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_OUT_KNIFE.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24431,
+    "type": "AudioClip",
+    "name": "K_OUT_KNIFE__e9906c443ba6"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24415,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE__fdb42f37d807"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24673,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE_1__8b662dc18e40"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24670,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE_2__657c668a068b"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE_3.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24393,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE_3__0f580c1c70b9"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE_METAL.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24526,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE_METAL__8cd1ab98730c"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE_METAL_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24594,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE_METAL_1__076da01745f5"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE_METAL_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23997,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE_METAL_2__8d3f7d8496d5"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE_PLAYER.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24195,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE_PLAYER__522547ab44cf"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE_SANDBAG.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24532,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE_SANDBAG__53716546f9ab"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE_STONE.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24535,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE_STONE__e6a7f7e18339"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE_STONE_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24025,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE_STONE_1__e65a40e9cc8d"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE_STONE_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24070,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE_STONE_2__e6a7f7e18339"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE_TIRE.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24210,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE_TIRE__e119be7587d2"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/K_SHOOT_KNIFE_TREE.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24412,
+    "type": "AudioClip",
+    "name": "K_SHOOT_KNIFE_TREE__1caa82dd3734"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/Knife_BrokenGlass_Stab.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24271,
+    "type": "AudioClip",
+    "name": "Knife_BrokenGlass_Stab__b84d087e00c2"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/Knife_BrokenGlass_Swing.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23970,
+    "type": "AudioClip",
+    "name": "Knife_BrokenGlass_Swing__198003d74aa7"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/Knife_Carpet_Stab.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24077,
+    "type": "AudioClip",
+    "name": "Knife_Carpet_Stab__e20ec1f5a466"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/Knife_Carpet_Swing.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24020,
+    "type": "AudioClip",
+    "name": "Knife_Carpet_Swing__4919eee70810"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/KNIFE_METAL_STAB.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24360,
+    "type": "AudioClip",
+    "name": "KNIFE_METAL_STAB__076da01745f5"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/KNIFE_METAL_SWING.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24509,
+    "type": "AudioClip",
+    "name": "KNIFE_METAL_SWING__8d3f7d8496d5"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/Knife_Snow_Stab.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24095,
+    "type": "AudioClip",
+    "name": "Knife_Snow_Stab__6fafbc4c9288"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/Knife_Snow_Swing.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24490,
+    "type": "AudioClip",
+    "name": "Knife_Snow_Swing__f069d3c2fcac"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/KNIFE_STONE_STAB.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24149,
+    "type": "AudioClip",
+    "name": "KNIFE_STONE_STAB__e65a40e9cc8d"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/KNIFE_STONE_SWING.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24220,
+    "type": "AudioClip",
+    "name": "KNIFE_STONE_SWING__e6a7f7e18339"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/KNIFE_WOOD_STAB.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24447,
+    "type": "AudioClip",
+    "name": "KNIFE_WOOD_STAB__a6e0d3eb97c0"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KNIFE/KNIFE_WOOD_SWING.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23959,
+    "type": "AudioClip",
+    "name": "KNIFE_WOOD_SWING__8ada5280475b"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Impact",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24526,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE_METAL__8cd1ab98730c"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24594,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE_METAL_1__076da01745f5"
+    },
+    {
+     "file_id": 0,
+     "path_id": 23997,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE_METAL_2__8d3f7d8496d5"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24195,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE_PLAYER__522547ab44cf"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24532,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE_SANDBAG__53716546f9ab"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24535,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE_STONE__e6a7f7e18339"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24025,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE_STONE_1__e65a40e9cc8d"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24070,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE_STONE_2__e6a7f7e18339"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24210,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE_TIRE__e119be7587d2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24412,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE_TREE__1caa82dd3734"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24271,
+     "type": "AudioClip",
+     "name": "Knife_BrokenGlass_Stab__b84d087e00c2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 23970,
+     "type": "AudioClip",
+     "name": "Knife_BrokenGlass_Swing__198003d74aa7"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24077,
+     "type": "AudioClip",
+     "name": "Knife_Carpet_Stab__e20ec1f5a466"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24020,
+     "type": "AudioClip",
+     "name": "Knife_Carpet_Swing__4919eee70810"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24360,
+     "type": "AudioClip",
+     "name": "KNIFE_METAL_STAB__076da01745f5"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24509,
+     "type": "AudioClip",
+     "name": "KNIFE_METAL_SWING__8d3f7d8496d5"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24095,
+     "type": "AudioClip",
+     "name": "Knife_Snow_Stab__6fafbc4c9288"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24490,
+     "type": "AudioClip",
+     "name": "Knife_Snow_Swing__f069d3c2fcac"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24149,
+     "type": "AudioClip",
+     "name": "KNIFE_STONE_STAB__e65a40e9cc8d"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24220,
+     "type": "AudioClip",
+     "name": "KNIFE_STONE_SWING__e6a7f7e18339"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24447,
+     "type": "AudioClip",
+     "name": "KNIFE_WOOD_STAB__a6e0d3eb97c0"
+    },
+    {
+     "file_id": 0,
+     "path_id": 23959,
+     "type": "AudioClip",
+     "name": "KNIFE_WOOD_SWING__8ada5280475b"
+    }
+   ]
+  },
+  {
+   "role": "KnifeAttack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24415,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE__fdb42f37d807"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24673,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE_1__8b662dc18e40"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24670,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE_2__657c668a068b"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24393,
+     "type": "AudioClip",
+     "name": "K_SHOOT_KNIFE_3__0f580c1c70b9"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24431,
+     "type": "AudioClip",
+     "name": "K_OUT_KNIFE__e9906c443ba6"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

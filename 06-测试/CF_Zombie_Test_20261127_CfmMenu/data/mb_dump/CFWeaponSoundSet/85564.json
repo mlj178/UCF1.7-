@@ -1,0 +1,117 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "shjackhammer__rez",
+ "family": "SH_jackhammer",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/JACKHAMMER/Jackhammer_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24183,
+    "type": "AudioClip",
+    "name": "Jackhammer_ClipIn__5b15500939c7"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/JACKHAMMER/Jackhammer_ClipOut.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23995,
+    "type": "AudioClip",
+    "name": "Jackhammer_ClipOut__4fd06736b577"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/JACKHAMMER/Jackhammer_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24153,
+    "type": "AudioClip",
+    "name": "Jackhammer_Reload__92b8935c1551"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/JACKHAMMER/Jackhammer_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24114,
+    "type": "AudioClip",
+    "name": "Jackhammer_Select__92b8935c1551"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/JACKHAMMER/Jackhammer_Shoot_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24037,
+    "type": "AudioClip",
+    "name": "Jackhammer_Shoot_1__46b8f1057312"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24037,
+     "type": "AudioClip",
+     "name": "Jackhammer_Shoot_1__46b8f1057312"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24114,
+     "type": "AudioClip",
+     "name": "Jackhammer_Select__92b8935c1551"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24183,
+     "type": "AudioClip",
+     "name": "Jackhammer_ClipIn__5b15500939c7"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23995,
+     "type": "AudioClip",
+     "name": "Jackhammer_ClipOut__4fd06736b577"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24153,
+     "type": "AudioClip",
+     "name": "Jackhammer_Reload__92b8935c1551"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

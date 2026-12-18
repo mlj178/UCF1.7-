@@ -1,0 +1,351 @@
+{
+ "m_GameObject": {
+  "file_id": 0,
+  "path_id": 27856,
+  "type": "GameObject",
+  "name": "CF_Default_GR_Bot"
+ },
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 6727663616,
+  "unresolved": true
+ },
+ "m_Name": "",
+ "cuts": [
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82690,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 1,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7018,
+    "type": "Mesh",
+    "name": "GR_bady_Head_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7019,
+    "type": "Mesh",
+    "name": "GR_bady_Head_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6975,
+    "type": "Mesh",
+    "name": "SWAT_BODY_GR_0"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82690,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 2,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7020,
+    "type": "Mesh",
+    "name": "GR_bady_LeftArm_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7021,
+    "type": "Mesh",
+    "name": "GR_bady_LeftArm_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6975,
+    "type": "Mesh",
+    "name": "SWAT_BODY_GR_0"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82690,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 3,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7024,
+    "type": "Mesh",
+    "name": "GR_bady_RightArm_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7025,
+    "type": "Mesh",
+    "name": "GR_bady_RightArm_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6975,
+    "type": "Mesh",
+    "name": "SWAT_BODY_GR_0"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82690,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 4,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7022,
+    "type": "Mesh",
+    "name": "GR_bady_LeftLeg_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7023,
+    "type": "Mesh",
+    "name": "GR_bady_LeftLeg_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6975,
+    "type": "Mesh",
+    "name": "SWAT_BODY_GR_0"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82690,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 5,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7026,
+    "type": "Mesh",
+    "name": "GR_bady_RightLeg_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7027,
+    "type": "Mesh",
+    "name": "GR_bady_RightLeg_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6975,
+    "type": "Mesh",
+    "name": "SWAT_BODY_GR_0"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82690,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 6,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7028,
+    "type": "Mesh",
+    "name": "GR_bady_UpperBody_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7029,
+    "type": "Mesh",
+    "name": "GR_bady_UpperBody_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6975,
+    "type": "Mesh",
+    "name": "SWAT_BODY_GR_0"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82726,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 1,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7006,
+    "type": "Mesh",
+    "name": "GR_Swat_GR_Head_Head_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7007,
+    "type": "Mesh",
+    "name": "GR_Swat_GR_Head_Head_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6976,
+    "type": "Mesh",
+    "name": "SWAT_BODY_GR_1"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82726,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 2,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7008,
+    "type": "Mesh",
+    "name": "GR_Swat_GR_Head_LeftArm_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7009,
+    "type": "Mesh",
+    "name": "GR_Swat_GR_Head_LeftArm_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6976,
+    "type": "Mesh",
+    "name": "SWAT_BODY_GR_1"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82726,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 3,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7012,
+    "type": "Mesh",
+    "name": "GR_Swat_GR_Head_RightArm_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7013,
+    "type": "Mesh",
+    "name": "GR_Swat_GR_Head_RightArm_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6976,
+    "type": "Mesh",
+    "name": "SWAT_BODY_GR_1"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82726,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 4,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7010,
+    "type": "Mesh",
+    "name": "GR_Swat_GR_Head_LeftLeg_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7011,
+    "type": "Mesh",
+    "name": "GR_Swat_GR_Head_LeftLeg_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6976,
+    "type": "Mesh",
+    "name": "SWAT_BODY_GR_1"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82726,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 5,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7014,
+    "type": "Mesh",
+    "name": "GR_Swat_GR_Head_RightLeg_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7015,
+    "type": "Mesh",
+    "name": "GR_Swat_GR_Head_RightLeg_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6976,
+    "type": "Mesh",
+    "name": "SWAT_BODY_GR_1"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82726,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 6,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7016,
+    "type": "Mesh",
+    "name": "GR_Swat_GR_Head_UpperBody_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7017,
+    "type": "Mesh",
+    "name": "GR_Swat_GR_Head_UpperBody_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6976,
+    "type": "Mesh",
+    "name": "SWAT_BODY_GR_1"
+   }
+  }
+ ],
+ "woundMaterial": {
+  "file_id": 0,
+  "path_id": 139,
+  "type": "Material",
+  "name": "Wound"
+ },
+ "headshots": 1,
+ "limbs": 1,
+ "shotgunTorso": 1,
+ "debrisLifetime": 12.0
+}

@@ -1,0 +1,132 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "mg4__rez",
+ "family": "MG4",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/MG4/MG4_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24665,
+    "type": "AudioClip",
+    "name": "MG4_ClipIn__7a63bc823438"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MG4/MG4_ClipOut.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24474,
+    "type": "AudioClip",
+    "name": "MG4_ClipOut__4b66033e0590"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MG4/MG4_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24204,
+    "type": "AudioClip",
+    "name": "MG4_Reload__465030c06b82"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MG4/MG4_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24473,
+    "type": "AudioClip",
+    "name": "MG4_Select__9b5150a38b9f"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MG4/MG4_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24194,
+    "type": "AudioClip",
+    "name": "MG4_SHOOT_1__58c5b87b7b28"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MG4/MG4_SHOOT_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24565,
+    "type": "AudioClip",
+    "name": "MG4_SHOOT_2__061add81cf2a"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24194,
+     "type": "AudioClip",
+     "name": "MG4_SHOOT_1__58c5b87b7b28"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24565,
+     "type": "AudioClip",
+     "name": "MG4_SHOOT_2__061add81cf2a"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24473,
+     "type": "AudioClip",
+     "name": "MG4_Select__9b5150a38b9f"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24665,
+     "type": "AudioClip",
+     "name": "MG4_ClipIn__7a63bc823438"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24474,
+     "type": "AudioClip",
+     "name": "MG4_ClipOut__4b66033e0590"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24204,
+     "type": "AudioClip",
+     "name": "MG4_Reload__465030c06b82"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

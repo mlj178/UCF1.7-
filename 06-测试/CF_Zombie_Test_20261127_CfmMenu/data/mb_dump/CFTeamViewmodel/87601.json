@@ -1,0 +1,1393 @@
+{
+ "m_GameObject": {
+  "file_id": 0,
+  "path_id": 46574,
+  "type": "GameObject",
+  "name": "USP"
+ },
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 29678895104,
+  "unresolved": true
+ },
+ "m_Name": "",
+ "skins": [
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 83371,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "grMesh": {
+    "file_id": 0,
+    "path_id": 8427,
+    "type": "Mesh",
+    "name": "PV-USP_GR_1"
+   },
+   "blMesh": {
+    "file_id": 0,
+    "path_id": 8557,
+    "type": "Mesh",
+    "name": "PV-USP_BL_1"
+   },
+   "grMaterials": [
+    {
+     "file_id": 0,
+     "path_id": 1686,
+     "type": "Material",
+     "name": "fview_arm_gr.dtx"
+    }
+   ],
+   "blMaterials": [
+    {
+     "file_id": 0,
+     "path_id": 1752,
+     "type": "Material",
+     "name": "fview_arm_bl"
+    }
+   ],
+   "grBones": [
+    {
+     "file_id": 0,
+     "path_id": 79960,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 54900,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 70317,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 55303,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 54330,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 57404,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 67004,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 61349,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 76700,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 54665,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 63143,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 73679,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 59827,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 77072,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 61499,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 70227,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 67791,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 71083,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 64062,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 73447,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 62845,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 79664,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 65991,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 74918,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 64947,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 62020,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 52956,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 72210,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 73552,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 76951,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 55572,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 58052,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 72592,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 66014,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 71332,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 56552,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 58013,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 78079,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 63879,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 67160,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 60892,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 69905,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 58325,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 70889,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 68048,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 61335,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 63604,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 76884,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 59644,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 62819,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 57884,
+     "type": "Transform",
+     "name": ""
+    }
+   ],
+   "blBones": [
+    {
+     "file_id": 0,
+     "path_id": 79960,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 54900,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 70317,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 55303,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 54330,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 57404,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 67004,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 61349,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 76700,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 54665,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 63143,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 73679,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 59827,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 77072,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 61499,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 70227,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 67791,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 71083,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 64062,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 73447,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 62845,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 79664,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 65991,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 74918,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 64947,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 62020,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 52956,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 72210,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 73552,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 76951,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 55572,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 58052,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 72592,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 66014,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 71332,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 56552,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 58013,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 78079,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 63879,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 67160,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 60892,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 69905,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 58325,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 70889,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 68048,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 61335,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 63604,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 76884,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 59644,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 62819,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 57884,
+     "type": "Transform",
+     "name": ""
+    }
+   ],
+   "grRoot": {
+    "file_id": 0,
+    "path_id": 79960,
+    "type": "Transform",
+    "name": ""
+   },
+   "blRoot": {
+    "file_id": 0,
+    "path_id": 79960,
+    "type": "Transform",
+    "name": ""
+   },
+   "grBounds": {
+    "m_Center": {
+     "x": -0.005307968705892563,
+     "y": -0.04592934250831604,
+     "z": 0.011625318787992
+    },
+    "m_Extent": {
+     "x": 0.04776092246174812,
+     "y": 0.026001721620559692,
+     "z": 0.03826434910297394
+    }
+   },
+   "blBounds": {
+    "m_Center": {
+     "x": 0.0,
+     "y": 0.2160586714744568,
+     "z": 0.0034590151626616716
+    },
+    "m_Extent": {
+     "x": 0.1072726920247078,
+     "y": 0.009585782885551453,
+     "z": 0.00971448514610529
+    }
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 83579,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "grMesh": {
+    "file_id": 0,
+    "path_id": 8426,
+    "type": "Mesh",
+    "name": "PV-USP_GR_0"
+   },
+   "blMesh": {
+    "file_id": 0,
+    "path_id": 8556,
+    "type": "Mesh",
+    "name": "PV-USP_BL_0"
+   },
+   "grMaterials": [
+    {
+     "file_id": 0,
+     "path_id": 1687,
+     "type": "Material",
+     "name": "fview_hand_gr.dtx"
+    }
+   ],
+   "blMaterials": [
+    {
+     "file_id": 0,
+     "path_id": 1753,
+     "type": "Material",
+     "name": "fview_hand_bl"
+    }
+   ],
+   "grBones": [
+    {
+     "file_id": 0,
+     "path_id": 79960,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 54900,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 70317,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 55303,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 54330,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 57404,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 67004,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 61349,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 76700,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 54665,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 63143,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 73679,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 59827,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 77072,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 61499,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 70227,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 67791,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 71083,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 64062,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 73447,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 62845,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 79664,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 65991,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 74918,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 64947,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 62020,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 52956,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 72210,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 73552,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 76951,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 55572,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 58052,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 72592,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 66014,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 71332,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 56552,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 58013,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 78079,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 63879,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 67160,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 60892,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 69905,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 58325,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 70889,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 68048,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 61335,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 63604,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 76884,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 59644,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 62819,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 57884,
+     "type": "Transform",
+     "name": ""
+    }
+   ],
+   "blBones": [
+    {
+     "file_id": 0,
+     "path_id": 79960,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 54900,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 70317,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 55303,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 54330,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 57404,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 67004,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 61349,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 76700,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 54665,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 63143,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 73679,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 59827,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 77072,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 61499,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 70227,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 67791,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 71083,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 64062,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 73447,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 62845,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 79664,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 65991,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 74918,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 64947,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 62020,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 52956,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 72210,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 73552,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 76951,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 55572,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 58052,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 72592,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 66014,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 71332,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 56552,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 58013,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 78079,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 63879,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 67160,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 60892,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 69905,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 58325,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 70889,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 68048,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 61335,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 63604,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 76884,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 59644,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 62819,
+     "type": "Transform",
+     "name": ""
+    },
+    {
+     "file_id": 0,
+     "path_id": 57884,
+     "type": "Transform",
+     "name": ""
+    }
+   ],
+   "grRoot": {
+    "file_id": 0,
+    "path_id": 79960,
+    "type": "Transform",
+    "name": ""
+   },
+   "blRoot": {
+    "file_id": 0,
+    "path_id": 79960,
+    "type": "Transform",
+    "name": ""
+   },
+   "grBounds": {
+    "m_Center": {
+     "x": -0.024484962224960327,
+     "y": -0.03854326903820038,
+     "z": -0.019371656700968742
+    },
+    "m_Extent": {
+     "x": 0.018331672996282578,
+     "y": 0.013936007395386696,
+     "z": 0.018048422411084175
+    }
+   },
+   "blBounds": {
+    "m_Center": {
+     "x": 0.0,
+     "y": 0.2146228849887848,
+     "z": 0.004193555098026991
+    },
+    "m_Extent": {
+     "x": 0.14260482788085938,
+     "y": 0.008267678320407867,
+     "z": 0.010864755138754845
+    }
+   }
+  }
+ ]
+}

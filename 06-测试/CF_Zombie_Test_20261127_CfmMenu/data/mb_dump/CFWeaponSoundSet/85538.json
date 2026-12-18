@@ -1,0 +1,137 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "kar98k__rez2",
+ "family": "KAR98K",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/Kar98K/Kar98K_BlowBack.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24609,
+    "type": "AudioClip",
+    "name": "Kar98K_BlowBack__c52d0c29e6ed"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/Kar98K/Kar98K_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24572,
+    "type": "AudioClip",
+    "name": "Kar98K_ClipIn__2befeb1d8224"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/Kar98K/Kar98K_DelBlowBack.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24469,
+    "type": "AudioClip",
+    "name": "Kar98K_DelBlowBack__f22d9961da3c"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/Kar98K/Kar98K_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24128,
+    "type": "AudioClip",
+    "name": "Kar98K_Reload__9ade478c809d"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/Kar98K/Kar98K_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23992,
+    "type": "AudioClip",
+    "name": "Kar98K_Select__da345e1ab7d0"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/Kar98K/Kar98K_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24553,
+    "type": "AudioClip",
+    "name": "Kar98K_SHOOT_1__20e01273d02a"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24553,
+     "type": "AudioClip",
+     "name": "Kar98K_SHOOT_1__20e01273d02a"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23992,
+     "type": "AudioClip",
+     "name": "Kar98K_Select__da345e1ab7d0"
+    }
+   ]
+  },
+  {
+   "role": "WeaponBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24609,
+     "type": "AudioClip",
+     "name": "Kar98K_BlowBack__c52d0c29e6ed"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24572,
+     "type": "AudioClip",
+     "name": "Kar98K_ClipIn__2befeb1d8224"
+    }
+   ]
+  },
+  {
+   "role": "WeaponDelBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24469,
+     "type": "AudioClip",
+     "name": "Kar98K_DelBlowBack__f22d9961da3c"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24128,
+     "type": "AudioClip",
+     "name": "Kar98K_Reload__9ade478c809d"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

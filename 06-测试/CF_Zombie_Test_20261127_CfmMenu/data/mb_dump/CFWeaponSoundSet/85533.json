@@ -1,0 +1,197 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "famas__rez",
+ "family": "FAMAS",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/FAMAS/FAMAS_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24600,
+    "type": "AudioClip",
+    "name": "FAMAS_CLIPIN__47a3e8a6e142"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FAMAS/FAMAS_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24624,
+    "type": "AudioClip",
+    "name": "FAMAS_CLIPOUT__d13a28976427"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FAMAS/FAMAS_RELOAD.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24012,
+    "type": "AudioClip",
+    "name": "FAMAS_RELOAD__0a2fc454a5d8"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FAMAS/FAMAS_SNAPCLIP_20071008.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24082,
+    "type": "AudioClip",
+    "name": "FAMAS_SNAPCLIP_20071008__577f7f5414f8"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FAMAS/G_MZC_FAMAS_BLOWBACK.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24257,
+    "type": "AudioClip",
+    "name": "G_MZC_FAMAS_BLOWBACK__607d3e8b5bd1"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FAMAS/G_MZC_FAMAS_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24124,
+    "type": "AudioClip",
+    "name": "G_MZC_FAMAS_CLIPIN__47a3e8a6e142"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FAMAS/G_MZC_FAMAS_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24627,
+    "type": "AudioClip",
+    "name": "G_MZC_FAMAS_CLIPOUT__d13a28976427"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FAMAS/G_RELOAD_FAMAS.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24283,
+    "type": "AudioClip",
+    "name": "G_RELOAD_FAMAS__ce0e1dd185dd"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FAMAS/G_SHOOT_FAMAS_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24519,
+    "type": "AudioClip",
+    "name": "G_SHOOT_FAMAS_1__c9b5b03a95a2"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FAMAS/G_SHOOT_FAMAS_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24245,
+    "type": "AudioClip",
+    "name": "G_SHOOT_FAMAS_2__05a276c99b73"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24519,
+     "type": "AudioClip",
+     "name": "G_SHOOT_FAMAS_1__c9b5b03a95a2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24245,
+     "type": "AudioClip",
+     "name": "G_SHOOT_FAMAS_2__05a276c99b73"
+    }
+   ]
+  },
+  {
+   "role": "Other",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24082,
+     "type": "AudioClip",
+     "name": "FAMAS_SNAPCLIP_20071008__577f7f5414f8"
+    }
+   ]
+  },
+  {
+   "role": "WeaponBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24257,
+     "type": "AudioClip",
+     "name": "G_MZC_FAMAS_BLOWBACK__607d3e8b5bd1"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24600,
+     "type": "AudioClip",
+     "name": "FAMAS_CLIPIN__47a3e8a6e142"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24124,
+     "type": "AudioClip",
+     "name": "G_MZC_FAMAS_CLIPIN__47a3e8a6e142"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24624,
+     "type": "AudioClip",
+     "name": "FAMAS_CLIPOUT__d13a28976427"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24627,
+     "type": "AudioClip",
+     "name": "G_MZC_FAMAS_CLIPOUT__d13a28976427"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24012,
+     "type": "AudioClip",
+     "name": "FAMAS_RELOAD__0a2fc454a5d8"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24283,
+     "type": "AudioClip",
+     "name": "G_RELOAD_FAMAS__ce0e1dd185dd"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

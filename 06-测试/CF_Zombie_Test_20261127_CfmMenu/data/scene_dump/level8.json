@@ -1,0 +1,2464 @@
+{
+ "name": "level8",
+ "types": {
+  "Mesh": 5,
+  "GameObject": 1056,
+  "Transform": 295,
+  "Camera": 2,
+  "MeshRenderer": 78,
+  "MeshFilter": 78,
+  "Rigidbody": 1,
+  "MeshCollider": 50,
+  "BoxCollider": 10,
+  "AudioListener": 1,
+  "AudioSource": 3,
+  "Animator": 48,
+  "RenderSettings": 1,
+  "Light": 1,
+  "Animation": 1,
+  "LineRenderer": 1,
+  "CapsuleCollider": 1,
+  "SkinnedMeshRenderer": 4,
+  "LightmapSettings": 1,
+  "NavMeshSettings": 1,
+  "ParticleSystem": 1,
+  "ParticleSystemRenderer": 1,
+  "CanvasRenderer": 623,
+  "Canvas": 6,
+  "RectTransform": 761,
+  "CanvasGroup": 10,
+  "ParentConstraint": 1,
+  "MonoBehaviour": 961
+ },
+ "custom": {
+  "CFBots.CFBotMatch": [
+   {
+    "path_id": 3171,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 37
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 31104958464
+     },
+     "m_Name": "",
+     "grPrefab": {
+      "m_FileID": 3,
+      "m_PathID": 88600
+     },
+     "blPrefab": {
+      "m_FileID": 3,
+      "m_PathID": 86641
+     },
+     "grSpawns": [
+      {
+       "x": -15.583940505981445,
+       "y": -12.95782470703125,
+       "z": -86.93999481201172
+      },
+      {
+       "x": -11.59999942779541,
+       "y": -12.954140663146973,
+       "z": -86.9419937133789
+      },
+      {
+       "x": -16.8799991607666,
+       "y": -12.527406692504883,
+       "z": -89.6115493774414
+      },
+      {
+       "x": -12.889326095581055,
+       "y": -12.527417182922363,
+       "z": -89.61029052734375
+      },
+      {
+       "x": 1.5789257287979126,
+       "y": -12.528729438781738,
+       "z": -89.63999938964844
+      },
+      {
+       "x": 0.29999998211860657,
+       "y": -12.971090316772461,
+       "z": -86.93852233886719
+      },
+      {
+       "x": -3.9800000190734863,
+       "y": -12.960163116455078,
+       "z": -86.94999694824219
+      },
+      {
+       "x": -2.683661937713623,
+       "y": -12.5283784866333,
+       "z": -89.63958740234375
+      }
+     ],
+     "blSpawns": [
+      {
+       "x": -3.0999999046325684,
+       "y": -12.953088760375977,
+       "z": 46.6603889465332
+      },
+      {
+       "x": 0.05999999865889549,
+       "y": -12.939528465270996,
+       "z": 46.66781234741211
+      },
+      {
+       "x": 1.2400000095367432,
+       "y": -12.534037590026855,
+       "z": 49.41213607788086
+      },
+      {
+       "x": -11.768564224243164,
+       "y": -12.965018272399902,
+       "z": 46.65999984741211
+      },
+      {
+       "x": -16.479999542236328,
+       "y": -12.533868789672852,
+       "z": 49.42099380493164
+      },
+      {
+       "x": -1.8882176876068115,
+       "y": -12.534139633178711,
+       "z": 49.40999984741211
+      },
+      {
+       "x": -12.960000038146973,
+       "y": -12.533780097961426,
+       "z": 49.41497802734375
+      },
+      {
+       "x": -15.18700122833252,
+       "y": -12.961182594299316,
+       "z": 46.66107177734375
+      }
+     ],
+     "patrolPoints": [
+      {
+       "x": -20.633333206176758,
+       "y": -13.943333625793457,
+       "z": -79.4000015258789
+      },
+      {
+       "x": -6.400000095367432,
+       "y": -13.326667785644531,
+       "z": -87.29999542236328
+      },
+      {
+       "x": -13.90000057220459,
+       "y": -12.943333625793457,
+       "z": -89.5
+      },
+      {
+       "x": -20.46666717529297,
+       "y": -13.393333435058594,
+       "z": -87.13333129882812
+      },
+      {
+       "x": -18.33333396911621,
+       "y": -24.52666664123535,
+       "z": -82.0999984741211
+      },
+      {
+       "x": -12.133334159851074,
+       "y": -24.52666664123535,
+       "z": -81.20000457763672
+      },
+      {
+       "x": -6.200000286102295,
+       "y": -24.2933349609375,
+       "z": -85.5999984741211
+      },
+      {
+       "x": 7.066667079925537,
+       "y": -13.960001945495605,
+       "z": -78.43333435058594
+      },
+      {
+       "x": 6.933332920074463,
+       "y": -13.460000038146973,
+       "z": -85.0666732788086
+      },
+      {
+       "x": 1.899999976158142,
+       "y": -24.760000228881836,
+       "z": -76.96666717529297
+      },
+      {
+       "x": 1.3666666746139526,
+       "y": -24.2933349609375,
+       "z": -85.5999984741211
+      },
+      {
+       "x": 16.366666793823242,
+       "y": -19.360000610351562,
+       "z": -77.80000305175781
+      },
+      {
+       "x": -26.066667556762695,
+       "y": -27.959999084472656,
+       "z": -53.79999923706055
+      },
+      {
+       "x": -20.266666412353516,
+       "y": -13.960001945495605,
+       "z": -73.29999542236328
+      },
+      {
+       "x": -5.0,
+       "y": -24.760000228881836,
+       "z": -75.5333251953125
+      },
+      {
+       "x": -14.300000190734863,
+       "y": -24.760000228881836,
+       "z": -75.36666107177734
+      },
+      {
+       "x": -18.80000114440918,
+       "y": -26.059999465942383,
+       "z": -62.83333206176758
+      },
+      {
+       "x": -13.133332252502441,
+       "y": -24.82666778564453,
+       "z": -66.83332824707031
+      },
+      {
+       "x": -12.766667366027832,
+       "y": -26.62666893005371,
+       "z": -60.899993896484375
+      },
+      {
+       "x": -10.200000762939453,
+       "y": -27.5766658782959,
+       "z": -54.43333053588867
+      },
+      {
+       "x": -19.33333396911621,
+       "y": -27.5766658782959,
+       "z": -55.999996185302734
+      },
+      {
+       "x": -4.100000381469727,
+       "y": -26.993331909179688,
+       "z": -57.9666633605957
+      },
+      {
+       "x": -2.9000003337860107,
+       "y": -25.143333435058594,
+       "z": -68.5999984741211
+      },
+      {
+       "x": 4.566667079925537,
+       "y": -26.059999465942383,
+       "z": -62.83332824707031
+      },
+      {
+       "x": 16.566667556762695,
+       "y": -27.693334579467773,
+       "z": -51.33332824707031
+      },
+      {
+       "x": 8.833333015441895,
+       "y": -27.143333435058594,
+       "z": -58.69999313354492
+      },
+      {
+       "x": 8.666666984558105,
+       "y": -27.77666664123535,
+       "z": -51.59999465942383
+      },
+      {
+       "x": 23.5,
+       "y": -22.910001754760742,
+       "z": -61.93333053588867
+      },
+      {
+       "x": 20.066667556762695,
+       "y": -22.209999084472656,
+       "z": -71.99999237060547
+      },
+      {
+       "x": 21.433334350585938,
+       "y": -26.37666893005371,
+       "z": -55.33332824707031
+      },
+      {
+       "x": -27.733335494995117,
+       "y": -27.959999084472656,
+       "z": -43.0333366394043
+      },
+      {
+       "x": -27.26666831970215,
+       "y": -27.959999084472656,
+       "z": -32.5333366394043
+      },
+      {
+       "x": -21.133333206176758,
+       "y": -27.959999084472656,
+       "z": -49.133331298828125
+      },
+      {
+       "x": -9.466667175292969,
+       "y": -27.959999084472656,
+       "z": -47.866668701171875
+      },
+      {
+       "x": -2.9666664600372314,
+       "y": -27.959999084472656,
+       "z": -50.0333366394043
+      },
+      {
+       "x": -5.9666666984558105,
+       "y": -27.959999084472656,
+       "z": -42.60000228881836
+      },
+      {
+       "x": -22.433334350585938,
+       "y": -27.959999084472656,
+       "z": -36.80000305175781
+      },
+      {
+       "x": -17.200000762939453,
+       "y": -27.959999084472656,
+       "z": -40.96666717529297
+      },
+      {
+       "x": -20.53333282470703,
+       "y": -27.959999084472656,
+       "z": -30.33333396911621
+      },
+      {
+       "x": -11.199999809265137,
+       "y": -28.893333435058594,
+       "z": -28.399999618530273
+      },
+      {
+       "x": -5.433332920074463,
+       "y": -28.426666259765625,
+       "z": -32.0
+      },
+      {
+       "x": 12.833333015441895,
+       "y": -27.726667404174805,
+       "z": -46.4666633605957
+      },
+      {
+       "x": 11.766666412353516,
+       "y": -27.959999084472656,
+       "z": -28.933334350585938
+      },
+      {
+       "x": 0.30000001192092896,
+       "y": -27.959999084472656,
+       "z": -44.133331298828125
+      },
+      {
+       "x": 5.333333492279053,
+       "y": -27.959999084472656,
+       "z": -38.60000228881836
+      },
+      {
+       "x": 5.133333683013916,
+       "y": -28.476667404174805,
+       "z": -28.33333396911621
+      },
+      {
+       "x": 1.1666666269302368,
+       "y": -28.143333435058594,
+       "z": -33.66666793823242
+      },
+      {
+       "x": -27.26666831970215,
+       "y": -27.959999084472656,
+       "z": -11.633334159851074
+      },
+      {
+       "x": -26.433334350585938,
+       "y": -27.909997940063477,
+       "z": -0.599999725818634
+      },
+      {
+       "x": -20.46666717529297,
+       "y": -29.360000610351562,
+       "z": -23.76666831970215
+      },
+      {
+       "x": -5.066667079925537,
+       "y": -29.37666893005371,
+       "z": -23.933334350585938
+      },
+      {
+       "x": -13.100001335144043,
+       "y": -29.360000610351562,
+       "z": -17.600000381469727
+      },
+      {
+       "x": -8.966667175292969,
+       "y": -27.959999084472656,
+       "z": -0.09999974817037582
+      },
+      {
+       "x": -20.53333282470703,
+       "y": -27.959999084472656,
+       "z": -4.466667175292969
+      },
+      {
+       "x": -0.7666664123535156,
+       "y": -27.959999084472656,
+       "z": -0.7666664123535156
+      },
+      {
+       "x": -23.76666831970215,
+       "y": -27.959999084472656,
+       "z": -18.399999618530273
+      },
+      {
+       "x": -20.033334732055664,
+       "y": -28.760000228881836,
+       "z": -12.833333015441895
+      },
+      {
+       "x": -5.600000381469727,
+       "y": -27.959999084472656,
+       "z": -5.166666507720947
+      },
+      {
+       "x": -13.0,
+       "y": -27.959999084472656,
+       "z": -5.733333110809326
+      },
+      {
+       "x": -1.7666670083999634,
+       "y": -28.893333435058594,
+       "z": -16.83333396911621
+      },
+      {
+       "x": 8.40000057220459,
+       "y": -27.959999084472656,
+       "z": -21.900001525878906
+      },
+      {
+       "x": 5.266666889190674,
+       "y": -27.959999084472656,
+       "z": -9.933333396911621
+      },
+      {
+       "x": 12.5,
+       "y": -27.959999084472656,
+       "z": -5.366666793823242
+      },
+      {
+       "x": 2.433333396911621,
+       "y": -29.360000610351562,
+       "z": -21.600000381469727
+      },
+      {
+       "x": 8.033333778381348,
+       "y": -27.959999084472656,
+       "z": -0.7333335876464844
+      },
+      {
+       "x": -32.400001525878906,
+       "y": -27.726667404174805,
+       "z": 7.966667175292969
+      },
+      {
+       "x": -38.93333435058594,
+       "y": -22.393333435058594,
+       "z": 24.733335494995117
+      },
+      {
+       "x": -36.80000305175781,
+       "y": -26.343332290649414,
+       "z": 15.033332824707031
+      },
+      {
+       "x": -27.26666831970215,
+       "y": -27.809999465942383,
+       "z": 14.5
+      },
+      {
+       "x": -3.1666667461395264,
+       "y": -25.12666893005371,
+       "z": 24.96666717529297
+      },
+      {
+       "x": -6.433333873748779,
+       "y": -27.543333053588867,
+       "z": 13.833333015441895
+      },
+      {
+       "x": -16.633333206176758,
+       "y": -27.476667404174805,
+       "z": 15.199999809265137
+      },
+      {
+       "x": -19.46666717529297,
+       "y": -27.909997940063477,
+       "z": 5.466667175292969
+      },
+      {
+       "x": -9.266667366027832,
+       "y": -26.376665115356445,
+       "z": 21.433334350585938
+      },
+      {
+       "x": -17.433334350585938,
+       "y": -26.360000610351562,
+       "z": 21.5
+      },
+      {
+       "x": -6.0333333015441895,
+       "y": -27.959999084472656,
+       "z": 6.333333492279053
+      },
+      {
+       "x": -0.5666669011116028,
+       "y": -26.943334579467773,
+       "z": 11.5
+      },
+      {
+       "x": 3.2333335876464844,
+       "y": -26.010000228881836,
+       "z": 22.69999885559082
+      },
+      {
+       "x": 10.59999942779541,
+       "y": -27.959999084472656,
+       "z": 7.633333683013916
+      },
+      {
+       "x": 10.633333206176758,
+       "y": -27.959999084472656,
+       "z": 14.800000190734863
+      }
+     ],
+     "grCount": 3,
+     "blCount": 4,
+     "ability": 0.5,
+     "playerTeam": 0,
+     "autoStart": 0,
+     "respawn": 1,
+     "respawnSeconds": 3.0
+    }
+   }
+  ],
+  "CFBots.CFMapInfo": [
+   {
+    "path_id": 3172,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 37
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 26860322816
+     },
+     "m_Name": "",
+     "displayName": "Submarine Bay / Căn Cứ Ngầm",
+     "sourceMap": "Submarine_TD.DAT",
+     "mapScale": 2.0,
+     "grYaw": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "blYaw": [
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906
+     ]
+    }
+   }
+  ],
+  "CFAssault.CFSourceMarker": [
+   {
+    "path_id": 3244,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 153
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "ScaleSprite",
+     "sourceName": "ScaleSprite07",
+     "sourcePosition": {
+      "x": 727.173583984375,
+      "y": -44.852294921875,
+      "z": 1607.566650390625
+     },
+     "dimensions": {
+      "x": 0.41499999165534973,
+      "y": 0.09999999403953552,
+      "z": 0.004999999888241291
+     }
+    }
+   },
+   {
+    "path_id": 3269,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 860
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "PolyGrid",
+     "sourceName": "PolyGrid06",
+     "sourcePosition": {
+      "x": -741.1654663085938,
+      "y": -1624.5067138671875,
+      "z": -1997.1507568359375
+     },
+     "dimensions": {
+      "x": 11.0,
+      "y": 0.0,
+      "z": 23.0
+     }
+    }
+   },
+   {
+    "path_id": 3275,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 156
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone00",
+     "sourcePosition": {
+      "x": -736.41552734375,
+      "y": -2545.853515625,
+      "z": -1992.54833984375
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3277,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 341
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone05",
+     "sourcePosition": {
+      "x": -888.941162109375,
+      "y": -2150.31005859375,
+      "z": -7724.236328125
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3280,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 259
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "Door",
+     "sourceName": "Door00",
+     "sourcePosition": {
+      "x": -771.609130859375,
+      "y": -1914.1268310546875,
+      "z": -1424.5224609375
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3341,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 1040
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "PolyGrid",
+     "sourceName": "PolyGrid07",
+     "sourcePosition": {
+      "x": -723.3396606445312,
+      "y": -1624.754638671875,
+      "z": -1976.65673828125
+     },
+     "dimensions": {
+      "x": 11.0,
+      "y": 0.0,
+      "z": 23.0
+     }
+    }
+   },
+   {
+    "path_id": 3403,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 445
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "ScaleSprite",
+     "sourceName": "ScaleSprite06",
+     "sourcePosition": {
+      "x": -2022.826416015625,
+      "y": -44.852294921875,
+      "z": 1607.566650390625
+     },
+     "dimensions": {
+      "x": 0.41499999165534973,
+      "y": 0.09999999403953552,
+      "z": 0.004999999888241291
+     }
+    }
+   },
+   {
+    "path_id": 3434,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 57
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint4",
+     "sourcePosition": {
+      "x": -398.0,
+      "y": -971.0,
+      "z": -8695.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3435,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 268
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "PolyGrid",
+     "sourceName": "PolyGrid11",
+     "sourcePosition": {
+      "x": 1991.6484375,
+      "y": -1902.3455810546875,
+      "z": -6167.041015625
+     },
+     "dimensions": {
+      "x": 3.0,
+      "y": 0.17499999701976776,
+      "z": 8.899999618530273
+     }
+    }
+   },
+   {
+    "path_id": 3483,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 335
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone13",
+     "sourcePosition": {
+      "x": 1890.644287109375,
+      "y": -2094.16064453125,
+      "z": -6242.9365234375
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3536,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 850
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone14",
+     "sourcePosition": {
+      "x": -3613.355712890625,
+      "y": -2094.16064453125,
+      "z": 2013.0634765625
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3538,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 528
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "WorldEndPoint",
+     "sourceName": "WorldEndPoint0",
+     "sourcePosition": {
+      "x": -3993.0,
+      "y": -3360.0,
+      "z": 5197.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3540,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 806
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint13",
+     "sourcePosition": {
+      "x": 124.0,
+      "y": -968.16552734375,
+      "z": 4941.2138671875
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3564,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 257
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "DefaultCamera",
+     "sourceName": "DefaultCamera1",
+     "sourcePosition": {
+      "x": 600.0,
+      "y": -1760.0,
+      "z": 1924.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3565,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 161
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone09",
+     "sourcePosition": {
+      "x": -666.494140625,
+      "y": -2189.351318359375,
+      "z": -6688.71728515625
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3571,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 509
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint6",
+     "sourcePosition": {
+      "x": -1160.0,
+      "y": -970.8935546875,
+      "z": -8694.19921875
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3624,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 272
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "ScaleSprite",
+     "sourceName": "ScaleSprite08",
+     "sourcePosition": {
+      "x": 524.652099609375,
+      "y": -44.852294921875,
+      "z": -5782.43359375
+     },
+     "dimensions": {
+      "x": 0.4017396867275238,
+      "y": 0.09999999403953552,
+      "z": 0.004999999888241291
+     }
+    }
+   },
+   {
+    "path_id": 3626,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 555
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone03",
+     "sourcePosition": {
+      "x": 637.0,
+      "y": -2311.68017578125,
+      "z": 1870.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3629,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 547
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint12",
+     "sourcePosition": {
+      "x": 157.892578125,
+      "y": -971.0,
+      "z": -8964.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3633,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 187
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "PolyGrid",
+     "sourceName": "PolyGrid09",
+     "sourcePosition": {
+      "x": 1029.908203125,
+      "y": -1742.6912841796875,
+      "z": 6220.1416015625
+     },
+     "dimensions": {
+      "x": 17.65045928955078,
+      "y": 0.09999999403953552,
+      "z": 18.339292526245117
+     }
+    }
+   },
+   {
+    "path_id": 3637,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 439
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint2",
+     "sourcePosition": {
+      "x": -1558.39404296875,
+      "y": -970.8935546875,
+      "z": -8694.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3643,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 541
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint15",
+     "sourcePosition": {
+      "x": -1176.8564453125,
+      "y": -968.15966796875,
+      "z": 4666.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3648,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 340
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "DefaultCamera",
+     "sourceName": "DefaultCamera0",
+     "sourcePosition": {
+      "x": -1902.0,
+      "y": -1775.02392578125,
+      "z": -6326.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3649,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 842
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint1",
+     "sourcePosition": {
+      "x": -1648.0,
+      "y": -968.15966796875,
+      "z": 4942.099609375
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3652,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 303
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint5",
+     "sourcePosition": {
+      "x": -310.0,
+      "y": -968.0,
+      "z": 4666.0390625
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3656,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 142
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint9",
+     "sourcePosition": {
+      "x": 6.0,
+      "y": -968.16552734375,
+      "z": 4666.78125
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3657,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 514
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "Door",
+     "sourceName": "Door01",
+     "sourcePosition": {
+      "x": -755.2744140625,
+      "y": -1786.1268310546875,
+      "z": -2615.54248046875
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3662,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 988
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "PolyGrid",
+     "sourceName": "PolyGrid08",
+     "sourcePosition": {
+      "x": -808.18359375,
+      "y": -1742.6912841796875,
+      "z": -7951.966796875
+     },
+     "dimensions": {
+      "x": 8.800000190734863,
+      "y": 0.09999999403953552,
+      "z": 6.998749732971191
+     }
+    }
+   },
+   {
+    "path_id": 3690,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 803
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "ScaleSprite",
+     "sourceName": "ScaleSprite09",
+     "sourcePosition": {
+      "x": -2130.478515625,
+      "y": -44.852294921875,
+      "z": -5731.43359375
+     },
+     "dimensions": {
+      "x": 0.4017396867275238,
+      "y": 0.09999999403953552,
+      "z": 0.004999999888241291
+     }
+    }
+   },
+   {
+    "path_id": 3693,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 139
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone06",
+     "sourcePosition": {
+      "x": -760.658935546875,
+      "y": -2148.95263671875,
+      "z": 4341.7421875
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3832,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 133
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone12",
+     "sourcePosition": {
+      "x": -3488.410400390625,
+      "y": -2393.983154296875,
+      "z": 2621.4345703125
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3901,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 524
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone10",
+     "sourcePosition": {
+      "x": -730.2117919921875,
+      "y": -2220.41796875,
+      "z": 2725.7470703125
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3906,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 345
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint0",
+     "sourcePosition": {
+      "x": -1288.9326171875,
+      "y": -970.8935546875,
+      "z": -8961.029296875
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3911,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 990
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone02",
+     "sourcePosition": {
+      "x": -2718.0,
+      "y": -2748.18701171875,
+      "z": -60.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3912,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 980
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone04",
+     "sourcePosition": {
+      "x": -2327.60009765625,
+      "y": -2332.03515625,
+      "z": -5890.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3944,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 875
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "WorldEndPoint",
+     "sourceName": "WorldEndPoint1",
+     "sourcePosition": {
+      "x": 2457.0,
+      "y": -3360.0,
+      "z": -9227.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3945,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 838
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone15",
+     "sourcePosition": {
+      "x": -640.0,
+      "y": -1696.0,
+      "z": -8160.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3949,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 216
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint7",
+     "sourcePosition": {
+      "x": -1518.7001953125,
+      "y": -968.160400390625,
+      "z": 4666.107421875
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3952,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 836
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone16",
+     "sourcePosition": {
+      "x": -761.659912109375,
+      "y": -1775.039306640625,
+      "z": 4079.52197265625
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3954,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 612
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint3",
+     "sourcePosition": {
+      "x": -1296.0,
+      "y": -968.15966796875,
+      "z": 4941.498046875
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3966,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 606
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone01",
+     "sourcePosition": {
+      "x": 1056.0,
+      "y": -2744.932373046875,
+      "z": -4004.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3968,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 544
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone08",
+     "sourcePosition": {
+      "x": -885.955078125,
+      "y": -1757.934814453125,
+      "z": -1796.7373046875
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3970,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 983
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint14",
+     "sourcePosition": {
+      "x": -268.3662109375,
+      "y": -970.8876953125,
+      "z": -8963.958984375
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3972,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 521
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint11",
+     "sourcePosition": {
+      "x": -188.82177734375,
+      "y": -968.15966796875,
+      "z": 4941.0
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3976,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 857
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint8",
+     "sourcePosition": {
+      "x": -1688.0,
+      "y": -970.8935546875,
+      "z": -8961.1552734375
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3981,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 1045
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "PolyGrid",
+     "sourceName": "PolyGrid10",
+     "sourcePosition": {
+      "x": -3508.351806640625,
+      "y": -1902.3455810546875,
+      "z": 2185.208984375
+     },
+     "dimensions": {
+      "x": 3.1257383823394775,
+      "y": 0.09999999403953552,
+      "z": 8.925028800964355
+     }
+    }
+   },
+   {
+    "path_id": 3984,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 833
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "GameStartPoint",
+     "sourceName": "GameStartPoint10",
+     "sourcePosition": {
+      "x": 30.0,
+      "y": -971.0,
+      "z": -8693.8525390625
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   },
+   {
+    "path_id": 3986,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 300
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 22062039040
+     },
+     "m_Name": "",
+     "sourceClass": "CSubGravityZone",
+     "sourceName": "CSubGravityZone11",
+     "sourcePosition": {
+      "x": 2015.589599609375,
+      "y": -2393.983154296875,
+      "z": -5634.5654296875
+     },
+     "dimensions": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   }
+  ]
+ },
+ "root_names": [],
+ "mapinfo": [
+  {
+   "path_id": 3172,
+   "data": {
+    "m_GameObject": {
+     "m_FileID": 0,
+     "m_PathID": 37
+    },
+    "m_Enabled": 1,
+    "m_Script": {
+     "m_FileID": 16777216,
+     "m_PathID": 26860322816
+    },
+    "m_Name": "",
+    "displayName": "Submarine Bay / Căn Cứ Ngầm",
+    "sourceMap": "Submarine_TD.DAT",
+    "mapScale": 2.0,
+    "grYaw": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "blYaw": [
+     180.00001525878906,
+     180.00001525878906,
+     180.00001525878906,
+     180.00001525878906,
+     180.00001525878906,
+     180.00001525878906,
+     180.00001525878906,
+     180.00001525878906
+    ]
+   }
+  }
+ ],
+ "botmatch": [
+  {
+   "path_id": 3171,
+   "data": {
+    "m_GameObject": {
+     "m_FileID": 0,
+     "m_PathID": 37
+    },
+    "m_Enabled": 1,
+    "m_Script": {
+     "m_FileID": 16777216,
+     "m_PathID": 31104958464
+    },
+    "m_Name": "",
+    "grPrefab": {
+     "m_FileID": 3,
+     "m_PathID": 88600
+    },
+    "blPrefab": {
+     "m_FileID": 3,
+     "m_PathID": 86641
+    },
+    "grSpawns": [
+     {
+      "x": -15.583940505981445,
+      "y": -12.95782470703125,
+      "z": -86.93999481201172
+     },
+     {
+      "x": -11.59999942779541,
+      "y": -12.954140663146973,
+      "z": -86.9419937133789
+     },
+     {
+      "x": -16.8799991607666,
+      "y": -12.527406692504883,
+      "z": -89.6115493774414
+     },
+     {
+      "x": -12.889326095581055,
+      "y": -12.527417182922363,
+      "z": -89.61029052734375
+     },
+     {
+      "x": 1.5789257287979126,
+      "y": -12.528729438781738,
+      "z": -89.63999938964844
+     },
+     {
+      "x": 0.29999998211860657,
+      "y": -12.971090316772461,
+      "z": -86.93852233886719
+     },
+     {
+      "x": -3.9800000190734863,
+      "y": -12.960163116455078,
+      "z": -86.94999694824219
+     },
+     {
+      "x": -2.683661937713623,
+      "y": -12.5283784866333,
+      "z": -89.63958740234375
+     }
+    ],
+    "blSpawns": [
+     {
+      "x": -3.0999999046325684,
+      "y": -12.953088760375977,
+      "z": 46.6603889465332
+     },
+     {
+      "x": 0.05999999865889549,
+      "y": -12.939528465270996,
+      "z": 46.66781234741211
+     },
+     {
+      "x": 1.2400000095367432,
+      "y": -12.534037590026855,
+      "z": 49.41213607788086
+     },
+     {
+      "x": -11.768564224243164,
+      "y": -12.965018272399902,
+      "z": 46.65999984741211
+     },
+     {
+      "x": -16.479999542236328,
+      "y": -12.533868789672852,
+      "z": 49.42099380493164
+     },
+     {
+      "x": -1.8882176876068115,
+      "y": -12.534139633178711,
+      "z": 49.40999984741211
+     },
+     {
+      "x": -12.960000038146973,
+      "y": -12.533780097961426,
+      "z": 49.41497802734375
+     },
+     {
+      "x": -15.18700122833252,
+      "y": -12.961182594299316,
+      "z": 46.66107177734375
+     }
+    ],
+    "patrolPoints": [
+     {
+      "x": -20.633333206176758,
+      "y": -13.943333625793457,
+      "z": -79.4000015258789
+     },
+     {
+      "x": -6.400000095367432,
+      "y": -13.326667785644531,
+      "z": -87.29999542236328
+     },
+     {
+      "x": -13.90000057220459,
+      "y": -12.943333625793457,
+      "z": -89.5
+     },
+     {
+      "x": -20.46666717529297,
+      "y": -13.393333435058594,
+      "z": -87.13333129882812
+     },
+     {
+      "x": -18.33333396911621,
+      "y": -24.52666664123535,
+      "z": -82.0999984741211
+     },
+     {
+      "x": -12.133334159851074,
+      "y": -24.52666664123535,
+      "z": -81.20000457763672
+     },
+     {
+      "x": -6.200000286102295,
+      "y": -24.2933349609375,
+      "z": -85.5999984741211
+     },
+     {
+      "x": 7.066667079925537,
+      "y": -13.960001945495605,
+      "z": -78.43333435058594
+     },
+     {
+      "x": 6.933332920074463,
+      "y": -13.460000038146973,
+      "z": -85.0666732788086
+     },
+     {
+      "x": 1.899999976158142,
+      "y": -24.760000228881836,
+      "z": -76.96666717529297
+     },
+     {
+      "x": 1.3666666746139526,
+      "y": -24.2933349609375,
+      "z": -85.5999984741211
+     },
+     {
+      "x": 16.366666793823242,
+      "y": -19.360000610351562,
+      "z": -77.80000305175781
+     },
+     {
+      "x": -26.066667556762695,
+      "y": -27.959999084472656,
+      "z": -53.79999923706055
+     },
+     {
+      "x": -20.266666412353516,
+      "y": -13.960001945495605,
+      "z": -73.29999542236328
+     },
+     {
+      "x": -5.0,
+      "y": -24.760000228881836,
+      "z": -75.5333251953125
+     },
+     {
+      "x": -14.300000190734863,
+      "y": -24.760000228881836,
+      "z": -75.36666107177734
+     },
+     {
+      "x": -18.80000114440918,
+      "y": -26.059999465942383,
+      "z": -62.83333206176758
+     },
+     {
+      "x": -13.133332252502441,
+      "y": -24.82666778564453,
+      "z": -66.83332824707031
+     },
+     {
+      "x": -12.766667366027832,
+      "y": -26.62666893005371,
+      "z": -60.899993896484375
+     },
+     {
+      "x": -10.200000762939453,
+      "y": -27.5766658782959,
+      "z": -54.43333053588867
+     },
+     {
+      "x": -19.33333396911621,
+      "y": -27.5766658782959,
+      "z": -55.999996185302734
+     },
+     {
+      "x": -4.100000381469727,
+      "y": -26.993331909179688,
+      "z": -57.9666633605957
+     },
+     {
+      "x": -2.9000003337860107,
+      "y": -25.143333435058594,
+      "z": -68.5999984741211
+     },
+     {
+      "x": 4.566667079925537,
+      "y": -26.059999465942383,
+      "z": -62.83332824707031
+     },
+     {
+      "x": 16.566667556762695,
+      "y": -27.693334579467773,
+      "z": -51.33332824707031
+     },
+     {
+      "x": 8.833333015441895,
+      "y": -27.143333435058594,
+      "z": -58.69999313354492
+     },
+     {
+      "x": 8.666666984558105,
+      "y": -27.77666664123535,
+      "z": -51.59999465942383
+     },
+     {
+      "x": 23.5,
+      "y": -22.910001754760742,
+      "z": -61.93333053588867
+     },
+     {
+      "x": 20.066667556762695,
+      "y": -22.209999084472656,
+      "z": -71.99999237060547
+     },
+     {
+      "x": 21.433334350585938,
+      "y": -26.37666893005371,
+      "z": -55.33332824707031
+     },
+     {
+      "x": -27.733335494995117,
+      "y": -27.959999084472656,
+      "z": -43.0333366394043
+     },
+     {
+      "x": -27.26666831970215,
+      "y": -27.959999084472656,
+      "z": -32.5333366394043
+     },
+     {
+      "x": -21.133333206176758,
+      "y": -27.959999084472656,
+      "z": -49.133331298828125
+     },
+     {
+      "x": -9.466667175292969,
+      "y": -27.959999084472656,
+      "z": -47.866668701171875
+     },
+     {
+      "x": -2.9666664600372314,
+      "y": -27.959999084472656,
+      "z": -50.0333366394043
+     },
+     {
+      "x": -5.9666666984558105,
+      "y": -27.959999084472656,
+      "z": -42.60000228881836
+     },
+     {
+      "x": -22.433334350585938,
+      "y": -27.959999084472656,
+      "z": -36.80000305175781
+     },
+     {
+      "x": -17.200000762939453,
+      "y": -27.959999084472656,
+      "z": -40.96666717529297
+     },
+     {
+      "x": -20.53333282470703,
+      "y": -27.959999084472656,
+      "z": -30.33333396911621
+     },
+     {
+      "x": -11.199999809265137,
+      "y": -28.893333435058594,
+      "z": -28.399999618530273
+     },
+     {
+      "x": -5.433332920074463,
+      "y": -28.426666259765625,
+      "z": -32.0
+     },
+     {
+      "x": 12.833333015441895,
+      "y": -27.726667404174805,
+      "z": -46.4666633605957
+     },
+     {
+      "x": 11.766666412353516,
+      "y": -27.959999084472656,
+      "z": -28.933334350585938
+     },
+     {
+      "x": 0.30000001192092896,
+      "y": -27.959999084472656,
+      "z": -44.133331298828125
+     },
+     {
+      "x": 5.333333492279053,
+      "y": -27.959999084472656,
+      "z": -38.60000228881836
+     },
+     {
+      "x": 5.133333683013916,
+      "y": -28.476667404174805,
+      "z": -28.33333396911621
+     },
+     {
+      "x": 1.1666666269302368,
+      "y": -28.143333435058594,
+      "z": -33.66666793823242
+     },
+     {
+      "x": -27.26666831970215,
+      "y": -27.959999084472656,
+      "z": -11.633334159851074
+     },
+     {
+      "x": -26.433334350585938,
+      "y": -27.909997940063477,
+      "z": -0.599999725818634
+     },
+     {
+      "x": -20.46666717529297,
+      "y": -29.360000610351562,
+      "z": -23.76666831970215
+     },
+     {
+      "x": -5.066667079925537,
+      "y": -29.37666893005371,
+      "z": -23.933334350585938
+     },
+     {
+      "x": -13.100001335144043,
+      "y": -29.360000610351562,
+      "z": -17.600000381469727
+     },
+     {
+      "x": -8.966667175292969,
+      "y": -27.959999084472656,
+      "z": -0.09999974817037582
+     },
+     {
+      "x": -20.53333282470703,
+      "y": -27.959999084472656,
+      "z": -4.466667175292969
+     },
+     {
+      "x": -0.7666664123535156,
+      "y": -27.959999084472656,
+      "z": -0.7666664123535156
+     },
+     {
+      "x": -23.76666831970215,
+      "y": -27.959999084472656,
+      "z": -18.399999618530273
+     },
+     {
+      "x": -20.033334732055664,
+      "y": -28.760000228881836,
+      "z": -12.833333015441895
+     },
+     {
+      "x": -5.600000381469727,
+      "y": -27.959999084472656,
+      "z": -5.166666507720947
+     },
+     {
+      "x": -13.0,
+      "y": -27.959999084472656,
+      "z": -5.733333110809326
+     },
+     {
+      "x": -1.7666670083999634,
+      "y": -28.893333435058594,
+      "z": -16.83333396911621
+     },
+     {
+      "x": 8.40000057220459,
+      "y": -27.959999084472656,
+      "z": -21.900001525878906
+     },
+     {
+      "x": 5.266666889190674,
+      "y": -27.959999084472656,
+      "z": -9.933333396911621
+     },
+     {
+      "x": 12.5,
+      "y": -27.959999084472656,
+      "z": -5.366666793823242
+     },
+     {
+      "x": 2.433333396911621,
+      "y": -29.360000610351562,
+      "z": -21.600000381469727
+     },
+     {
+      "x": 8.033333778381348,
+      "y": -27.959999084472656,
+      "z": -0.7333335876464844
+     },
+     {
+      "x": -32.400001525878906,
+      "y": -27.726667404174805,
+      "z": 7.966667175292969
+     },
+     {
+      "x": -38.93333435058594,
+      "y": -22.393333435058594,
+      "z": 24.733335494995117
+     },
+     {
+      "x": -36.80000305175781,
+      "y": -26.343332290649414,
+      "z": 15.033332824707031
+     },
+     {
+      "x": -27.26666831970215,
+      "y": -27.809999465942383,
+      "z": 14.5
+     },
+     {
+      "x": -3.1666667461395264,
+      "y": -25.12666893005371,
+      "z": 24.96666717529297
+     },
+     {
+      "x": -6.433333873748779,
+      "y": -27.543333053588867,
+      "z": 13.833333015441895
+     },
+     {
+      "x": -16.633333206176758,
+      "y": -27.476667404174805,
+      "z": 15.199999809265137
+     },
+     {
+      "x": -19.46666717529297,
+      "y": -27.909997940063477,
+      "z": 5.466667175292969
+     },
+     {
+      "x": -9.266667366027832,
+      "y": -26.376665115356445,
+      "z": 21.433334350585938
+     },
+     {
+      "x": -17.433334350585938,
+      "y": -26.360000610351562,
+      "z": 21.5
+     },
+     {
+      "x": -6.0333333015441895,
+      "y": -27.959999084472656,
+      "z": 6.333333492279053
+     },
+     {
+      "x": -0.5666669011116028,
+      "y": -26.943334579467773,
+      "z": 11.5
+     },
+     {
+      "x": 3.2333335876464844,
+      "y": -26.010000228881836,
+      "z": 22.69999885559082
+     },
+     {
+      "x": 10.59999942779541,
+      "y": -27.959999084472656,
+      "z": 7.633333683013916
+     },
+     {
+      "x": 10.633333206176758,
+      "y": -27.959999084472656,
+      "z": 14.800000190734863
+     }
+    ],
+    "grCount": 3,
+    "blCount": 4,
+    "ability": 0.5,
+    "playerTeam": 0,
+    "autoStart": 0,
+    "respawn": 1,
+    "respawnSeconds": 3.0
+   }
+  }
+ ],
+ "roots": [
+  "EventSystem#19",
+  "----------------------------------------------#21",
+  "CF Return To Menu#33",
+  "CF Bot Match • F7#37",
+  "CF Character Sun#42",
+  "PostProcessing#46",
+  "----------------------------------------------#48",
+  "-----------------TEMPLATE------------------#52",
+  "CF Arsenal#55",
+  "CowsinsFPSController#196",
+  "Submarine Bay / Căn Cứ Ngầm - CF source#446",
+  "CFClassicHUD#841"
+ ]
+}

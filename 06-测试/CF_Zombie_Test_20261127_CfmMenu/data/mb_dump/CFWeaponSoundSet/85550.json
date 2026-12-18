@@ -1,0 +1,132 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "mamg3__rez",
+ "family": "MA_MG3",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/MG3/MG3_Clipin.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24295,
+    "type": "AudioClip",
+    "name": "MG3_Clipin__17e3166f0785"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MG3/MG3_Clipout.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24539,
+    "type": "AudioClip",
+    "name": "MG3_Clipout__a075aeea63a6"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MG3/MG3_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24390,
+    "type": "AudioClip",
+    "name": "MG3_Reload__588cad44bb99"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MG3/MG3_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24294,
+    "type": "AudioClip",
+    "name": "MG3_Select__70e1c55d0b03"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MG3/MG3_Shoot_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24575,
+    "type": "AudioClip",
+    "name": "MG3_Shoot_1__be0c7535a203"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MG3/MG3_Shoot_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24062,
+    "type": "AudioClip",
+    "name": "MG3_Shoot_2__85322247f315"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24575,
+     "type": "AudioClip",
+     "name": "MG3_Shoot_1__be0c7535a203"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24062,
+     "type": "AudioClip",
+     "name": "MG3_Shoot_2__85322247f315"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24294,
+     "type": "AudioClip",
+     "name": "MG3_Select__70e1c55d0b03"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24295,
+     "type": "AudioClip",
+     "name": "MG3_Clipin__17e3166f0785"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24539,
+     "type": "AudioClip",
+     "name": "MG3_Clipout__a075aeea63a6"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24390,
+     "type": "AudioClip",
+     "name": "MG3_Reload__588cad44bb99"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

@@ -1,0 +1,117 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "6p41pecheneg__rez",
+ "family": "6P41Pecheneg",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/6P41Pecheneg/6P41Pecheneg_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24445,
+    "type": "AudioClip",
+    "name": "6P41Pecheneg_ClipIn__73b7605d4fd8"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/6P41Pecheneg/6P41Pecheneg_ClipOut.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24290,
+    "type": "AudioClip",
+    "name": "6P41Pecheneg_ClipOut__e2fe9481bdee"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/6P41Pecheneg/6P41Pecheneg_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24013,
+    "type": "AudioClip",
+    "name": "6P41Pecheneg_Reload__992c3b06d846"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/6P41Pecheneg/6P41Pecheneg_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24370,
+    "type": "AudioClip",
+    "name": "6P41Pecheneg_Select__e1f6b8ce89b1"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/6P41Pecheneg/6P41Pecheneg_Shoot_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24619,
+    "type": "AudioClip",
+    "name": "6P41Pecheneg_Shoot_1__447dcc40dc2a"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24619,
+     "type": "AudioClip",
+     "name": "6P41Pecheneg_Shoot_1__447dcc40dc2a"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24370,
+     "type": "AudioClip",
+     "name": "6P41Pecheneg_Select__e1f6b8ce89b1"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24445,
+     "type": "AudioClip",
+     "name": "6P41Pecheneg_ClipIn__73b7605d4fd8"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24290,
+     "type": "AudioClip",
+     "name": "6P41Pecheneg_ClipOut__e2fe9481bdee"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24013,
+     "type": "AudioClip",
+     "name": "6P41Pecheneg_Reload__992c3b06d846"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

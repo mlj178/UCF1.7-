@@ -1,0 +1,117 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "python__rez",
+ "family": "PYTHON",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/PYTHON/PYTHON_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24472,
+    "type": "AudioClip",
+    "name": "PYTHON_ClipIn__63a7c8e21756"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/PYTHON/PYTHON_ClipOut.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23998,
+    "type": "AudioClip",
+    "name": "PYTHON_ClipOut__4b58e3950f76"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/PYTHON/PYTHON_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24269,
+    "type": "AudioClip",
+    "name": "PYTHON_Reload__540dd62a717f"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/PYTHON/PYTHON_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24246,
+    "type": "AudioClip",
+    "name": "PYTHON_Select__80e9180eb6b9"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/PYTHON/PYTHON_Shoot_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24166,
+    "type": "AudioClip",
+    "name": "PYTHON_Shoot_1__cf3178383ce2"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24166,
+     "type": "AudioClip",
+     "name": "PYTHON_Shoot_1__cf3178383ce2"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24246,
+     "type": "AudioClip",
+     "name": "PYTHON_Select__80e9180eb6b9"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24472,
+     "type": "AudioClip",
+     "name": "PYTHON_ClipIn__63a7c8e21756"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23998,
+     "type": "AudioClip",
+     "name": "PYTHON_ClipOut__4b58e3950f76"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24269,
+     "type": "AudioClip",
+     "name": "PYTHON_Reload__540dd62a717f"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

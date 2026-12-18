@@ -1,0 +1,117 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "ump45__rez2",
+ "family": "UMP45",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/UMP45/UMP45_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24330,
+    "type": "AudioClip",
+    "name": "UMP45_CLIPIN__15b0da793520"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/UMP45/UMP45_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24615,
+    "type": "AudioClip",
+    "name": "UMP45_CLIPOUT__36ef6fed5c7a"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/UMP45/UMP45_RELOAD.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24168,
+    "type": "AudioClip",
+    "name": "UMP45_RELOAD__f6788ed8f905"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/UMP45/UMP45_SELECT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24105,
+    "type": "AudioClip",
+    "name": "UMP45_SELECT__24121b933082"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/UMP45/UMP45_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23952,
+    "type": "AudioClip",
+    "name": "UMP45_SHOOT_1__30bad67a8173"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23952,
+     "type": "AudioClip",
+     "name": "UMP45_SHOOT_1__30bad67a8173"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24105,
+     "type": "AudioClip",
+     "name": "UMP45_SELECT__24121b933082"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24330,
+     "type": "AudioClip",
+     "name": "UMP45_CLIPIN__15b0da793520"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24615,
+     "type": "AudioClip",
+     "name": "UMP45_CLIPOUT__36ef6fed5c7a"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24168,
+     "type": "AudioClip",
+     "name": "UMP45_RELOAD__f6788ed8f905"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

@@ -1,0 +1,64 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "Audio_11_Hands_PV_Grenade_Gravity_TopMasterHero_GR",
+ "family": "TopMasterHero",
+ "sourceMappingEvidence": "Native event roles retained; supplementary WAV families matched by explicit hero prefix; firearm shots stay on gameplay actor to prevent doubles.",
+ "sourceClips": [
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/M37StakeoutSlug_Shoot_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24621,
+    "type": "AudioClip",
+    "name": "M37StakeoutSlug_Shoot_1"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/M37Stakeout_ChgBulletClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24597,
+    "type": "AudioClip",
+    "name": "M37Stakeout_ChgBulletClipIn"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/M37Stakeout_ChgBulletPost.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24567,
+    "type": "AudioClip",
+    "name": "M37Stakeout_ChgBulletPost"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/M37Stakeout_ChgBulletPre.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24261,
+    "type": "AudioClip",
+    "name": "M37Stakeout_ChgBulletPre"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24597,
+     "type": "AudioClip",
+     "name": "M37Stakeout_ChgBulletClipIn"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": "\f"
+}

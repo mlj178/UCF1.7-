@@ -1,0 +1,112 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "flashbang__rez",
+ "family": "FLASHBANG",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/FLASHBANG/FlashBang_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24610,
+    "type": "AudioClip",
+    "name": "FlashBang_Select__135a3955ca6f"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FLASHBANG/T_BOOM_FLASH.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24032,
+    "type": "AudioClip",
+    "name": "T_BOOM_FLASH__04743ba58860"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FLASHBANG/T_BOOM_FLASH_BIP.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24406,
+    "type": "AudioClip",
+    "name": "T_BOOM_FLASH_BIP__f98952a7eac2"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/THROW/T_THROW_DROP.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24297,
+    "type": "AudioClip",
+    "name": "T_THROW_DROP__665f09a3af96"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/THROW/T_THROW_PIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24237,
+    "type": "AudioClip",
+    "name": "T_THROW_PIN__820daea7e2ff"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Explosion",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24032,
+     "type": "AudioClip",
+     "name": "T_BOOM_FLASH__04743ba58860"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24406,
+     "type": "AudioClip",
+     "name": "T_BOOM_FLASH_BIP__f98952a7eac2"
+    }
+   ]
+  },
+  {
+   "role": "GrenadeRemovePin",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24237,
+     "type": "AudioClip",
+     "name": "T_THROW_PIN__820daea7e2ff"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24610,
+     "type": "AudioClip",
+     "name": "FlashBang_Select__135a3955ca6f"
+    }
+   ]
+  },
+  {
+   "role": "Throw",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24297,
+     "type": "AudioClip",
+     "name": "T_THROW_DROP__665f09a3af96"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

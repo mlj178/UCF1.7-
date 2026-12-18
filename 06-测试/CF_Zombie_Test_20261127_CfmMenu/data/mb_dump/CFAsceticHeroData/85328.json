@@ -1,0 +1,54 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 33386659840,
+  "unresolved": true
+ },
+ "m_Name": "CFAsceticHeroData",
+ "capacity": 5000.0,
+ "duration": 2.5,
+ "cooldown": 10.0,
+ "warningTime": 1.5,
+ "warningAmount": 3000.0,
+ "blastDamage": 4000.0,
+ "blastRadius": 15.0,
+ "advancedReflect": 0.699999988079071,
+ "startSound": {
+  "file_id": 0,
+  "path_id": 24212,
+  "type": "AudioClip",
+  "name": "AsceticHero_ShieldStart"
+ },
+ "explosionSound": {
+  "file_id": 0,
+  "path_id": 24310,
+  "type": "AudioClip",
+  "name": "AsceticHero_ShieldExplosion"
+ },
+ "selectSound": {
+  "file_id": 0,
+  "path_id": 24174,
+  "type": "AudioClip",
+  "name": "AsceticHero_Select"
+ },
+ "deathSound": {
+  "file_id": 0,
+  "path_id": 24170,
+  "type": "AudioClip",
+  "name": "AsceticHero_Die"
+ },
+ "lightSound": {
+  "file_id": 0,
+  "path_id": 24528,
+  "type": "AudioClip",
+  "name": "AsceticHero_Attack_1"
+ },
+ "heavySound": {
+  "file_id": 0,
+  "path_id": 24230,
+  "type": "AudioClip",
+  "name": "AsceticHero_Attack_3"
+ }
+}

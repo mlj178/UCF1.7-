@@ -1,0 +1,688 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 5788139520,
+  "unresolved": true
+ },
+ "m_Name": "CFNanoHeroSkillArt",
+ "heroes": [
+  {
+   "kind": 0,
+   "skills": [
+    {
+     "name": "SKILL_HUMANABILITY_DEFAULT_DASH",
+     "key": "F",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_HUMANABILITY_DEFAULT_DASH.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 3296,
+      "type": "Texture2D",
+      "name": "SKILL_HUMANABILITY_DEFAULT_DASH_55ea899a"
+     },
+     "ultimateAtlas": null,
+     "action": 0,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    }
+   ]
+  },
+  {
+   "kind": 1,
+   "skills": [
+    {
+     "name": "SKILL_SOLDIER_STANCECHANGE",
+     "key": "F",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_SOLDIER_STANCECHANGE.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 5196,
+      "type": "Texture2D",
+      "name": "SKILL_SOLDIER_STANCECHANGE_d1e2ed59"
+     },
+     "ultimateAtlas": null,
+     "action": 0,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    }
+   ]
+  },
+  {
+   "kind": 2,
+   "skills": [
+    {
+     "name": "SKILL_HUMANABILITY_DEFAULT_DASH",
+     "key": "F",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_HUMANABILITY_DEFAULT_DASH.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 3296,
+      "type": "Texture2D",
+      "name": "SKILL_HUMANABILITY_DEFAULT_DASH_55ea899a"
+     },
+     "ultimateAtlas": null,
+     "action": 0,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    }
+   ]
+  },
+  {
+   "kind": 3,
+   "skills": [
+    {
+     "name": "SKILL_GHOSTBLADE_DEFAULT_STANCECHANGE",
+     "key": "F",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_GHOSTBLADE_DEFAULT_STANCECHANGE.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 5560,
+      "type": "Texture2D",
+      "name": "SKILL_GHOSTBLADE_DEFAULT_STANCECHANGE_9d126a3a"
+     },
+     "ultimateAtlas": null,
+     "action": 0,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "UCF1.7.1 WPN_GhostBlade: TryChangeMode B5E800 / OnSpecialBtnPressed B5E370 / OnJumpBtnDown B5DEC0; corroborated original CF GhostBlade skill paths."
+    },
+    {
+     "name": "SKILL_GHOSTBLADE_DEFAULT_DEFENSE",
+     "key": "RMB",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_GHOSTBLADE_DEFAULT_DEFENSE.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 6386,
+      "type": "Texture2D",
+      "name": "SKILL_GHOSTBLADE_DEFAULT_DEFENSE_14c3dced"
+     },
+     "ultimateAtlas": null,
+     "action": 1,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "UCF1.7.1 WPN_GhostBlade: TryChangeMode B5E800 / OnSpecialBtnPressed B5E370 / OnJumpBtnDown B5DEC0; corroborated original CF GhostBlade skill paths."
+    },
+    {
+     "name": "SKILL_GHOSTBLADE_DEFAULT_DASH",
+     "key": "Space",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_GHOSTBLADE_DEFAULT_DASH.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 4699,
+      "type": "Texture2D",
+      "name": "SKILL_GHOSTBLADE_DEFAULT_DASH_0157437a"
+     },
+     "ultimateAtlas": null,
+     "action": 2,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "UCF1.7.1 WPN_GhostBlade: TryChangeMode B5E800 / OnSpecialBtnPressed B5E370 / OnJumpBtnDown B5DEC0; corroborated original CF GhostBlade skill paths."
+    }
+   ]
+  },
+  {
+   "kind": 4,
+   "skills": [
+    {
+     "name": "SKILL_MASTERHUNTER_ULTIMATE_SWIFT",
+     "key": "F",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MASTERHUNTER_ULTIMATE_SWIFT.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 5444,
+      "type": "Texture2D",
+      "name": "SKILL_MASTERHUNTER_ULTIMATE_SWIFT_c81bf11b"
+     },
+     "ultimateAtlas": null,
+     "action": 0,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    }
+   ]
+  },
+  {
+   "kind": 5,
+   "skills": [
+    {
+     "name": "SKILL_MASTERHERO_DEFAULT_SLASH",
+     "key": "G",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MASTERHERO_DEFAULT_SLASH.PNG",
+     "sourceVariantPath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MASTERHERO_ULTIMATE_SLASH.PNG",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 4383,
+      "type": "Texture2D",
+      "name": "SKILL_MASTERHERO_DEFAULT_SLASH_2eda1e4b"
+     },
+     "ultimateAtlas": {
+      "file_id": 0,
+      "path_id": 3273,
+      "type": "Texture2D",
+      "name": "SKILL_MASTERHERO_ULTIMATE_SLASH_e72c18a6"
+     },
+     "action": 0,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "CShell0x19911B0/0x18F5010 role/Bute case; local key/cooldown adapter"
+    }
+   ]
+  },
+  {
+   "kind": 6,
+   "skills": [
+    {
+     "name": "SKILL_MASTERHUNTER_DEFAULT_INVISIBLE",
+     "key": "F",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MASTERHUNTER_DEFAULT_INVISIBLE.PNG",
+     "sourceVariantPath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MASTERHUNTER_ULTIMATE_SWIFT.PNG",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 6349,
+      "type": "Texture2D",
+      "name": "SKILL_MASTERHUNTER_DEFAULT_INVISIBLE_84576143"
+     },
+     "ultimateAtlas": {
+      "file_id": 0,
+      "path_id": 5444,
+      "type": "Texture2D",
+      "name": "SKILL_MASTERHUNTER_ULTIMATE_SWIFT_c81bf11b"
+     },
+     "action": 0,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "CShell0x19911B0/0x18F5010 role/Bute case; local key/cooldown adapter"
+    }
+   ]
+  },
+  {
+   "kind": 7,
+   "skills": [
+    {
+     "name": "SKILL_ASCETICHERO_DEFAULT_SHIELD",
+     "key": "G",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_ASCETICHERO_DEFAULT_SHIELD.PNG",
+     "sourceVariantPath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_ASCETICHERO_ULTIMATE_SHIELD.PNG",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 6032,
+      "type": "Texture2D",
+      "name": "SKILL_ASCETICHERO_DEFAULT_SHIELD_9440f7b1"
+     },
+     "ultimateAtlas": {
+      "file_id": 0,
+      "path_id": 1949,
+      "type": "Texture2D",
+      "name": "SKILL_ASCETICHERO_ULTIMATE_SHIELD_1b2e387d"
+     },
+     "action": 0,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "MASTER_ASCETIC_EXPLOSIVE_SHIELD: amount7000, boomtime5, cooldown12, boomdamage2500, radius1300cm; published Master Ascetic G binding"
+    }
+   ]
+  },
+  {
+   "kind": 8,
+   "skills": [
+    {
+     "name": "SKILL_MYSTICHERO_DEFAULT_FROZEN",
+     "key": "F",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MYSTICHERO_DEFAULT_FROZEN.PNG",
+     "sourceVariantPath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MYSTICHERO_ULTIMATE_FROZEN.PNG",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 2085,
+      "type": "Texture2D",
+      "name": "SKILL_MYSTICHERO_DEFAULT_FROZEN_eff63bfe"
+     },
+     "ultimateAtlas": {
+      "file_id": 0,
+      "path_id": 5737,
+      "type": "Texture2D",
+      "name": "SKILL_MYSTICHERO_ULTIMATE_FROZEN_1df4d8dc"
+     },
+     "action": 0,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "CShell0x19911B0/0x18F5010 role/Bute case; local key/cooldown adapter"
+    },
+    {
+     "name": "SKILL_MYSTICHERO_DEFAULT_STIM_REVOLVER",
+     "key": "G",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_MYSTICHERO_DEFAULT_STIM_REVOLVER.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 2843,
+      "type": "Texture2D",
+      "name": "SKILL_MYSTICHERO_DEFAULT_STIM_REVOLVER_ca225a95"
+     },
+     "ultimateAtlas": null,
+     "action": 2,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "CShell0x19911B0/0x18F5010 role/Bute case; local key/cooldown adapter"
+    }
+   ]
+  },
+  {
+   "kind": 9,
+   "skills": [
+    {
+     "name": "SKILL_MECHANICHERO_DEFAULT_TURRET",
+     "key": "F",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MECHANICHERO_DEFAULT_TURRET.PNG",
+     "sourceVariantPath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MECHANICHERO_ULTIMATE_TURRET.PNG",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 3335,
+      "type": "Texture2D",
+      "name": "SKILL_MECHANICHERO_DEFAULT_TURRET_9aa8f5e5"
+     },
+     "ultimateAtlas": {
+      "file_id": 0,
+      "path_id": 2751,
+      "type": "Texture2D",
+      "name": "SKILL_MECHANICHERO_ULTIMATE_TURRET_6eca8d3e"
+     },
+     "action": 0,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "CShell0x19911B0/0x18F5010 role/Bute case; local key/cooldown adapter"
+    },
+    {
+     "name": "SKILL_MECHANICHERO_DEFAULT_ARCANE",
+     "key": "G",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MECHANICHERO_DEFAULT_ARCANE.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 3110,
+      "type": "Texture2D",
+      "name": "SKILL_MECHANICHERO_DEFAULT_ARCANE_8db24f60"
+     },
+     "ultimateAtlas": null,
+     "action": 2,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "CShell0x19911B0/0x18F5010 role/Bute case; local key/cooldown adapter"
+    }
+   ]
+  },
+  {
+   "kind": 10,
+   "skills": [
+    {
+     "name": "SKILL_SOLDIER_STANCECHANGE",
+     "key": "F",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_SOLDIER_STANCECHANGE.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 5196,
+      "type": "Texture2D",
+      "name": "SKILL_SOLDIER_STANCECHANGE_d1e2ed59"
+     },
+     "ultimateAtlas": null,
+     "action": 0,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    }
+   ]
+  },
+  {
+   "kind": 11,
+   "skills": [
+    {
+     "name": "SKILL_SOLDIER_STANCECHANGE",
+     "key": "G",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_SOLDIER_STANCECHANGE.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 5196,
+      "type": "Texture2D",
+      "name": "SKILL_SOLDIER_STANCECHANGE_d1e2ed59"
+     },
+     "ultimateAtlas": null,
+     "action": 0,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    },
+    {
+     "name": "SKILL_TopMasterHero_GrenadeGravity",
+     "key": "4",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_TopMasterHero_GrenadeGravity.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 3691,
+      "type": "Texture2D",
+      "name": "SKILL_TopMasterHero_GrenadeGravity_d4593150"
+     },
+     "ultimateAtlas": null,
+     "action": 2,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    }
+   ]
+  },
+  {
+   "kind": 12,
+   "skills": [
+    {
+     "name": "Skill_SubtlyHero",
+     "key": "G",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/Skill_SubtlyHero.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 2696,
+      "type": "Texture2D",
+      "name": "Skill_SubtlyHero_6f49580d"
+     },
+     "ultimateAtlas": null,
+     "action": 2,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "CF AvengeDagger_ClientSkillPV state flow 0x5B..0x5E; native charge1..5s / cooldown10 / return3; G binding checked against published hero description"
+    }
+   ]
+  },
+  {
+   "kind": 13,
+   "skills": [
+    {
+     "name": "SKILL_MASTERHUNTER_DEFAULT_INVISIBLE",
+     "key": "F",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MASTERHUNTER_DEFAULT_INVISIBLE.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 6349,
+      "type": "Texture2D",
+      "name": "SKILL_MASTERHUNTER_DEFAULT_INVISIBLE_84576143"
+     },
+     "ultimateAtlas": null,
+     "action": 0,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    }
+   ]
+  },
+  {
+   "kind": 14,
+   "skills": [
+    {
+     "name": "SKILL_MECHANICHERO_DEFAULT_TURRET",
+     "key": "F",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MECHANICHERO_DEFAULT_TURRET.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 3335,
+      "type": "Texture2D",
+      "name": "SKILL_MECHANICHERO_DEFAULT_TURRET_9aa8f5e5"
+     },
+     "ultimateAtlas": {
+      "file_id": 0,
+      "path_id": 2751,
+      "type": "Texture2D",
+      "name": "SKILL_MECHANICHERO_ULTIMATE_TURRET_6eca8d3e"
+     },
+     "action": 0,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "Mechanic Woman F sentry / G Arcane; Nano4ModBase native skill IDs 6230 / 6229"
+    },
+    {
+     "name": "SKILL_MECHANICHERO_DEFAULT_ARCANE",
+     "key": "G",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MECHANICHERO_DEFAULT_ARCANE.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 3110,
+      "type": "Texture2D",
+      "name": "SKILL_MECHANICHERO_DEFAULT_ARCANE_8db24f60"
+     },
+     "ultimateAtlas": null,
+     "action": 2,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "Mechanic Woman F sentry / G Arcane; Nano4ModBase native skill IDs 6230 / 6229"
+    }
+   ]
+  },
+  {
+   "kind": 15,
+   "skills": [
+    {
+     "name": "SKILL_MASTERHUNTER_DEFAULT_INVISIBLE",
+     "key": "F",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MASTERHUNTER_DEFAULT_INVISIBLE.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 6349,
+      "type": "Texture2D",
+      "name": "SKILL_MASTERHUNTER_DEFAULT_INVISIBLE_84576143"
+     },
+     "ultimateAtlas": null,
+     "action": 0,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    },
+    {
+     "name": "SKILL_MASTERHERO_DEFAULT_SLASH",
+     "key": "R",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MASTERHERO_DEFAULT_SLASH.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 4383,
+      "type": "Texture2D",
+      "name": "SKILL_MASTERHERO_DEFAULT_SLASH_2eda1e4b"
+     },
+     "ultimateAtlas": null,
+     "action": 1,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    }
+   ]
+  },
+  {
+   "kind": 16,
+   "skills": [
+    {
+     "name": "SKILL_ASCETICHERO_DEFAULT_AEGIS",
+     "key": "F",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_ASCETICHERO_DEFAULT_AEGIS.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 5760,
+      "type": "Texture2D",
+      "name": "SKILL_ASCETICHERO_DEFAULT_AEGIS_7e681bf0"
+     },
+     "ultimateAtlas": null,
+     "action": 0,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    },
+    {
+     "name": "SKILL_MASTERHERO_DEFAULT_SLASH",
+     "key": "R",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MASTERHERO_DEFAULT_SLASH.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 4383,
+      "type": "Texture2D",
+      "name": "SKILL_MASTERHERO_DEFAULT_SLASH_2eda1e4b"
+     },
+     "ultimateAtlas": null,
+     "action": 1,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    }
+   ]
+  },
+  {
+   "kind": 17,
+   "skills": [
+    {
+     "name": "SKILL_BLAZEHERO_DEFAULT_COMBUSTION",
+     "key": "F",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_BLAZEHERO_DEFAULT_COMBUSTION.PNG",
+     "sourceVariantPath": "TEX/UI/NanoCraft/Skill/SKILL_BLAZEHERO_ULTIMATE_COMBUSTION.PNG",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 5128,
+      "type": "Texture2D",
+      "name": "SKILL_BLAZEHERO_DEFAULT_COMBUSTION_3a6c59c1"
+     },
+     "ultimateAtlas": {
+      "file_id": 0,
+      "path_id": 5711,
+      "type": "Texture2D",
+      "name": "SKILL_BLAZEHERO_ULTIMATE_COMBUSTION_88d89338"
+     },
+     "action": 0,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "CShell0x19911B0/0x18F5010 role/Bute case; local key/cooldown adapter"
+    },
+    {
+     "name": "SKILL_BLAZEHERO_DEFAULT_BLAZEWAVE",
+     "key": "R",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_BLAZEHERO_DEFAULT_BLAZEWAVE.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 3086,
+      "type": "Texture2D",
+      "name": "SKILL_BLAZEHERO_DEFAULT_BLAZEWAVE_0f92967c"
+     },
+     "ultimateAtlas": null,
+     "action": 1,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "CShell0x19911B0/0x18F5010 role/Bute case; local key/cooldown adapter"
+    }
+   ]
+  },
+  {
+   "kind": 18,
+   "skills": [
+    {
+     "name": "SKILL_SOLDIER_STANCECHANGE",
+     "key": "F",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_SOLDIER_STANCECHANGE.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 5196,
+      "type": "Texture2D",
+      "name": "SKILL_SOLDIER_STANCECHANGE_d1e2ed59"
+     },
+     "ultimateAtlas": null,
+     "action": 0,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    },
+    {
+     "name": "SKILL_TopMasterHero_GrenadeGravity",
+     "key": "4",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_TopMasterHero_GrenadeGravity.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 3691,
+      "type": "Texture2D",
+      "name": "SKILL_TopMasterHero_GrenadeGravity_d4593150"
+     },
+     "ultimateAtlas": null,
+     "action": 2,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    }
+   ]
+  },
+  {
+   "kind": 19,
+   "skills": [
+    {
+     "name": "SKILL_ASCETICHERO_DEFAULT_AEGIS",
+     "key": "F",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/SKILL_ASCETICHERO_DEFAULT_AEGIS.PNG",
+     "sourceVariantPath": "TEX/UI/NanoCraft/Skill/SKILL_ASCETICHERO_ULTIMATE_AEGIS.PNG",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 5760,
+      "type": "Texture2D",
+      "name": "SKILL_ASCETICHERO_DEFAULT_AEGIS_7e681bf0"
+     },
+     "ultimateAtlas": {
+      "file_id": 0,
+      "path_id": 2703,
+      "type": "Texture2D",
+      "name": "SKILL_ASCETICHERO_ULTIMATE_AEGIS_a40de8bc"
+     },
+     "action": 0,
+     "nativeRoleBindingVerified": 1,
+     "mappingEvidence": "CShell0x19911B0/0x18F5010 role/Bute case; local key/cooldown adapter"
+    },
+    {
+     "name": "SKILL_MASTERHERO_DEFAULT_SLASH",
+     "key": "R",
+     "sourcePath": "TEX/UI/NANO4_ABILITY/Skill/SKILL_MASTERHERO_DEFAULT_SLASH.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 4383,
+      "type": "Texture2D",
+      "name": "SKILL_MASTERHERO_DEFAULT_SLASH_2eda1e4b"
+     },
+     "ultimateAtlas": null,
+     "action": 1,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    }
+   ]
+  },
+  {
+   "kind": 20,
+   "skills": [
+    {
+     "name": "Skill_HumanheroTerminator",
+     "key": "F",
+     "sourcePath": "TEX/UI/NanoCraft/Skill/Skill_HumanheroTerminator.PNG",
+     "sourceVariantPath": "",
+     "iconAtlas": {
+      "file_id": 0,
+      "path_id": 2455,
+      "type": "Texture2D",
+      "name": "Skill_HumanheroTerminator_2cec59d8"
+     },
+     "ultimateAtlas": null,
+     "action": 0,
+     "nativeRoleBindingVerified": 0,
+     "mappingEvidence": "Original CF action art; shared action adapter for current local skill. Dedicated native role binding not recovered."
+    }
+   ]
+  }
+ ],
+ "gauge": {
+  "file_id": 0,
+  "path_id": 3319,
+  "type": "Texture2D",
+  "name": "GAUGE_00fe572a"
+ },
+ "gaugeBackground": {
+  "file_id": 0,
+  "path_id": 5761,
+  "type": "Texture2D",
+  "name": "GAUGEBG_34c468fa"
+ },
+ "keyF": {
+  "file_id": 0,
+  "path_id": 3786,
+  "type": "Texture2D",
+  "name": "Icon_Key_F_Off_63b8bfd5"
+ },
+ "keyR": null
+}

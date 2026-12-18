@@ -1,0 +1,940 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 27598520320,
+  "unresolved": true
+ },
+ "m_Name": "",
+ "entries": [
+  {
+   "id": "default",
+   "label": "Mặc định",
+   "gr": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 88600,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 87389,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": null,
+    "armMaterial": null,
+    "handMaterial": null,
+    "hpBackground": null,
+    "hpFill": null,
+    "hpLine": null
+   },
+   "bl": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 86641,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 86392,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": null,
+    "armMaterial": null,
+    "handMaterial": null,
+    "hpBackground": null,
+    "hpFill": null,
+    "hpLine": null
+   }
+  },
+  {
+   "id": "SOV",
+   "label": "SOV",
+   "gr": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 86534,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 86131,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85041,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 213,
+     "type": "Material",
+     "name": "SOV_GR_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 214,
+     "type": "Material",
+     "name": "SOV_GR_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 24930,
+     "type": "Sprite",
+     "name": "HP_FBG_ROSE.DTX"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 24977,
+     "type": "Sprite",
+     "name": "HP_FBGEFFECT_ROSE.DTX"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 25027,
+     "type": "Sprite",
+     "name": "HP_FLINE_ROSE.DTX"
+    }
+   },
+   "bl": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 85689,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 86322,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85040,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 211,
+     "type": "Material",
+     "name": "SOV_BL_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 212,
+     "type": "Material",
+     "name": "SOV_BL_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 24930,
+     "type": "Sprite",
+     "name": "HP_FBG_ROSE.DTX"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 24977,
+     "type": "Sprite",
+     "name": "HP_FBGEFFECT_ROSE.DTX"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 25027,
+     "type": "Sprite",
+     "name": "HP_FLINE_ROSE.DTX"
+    }
+   }
+  },
+  {
+   "id": "MOS",
+   "label": "MOS",
+   "gr": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 87161,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 86476,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85039,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 209,
+     "type": "Material",
+     "name": "MOS_GR_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 210,
+     "type": "Material",
+     "name": "MOS_GR_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 24796,
+     "type": "Sprite",
+     "name": "HP_FBG_MOS.DTX"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 25068,
+     "type": "Sprite",
+     "name": "HP_FBGEFFECT_MOS.DTX"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 24882,
+     "type": "Sprite",
+     "name": "HP_FLINE_MOS.DTX"
+    }
+   },
+   "bl": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 88054,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 85760,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85038,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 207,
+     "type": "Material",
+     "name": "MOS_BL_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 208,
+     "type": "Material",
+     "name": "MOS_BL_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 24796,
+     "type": "Sprite",
+     "name": "HP_FBG_MOS.DTX"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 25068,
+     "type": "Sprite",
+     "name": "HP_FBGEFFECT_MOS.DTX"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 24882,
+     "type": "Sprite",
+     "name": "HP_FLINE_MOS.DTX"
+    }
+   }
+  },
+  {
+   "id": "SWAT_Elite",
+   "label": "SWAT Elite",
+   "gr": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 86449,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 87178,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85039,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 217,
+     "type": "Material",
+     "name": "SWAT_Elite_GR_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 218,
+     "type": "Material",
+     "name": "SWAT_Elite_GR_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 24845,
+     "type": "Sprite",
+     "name": "HP_FBG_SWAT-ELITE.DTX"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 24817,
+     "type": "Sprite",
+     "name": "HP_FBGEFFECT_SWAT-ELITE.DTX"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 25013,
+     "type": "Sprite",
+     "name": "HP_FLINE_SWAT-ELITE.DTX"
+    }
+   },
+   "bl": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 88137,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 86000,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85038,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 215,
+     "type": "Material",
+     "name": "SWAT_Elite_BL_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 216,
+     "type": "Material",
+     "name": "SWAT_Elite_BL_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 24845,
+     "type": "Sprite",
+     "name": "HP_FBG_SWAT-ELITE.DTX"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 24817,
+     "type": "Sprite",
+     "name": "HP_FBGEFFECT_SWAT-ELITE.DTX"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 25013,
+     "type": "Sprite",
+     "name": "HP_FLINE_SWAT-ELITE.DTX"
+    }
+   }
+  },
+  {
+   "id": "Ixions",
+   "label": "Ixions",
+   "gr": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 88165,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 87657,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85039,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 205,
+     "type": "Material",
+     "name": "Ixions_GR_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 206,
+     "type": "Material",
+     "name": "Ixions_GR_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 25066,
+     "type": "Sprite",
+     "name": "HP_FBG_Ixions.DTX"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 25014,
+     "type": "Sprite",
+     "name": "HP_FBGEFFECT_Ixions.DTX"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 24764,
+     "type": "Sprite",
+     "name": "HP_FLINE_Ixions.DTX"
+    }
+   },
+   "bl": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 88250,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 86183,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85038,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 203,
+     "type": "Material",
+     "name": "Ixions_BL_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 204,
+     "type": "Material",
+     "name": "Ixions_BL_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 25066,
+     "type": "Sprite",
+     "name": "HP_FBG_Ixions.DTX"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 25014,
+     "type": "Sprite",
+     "name": "HP_FBGEFFECT_Ixions.DTX"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 24764,
+     "type": "Sprite",
+     "name": "HP_FLINE_Ixions.DTX"
+    }
+   }
+  },
+  {
+   "id": "BOPE",
+   "label": "BOPE",
+   "gr": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 86115,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 85746,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85039,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 189,
+     "type": "Material",
+     "name": "BOPE_GR_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 190,
+     "type": "Material",
+     "name": "BOPE_GR_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 24970,
+     "type": "Sprite",
+     "name": "HP_FBG_BOPE.DTX"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 24809,
+     "type": "Sprite",
+     "name": "HP_FEFFECT_BOPE.DTX"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 24911,
+     "type": "Sprite",
+     "name": "HP_FLINE_BOPE.DTX"
+    }
+   },
+   "bl": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 86625,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 86296,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85038,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 187,
+     "type": "Material",
+     "name": "BOPE_BL_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 188,
+     "type": "Material",
+     "name": "BOPE_BL_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 24970,
+     "type": "Sprite",
+     "name": "HP_FBG_BOPE.DTX"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 24809,
+     "type": "Sprite",
+     "name": "HP_FEFFECT_BOPE.DTX"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 24911,
+     "type": "Sprite",
+     "name": "HP_FLINE_BOPE.DTX"
+    }
+   }
+  },
+  {
+   "id": "FoxHowl",
+   "label": "FOX",
+   "gr": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 86151,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 87735,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85041,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 197,
+     "type": "Material",
+     "name": "FoxHowl_GR_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 198,
+     "type": "Material",
+     "name": "FoxHowl_GR_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 25019,
+     "type": "Sprite",
+     "name": "HP_FBG_FOXHOWL.DTX"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 24932,
+     "type": "Sprite",
+     "name": "HP_FBGEFFECT_FOXHOWL.DTX"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 24973,
+     "type": "Sprite",
+     "name": "HP_FLINE_FOXHOWL.DTX"
+    }
+   },
+   "bl": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 87781,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 86238,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85040,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 195,
+     "type": "Material",
+     "name": "FoxHowl_BL_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 196,
+     "type": "Material",
+     "name": "FoxHowl_BL_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 25019,
+     "type": "Sprite",
+     "name": "HP_FBG_FOXHOWL.DTX"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 24932,
+     "type": "Sprite",
+     "name": "HP_FBGEFFECT_FOXHOWL.DTX"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 24973,
+     "type": "Sprite",
+     "name": "HP_FLINE_FOXHOWL.DTX"
+    }
+   }
+  },
+  {
+   "id": "DX",
+   "label": "DX",
+   "gr": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 86517,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 87930,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85041,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 193,
+     "type": "Material",
+     "name": "DX_GR_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 194,
+     "type": "Material",
+     "name": "DX_GR_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 24962,
+     "type": "Sprite",
+     "name": "hp_fbg_dx.dtx"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 24894,
+     "type": "Sprite",
+     "name": "hp_feffect_dx.dtx"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 24832,
+     "type": "Sprite",
+     "name": "hp_fline_dx.dtx"
+    }
+   },
+   "bl": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 87923,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 88561,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85040,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 191,
+     "type": "Material",
+     "name": "DX_BL_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 192,
+     "type": "Material",
+     "name": "DX_BL_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 24962,
+     "type": "Sprite",
+     "name": "hp_fbg_dx.dtx"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 24894,
+     "type": "Sprite",
+     "name": "hp_feffect_dx.dtx"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 24832,
+     "type": "Sprite",
+     "name": "hp_fline_dx.dtx"
+    }
+   }
+  },
+  {
+   "id": "GSG9",
+   "label": "GSG9",
+   "gr": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 85869,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 88592,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85039,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 201,
+     "type": "Material",
+     "name": "GSG9_GR_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 202,
+     "type": "Material",
+     "name": "GSG9_GR_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 25097,
+     "type": "Sprite",
+     "name": "hp_fbg_gsg9.dtx"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 24937,
+     "type": "Sprite",
+     "name": "hp_fbgeffect_gsg9.dtx"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 25006,
+     "type": "Sprite",
+     "name": "hp_fline_gsg9.dtx"
+    }
+   },
+   "bl": {
+    "bot": {
+     "file_id": 0,
+     "path_id": 87626,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFBots.CFBotAgent"
+    },
+    "legs": {
+     "file_id": 0,
+     "path_id": 86213,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFPlayerLegModel"
+    },
+    "arms": {
+     "file_id": 0,
+     "path_id": 85038,
+     "type": "MonoBehaviour",
+     "name": "",
+     "script_class": "CFArmModelSkin"
+    },
+    "armMaterial": {
+     "file_id": 0,
+     "path_id": 199,
+     "type": "Material",
+     "name": "GSG9_BL_Arm"
+    },
+    "handMaterial": {
+     "file_id": 0,
+     "path_id": 200,
+     "type": "Material",
+     "name": "GSG9_BL_Hand"
+    },
+    "hpBackground": {
+     "file_id": 0,
+     "path_id": 25097,
+     "type": "Sprite",
+     "name": "hp_fbg_gsg9.dtx"
+    },
+    "hpFill": {
+     "file_id": 0,
+     "path_id": 24937,
+     "type": "Sprite",
+     "name": "hp_fbgeffect_gsg9.dtx"
+    },
+    "hpLine": {
+     "file_id": 0,
+     "path_id": 25006,
+     "type": "Sprite",
+     "name": "hp_fline_gsg9.dtx"
+    }
+   }
+  }
+ ]
+}

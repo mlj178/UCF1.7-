@@ -1,0 +1,106 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "Audio_14_Hands_PV-MechanicWomanHero_Arcane_WOMAN_GR",
+ "family": "MechanicWomanHero",
+ "sourceMappingEvidence": "Native event roles retained; supplementary WAV families matched by explicit hero prefix; firearm shots stay on gameplay actor to prevent doubles.",
+ "sourceClips": [
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/MechaWHeroBroadSword_ATT_1.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23957,
+    "type": "AudioClip",
+    "name": "MechaWHeroBroadSword_ATT_1"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/MechaWHeroBroadSword_ATT_2.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24444,
+    "type": "AudioClip",
+    "name": "MechaWHeroBroadSword_ATT_2"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/MechaWHeroBroadSword_ATT_3.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24498,
+    "type": "AudioClip",
+    "name": "MechaWHeroBroadSword_ATT_3"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroWeapons/Audio/MechaWHeroBroadSword_Select.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24053,
+    "type": "AudioClip",
+    "name": "MechaWHeroBroadSword_Select"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/MechaWHeroBroadSword_ATT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24634,
+    "type": "AudioClip",
+    "name": "MechaWHeroBroadSword_ATT_1"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/MechaWHeroBroadSword_ATT_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23966,
+    "type": "AudioClip",
+    "name": "MechaWHeroBroadSword_ATT_2"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/MechaWHeroBroadSword_ATT_3.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24435,
+    "type": "AudioClip",
+    "name": "MechaWHeroBroadSword_ATT_3"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/HeroesExpanded/Audio/MechaWHeroBroadSword_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24122,
+    "type": "AudioClip",
+    "name": "MechaWHeroBroadSword_Select"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24053,
+     "type": "AudioClip",
+     "name": "MechaWHeroBroadSword_Select"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24122,
+     "type": "AudioClip",
+     "name": "MechaWHeroBroadSword_Select"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

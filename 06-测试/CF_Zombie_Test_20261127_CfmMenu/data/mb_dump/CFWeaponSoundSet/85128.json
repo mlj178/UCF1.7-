@@ -1,0 +1,64 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "Audio_2_Hands_WomanHumanBoss",
+ "family": "WomanHumanBoss",
+ "sourceMappingEvidence": "Native event roles retained; supplementary WAV families matched by explicit hero prefix; firearm shots stay on gameplay actor to prevent doubles.",
+ "sourceClips": [
+  {
+   "sourcePath": "Assets/CFNano/Heroes/Audio/Dual-Axe_ATTACK_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24215,
+    "type": "AudioClip",
+    "name": "Dual-Axe_ATTACK_1"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Heroes/Audio/Dual-Axe_ATTACK_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24275,
+    "type": "AudioClip",
+    "name": "Dual-Axe_ATTACK_2"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Heroes/Audio/Dual-Axe_ATTACK_3.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24635,
+    "type": "AudioClip",
+    "name": "Dual-Axe_ATTACK_3"
+   }
+  },
+  {
+   "sourcePath": "SOUNDS/WEAPONS/Dual-Axe_SELECT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24003,
+    "type": "AudioClip",
+    "name": "Dual-Axe_SELECT"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24003,
+     "type": "AudioClip",
+     "name": "Dual-Axe_SELECT"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": "\f"
+}

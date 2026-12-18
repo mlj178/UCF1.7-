@@ -1,0 +1,72 @@
+{
+ "m_GameObject": {
+  "file_id": 0,
+  "path_id": 49131,
+  "type": "GameObject",
+  "name": "Ixions_BL"
+ },
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 17230200832,
+  "unresolved": true
+ },
+ "m_Name": "",
+ "character": {
+  "file_id": 0,
+  "path_id": 86090,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "CFPort.CFCharacterPlayer"
+ },
+ "model": {
+  "file_id": 0,
+  "path_id": 77112,
+  "type": "Transform",
+  "name": ""
+ },
+ "muzzle": {
+  "file_id": 0,
+  "path_id": 72519,
+  "type": "Transform",
+  "name": ""
+ },
+ "flashMaterials": [
+  {
+   "file_id": 0,
+   "path_id": 1679,
+   "type": "Material",
+   "name": "M16-MUZZLE-FLASH-V0-2.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 1680,
+   "type": "Material",
+   "name": "M16-MUZZLE-FLASH-V1-1.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 1681,
+   "type": "Material",
+   "name": "M16-MUZZLE-FLASH-V2-1.DTX"
+  }
+ ],
+ "sounds": {
+  "file_id": 0,
+  "path_id": 85521,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "CFWeaponSoundSet"
+ },
+ "useSourceSocket": 1,
+ "sourceSocketPosition": {
+  "x": 0.0,
+  "y": 0.0,
+  "z": 0.0
+ },
+ "sourceSocketEuler": {
+  "x": 90.0,
+  "y": 1.001791224553017e-05,
+  "z": 0.0
+ }
+}

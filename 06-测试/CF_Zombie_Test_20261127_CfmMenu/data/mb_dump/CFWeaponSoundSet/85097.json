@@ -1,0 +1,168 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "GatlingGunSounds",
+ "family": "GatlingGun",
+ "sourceMappingEvidence": "WeaponSourceAssetLinks records 166, 390 and 391",
+ "sourceClips": [
+  {
+   "sourcePath": "Assets/CFNano/Audio\\M136_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24000,
+    "type": "AudioClip",
+    "name": "M136_CLIPIN"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Audio\\M136_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24410,
+    "type": "AudioClip",
+    "name": "M136_CLIPOUT"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Audio\\M136_OFF.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24112,
+    "type": "AudioClip",
+    "name": "M136_OFF"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Audio\\M136_ON.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24367,
+    "type": "AudioClip",
+    "name": "M136_ON"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Audio\\M136_RELOAD.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24618,
+    "type": "AudioClip",
+    "name": "M136_RELOAD"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Audio\\M136_SELECT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24555,
+    "type": "AudioClip",
+    "name": "M136_SELECT"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Audio\\M136_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24339,
+    "type": "AudioClip",
+    "name": "M136_SHOOT_1"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24339,
+     "type": "AudioClip",
+     "name": "M136_SHOOT_1"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24555,
+     "type": "AudioClip",
+     "name": "M136_SELECT"
+    }
+   ]
+  },
+  {
+   "role": "Reload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24618,
+     "type": "AudioClip",
+     "name": "M136_RELOAD"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24618,
+     "type": "AudioClip",
+     "name": "M136_RELOAD"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24410,
+     "type": "AudioClip",
+     "name": "M136_CLIPOUT"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24000,
+     "type": "AudioClip",
+     "name": "M136_CLIPIN"
+    }
+   ]
+  },
+  {
+   "role": "WeaponBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24555,
+     "type": "AudioClip",
+     "name": "M136_SELECT"
+    }
+   ]
+  },
+  {
+   "role": "WeaponDelBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24367,
+     "type": "AudioClip",
+     "name": "M136_ON"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

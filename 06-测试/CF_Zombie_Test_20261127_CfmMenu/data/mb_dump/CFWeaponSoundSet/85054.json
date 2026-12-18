@@ -1,0 +1,57 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "DevilSounds",
+ "family": "DevilHunter",
+ "sourceMappingEvidence": "Native DevilHunter WAV family and PV WeaponReload/select key; actor owns ShotSoundStart.",
+ "sourceClips": [
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/devilhunter_select.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24225,
+    "type": "AudioClip",
+    "name": "devilhunter_select"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/BladeHunter/Audio/devilhunter_hit.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24588,
+    "type": "AudioClip",
+    "name": "devilhunter_hit"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24225,
+     "type": "AudioClip",
+     "name": "devilhunter_select"
+    }
+   ]
+  },
+  {
+   "role": "DevilHit",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24588,
+     "type": "AudioClip",
+     "name": "devilhunter_hit"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": "\f"
+}

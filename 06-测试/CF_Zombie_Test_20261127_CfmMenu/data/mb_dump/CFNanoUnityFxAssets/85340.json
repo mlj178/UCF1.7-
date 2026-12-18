@@ -1,0 +1,7724 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23018340352,
+  "unresolved": true
+ },
+ "m_Name": "CFNanoUnityFX",
+ "attributes": [
+  {
+   "id": 0,
+   "name": "基因变异",
+   "description": "缩短技能冷却时间。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 5584,
+    "type": "Texture2D",
+    "name": "1000196_RandomAttribute_Icon_Gene"
+   }
+  },
+  {
+   "id": 1,
+   "name": "末日降临",
+   "description": "首波生化全部作为终结者登场。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 4544,
+    "type": "Texture2D",
+    "name": "1000157_RandomAttribute_Icon_Terminator"
+   }
+  },
+  {
+   "id": 2,
+   "name": "过度增长",
+   "description": "进化时，获得额外HP。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 3238,
+    "type": "Texture2D",
+    "name": "1000663_RandomAttribute_Icon_Upgrade"
+   }
+  },
+  {
+   "id": 3,
+   "name": "硬化",
+   "description": "减少受到的所有伤害。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 2722,
+    "type": "Texture2D",
+    "name": "1000664_RandomAttribute_Icon_Strong"
+   }
+  },
+  {
+   "id": 4,
+   "name": "补给防御",
+   "description": "获取补给箱时增加防御力。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 3084,
+    "type": "Texture2D",
+    "name": "1000665_RandomAttribute_Icon_Armor"
+   }
+  },
+  {
+   "id": 5,
+   "name": "钢铁利爪",
+   "description": "生化幽灵的攻击力与\\n攻击范围增加",
+   "icon": {
+    "file_id": 0,
+    "path_id": 3024,
+    "type": "Texture2D",
+    "name": "1000666_RandomAttribute_Icon_Nail"
+   }
+  },
+  {
+   "id": 6,
+   "name": "感染经验值",
+   "description": "成功感染后，自身攻击力与\\nHP都会增加。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 3772,
+    "type": "Texture2D",
+    "name": "1000667_RandomAttribute_Icon_InfectExp"
+   }
+  },
+  {
+   "id": 7,
+   "name": "沸血",
+   "description": "获取补给箱时，获得\\n移速和攻速加成。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 4396,
+    "type": "Texture2D",
+    "name": "1000668_RandomAttribute_Icon_Hot"
+   }
+  },
+  {
+   "id": 8,
+   "name": "终结者出现",
+   "description": "额外提供红色补给箱。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 6510,
+    "type": "Texture2D",
+    "name": "1000669_RandomAttribute_Icon_EvilBox"
+   }
+  },
+  {
+   "id": 9,
+   "name": "不死契约",
+   "description": "死亡时出现墓碑，\\n一段时间后复活。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 2074,
+    "type": "Texture2D",
+    "name": "1000670_RandomAttribute_Icon_Grave"
+   }
+  },
+  {
+   "id": 10,
+   "name": "救世主",
+   "description": "回合开始时，救世主英雄登场。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 4545,
+    "type": "Texture2D",
+    "name": "1000671_RandomAttribute_Icon_Savior"
+   }
+  },
+  {
+   "id": 11,
+   "name": "致命一击",
+   "description": "击杀生化幽灵后，攻击力会增加。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 3050,
+    "type": "Texture2D",
+    "name": "1000203_RandomAttribute_Icon_KillNano"
+   }
+  },
+  {
+   "id": 12,
+   "name": "连发手雷",
+   "description": "提高手雷携带数量和攻击力。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 2063,
+    "type": "Texture2D",
+    "name": "1000672_RandomAttribute_Icon_Grenade"
+   }
+  },
+  {
+   "id": 13,
+   "name": "强力补给",
+   "description": "获取补给箱时增加攻击力\\n可叠加",
+   "icon": {
+    "file_id": 0,
+    "path_id": 2647,
+    "type": "Texture2D",
+    "name": "1000673_RandomAttribute_Icon_Supply"
+   }
+  },
+  {
+   "id": 14,
+   "name": "无限弹药",
+   "description": "无限弹药。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 5837,
+    "type": "Texture2D",
+    "name": "1000674_RandomAttribute_Icon_Ammo"
+   }
+  },
+  {
+   "id": 15,
+   "name": "快速装弹",
+   "description": "加快佣兵装弹速度。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 3979,
+    "type": "Texture2D",
+    "name": "1000675_RandomAttribute_Icon_Reload"
+   }
+  },
+  {
+   "id": 16,
+   "name": "绝命生还",
+   "description": "所有佣兵均可使用特殊技能。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 5819,
+    "type": "Texture2D",
+    "name": "1000676_RandomAttribute_Icon_Shield"
+   }
+  },
+  {
+   "id": 17,
+   "name": "特工",
+   "description": "所有佣兵均可使用特殊技能。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 6495,
+    "type": "Texture2D",
+    "name": "1000677_RandomAttribute_Icon_Speed"
+   }
+  },
+  {
+   "id": 18,
+   "name": "英雄出现",
+   "description": "额外提供蓝色补给箱。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 2044,
+    "type": "Texture2D",
+    "name": "1000678_RandomAttribute_Icon_HeroBox"
+   }
+  },
+  {
+   "id": 19,
+   "name": "致命攻击",
+   "description": "适用暴击伤害。",
+   "icon": {
+    "file_id": 0,
+    "path_id": 2527,
+    "type": "Texture2D",
+    "name": "1000679_RandomAttribute_Icon_Critical"
+   }
+  }
+ ],
+ "supplyFal": {
+  "file_id": 0,
+  "path_id": 85094,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "cowsins.Weapon_SO"
+ },
+ "effects": [
+  {
+   "name": "MasterHeroSkill_Debuff",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 42227,
+    "type": "GameObject",
+    "name": "MasterHeroSkill_Debuff"
+   }
+  },
+  {
+   "name": "PV_MasterHero_skill_trail1",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 33501,
+    "type": "GameObject",
+    "name": "PV_MasterHero_skill_trail1"
+   }
+  },
+  {
+   "name": "vvip_speedmove_end",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 27493,
+    "type": "GameObject",
+    "name": "vvip_speedmove_end"
+   }
+  },
+  {
+   "name": "AsceticHero_Exp",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 29685,
+    "type": "GameObject",
+    "name": "AsceticHero_Exp"
+   }
+  },
+  {
+   "name": "AsceticHero_Shield_Start1",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 45578,
+    "type": "GameObject",
+    "name": "AsceticHero_Shield_Start1"
+   }
+  },
+  {
+   "name": "PV_ai_ui_speedmove_wind_01",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 41306,
+    "type": "GameObject",
+    "name": "PV_ai_ui_speedmove_wind_01"
+   }
+  },
+  {
+   "name": "Shield_DemonTer",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 43704,
+    "type": "GameObject",
+    "name": "Shield_DemonTer"
+   }
+  },
+  {
+   "name": "AsceticHero_Shield1",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 38254,
+    "type": "GameObject",
+    "name": "AsceticHero_Shield1"
+   }
+  },
+  {
+   "name": "PV_MasterHero_skill_trail3",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 41744,
+    "type": "GameObject",
+    "name": "PV_MasterHero_skill_trail3"
+   }
+  },
+  {
+   "name": "PV_MasterHero_skill_trail2",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 33858,
+    "type": "GameObject",
+    "name": "PV_MasterHero_skill_trail2"
+   }
+  },
+  {
+   "name": "PV_MasterHero_skill_trail4",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 31503,
+    "type": "GameObject",
+    "name": "PV_MasterHero_skill_trail4"
+   }
+  },
+  {
+   "name": "SFX_DemonSpeedUp",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 34578,
+    "type": "GameObject",
+    "name": "SFX_DemonSpeedUp"
+   }
+  },
+  {
+   "name": "SFX_NanoSpeedUp",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 31572,
+    "type": "GameObject",
+    "name": "SFX_NanoSpeedUp"
+   }
+  },
+  {
+   "name": "3rd_EviTer_FireBall",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 43120,
+    "type": "GameObject",
+    "name": "3rd_EviTer_FireBall"
+   }
+  },
+  {
+   "name": "PV_MasterHero_skill_final",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 48152,
+    "type": "GameObject",
+    "name": "PV_MasterHero_skill_final"
+   }
+  },
+  {
+   "name": "vvip_speedmove_start",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 33978,
+    "type": "GameObject",
+    "name": "vvip_speedmove_start"
+   }
+  },
+  {
+   "name": "AsceticHero_Shield2",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 41010,
+    "type": "GameObject",
+    "name": "AsceticHero_Shield2"
+   }
+  },
+  {
+   "name": "AsceticHero_Shield_Start2",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 35605,
+    "type": "GameObject",
+    "name": "AsceticHero_Shield_Start2"
+   }
+  },
+  {
+   "name": "SFX_GoldShield",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 35674,
+    "type": "GameObject",
+    "name": "SFX_GoldShield"
+   }
+  },
+  {
+   "name": "UnitySupplyNanoExplosion",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 47267,
+    "type": "GameObject",
+    "name": "UnitySupplyNanoExplosion"
+   }
+  },
+  {
+   "name": "UnitySupplyStunExplosion",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 44497,
+    "type": "GameObject",
+    "name": "UnitySupplyStunExplosion"
+   }
+  },
+  {
+   "name": "UnityNanoAbsorbGauge",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 49383,
+    "type": "GameObject",
+    "name": "UnityNanoAbsorbGauge"
+   }
+  },
+  {
+   "name": "UnitySupplyRocketExplosion",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 40053,
+    "type": "GameObject",
+    "name": "UnitySupplyRocketExplosion"
+   }
+  },
+  {
+   "name": "UnitySupplyAT4Rocket",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 26412,
+    "type": "GameObject",
+    "name": "UnitySupplyAT4Rocket"
+   }
+  },
+  {
+   "name": "UnitySupplyAT4Trail",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 49825,
+    "type": "GameObject",
+    "name": "UnitySupplyAT4Trail"
+   }
+  },
+  {
+   "name": "UnityEvilChargePV",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 26875,
+    "type": "GameObject",
+    "name": "UnityEvilChargePV"
+   }
+  },
+  {
+   "name": "UnityEvilChargeCV",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 42795,
+    "type": "GameObject",
+    "name": "UnityEvilChargeCV"
+   }
+  },
+  {
+   "name": "UnityMasterSwordR",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 41455,
+    "type": "GameObject",
+    "name": "UnityMasterSwordR"
+   }
+  },
+  {
+   "name": "UnityMasterSwordL",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 43534,
+    "type": "GameObject",
+    "name": "UnityMasterSwordL"
+   }
+  },
+  {
+   "name": "UnityAsceticL1",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 38095,
+    "type": "GameObject",
+    "name": "UnityAsceticL1"
+   }
+  },
+  {
+   "name": "UnityAsceticL2",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 32609,
+    "type": "GameObject",
+    "name": "UnityAsceticL2"
+   }
+  },
+  {
+   "name": "UnityAsceticR1",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 34855,
+    "type": "GameObject",
+    "name": "UnityAsceticR1"
+   }
+  },
+  {
+   "name": "UnityAsceticR2",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 28351,
+    "type": "GameObject",
+    "name": "UnityAsceticR2"
+   }
+  },
+  {
+   "name": "UnityEvilIdleR",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 40950,
+    "type": "GameObject",
+    "name": "UnityEvilIdleR"
+   }
+  },
+  {
+   "name": "UnityEvilIdleL",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 44724,
+    "type": "GameObject",
+    "name": "UnityEvilIdleL"
+   }
+  },
+  {
+   "name": "UnityTombstone",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 46575,
+    "type": "GameObject",
+    "name": "UnityTombstone"
+   }
+  },
+  {
+   "name": "UnityTombstoneSmoke",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 51409,
+    "type": "GameObject",
+    "name": "UnityTombstoneSmoke"
+   }
+  },
+  {
+   "name": "UnityGoldShieldScreen",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 45132,
+    "type": "GameObject",
+    "name": "UnityGoldShieldScreen"
+   }
+  },
+  {
+   "name": "UnityGoldShieldButton",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 41663,
+    "type": "GameObject",
+    "name": "UnityGoldShieldButton"
+   }
+  },
+  {
+   "name": "UnitySPAgentButton",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 48224,
+    "type": "GameObject",
+    "name": "UnitySPAgentButton"
+   }
+  },
+  {
+   "name": "UnityAttributeHUD",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 34409,
+    "type": "GameObject",
+    "name": "UnityAttributeHUD"
+   }
+  },
+  {
+   "name": "UnityGoldShieldWorld",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 42278,
+    "type": "GameObject",
+    "name": "UnityGoldShieldWorld"
+   }
+  },
+  {
+   "name": "UnitySPAgentWind",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 42571,
+    "type": "GameObject",
+    "name": "UnitySPAgentWind"
+   }
+  },
+  {
+   "name": "UnityWorld_Hero_Fire",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 43128,
+    "type": "GameObject",
+    "name": "UnityWorld_Hero_Fire"
+   }
+  },
+  {
+   "name": "UnityWorld_3rd_GrandTerminator_Hand",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 48628,
+    "type": "GameObject",
+    "name": "UnityWorld_3rd_GrandTerminator_Hand"
+   }
+  },
+  {
+   "name": "UnityWorld_Oro_Ink",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 35020,
+    "type": "GameObject",
+    "name": "UnityWorld_Oro_Ink"
+   }
+  },
+  {
+   "name": "UnityWorld_3rd_GrandTerminator_Back",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 31214,
+    "type": "GameObject",
+    "name": "UnityWorld_3rd_GrandTerminator_Back"
+   }
+  },
+  {
+   "name": "UnityWorld_Oro_Nano",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 41265,
+    "type": "GameObject",
+    "name": "UnityWorld_Oro_Nano"
+   }
+  },
+  {
+   "name": "UnityWorld_Terminator_Foot",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 33163,
+    "type": "GameObject",
+    "name": "UnityWorld_Terminator_Foot"
+   }
+  },
+  {
+   "name": "UnityWorld_Oro_Hulk",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 49820,
+    "type": "GameObject",
+    "name": "UnityWorld_Oro_Hulk"
+   }
+  },
+  {
+   "name": "UnityWorld_Oro_Nurse",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 48684,
+    "type": "GameObject",
+    "name": "UnityWorld_Oro_Nurse"
+   }
+  },
+  {
+   "name": "UnityWorld_Oro_EvilTerminator",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 28516,
+    "type": "GameObject",
+    "name": "UnityWorld_Oro_EvilTerminator"
+   }
+  },
+  {
+   "name": "UnityWorld_Terminator_EyeTrail",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 38427,
+    "type": "GameObject",
+    "name": "UnityWorld_Terminator_EyeTrail"
+   }
+  },
+  {
+   "name": "UnityWorld_MasterHero_Light",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 25429,
+    "type": "GameObject",
+    "name": "UnityWorld_MasterHero_Light"
+   }
+  },
+  {
+   "name": "UnityWorld_Terminator_Energy",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 32136,
+    "type": "GameObject",
+    "name": "UnityWorld_Terminator_Energy"
+   }
+  },
+  {
+   "name": "UnityWorld_oro_MechanicHero",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 35077,
+    "type": "GameObject",
+    "name": "UnityWorld_oro_MechanicHero"
+   }
+  },
+  {
+   "name": "UnityGroup_MasterHero_trail_01_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 45991,
+    "type": "GameObject",
+    "name": "UnityGroup_MasterHero_trail_01_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MasterHero_trail_02_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 38481,
+    "type": "GameObject",
+    "name": "UnityGroup_MasterHero_trail_02_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MasterHero_trail_03_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 51302,
+    "type": "GameObject",
+    "name": "UnityGroup_MasterHero_trail_03_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MasterHero_trail_04_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 45007,
+    "type": "GameObject",
+    "name": "UnityGroup_MasterHero_trail_04_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MasterHero_trail_bs01_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 31471,
+    "type": "GameObject",
+    "name": "UnityGroup_MasterHero_trail_bs01_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MasterHero_trail_bs02_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 35065,
+    "type": "GameObject",
+    "name": "UnityGroup_MasterHero_trail_bs02_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MasterHero_skill_01_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 42706,
+    "type": "GameObject",
+    "name": "UnityGroup_MasterHero_skill_01_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MasterHero_skill_02_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 46345,
+    "type": "GameObject",
+    "name": "UnityGroup_MasterHero_skill_02_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MasterHero_skill_03_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 26205,
+    "type": "GameObject",
+    "name": "UnityGroup_MasterHero_skill_03_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MasterHero_skill_03_1",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 49157,
+    "type": "GameObject",
+    "name": "UnityGroup_MasterHero_skill_03_1"
+   }
+  },
+  {
+   "name": "UnityGroup_MasterHero_skill_04_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 45749,
+    "type": "GameObject",
+    "name": "UnityGroup_MasterHero_skill_04_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MasterHero_skill_04_1",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 34167,
+    "type": "GameObject",
+    "name": "UnityGroup_MasterHero_skill_04_1"
+   }
+  },
+  {
+   "name": "UnityGroup_MasterHero_skill_04_2",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 25906,
+    "type": "GameObject",
+    "name": "UnityGroup_MasterHero_skill_04_2"
+   }
+  },
+  {
+   "name": "UnityGroup_PV_AsceticHero_cb_1_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 34441,
+    "type": "GameObject",
+    "name": "UnityGroup_PV_AsceticHero_cb_1_0"
+   }
+  },
+  {
+   "name": "UnityGroup_PV_AsceticHero_cb_2_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 36305,
+    "type": "GameObject",
+    "name": "UnityGroup_PV_AsceticHero_cb_2_0"
+   }
+  },
+  {
+   "name": "UnityGroup_PV_AsceticHero_cb_3_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 37567,
+    "type": "GameObject",
+    "name": "UnityGroup_PV_AsceticHero_cb_3_0"
+   }
+  },
+  {
+   "name": "UnityGroup_PV_AsceticHero_cb_4_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 42504,
+    "type": "GameObject",
+    "name": "UnityGroup_PV_AsceticHero_cb_4_0"
+   }
+  },
+  {
+   "name": "UnityGroup_PV_AsceticHero_bs_1_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 51523,
+    "type": "GameObject",
+    "name": "UnityGroup_PV_AsceticHero_bs_1_0"
+   }
+  },
+  {
+   "name": "UnityGroup_PV_AsceticHero_bs_2_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 29466,
+    "type": "GameObject",
+    "name": "UnityGroup_PV_AsceticHero_bs_2_0"
+   }
+  },
+  {
+   "name": "UnityGroup_PV_AsceticHero_bs_3_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 39923,
+    "type": "GameObject",
+    "name": "UnityGroup_PV_AsceticHero_bs_3_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_AsceticHero_Combo_Shine_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 38817,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_AsceticHero_Combo_Shine_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_AsceticHero_Combo_Shine_1",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 44056,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_AsceticHero_Combo_Shine_1"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_AsceticHero_Combo1_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 39355,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_AsceticHero_Combo1_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_AsceticHero_Combo2_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 34358,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_AsceticHero_Combo2_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_AsceticHero_Combo3_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 44903,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_AsceticHero_Combo3_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_AsceticHero_Combo4_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 25996,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_AsceticHero_Combo4_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_AsceticHero_Bigshot_Shine_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 35767,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_AsceticHero_Bigshot_Shine_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_AsceticHero_Bigshot_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 25836,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_AsceticHero_Bigshot_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_MasterHero_Skill1_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 50597,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_MasterHero_Skill1_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_MasterHero_Skill2_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 52503,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_MasterHero_Skill2_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_MasterHero_Skill3_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 27634,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_MasterHero_Skill3_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_MasterHero_Skill3_1",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 47391,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_MasterHero_Skill3_1"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_MasterHero_Skill4_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 28209,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_MasterHero_Skill4_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_MasterHero_Skill4_1",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 35453,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_MasterHero_Skill4_1"
+   }
+  },
+  {
+   "name": "UnityAsceticScreen",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 33246,
+    "type": "GameObject",
+    "name": "UnityAsceticScreen"
+   }
+  },
+  {
+   "name": "UnityGroup_pv_n_ghostblade_combo_01_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 36668,
+    "type": "GameObject",
+    "name": "UnityGroup_pv_n_ghostblade_combo_01_0"
+   }
+  },
+  {
+   "name": "UnityGroup_pv_n_ghostblade_combo_02_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 30996,
+    "type": "GameObject",
+    "name": "UnityGroup_pv_n_ghostblade_combo_02_0"
+   }
+  },
+  {
+   "name": "UnityGroup_pv_n_ghostblade_bigshot_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 32952,
+    "type": "GameObject",
+    "name": "UnityGroup_pv_n_ghostblade_bigshot_0"
+   }
+  },
+  {
+   "name": "UnityGroup_pv_n_ghostblade_oneshine_start_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 42144,
+    "type": "GameObject",
+    "name": "UnityGroup_pv_n_ghostblade_oneshine_start_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MH_Combo1_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 45065,
+    "type": "GameObject",
+    "name": "UnityGroup_MH_Combo1_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MH_Combo2_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 27506,
+    "type": "GameObject",
+    "name": "UnityGroup_MH_Combo2_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MH_Combo3_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 36076,
+    "type": "GameObject",
+    "name": "UnityGroup_MH_Combo3_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MH_Combo4_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 44582,
+    "type": "GameObject",
+    "name": "UnityGroup_MH_Combo4_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MH_Bigshot2_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 51698,
+    "type": "GameObject",
+    "name": "UnityGroup_MH_Bigshot2_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MH_Bigshot3_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 29505,
+    "type": "GameObject",
+    "name": "UnityGroup_MH_Bigshot3_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MH_Bigshot4-1_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 45777,
+    "type": "GameObject",
+    "name": "UnityGroup_MH_Bigshot4-1_0"
+   }
+  },
+  {
+   "name": "UnityGroup_MH_Bigshot4-2_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 52176,
+    "type": "GameObject",
+    "name": "UnityGroup_MH_Bigshot4-2_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_Arcane_Fire_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 26710,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_Arcane_Fire_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_MechanicHero_Combo1_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 25308,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_MechanicHero_Combo1_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_MechanicHero_Combo2_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 50209,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_MechanicHero_Combo2_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_MechanicHero_Bigshot_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 49960,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_MechanicHero_Bigshot_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_n_ghostblade_combo_01_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 52275,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_n_ghostblade_combo_01_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_n_ghostblade_combo_02_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 32166,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_n_ghostblade_combo_02_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_n_ghostblade_bigshot_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 44042,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_n_ghostblade_bigshot_0"
+   }
+  },
+  {
+   "name": "UnityGroup_3rd_n_ghostblade_oneshine_start_0",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 26154,
+    "type": "GameObject",
+    "name": "UnityGroup_3rd_n_ghostblade_oneshine_start_0"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_GhostBlade_9925",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 44365,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_GhostBlade_9925"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_GhostBlade_5581",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 42950,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_GhostBlade_5581"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_GhostBlade_10569",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 51273,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_GhostBlade_10569"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_GhostBlade_8535",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 28670,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_GhostBlade_8535"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_GhostBlade_5388",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 35623,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_GhostBlade_5388"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_GhostBlade_7523",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 45516,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_GhostBlade_7523"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_GhostBlade_11341",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 35933,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_GhostBlade_11341"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_GhostBlade_8740",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 34355,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_GhostBlade_8740"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_GhostBlade_10038",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 35048,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_GhostBlade_10038"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_3495_5053",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 28612,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_3495_5053"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_3495_10658",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 31057,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_3495_10658"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_3495_7329",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 44744,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_3495_7329"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_3495_9153",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 45326,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_3495_9153"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_3495_7159",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 36433,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_3495_7159"
+   }
+  },
+  {
+   "name": "UnityHeroIdle_3495_10876",
+   "prefab": {
+    "file_id": 0,
+    "path_id": 37339,
+    "type": "GameObject",
+    "name": "UnityHeroIdle_3495_10876"
+   }
+  }
+ ],
+ "asceticBase": {
+  "file_id": 0,
+  "path_id": 4798,
+  "type": "Texture2D",
+  "name": "1206_MasterAsceticPVEffect_Base"
+ },
+ "asceticBlast": {
+  "file_id": 0,
+  "path_id": 4602,
+  "type": "Texture2D",
+  "name": "1636_MasterAsceticPVEffect_Blush"
+ },
+ "worldEvents": [
+  {
+   "model": "AsceticHero",
+   "clip": "M-bigshot_AsceticHero",
+   "group": "UnityCV_AsceticHero_5",
+   "time": 0.1940000057220459
+  },
+  {
+   "model": "AsceticHero",
+   "clip": "M-bigshot_AsceticHero",
+   "group": "UnityCV_AsceticHero_6",
+   "time": 0.8510000109672546
+  },
+  {
+   "model": "AsceticHero",
+   "clip": "M-combo1_AsceticHero",
+   "group": "UnityCV_AsceticHero_0",
+   "time": 0.0
+  },
+  {
+   "model": "AsceticHero",
+   "clip": "M-combo1_AsceticHero",
+   "group": "UnityCV_AsceticHero_1",
+   "time": 0.07400000095367432
+  },
+  {
+   "model": "AsceticHero",
+   "clip": "M-combo1_AsceticHero",
+   "group": "UnityCV_AsceticHero_2",
+   "time": 0.17000000178813934
+  },
+  {
+   "model": "AsceticHero",
+   "clip": "M-combo1_AsceticHero",
+   "group": "UnityCV_AsceticHero_3",
+   "time": 0.3070000112056732
+  },
+  {
+   "model": "AsceticHero",
+   "clip": "M-combo1_AsceticHero",
+   "group": "UnityCV_AsceticHero_4",
+   "time": 0.4090000092983246
+  },
+  {
+   "model": "MasterHumanHero",
+   "clip": "M-skill-MasterHero",
+   "group": "UnityCV_MasterHumanHero_0",
+   "time": 0.6890000104904175
+  },
+  {
+   "model": "MasterHumanHero",
+   "clip": "M-skill-MasterHero",
+   "group": "UnityCV_MasterHumanHero_1",
+   "time": 0.9769999980926514
+  },
+  {
+   "model": "MasterHumanHero",
+   "clip": "M-skill-MasterHero",
+   "group": "UnityCV_MasterHumanHero_2",
+   "time": 1.2000000476837158
+  },
+  {
+   "model": "MasterHumanHero",
+   "clip": "M-skill-MasterHero",
+   "group": "UnityCV_MasterHumanHero_3",
+   "time": 1.5
+  },
+  {
+   "model": "GhostBlade",
+   "clip": "M-Bigshot_nano",
+   "group": "3rd_n_ghostblade_bigshot",
+   "time": 0.6389999985694885
+  },
+  {
+   "model": "GhostBlade",
+   "clip": "M-combo1_nano",
+   "group": "3rd_n_ghostblade_combo_01",
+   "time": 0.19599999487400055
+  },
+  {
+   "model": "GhostBlade",
+   "clip": "M-combo2_nano",
+   "group": "3rd_n_ghostblade_combo_02",
+   "time": 0.23899999260902405
+  },
+  {
+   "model": "GhostBlade",
+   "clip": "M-Flash_0",
+   "group": "3rd_n_ghostblade_oneshine_start",
+   "time": 0.6000000238418579
+  },
+  {
+   "model": "GhostBlade",
+   "clip": "M-BtlFlash_0",
+   "group": "3rd_n_ghostblade_oneshine_start",
+   "time": 0.6000000238418579
+  },
+  {
+   "model": "MechanicHero",
+   "clip": "M-combo1_MechanicHero",
+   "group": "3rd_MechanicHero_Combo1",
+   "time": 0.23100000619888306
+  },
+  {
+   "model": "MechanicHero",
+   "clip": "M-combo2_MechanicHero",
+   "group": "3rd_MechanicHero_Combo2",
+   "time": 0.1289999932050705
+  },
+  {
+   "model": "MechanicHero",
+   "clip": "M-bigshot_MechanicHero",
+   "group": "3rd_MechanicHero_Bigshot",
+   "time": 0.8669999837875366
+  },
+  {
+   "model": "MechanicHero",
+   "clip": "M-shoot-MechanicArcane",
+   "group": "3rd_Arcane_Fire",
+   "time": 0.0
+  }
+ ],
+ "attachments": [
+  {
+   "model": "Terminator",
+   "kind": "TerminatorCharacterEffect",
+   "node": "M-bone L Toe0",
+   "effect": "UnityWorld_Terminator_Foot",
+   "offset": {
+    "x": 0.20000000298023224,
+    "y": 0.0,
+    "z": 0.10000000149011612
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "Terminator",
+   "kind": "TerminatorCharacterEffect",
+   "node": "M-bone R Toe0",
+   "effect": "UnityWorld_Terminator_Foot",
+   "offset": {
+    "x": 0.20000000298023224,
+    "y": 0.0,
+    "z": 0.10000000149011612
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "Terminator",
+   "kind": "TerminatorCharacterEffect",
+   "node": "M-bone Head",
+   "effect": "UnityWorld_Terminator_EyeTrail",
+   "offset": {
+    "x": -0.125,
+    "y": -0.03999999910593033,
+    "z": 0.125
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "Terminator",
+   "kind": "TerminatorCharacterEffect",
+   "node": "M-bone Head",
+   "effect": "UnityWorld_Terminator_EyeTrail",
+   "offset": {
+    "x": -0.125,
+    "y": 0.03999999910593033,
+    "z": 0.125
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "Terminator",
+   "kind": "TerminatorCharacterEffect",
+   "node": "M-bone L Hand",
+   "effect": "UnityWorld_Terminator_Energy",
+   "offset": {
+    "x": -0.125,
+    "y": 0.0,
+    "z": 0.05999999865889549
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "Terminator",
+   "kind": "TerminatorCharacterEffect",
+   "node": "M-bone R Hand",
+   "effect": "UnityWorld_Terminator_Energy",
+   "offset": {
+    "x": -0.125,
+    "y": 0.0,
+    "z": 0.05999999865889549
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "Terminator",
+   "kind": "TerminatorCharacterEffect",
+   "node": "M-bone Spine1",
+   "effect": "UnityWorld_Oro_Ink",
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 1
+  },
+  {
+   "model": "HumanBoss",
+   "kind": "HeroCharacterEffect",
+   "node": "Scene Root",
+   "effect": "UnityWorld_Hero_Fire",
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "DemonTerminator",
+   "kind": "TerminatorCharacterEffect",
+   "node": "M-bone Spine1",
+   "effect": "UnityWorld_Oro_Ink",
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 1
+  },
+  {
+   "model": "Psycho_2",
+   "kind": "NanoNurseCE",
+   "node": "M-bone Spine1",
+   "effect": "UnityWorld_Oro_Nurse",
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "MechanicHero",
+   "kind": "CharacterEffect",
+   "node": "M-bone",
+   "effect": "UnityWorld_oro_MechanicHero",
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "VoidTerminator",
+   "kind": "TerminatorCharacterEffect",
+   "node": "M-bone Spine1",
+   "effect": "UnityWorld_Oro_Ink",
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 1
+  },
+  {
+   "model": "NanoGhost_2",
+   "kind": "CharacterEffect",
+   "node": "M-bone Spine1",
+   "effect": "UnityWorld_Oro_Nano",
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "EvilTerminator",
+   "kind": "CharacterEffect",
+   "node": "M-bone Pelvis",
+   "effect": "UnityWorld_Oro_EvilTerminator",
+   "offset": {
+    "x": 1.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "MasterHunter",
+   "kind": "NanoNurseCE",
+   "node": "M-bone Pelvis",
+   "effect": "UnityWorld_MasterHero_Light",
+   "offset": {
+    "x": 0.20000000298023224,
+    "y": 0.0,
+    "z": 0.10000000149011612
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "MasterHumanHero",
+   "kind": "CharacterEffect",
+   "node": "M-bone Pelvis",
+   "effect": "UnityWorld_MasterHero_Light",
+   "offset": {
+    "x": 0.20000000298023224,
+    "y": 0.0,
+    "z": 0.10000000149011612
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "GrandTerminator",
+   "kind": "TerminatorCharacterEffect",
+   "node": "M-bone Spine1",
+   "effect": "UnityWorld_3rd_GrandTerminator_Back",
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "GrandTerminator",
+   "kind": "TerminatorCharacterEffect",
+   "node": "M-bone L Hand",
+   "effect": "UnityWorld_3rd_GrandTerminator_Hand",
+   "offset": {
+    "x": -0.15000000596046448,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "GrandTerminator",
+   "kind": "TerminatorCharacterEffect",
+   "node": "M-bone R Hand",
+   "effect": "UnityWorld_3rd_GrandTerminator_Hand",
+   "offset": {
+    "x": -0.15000000596046448,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "GrandTerminator",
+   "kind": "TerminatorCharacterEffect",
+   "node": "M-bone Spine1",
+   "effect": "UnityWorld_Oro_Ink",
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 1
+  },
+  {
+   "model": "Hulk_2",
+   "kind": "CharacterEffect",
+   "node": "M-bone Spine1",
+   "effect": "UnityWorld_Oro_Hulk",
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "Nurse_2",
+   "kind": "NanoNurseCE",
+   "node": "M-bone Spine1",
+   "effect": "UnityWorld_Oro_Nurse",
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  },
+  {
+   "model": "WomanHumanBoss",
+   "kind": "HeroCharacterEffect",
+   "node": "Scene Root",
+   "effect": "UnityWorld_Hero_Fire",
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "oro": 0
+  }
+ ],
+ "sockets": [
+  {
+   "model": "AsceticHero",
+   "name": "root",
+   "node": "Scene Root",
+   "firstPerson": 1,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "AsceticHero",
+   "name": "hand_R",
+   "node": "FvARM-bone R Hand",
+   "firstPerson": 1,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "MasterHero",
+   "name": "effect_r_01",
+   "node": "Scene Root",
+   "firstPerson": 1,
+   "offset": {
+    "x": 0.019999999552965164,
+    "y": -0.019999999552965164,
+    "z": -0.11500000208616257
+   },
+   "euler": {
+    "x": 180.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "MasterHero",
+   "name": "effect_l_01",
+   "node": "Scene Root",
+   "firstPerson": 1,
+   "offset": {
+    "x": 0.019999999552965164,
+    "y": -0.019999999552965164,
+    "z": -0.07500000298023224
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 180.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "MasterHero",
+   "name": "effect_r_02",
+   "node": "Scene Root",
+   "firstPerson": 1,
+   "offset": {
+    "x": 0.029999999329447746,
+    "y": -0.019999999552965164,
+    "z": -0.12999999523162842
+   },
+   "euler": {
+    "x": 180.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "MasterHero",
+   "name": "effect_l_02",
+   "node": "Scene Root",
+   "firstPerson": 1,
+   "offset": {
+    "x": -0.009999999776482582,
+    "y": -0.029999999329447746,
+    "z": -0.14000000059604645
+   },
+   "euler": {
+    "x": 180.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "MasterHero",
+   "name": "effect_l_03",
+   "node": "Scene Root",
+   "firstPerson": 1,
+   "offset": {
+    "x": -0.019999999552965164,
+    "y": -0.014000000432133675,
+    "z": -0.10999999940395355
+   },
+   "euler": {
+    "x": -200.0,
+    "y": 150.0,
+    "z": 215.0
+   }
+  },
+  {
+   "model": "MasterHero",
+   "name": "effect_r_03",
+   "node": "Scene Root",
+   "firstPerson": 1,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": -0.10499999672174454
+   },
+   "euler": {
+    "x": 15.0,
+    "y": 32.0,
+    "z": -200.0
+   }
+  },
+  {
+   "model": "MasterHero",
+   "name": "crack",
+   "node": "Scene Root",
+   "firstPerson": 1,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": -0.10000000149011612
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "EvilTerminator",
+   "name": "fix_effect_6",
+   "node": "Scene Root",
+   "firstPerson": 1,
+   "offset": {
+    "x": 0.03799999877810478,
+    "y": 0.004999999888241291,
+    "z": -0.10999999940395355
+   },
+   "euler": {
+    "x": 167.0,
+    "y": 11.0,
+    "z": -20.0
+   }
+  },
+  {
+   "model": "EvilTerminator",
+   "name": "fix_effect_7",
+   "node": "Scene Root",
+   "firstPerson": 1,
+   "offset": {
+    "x": 0.009499999694526196,
+    "y": -0.02199999988079071,
+    "z": -0.25
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "EvilTerminator",
+   "name": "fix_effect_5",
+   "node": "Bone02",
+   "firstPerson": 1,
+   "offset": {
+    "x": -0.004999999888241291,
+    "y": 0.0,
+    "z": -0.004999999888241291
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 180.0
+   }
+  },
+  {
+   "model": "EvilTerminator",
+   "name": "fix_effect_8",
+   "node": "Bone01",
+   "firstPerson": 1,
+   "offset": {
+    "x": -0.004999999888241291,
+    "y": 0.0,
+    "z": -0.004999999888241291
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 180.0
+   }
+  },
+  {
+   "model": "EvilTerminator",
+   "name": "fix_effect_9",
+   "node": "Scene Root",
+   "firstPerson": 1,
+   "offset": {
+    "x": -0.03999999910593033,
+    "y": 0.004999999888241291,
+    "z": -0.12999999523162842
+   },
+   "euler": {
+    "x": -192.0,
+    "y": -19.0,
+    "z": 40.0
+   }
+  },
+  {
+   "model": "EvilTerminator",
+   "name": "FireBall",
+   "node": "Bone02",
+   "firstPerson": 1,
+   "offset": {
+    "x": -0.019999999552965164,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "VoidTerminator",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "WomanHumanBoss",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "WomanHumanBoss",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-BL",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-BL",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-BL",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.057999998331069946,
+    "y": 0.0,
+    "z": 0.02500000037252903
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-BL",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.06400000303983688,
+    "y": 0.0,
+    "z": 0.02800000086426735
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -6.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-BL",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.11999999731779099,
+    "y": 0.0,
+    "z": -0.13300000131130219
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -8.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-BL",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.1850000023841858,
+    "y": -0.08500000089406967,
+    "z": -0.019999999552965164
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -1.0,
+    "z": -99.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-BL",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.12999999523162842,
+    "y": 0.15000000596046448,
+    "z": -0.05000000074505806
+   },
+   "euler": {
+    "x": -13.0,
+    "y": 25.0,
+    "z": 114.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-BL",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.04500000178813934,
+    "y": -0.019999999552965164,
+    "z": -0.09000000357627869
+   },
+   "euler": {
+    "x": 128.0,
+    "y": 7.0,
+    "z": 25.0
+   }
+  },
+  {
+   "model": "Terminator",
+   "name": "FX_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.125,
+    "y": 0.0,
+    "z": 0.05000000074505806
+   },
+   "euler": {
+    "x": -25.0,
+    "y": -40.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Terminator",
+   "name": "FX_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.125,
+    "y": 0.0,
+    "z": 0.05000000074505806
+   },
+   "euler": {
+    "x": 5.0,
+    "y": -30.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "GrandTerminator",
+   "name": "AttackEffect_L",
+   "node": "M-bone L Forearm",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "GrandTerminator",
+   "name": "AttackEffect_R",
+   "node": "M-bone R Forearm",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Nurse_0",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.007071069907397032,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Nurse_0",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.007071069907397032,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Nurse_1",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.007071069907397032,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Nurse_1",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.007071069907397032,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "NanoGhost_1",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "NanoGhost_1",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "NanoGhost_1",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.125,
+    "y": 0.0,
+    "z": 0.014999999664723873
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "NanoGhost_1",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.05000000074505806
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "NanoGhost_1",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.18000000715255737,
+    "y": 0.0,
+    "z": -0.2199999988079071
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "NanoGhost_1",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.09000000357627869,
+    "y": -0.12999999523162842,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -7.0,
+    "y": 0.0,
+    "z": -95.0
+   }
+  },
+  {
+   "model": "NanoGhost_1",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.17000000178813934,
+    "y": 0.0,
+    "z": -0.2199999988079071
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "NanoGhost_1",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Psycho_1",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.007071069907397032,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Psycho_1",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.007071069907397032,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Commando-BL",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Commando-BL",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Commando-BL",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.035999998450279236,
+    "y": 0.0,
+    "z": -0.012000000104308128
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Commando-BL",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.035999998450279236,
+    "y": 0.0,
+    "z": -0.013000000268220901
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Commando-BL",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.11999999731779099,
+    "y": 0.0,
+    "z": -0.11999999731779099
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Commando-BL",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.23000000417232513,
+    "y": -0.09200000017881393,
+    "z": 0.03999999910593033
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 3.0,
+    "z": -93.0
+   }
+  },
+  {
+   "model": "Commando-BL",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05999999865889549,
+    "y": 0.20000000298023224,
+    "z": 0.02500000037252903
+   },
+   "euler": {
+    "x": -93.0,
+    "y": 90.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Commando-BL",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.08500000089406967,
+    "y": -0.019999999552965164,
+    "z": -0.15000000596046448
+   },
+   "euler": {
+    "x": 148.0,
+    "y": 5.900000095367432,
+    "z": 8.0
+   }
+  },
+  {
+   "model": "Psycho_2",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.007071069907397032,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Psycho_2",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.007071069907397032,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Swat-GR",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Swat-GR",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Swat-GR",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.041999999433755875,
+    "y": 0.0,
+    "z": -0.00800000037997961
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Swat-GR",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.04500000178813934,
+    "y": 0.0,
+    "z": -0.012500000186264515
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Swat-GR",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.1599999964237213,
+    "y": 0.0,
+    "z": -0.12999999523162842
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 5.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Swat-GR",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.23000000417232513,
+    "y": -0.07999999821186066,
+    "z": 0.02500000037252903
+   },
+   "euler": {
+    "x": -3.0,
+    "y": 0.0,
+    "z": -95.0
+   }
+  },
+  {
+   "model": "New_Swat-GR",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05999999865889549,
+    "y": 0.20000000298023224,
+    "z": 0.009999999776482582
+   },
+   "euler": {
+    "x": -95.0,
+    "y": 90.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Swat-GR",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.10000000149011612,
+    "y": 0.019999999552965164,
+    "z": -0.10999999940395355
+   },
+   "euler": {
+    "x": 148.0,
+    "y": 5.0,
+    "z": 10.0
+   }
+  },
+  {
+   "model": "Woman-BL",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Woman-BL",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Woman-BL",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.07800000160932541,
+    "y": 0.0,
+    "z": 0.03999999910593033
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -5.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Woman-BL",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.07500000298023224,
+    "y": 0.0,
+    "z": 0.03999999910593033
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -5.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Woman-BL",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.14000000059604645,
+    "y": 0.0,
+    "z": -0.14000000059604645
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -10.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Woman-BL",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.1599999964237213,
+    "y": -0.07999999821186066,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -1.0,
+    "z": -100.0
+   }
+  },
+  {
+   "model": "Woman-BL",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.11999999731779099,
+    "y": -0.1599999964237213,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": 180.0,
+    "y": 0.0,
+    "z": 100.0
+   }
+  },
+  {
+   "model": "Woman-BL",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.04500000178813934,
+    "y": -0.009999999776482582,
+    "z": -0.09000000357627869
+   },
+   "euler": {
+    "x": 140.0,
+    "y": 8.0,
+    "z": 14.0
+   }
+  },
+  {
+   "model": "Bope-GR",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Bope-GR",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Bope-GR",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Bope-GR",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.009999999776482582
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Bope-GR",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.11999999731779099,
+    "y": 0.0,
+    "z": -0.15000000596046448
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Bope-GR",
+   "name": "Thigh",
+   "node": "M-bone R Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.2199999988079071,
+    "y": 0.07999999821186066,
+    "z": 0.014999999664723873
+   },
+   "euler": {
+    "x": 180.0,
+    "y": 0.0,
+    "z": -95.0
+   }
+  },
+  {
+   "model": "Bope-GR",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.07999999821186066,
+    "y": 0.20000000298023224,
+    "z": 0.03999999910593033
+   },
+   "euler": {
+    "x": -95.0,
+    "y": 90.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Bope-GR",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.10999999940395355,
+    "y": 0.0,
+    "z": -0.07000000029802322
+   },
+   "euler": {
+    "x": 145.0,
+    "y": 5.900000095367432,
+    "z": 8.0
+   }
+  },
+  {
+   "model": "Woman-GR",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Woman-GR",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Woman-GR",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.07699999958276749,
+    "y": 0.0,
+    "z": 0.02199999988079071
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -5.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Woman-GR",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.07699999958276749,
+    "y": 0.0,
+    "z": 0.027000000700354576
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -5.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Woman-GR",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.14000000059604645,
+    "y": 0.0,
+    "z": -0.1599999964237213
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -5.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Woman-GR",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.14000000059604645,
+    "y": -0.08500000089406967,
+    "z": -0.009999999776482582
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -1.0,
+    "z": -100.0
+   }
+  },
+  {
+   "model": "Woman-GR",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.09000000357627869,
+    "y": 0.1550000011920929,
+    "z": -0.08500000089406967
+   },
+   "euler": {
+    "x": -20.0,
+    "y": 35.0,
+    "z": 110.0
+   }
+  },
+  {
+   "model": "Woman-GR",
+   "name": "Shoulder",
+   "node": "M-bone L Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05000000074505806,
+    "y": -0.019999999552965164,
+    "z": -0.08500000089406967
+   },
+   "euler": {
+    "x": -140.0,
+    "y": 10.0,
+    "z": 160.0
+   }
+  },
+  {
+   "model": "White_Wolf-BL",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "White_Wolf-BL",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "White_Wolf-BL",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.03999999910593033,
+    "y": 0.0,
+    "z": -0.017000000923871994
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "White_Wolf-BL",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.04500000178813934,
+    "y": 0.0,
+    "z": -0.014999999664723873
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -5.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "White_Wolf-BL",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.1599999964237213,
+    "y": 0.0,
+    "z": -0.10999999940395355
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -1.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "White_Wolf-BL",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.23000000417232513,
+    "y": -0.06499999761581421,
+    "z": 0.03999999910593033
+   },
+   "euler": {
+    "x": -3.0,
+    "y": 0.0,
+    "z": -88.0
+   }
+  },
+  {
+   "model": "White_Wolf-BL",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05999999865889549,
+    "y": 0.1850000023841858,
+    "z": 0.02500000037252903
+   },
+   "euler": {
+    "x": -93.0,
+    "y": 90.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "White_Wolf-BL",
+   "name": "Shoulder",
+   "node": "M-bone L Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.09000000357627869,
+    "y": -0.029999999329447746,
+    "z": -0.10000000149011612
+   },
+   "euler": {
+    "x": -145.0,
+    "y": 0.0,
+    "z": 160.0
+   }
+  },
+  {
+   "model": "NanoGhost_2",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "NanoGhost_2",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "NanoGhost_2",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.125,
+    "y": 0.0,
+    "z": 0.014999999664723873
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "NanoGhost_2",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.05000000074505806
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "NanoGhost_2",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.18000000715255737,
+    "y": 0.0,
+    "z": -0.2199999988079071
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "NanoGhost_2",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.09000000357627869,
+    "y": -0.12999999523162842,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -7.0,
+    "y": 0.0,
+    "z": -95.0
+   }
+  },
+  {
+   "model": "NanoGhost_2",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.17000000178813934,
+    "y": 0.0,
+    "z": -0.2199999988079071
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "NanoGhost_2",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Esports_Yun-SP",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Esports_Yun-SP",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Esports_Yun-SP",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.057999998331069946,
+    "y": 0.0,
+    "z": 0.02500000037252903
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Esports_Yun-SP",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05900000035762787,
+    "y": 0.0,
+    "z": 0.029999999329447746
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -8.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Esports_Yun-SP",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.10000000149011612,
+    "y": 0.0,
+    "z": -0.15000000596046448
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -5.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Esports_Yun-SP",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.17499999701976776,
+    "y": -0.09300000220537186,
+    "z": -0.019999999552965164
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -1.0,
+    "z": 101.0
+   }
+  },
+  {
+   "model": "Esports_Yun-SP",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.15000000596046448,
+    "y": 0.20999999344348907,
+    "z": -0.009999999776482582
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 120.0
+   }
+  },
+  {
+   "model": "Esports_Yun-SP",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.04500000178813934,
+    "y": -0.009999999776482582,
+    "z": -0.07999999821186066
+   },
+   "euler": {
+    "x": 130.0,
+    "y": 3.0,
+    "z": 22.0
+   }
+  },
+  {
+   "model": "New_Swat-BL",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Swat-BL",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Swat-BL",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.039000000804662704,
+    "y": 0.0,
+    "z": -0.014999999664723873
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Swat-BL",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.0430000014603138,
+    "y": 0.0,
+    "z": -0.017000000923871994
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Swat-BL",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.1599999964237213,
+    "y": 0.0,
+    "z": -0.15000000596046448
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -3.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Swat-BL",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.23000000417232513,
+    "y": -0.07000000029802322,
+    "z": 0.03500000014901161
+   },
+   "euler": {
+    "x": -1.0,
+    "y": 0.0,
+    "z": -90.0
+   }
+  },
+  {
+   "model": "New_Swat-BL",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05999999865889549,
+    "y": 0.2029999941587448,
+    "z": 0.02500000037252903
+   },
+   "euler": {
+    "x": -95.0,
+    "y": 90.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Swat-BL",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.10999999940395355,
+    "y": 0.0,
+    "z": -0.10000000149011612
+   },
+   "euler": {
+    "x": 150.0,
+    "y": 5.900000095367432,
+    "z": 8.0
+   }
+  },
+  {
+   "model": "EvilTerminator",
+   "name": "FX_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.125,
+    "y": 0.0,
+    "z": 0.05000000074505806
+   },
+   "euler": {
+    "x": -25.0,
+    "y": -40.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "EvilTerminator",
+   "name": "FX_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.125,
+    "y": 0.0,
+    "z": 0.05000000074505806
+   },
+   "euler": {
+    "x": 5.0,
+    "y": -30.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "EvilTerminator",
+   "name": "FireBall",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.10000000149011612,
+    "y": 0.0,
+    "z": 0.15000000596046448
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-BL",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-BL",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-BL",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.035999998450279236,
+    "y": 0.0,
+    "z": 0.006000000052154064
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-BL",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.03150000050663948,
+    "y": 0.0,
+    "z": 0.006000000052154064
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-BL",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.1599999964237213,
+    "y": 0.0,
+    "z": -0.14000000059604645
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-BL",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.23999999463558197,
+    "y": -0.07500000298023224,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 3.0,
+    "z": -94.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-BL",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.09000000357627869,
+    "y": -0.20000000298023224,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 90.0,
+    "y": -90.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-BL",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.08500000089406967,
+    "y": -0.03500000014901161,
+    "z": -0.10499999672174454
+   },
+   "euler": {
+    "x": 148.0,
+    "y": 5.900000095367432,
+    "z": 8.0
+   }
+  },
+  {
+   "model": "Hulk_2",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Esports_Yun-GR",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Esports_Yun-GR",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Esports_Yun-GR",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.06400000303983688,
+    "y": 0.0,
+    "z": 0.03200000151991844
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Esports_Yun-GR",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.057999998331069946,
+    "y": 0.0,
+    "z": 0.03700000047683716
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -8.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Esports_Yun-GR",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.14000000059604645,
+    "y": 0.0,
+    "z": -0.14000000059604645
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -10.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Esports_Yun-GR",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.1599999964237213,
+    "y": -0.08500000089406967,
+    "z": -0.009999999776482582
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -1.0,
+    "z": -99.0
+   }
+  },
+  {
+   "model": "Esports_Yun-GR",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.10999999940395355,
+    "y": 0.14800000190734863,
+    "z": -0.07999999821186066
+   },
+   "euler": {
+    "x": -5.0,
+    "y": 20.0,
+    "z": 110.0
+   }
+  },
+  {
+   "model": "Esports_Yun-GR",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.03999999910593033,
+    "y": -0.009999999776482582,
+    "z": -0.07999999821186066
+   },
+   "euler": {
+    "x": 130.0,
+    "y": 3.0,
+    "z": 22.0
+   }
+  },
+  {
+   "model": "FoxHawl-BL",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "FoxHawl-BL",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "FoxHawl-BL",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.07699999958276749,
+    "y": 0.0,
+    "z": 0.02500000037252903
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -5.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "FoxHawl-BL",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.07699999958276749,
+    "y": 0.0,
+    "z": 0.026000000536441803
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -5.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "FoxHawl-BL",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.14000000059604645,
+    "y": 0.0,
+    "z": -0.125
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -8.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "FoxHawl-BL",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.15000000596046448,
+    "y": -0.10499999672174454,
+    "z": -0.009999999776482582
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -1.0,
+    "z": -99.0
+   }
+  },
+  {
+   "model": "FoxHawl-BL",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.18000000715255737,
+    "y": 0.15000000596046448,
+    "z": -0.05000000074505806
+   },
+   "euler": {
+    "x": 20.0,
+    "y": 25.0,
+    "z": 130.0
+   }
+  },
+  {
+   "model": "FoxHawl-BL",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.03999999910593033,
+    "y": -0.019999999552965164,
+    "z": -0.07999999821186066
+   },
+   "euler": {
+    "x": 125.0,
+    "y": 8.0,
+    "z": 25.0
+   }
+  },
+  {
+   "model": "New_Omoh-GR",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Omoh-GR",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Omoh-GR",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.03999999910593033,
+    "y": 0.0,
+    "z": -0.019999999552965164
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Omoh-GR",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.052000001072883606,
+    "y": 0.0,
+    "z": -0.01600000075995922
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Omoh-GR",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.16500000655651093,
+    "y": 0.0,
+    "z": -0.14550000429153442
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -7.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Omoh-GR",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.23199999332427979,
+    "y": -0.10000000149011612,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -10.0,
+    "z": -90.0
+   }
+  },
+  {
+   "model": "New_Omoh-GR",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.09000000357627869,
+    "y": 0.20000000298023224,
+    "z": 0.009999999776482582
+   },
+   "euler": {
+    "x": -99.0,
+    "y": 90.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Omoh-GR",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.10999999940395355,
+    "y": 0.0,
+    "z": -0.12999999523162842
+   },
+   "euler": {
+    "x": 140.0,
+    "y": 5.0,
+    "z": 10.0
+   }
+  },
+  {
+   "model": "Savior",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Savior",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Savior",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.028999999165534973,
+    "y": 0.0005000000237487257,
+    "z": 0.0010000000474974513
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -7.5,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Savior",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.028999999165534973,
+    "y": 0.0005000000237487257,
+    "z": 0.0010000000474974513
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -7.5,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Savior",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.14000000059604645,
+    "y": 0.0,
+    "z": -0.11999999731779099
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Savior",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.23000000417232513,
+    "y": -0.10000000149011612,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -3.0,
+    "y": 0.0,
+    "z": -92.0
+   }
+  },
+  {
+   "model": "Savior",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05999999865889549,
+    "y": 0.2199999988079071,
+    "z": -0.05000000074505806
+   },
+   "euler": {
+    "x": -77.0,
+    "y": -80.0,
+    "z": 180.0
+   }
+  },
+  {
+   "model": "Savior",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.08500000089406967,
+    "y": 0.03999999910593033,
+    "z": -0.15000000596046448
+   },
+   "euler": {
+    "x": 165.0,
+    "y": 13.0,
+    "z": 8.0
+   }
+  },
+  {
+   "model": "New_Sas-GR",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Sas-GR",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Sas-GR",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.04100000113248825,
+    "y": 0.0,
+    "z": -0.017999999225139618
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Sas-GR",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.04399999976158142,
+    "y": 0.0,
+    "z": -0.014999999664723873
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Sas-GR",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.07999999821186066,
+    "y": 0.0,
+    "z": -0.11999999731779099
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -8.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Sas-GR",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.2529999911785126,
+    "y": -0.07999999821186066,
+    "z": 0.03500000014901161
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": -92.0
+   }
+  },
+  {
+   "model": "New_Sas-GR",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05000000074505806,
+    "y": -0.12999999523162842,
+    "z": -0.11999999731779099
+   },
+   "euler": {
+    "x": 175.0,
+    "y": 30.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Sas-GR",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.10000000149011612,
+    "y": 0.009999999776482582,
+    "z": -0.12999999523162842
+   },
+   "euler": {
+    "x": 145.0,
+    "y": 0.0,
+    "z": 9.0
+   }
+  },
+  {
+   "model": "New_Sas-BL",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Sas-BL",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Sas-BL",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05400000140070915,
+    "y": 0.0,
+    "z": -0.006000000052154064
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Sas-BL",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05000000074505806,
+    "y": 0.0,
+    "z": 0.004999999888241291
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Sas-BL",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.12999999523162842,
+    "y": 0.0,
+    "z": -0.15000000596046448
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -3.5,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Sas-BL",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.2529999911785126,
+    "y": -0.07999999821186066,
+    "z": 0.03500000014901161
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": -92.0
+   }
+  },
+  {
+   "model": "New_Sas-BL",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.03999999910593033,
+    "y": 0.20999999344348907,
+    "z": 0.02500000037252903
+   },
+   "euler": {
+    "x": -94.0,
+    "y": 90.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Sas-BL",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.10000000149011612,
+    "y": 0.019999999552965164,
+    "z": -0.125
+   },
+   "euler": {
+    "x": 150.0,
+    "y": 0.0,
+    "z": 9.0
+   }
+  },
+  {
+   "model": "AsceticHero",
+   "name": "HL",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "AsceticHero",
+   "name": "HR",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "AsceticHero",
+   "name": "neck",
+   "node": "M-bone Neck",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Psycho_0",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.007071069907397032,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Psycho_0",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.007071069907397032,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "FoxHawl-GR",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "FoxHawl-GR",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "FoxHawl-GR",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.07699999958276749,
+    "y": 0.0,
+    "z": 0.02500000037252903
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -5.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "FoxHawl-GR",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.07699999958276749,
+    "y": 0.0,
+    "z": 0.026000000536441803
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -5.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "FoxHawl-GR",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.14000000059604645,
+    "y": 0.0,
+    "z": -0.125
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -8.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "FoxHawl-GR",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.15000000596046448,
+    "y": -0.10499999672174454,
+    "z": -0.009999999776482582
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -1.0,
+    "z": -99.0
+   }
+  },
+  {
+   "model": "FoxHawl-GR",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.18000000715255737,
+    "y": 0.15000000596046448,
+    "z": -0.05000000074505806
+   },
+   "euler": {
+    "x": 20.0,
+    "y": 25.0,
+    "z": 130.0
+   }
+  },
+  {
+   "model": "FoxHawl-GR",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.03999999910593033,
+    "y": -0.019999999552965164,
+    "z": -0.07999999821186066
+   },
+   "euler": {
+    "x": 125.0,
+    "y": 8.0,
+    "z": 25.0
+   }
+  },
+  {
+   "model": "Hulk_1",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Hulk_0",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "MasterHunter",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "MasterHunter",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-GR",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-GR",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-GR",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.057999998331069946,
+    "y": 0.0,
+    "z": 0.02500000037252903
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-GR",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.06400000303983688,
+    "y": 0.0,
+    "z": 0.02800000086426735
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -6.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-GR",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.11999999731779099,
+    "y": 0.0,
+    "z": -0.13300000131130219
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -8.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-GR",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.1850000023841858,
+    "y": -0.08500000089406967,
+    "z": -0.019999999552965164
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -1.0,
+    "z": -99.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-GR",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.12999999523162842,
+    "y": 0.15000000596046448,
+    "z": -0.05000000074505806
+   },
+   "euler": {
+    "x": -13.0,
+    "y": 25.0,
+    "z": 114.0
+   }
+  },
+  {
+   "model": "FoxHowl-Deneb-GR",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.04500000178813934,
+    "y": -0.019999999552965164,
+    "z": -0.09000000357627869
+   },
+   "euler": {
+    "x": 128.0,
+    "y": 7.0,
+    "z": 25.0
+   }
+  },
+  {
+   "model": "MasterHumanHero",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "MasterHumanHero",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "MasterHumanHero",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.028999999165534973,
+    "y": 0.0010000000474974513,
+    "z": 0.0005000000237487257
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -7.5,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "MasterHumanHero",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.028999999165534973,
+    "y": 0.0010000000474974513,
+    "z": 0.0005000000237487257
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -7.5,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "MasterHumanHero",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.14000000059604645,
+    "y": 0.0,
+    "z": -0.11999999731779099
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "MasterHumanHero",
+   "name": "Thigh",
+   "node": "M-bone R Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.15000000596046448,
+    "y": 0.10999999940395355,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": 180.0,
+    "y": 0.0,
+    "z": -90.0
+   }
+  },
+  {
+   "model": "MasterHumanHero",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05999999865889549,
+    "y": 0.23000000417232513,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -77.0,
+    "y": -80.0,
+    "z": 180.0
+   }
+  },
+  {
+   "model": "MasterHumanHero",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.10000000149011612,
+    "y": -0.019999999552965164,
+    "z": -0.11999999731779099
+   },
+   "euler": {
+    "x": 140.0,
+    "y": 13.0,
+    "z": 5.0
+   }
+  },
+  {
+   "model": "MasterHumanHero",
+   "name": "KnifeEffect",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.25
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Commando-GR",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Commando-GR",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Commando-GR",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.035999998450279236,
+    "y": 0.002400000113993883,
+    "z": -0.014000000432133675
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Commando-GR",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.04500000178813934,
+    "y": 0.002300000051036477,
+    "z": -0.014999999664723873
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Commando-GR",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.1599999964237213,
+    "y": 0.0,
+    "z": -0.12999999523162842
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Commando-GR",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.23000000417232513,
+    "y": -0.09000000357627869,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": -90.0
+   }
+  },
+  {
+   "model": "Commando-GR",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.03999999910593033,
+    "y": 0.20000000298023224,
+    "z": 0.02500000037252903
+   },
+   "euler": {
+    "x": -100.0,
+    "y": 90.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Commando-GR",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.07999999821186066,
+    "y": -0.029999999329447746,
+    "z": -0.11999999731779099
+   },
+   "euler": {
+    "x": 150.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "DemonTerminator",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "DemonTerminator",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "DemonTerminator",
+   "name": "neck",
+   "node": "M-bone Neck",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Nurse_2",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.007071069907397032,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Nurse_2",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.007071069907397032,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "White_Wolf-GR",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "White_Wolf-GR",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "White_Wolf-GR",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.03799999877810478,
+    "y": 0.0,
+    "z": -0.01600000075995922
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "White_Wolf-GR",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.03999999910593033,
+    "y": 0.0,
+    "z": -0.01850000023841858
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "White_Wolf-GR",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.1599999964237213,
+    "y": 0.0,
+    "z": -0.10999999940395355
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -1.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "White_Wolf-GR",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.23000000417232513,
+    "y": -0.06499999761581421,
+    "z": 0.009999999776482582
+   },
+   "euler": {
+    "x": -3.0,
+    "y": 0.0,
+    "z": -88.0
+   }
+  },
+  {
+   "model": "White_Wolf-GR",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05999999865889549,
+    "y": 0.1850000023841858,
+    "z": 0.02500000037252903
+   },
+   "euler": {
+    "x": -93.0,
+    "y": 90.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "White_Wolf-GR",
+   "name": "Shoulder",
+   "node": "M-bone L Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.09000000357627869,
+    "y": -0.029999999329447746,
+    "z": -0.10000000149011612
+   },
+   "euler": {
+    "x": -145.0,
+    "y": 0.0,
+    "z": 160.0
+   }
+  },
+  {
+   "model": "OutlawTerminator",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.12999999523162842,
+    "y": 0.05000000074505806,
+    "z": 0.0430000014603138
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "OutlawTerminator",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.12700000405311584,
+    "y": -0.03999999910593033,
+    "z": 0.03999999910593033
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Omoh-BL",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Omoh-BL",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Omoh-BL",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.04800000041723251,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Omoh-BL",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05700000002980232,
+    "y": 0.0,
+    "z": 0.02199999988079071
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Omoh-BL",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.12999999523162842,
+    "y": 0.0,
+    "z": -0.11999999731779099
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -3.5,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "New_Omoh-BL",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.2529999911785126,
+    "y": -0.10000000149011612,
+    "z": 0.03500000014901161
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -6.0,
+    "z": -90.0
+   }
+  },
+  {
+   "model": "New_Omoh-BL",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.20999999344348907,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -94.0,
+    "y": 90.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "New_Omoh-BL",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.08500000089406967,
+    "y": -0.019999999552965164,
+    "z": -0.125
+   },
+   "euler": {
+    "x": 147.0,
+    "y": 0.0,
+    "z": 9.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-GR",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-GR",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-GR",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.035999998450279236,
+    "y": 0.0,
+    "z": 0.006000000052154064
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-GR",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.03150000050663948,
+    "y": 0.0,
+    "z": 0.006000000052154064
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-GR",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.1599999964237213,
+    "y": 0.0,
+    "z": -0.14000000059604645
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-GR",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.23999999463558197,
+    "y": -0.07500000298023224,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 3.0,
+    "z": -94.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-GR",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.09000000357627869,
+    "y": 0.20000000298023224,
+    "z": -0.009999999776482582
+   },
+   "euler": {
+    "x": -95.0,
+    "y": 90.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "ChinaSoldier-GR",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.08500000089406967,
+    "y": -0.019999999552965164,
+    "z": -0.09000000357627869
+   },
+   "euler": {
+    "x": 148.0,
+    "y": 5.900000095367432,
+    "z": 8.0
+   }
+  },
+  {
+   "model": "Bope-BL",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Bope-BL",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Bope-BL",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.03200000151991844,
+    "y": 0.0,
+    "z": 0.03400000184774399
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Bope-BL",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.03500000014901161,
+    "y": 0.0,
+    "z": 0.035999998450279236
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Bope-BL",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.11999999731779099,
+    "y": 0.0,
+    "z": -0.15000000596046448
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Bope-BL",
+   "name": "Thigh",
+   "node": "M-bone R Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.2199999988079071,
+    "y": 0.10000000149011612,
+    "z": 0.014999999664723873
+   },
+   "euler": {
+    "x": 180.0,
+    "y": 0.0,
+    "z": -95.0
+   }
+  },
+  {
+   "model": "Bope-BL",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05000000074505806,
+    "y": 0.019999999552965164,
+    "z": -0.14000000059604645
+   },
+   "euler": {
+    "x": 180.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Bope-BL",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.11999999731779099,
+    "y": 0.0,
+    "z": -0.12999999523162842
+   },
+   "euler": {
+    "x": 145.0,
+    "y": 5.900000095367432,
+    "z": 8.0
+   }
+  },
+  {
+   "model": "HumanBoss",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "HumanBoss",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "HumanBoss",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.028999999165534973,
+    "y": 0.0010000000474974513,
+    "z": 0.0005000000237487257
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -7.5,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "HumanBoss",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.028999999165534973,
+    "y": 0.0010000000474974513,
+    "z": 0.0005000000237487257
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -7.5,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "HumanBoss",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.14000000059604645,
+    "y": 0.0,
+    "z": -0.11999999731779099
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "HumanBoss",
+   "name": "Thigh",
+   "node": "M-bone R Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.15000000596046448,
+    "y": 0.10999999940395355,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": 180.0,
+    "y": 0.0,
+    "z": -90.0
+   }
+  },
+  {
+   "model": "HumanBoss",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.05999999865889549,
+    "y": 0.23000000417232513,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -77.0,
+    "y": -80.0,
+    "z": 180.0
+   }
+  },
+  {
+   "model": "HumanBoss",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.10000000149011612,
+    "y": -0.019999999552965164,
+    "z": -0.11999999731779099
+   },
+   "euler": {
+    "x": 140.0,
+    "y": 13.0,
+    "z": 5.0
+   }
+  },
+  {
+   "model": "NanoGhost_0",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "NanoGhost_0",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "NanoGhost_0",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.125,
+    "y": 0.0,
+    "z": 0.014999999664723873
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "NanoGhost_0",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.05000000074505806
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "NanoGhost_0",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.18000000715255737,
+    "y": 0.0,
+    "z": -0.2199999988079071
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "NanoGhost_0",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.09000000357627869,
+    "y": -0.12999999523162842,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -7.0,
+    "y": 0.0,
+    "z": -95.0
+   }
+  },
+  {
+   "model": "NanoGhost_0",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.17000000178813934,
+    "y": 0.0,
+    "z": -0.2199999988079071
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "NanoGhost_0",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Esports_Yun-BL",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Esports_Yun-BL",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.029999999329447746,
+    "y": 0.0,
+    "z": 0.019999999552965164
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "Esports_Yun-BL",
+   "name": "HeadSet",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.06199999898672104,
+    "y": 0.0,
+    "z": 0.024000000208616257
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Esports_Yun-BL",
+   "name": "EyeWear",
+   "node": "M-bone Head",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.06400000303983688,
+    "y": 0.0,
+    "z": 0.02800000086426735
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -6.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Esports_Yun-BL",
+   "name": "Backpack",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.11999999731779099,
+    "y": 0.0,
+    "z": -0.13300000131130219
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -8.0,
+    "z": 90.0
+   }
+  },
+  {
+   "model": "Esports_Yun-BL",
+   "name": "Thigh",
+   "node": "M-bone L Thigh",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.20000000298023224,
+    "y": -0.08500000089406967,
+    "z": -0.019999999552965164
+   },
+   "euler": {
+    "x": 0.0,
+    "y": -1.0,
+    "z": -99.0
+   }
+  },
+  {
+   "model": "Esports_Yun-BL",
+   "name": "Waist",
+   "node": "M-bone Pelvis",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.12999999523162842,
+    "y": 0.15700000524520874,
+    "z": -0.05000000074505806
+   },
+   "euler": {
+    "x": -10.0,
+    "y": 25.0,
+    "z": 114.0
+   }
+  },
+  {
+   "model": "Esports_Yun-BL",
+   "name": "Shoulder",
+   "node": "M-bone R Clavicle",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.04500000178813934,
+    "y": -0.019999999552965164,
+    "z": -0.09000000357627869
+   },
+   "euler": {
+    "x": 128.0,
+    "y": 7.0,
+    "z": 25.0
+   }
+  },
+  {
+   "model": "GhostBlade",
+   "name": "Pelvis",
+   "node": "FvARM-bone Pelvis",
+   "firstPerson": 1,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "GhostBlade",
+   "name": "Root",
+   "node": "Scene Root",
+   "firstPerson": 1,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "3495",
+   "name": "root",
+   "node": "Scene Root",
+   "firstPerson": 1,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "3495",
+   "name": "fx7",
+   "node": "Box006",
+   "firstPerson": 1,
+   "offset": {
+    "x": 0.004999999888241291,
+    "y": 0.014999999664723873,
+    "z": -0.019999999552965164
+   },
+   "euler": {
+    "x": -100.0,
+    "y": 15.0,
+    "z": -15.0
+   }
+  },
+  {
+   "model": "GhostBlade",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "GhostBlade",
+   "name": "KnifeEffect",
+   "node": "M-bone Neck",
+   "firstPerson": 0,
+   "offset": {
+    "x": -0.30000001192092896,
+    "y": -0.30000001192092896,
+    "z": 0.3499999940395355
+   },
+   "euler": {
+    "x": 200.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "MechanicHero",
+   "name": "wpn_R",
+   "node": "M-bone R Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "MechanicHero",
+   "name": "wpn_L",
+   "node": "M-bone L Hand",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": -90.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  },
+  {
+   "model": "MechanicHero",
+   "name": "spine",
+   "node": "M-bone Spine1",
+   "firstPerson": 0,
+   "offset": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   },
+   "euler": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+   }
+  }
+ ],
+ "groups": [
+  {
+   "name": "MasterHero_trail_01",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MasterHero_trail_01_0",
+     "socket": "effect_r_01",
+     "size": 0.10000000149011612,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MasterHero_trail_02",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MasterHero_trail_02_0",
+     "socket": "effect_l_01",
+     "size": 0.10000000149011612,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MasterHero_trail_03",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MasterHero_trail_03_0",
+     "socket": "effect_r_02",
+     "size": 0.05000000074505806,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MasterHero_trail_04",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MasterHero_trail_04_0",
+     "socket": "effect_l_02",
+     "size": 0.05000000074505806,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MasterHero_trail_bs01",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MasterHero_trail_bs01_0",
+     "socket": "effect_l_03",
+     "size": 0.05000000074505806,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MasterHero_trail_bs02",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MasterHero_trail_bs02_0",
+     "socket": "effect_r_03",
+     "size": 0.05000000074505806,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MasterHero_skill_01",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MasterHero_skill_01_0",
+     "socket": "effect_r_01",
+     "size": 0.11999999731779099,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MasterHero_skill_02",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MasterHero_skill_02_0",
+     "socket": "effect_r_02",
+     "size": 0.07999999821186066,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MasterHero_skill_03",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MasterHero_skill_03_0",
+     "socket": "effect_l_03",
+     "size": 0.07000000029802322,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "effect": "UnityGroup_MasterHero_skill_03_1",
+     "socket": "effect_r_03",
+     "size": 0.07000000029802322,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MasterHero_skill_04",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MasterHero_skill_04_0",
+     "socket": "effect_l_02",
+     "size": 0.07000000029802322,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "effect": "UnityGroup_MasterHero_skill_04_1",
+     "socket": "effect_r_02",
+     "size": 0.07000000029802322,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "effect": "UnityGroup_MasterHero_skill_04_2",
+     "socket": "crack",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "PV_AsceticHero_cb_1",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_PV_AsceticHero_cb_1_0",
+     "socket": "root",
+     "size": 1.0,
+     "offset": {
+      "x": -0.019999999552965164,
+      "y": -0.00800000037997961,
+      "z": -0.18000000715255737
+     },
+     "euler": {
+      "x": 18.0,
+      "y": -21.0,
+      "z": 18.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "PV_AsceticHero_cb_2",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_PV_AsceticHero_cb_2_0",
+     "socket": "root",
+     "size": 1.0,
+     "offset": {
+      "x": 0.03500000014901161,
+      "y": -0.0430000014603138,
+      "z": -0.10000000149011612
+     },
+     "euler": {
+      "x": 150.0,
+      "y": -200.0,
+      "z": 15.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "PV_AsceticHero_cb_3",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_PV_AsceticHero_cb_3_0",
+     "socket": "root",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": -0.019999999552965164,
+      "z": -0.15000000596046448
+     },
+     "euler": {
+      "x": 18.0,
+      "y": -60.0,
+      "z": 20.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "PV_AsceticHero_cb_4",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_PV_AsceticHero_cb_4_0",
+     "socket": "root",
+     "size": 1.0,
+     "offset": {
+      "x": 0.03700000047683716,
+      "y": 0.009999999776482582,
+      "z": -0.17000000178813934
+     },
+     "euler": {
+      "x": 35.0,
+      "y": 30.0,
+      "z": -40.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "PV_AsceticHero_bs_1",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_PV_AsceticHero_bs_1_0",
+     "socket": "root",
+     "size": 0.125,
+     "offset": {
+      "x": 0.019999999552965164,
+      "y": -0.009999999776482582,
+      "z": -0.05999999865889549
+     },
+     "euler": {
+      "x": -16.0,
+      "y": 220.0,
+      "z": -90.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "PV_AsceticHero_bs_2",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_PV_AsceticHero_bs_2_0",
+     "socket": "root",
+     "size": 0.12999999523162842,
+     "offset": {
+      "x": 0.03999999910593033,
+      "y": -0.004999999888241291,
+      "z": -0.20000000298023224
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 180.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "PV_AsceticHero_bs_3",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_PV_AsceticHero_bs_3_0",
+     "socket": "hand_R",
+     "size": 1.0,
+     "offset": {
+      "x": -0.00800000037997961,
+      "y": 0.0,
+      "z": 0.0005000000237487257
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "UnityCV_AsceticHero_0",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_AsceticHero_Combo_Shine_0",
+     "socket": "HL",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    },
+    {
+     "effect": "UnityGroup_3rd_AsceticHero_Combo_Shine_1",
+     "socket": "HR",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "UnityCV_AsceticHero_1",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_AsceticHero_Combo1_0",
+     "socket": "neck",
+     "size": 1.0,
+     "offset": {
+      "x": -0.5,
+      "y": -0.25,
+      "z": 1.0
+     },
+     "euler": {
+      "x": -30.0,
+      "y": -150.0,
+      "z": -70.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "UnityCV_AsceticHero_2",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_AsceticHero_Combo2_0",
+     "socket": "neck",
+     "size": 1.0,
+     "offset": {
+      "x": -0.5,
+      "y": -0.25,
+      "z": 1.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": -150.0,
+      "z": 70.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "UnityCV_AsceticHero_3",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_AsceticHero_Combo3_0",
+     "socket": "neck",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.75
+     },
+     "euler": {
+      "x": -30.0,
+      "y": -170.0,
+      "z": -50.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "UnityCV_AsceticHero_4",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_AsceticHero_Combo4_0",
+     "socket": "neck",
+     "size": 1.0,
+     "offset": {
+      "x": -0.25,
+      "y": 0.5,
+      "z": 0.75
+     },
+     "euler": {
+      "x": 50.0,
+      "y": -150.0,
+      "z": 70.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "UnityCV_AsceticHero_5",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_AsceticHero_Bigshot_Shine_0",
+     "socket": "HR",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "UnityCV_AsceticHero_6",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_AsceticHero_Bigshot_0",
+     "socket": "HR",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 25.0,
+      "y": -90.0,
+      "z": 45.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "UnityCV_MasterHumanHero_0",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_MasterHero_Skill1_0",
+     "socket": "KnifeEffect",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": -0.30000001192092896,
+      "z": -0.30000001192092896
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 20.0,
+      "z": -90.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "UnityCV_MasterHumanHero_1",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_MasterHero_Skill2_0",
+     "socket": "KnifeEffect",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": -0.4000000059604645,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 180.0,
+      "y": -90.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "UnityCV_MasterHumanHero_2",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_MasterHero_Skill3_0",
+     "socket": "KnifeEffect",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": -0.30000001192092896,
+      "z": -0.30000001192092896
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 20.0,
+      "z": -90.0
+     }
+    },
+    {
+     "effect": "UnityGroup_3rd_MasterHero_Skill3_1",
+     "socket": "KnifeEffect",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 20.0,
+      "z": 90.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "UnityCV_MasterHumanHero_3",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_MasterHero_Skill4_0",
+     "socket": "KnifeEffect",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": -0.4000000059604645,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 180.0,
+      "y": -90.0,
+      "z": 0.0
+     }
+    },
+    {
+     "effect": "UnityGroup_3rd_MasterHero_Skill4_1",
+     "socket": "KnifeEffect",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": 0.4000000059604645,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 180.0,
+      "y": -90.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "pv_n_ghostblade_combo_01",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_pv_n_ghostblade_combo_01_0",
+     "socket": "Pelvis",
+     "size": 1.0,
+     "offset": {
+      "x": -0.029999999329447746,
+      "y": 0.054999999701976776,
+      "z": 0.12999999523162842
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 155.0,
+      "z": -60.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "pv_n_ghostblade_combo_02",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_pv_n_ghostblade_combo_02_0",
+     "socket": "Pelvis",
+     "size": 1.0,
+     "offset": {
+      "x": -0.019999999552965164,
+      "y": 0.0,
+      "z": 0.09000000357627869
+     },
+     "euler": {
+      "x": 55.0,
+      "y": 130.0,
+      "z": 30.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "pv_n_ghostblade_bigshot",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_pv_n_ghostblade_bigshot_0",
+     "socket": "Pelvis",
+     "size": 1.0,
+     "offset": {
+      "x": -0.029999999329447746,
+      "y": 0.054999999701976776,
+      "z": 0.12999999523162842
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 155.0,
+      "z": -60.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "pv_n_ghostblade_oneshine_start",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_pv_n_ghostblade_oneshine_start_0",
+     "socket": "Root",
+     "size": 1.0,
+     "offset": {
+      "x": 0.014999999664723873,
+      "y": -0.019999999552965164,
+      "z": 0.10999999940395355
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 180.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MH_Combo1",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MH_Combo1_0",
+     "socket": "root",
+     "size": 0.059091001749038696,
+     "offset": {
+      "x": 0.014999999664723873,
+      "y": 0.019999999552965164,
+      "z": -0.029999999329447746
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 60.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MH_Combo2",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MH_Combo2_0",
+     "socket": "root",
+     "size": 0.059091001749038696,
+     "offset": {
+      "x": 0.004999999888241291,
+      "y": 0.0,
+      "z": -0.03999999910593033
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": -130.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MH_Combo3",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MH_Combo3_0",
+     "socket": "root",
+     "size": 0.059091001749038696,
+     "offset": {
+      "x": -0.024000000208616257,
+      "y": 0.019999999552965164,
+      "z": -0.03999999910593033
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 120.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MH_Combo4",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MH_Combo4_0",
+     "socket": "root",
+     "size": 0.059091001749038696,
+     "offset": {
+      "x": -0.02199999988079071,
+      "y": 0.023000000044703484,
+      "z": -0.03999999910593033
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": -40.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MH_Bigshot2",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MH_Bigshot2_0",
+     "socket": "root",
+     "size": 0.059091001749038696,
+     "offset": {
+      "x": 0.0020000000949949026,
+      "y": 0.009999999776482582,
+      "z": -0.03999999910593033
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": -110.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MH_Bigshot3",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MH_Bigshot3_0",
+     "socket": "root",
+     "size": 0.059091001749038696,
+     "offset": {
+      "x": -0.024000000208616257,
+      "y": 0.007000000216066837,
+      "z": -0.05000000074505806
+     },
+     "euler": {
+      "x": -5.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MH_Bigshot4-1",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MH_Bigshot4-1_0",
+     "socket": "fx7",
+     "size": 0.07999999821186066,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "MH_Bigshot4-2",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_MH_Bigshot4-2_0",
+     "socket": "root",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": 0.013000000268220901,
+      "z": -0.07000000029802322
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "3rd_Arcane_Fire",
+   "attachType": 0,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_Arcane_Fire_0",
+     "socket": "wpn_L",
+     "size": 1.0,
+     "offset": {
+      "x": -0.25,
+      "y": 0.0,
+      "z": 0.07500000298023224
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "3rd_MechanicHero_Combo1",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_MechanicHero_Combo1_0",
+     "socket": "spine",
+     "size": 0.1599999964237213,
+     "offset": {
+      "x": 0.0,
+      "y": 0.25,
+      "z": 0.25
+     },
+     "euler": {
+      "x": 45.0,
+      "y": -120.0,
+      "z": -45.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "3rd_MechanicHero_Combo2",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_MechanicHero_Combo2_0",
+     "socket": "spine",
+     "size": 0.1599999964237213,
+     "offset": {
+      "x": -0.25,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": -30.0,
+      "y": 185.0,
+      "z": 90.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "3rd_MechanicHero_Bigshot",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_MechanicHero_Bigshot_0",
+     "socket": "spine",
+     "size": 0.20000000298023224,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 30.0,
+      "y": -100.0,
+      "z": 50.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "3rd_n_ghostblade_combo_01",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_n_ghostblade_combo_01_0",
+     "socket": "KnifeEffect",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": -10.0,
+      "y": 50.0,
+      "z": 25.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "3rd_n_ghostblade_combo_02",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_n_ghostblade_combo_02_0",
+     "socket": "KnifeEffect",
+     "size": 1.0,
+     "offset": {
+      "x": 0.25,
+      "y": 0.3499999940395355,
+      "z": 0.0
+     },
+     "euler": {
+      "x": -10.0,
+      "y": 50.0,
+      "z": -40.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "3rd_n_ghostblade_bigshot",
+   "attachType": 0,
+   "parent": 0,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_n_ghostblade_bigshot_0",
+     "socket": "KnifeEffect",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 50.0,
+      "z": 30.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "3rd_n_ghostblade_oneshine_start",
+   "attachType": 2,
+   "parent": 1,
+   "items": [
+    {
+     "effect": "UnityGroup_3rd_n_ghostblade_oneshine_start_0",
+     "socket": "",
+     "size": 1.0,
+     "offset": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 1.5
+     },
+     "euler": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     }
+    }
+   ]
+  }
+ ]
+}

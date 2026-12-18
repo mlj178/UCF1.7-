@@ -1,0 +1,97 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "",
+ "family": "StunGrenade2-Nano",
+ "sourceMappingEvidence": "Unity 1.7.1 PlaySound animation event identifiers",
+ "sourceClips": [
+  {
+   "sourcePath": "Assets/CFNano/UnitySupplySource/HEGRENADE_THROW.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24115,
+    "type": "AudioClip",
+    "name": "HEGRENADE_THROW"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/UnitySupplySource/StunGrenade_Select.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23989,
+    "type": "AudioClip",
+    "name": "StunGrenade_Select"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/UnitySupplySource/StunGrenade_Pin.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24357,
+    "type": "AudioClip",
+    "name": "StunGrenade_Pin"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/UnitySupplySource/Battle_Stun_Grenade_Explo.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24504,
+    "type": "AudioClip",
+    "name": "Battle_Stun_Grenade_Explo"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Throw",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24115,
+     "type": "AudioClip",
+     "name": "HEGRENADE_THROW"
+    }
+   ]
+  },
+  {
+   "role": "Grenade~0",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23989,
+     "type": "AudioClip",
+     "name": "StunGrenade_Select"
+    }
+   ]
+  },
+  {
+   "role": "Grenade~1",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24357,
+     "type": "AudioClip",
+     "name": "StunGrenade_Pin"
+    }
+   ]
+  },
+  {
+   "role": "Explosion",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24504,
+     "type": "AudioClip",
+     "name": "Battle_Stun_Grenade_Explo"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

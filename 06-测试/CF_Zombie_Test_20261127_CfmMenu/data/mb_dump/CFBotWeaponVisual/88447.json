@@ -1,0 +1,72 @@
+{
+ "m_GameObject": {
+  "file_id": 0,
+  "path_id": 28133,
+  "type": "GameObject",
+  "name": "FoxHowl_GR"
+ },
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 17230200832,
+  "unresolved": true
+ },
+ "m_Name": "",
+ "character": {
+  "file_id": 0,
+  "path_id": 86975,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "CFPort.CFCharacterPlayer"
+ },
+ "model": {
+  "file_id": 0,
+  "path_id": 64449,
+  "type": "Transform",
+  "name": ""
+ },
+ "muzzle": {
+  "file_id": 0,
+  "path_id": 55838,
+  "type": "Transform",
+  "name": ""
+ },
+ "flashMaterials": [
+  {
+   "file_id": 0,
+   "path_id": 1679,
+   "type": "Material",
+   "name": "M16-MUZZLE-FLASH-V0-2.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 1680,
+   "type": "Material",
+   "name": "M16-MUZZLE-FLASH-V1-1.DTX"
+  },
+  {
+   "file_id": 0,
+   "path_id": 1681,
+   "type": "Material",
+   "name": "M16-MUZZLE-FLASH-V2-1.DTX"
+  }
+ ],
+ "sounds": {
+  "file_id": 0,
+  "path_id": 85544,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "CFWeaponSoundSet"
+ },
+ "useSourceSocket": 1,
+ "sourceSocketPosition": {
+  "x": 0.0,
+  "y": 0.0,
+  "z": 0.0
+ },
+ "sourceSocketEuler": {
+  "x": 270.0,
+  "y": 180.0,
+  "z": 0.0
+ }
+}

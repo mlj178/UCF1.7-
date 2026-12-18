@@ -1,0 +1,622 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 26340229120,
+  "unresolved": true
+ },
+ "m_Name": "CF_Arsenal",
+ "entries": [
+  {
+   "name": "AK47",
+   "category": "Rifle",
+   "evidence": "UnityCrossFire 1.7.2 serialized WeaponData_Gun: AK47",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84952,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "AK74",
+   "category": "Rifle",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84953,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "AK12",
+   "category": "Rifle",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84951,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "AK103",
+   "category": "Rifle",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84950,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "M4A1",
+   "category": "Rifle",
+   "evidence": "UnityCrossFire 1.7.2 serialized WeaponData_Gun: M4A1",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84981,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "M4A1-SILENCER",
+   "category": "Rifle",
+   "evidence": "UnityCrossFire 1.7.2 serialized WeaponData_Gun: M4A1-S",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84982,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "M16",
+   "category": "Rifle",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84978,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "AUG",
+   "category": "Rifle",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84955,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "AN94",
+   "category": "Rifle",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84954,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "FAMAS",
+   "category": "Rifle",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84967,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "SCAR",
+   "category": "Rifle",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 85000,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "SG552",
+   "category": "Rifle",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 85001,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "QBZ95",
+   "category": "Rifle",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84997,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "HK417",
+   "category": "Rifle",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84972,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "AWM",
+   "category": "Sniper",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84956,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Barrett",
+   "category": "Sniper",
+   "evidence": "UnityCrossFire 1.7.2 serialized WeaponData_Gun: Barret",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84959,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "M200 CheyTac",
+   "category": "Sniper",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84979,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "DSR-1",
+   "category": "Sniper",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84963,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "PSG1",
+   "category": "Sniper",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84994,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "M700",
+   "category": "Sniper",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84984,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "KAR98K",
+   "category": "Sniper",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84974,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Mosin Nagant",
+   "category": "Sniper",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84992,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "FR-F2",
+   "category": "Sniper",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84968,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "TRG21",
+   "category": "Sniper",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 85005,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "MP5",
+   "category": "SMG",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84989,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "MP7",
+   "category": "SMG",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84990,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "KRISS",
+   "category": "SMG",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84975,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "P90",
+   "category": "SMG",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84993,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "UZI",
+   "category": "SMG",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 85008,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "UMP45",
+   "category": "SMG",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 85006,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "MAC10",
+   "category": "SMG",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84985,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Bizon",
+   "category": "SMG",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84960,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "EVO3A1",
+   "category": "SMG",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84966,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "AA12",
+   "category": "Shotgun",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84949,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "SPAS12",
+   "category": "Shotgun",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 85002,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "XM1014",
+   "category": "Shotgun",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 85009,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Remington870",
+   "category": "Shotgun",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84999,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "KSG15",
+   "category": "Shotgun",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84976,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Jackhammer",
+   "category": "Shotgun",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84973,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "M60",
+   "category": "Machine gun",
+   "evidence": "UnityCrossFire 1.7.2 serialized WeaponData_Gun: M60",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84983,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "M249",
+   "category": "Machine gun",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84980,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "MG3",
+   "category": "Machine gun",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84986,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "MG4",
+   "category": "Machine gun",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84987,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "RPK",
+   "category": "Machine gun",
+   "evidence": "UnityCrossFire 1.7.2 serialized WeaponData_Gun: RPK",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84998,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Pecheneg",
+   "category": "Machine gun",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84995,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Desert Eagle",
+   "category": "Pistol",
+   "evidence": "UnityCrossFire 1.7.2 serialized WeaponData_Gun: Deagle",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84965,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Colt1911",
+   "category": "Pistol",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84962,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Glock18",
+   "category": "Pistol",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84970,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "USP",
+   "category": "Pistol",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 85007,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Anaconda",
+   "category": "Pistol",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84957,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Python",
+   "category": "Pistol",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84996,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Mauser",
+   "category": "Pistol",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84991,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "MK23",
+   "category": "Pistol",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84988,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Knife",
+   "category": "Melee",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84977,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Axe",
+   "category": "Melee",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84958,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Shovel",
+   "category": "Melee",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 85003,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Grenade",
+   "category": "Equipment",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84971,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Flash",
+   "category": "Equipment",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84969,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Smoke",
+   "category": "Equipment",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 85004,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "C4",
+   "category": "Equipment",
+   "evidence": "Tuned integration preset by class; original per-weapon recoil not recovered",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84961,
+    "unresolved": true
+   }
+  },
+  {
+   "name": "Deagle Gold",
+   "category": "Pistol",
+   "evidence": "CF native Weapon217, GR/BL original models and motion; project-balanced DE damage/recoil",
+   "weapon": {
+    "file_id": 4,
+    "path_id": 84964,
+    "unresolved": true
+   }
+  }
+ ]
+}

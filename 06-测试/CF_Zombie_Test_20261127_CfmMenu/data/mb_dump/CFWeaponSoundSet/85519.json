@@ -1,0 +1,132 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "ak103__rez",
+ "family": "AK103",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/AK103/AK103_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24401,
+    "type": "AudioClip",
+    "name": "AK103_ClipIn__2ff646d21ab0"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AK103/AK103_ClipOut.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24420,
+    "type": "AudioClip",
+    "name": "AK103_ClipOut__9eb82bdeb18a"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AK103/AK103_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24155,
+    "type": "AudioClip",
+    "name": "AK103_Reload__9fc624ef751a"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AK103/AK103_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24119,
+    "type": "AudioClip",
+    "name": "AK103_Select__972d9cc80fd6"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AK103/AK103_Shoot_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24311,
+    "type": "AudioClip",
+    "name": "AK103_Shoot_1__3a065be0b50d"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AK103/AK103_Shoot_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24658,
+    "type": "AudioClip",
+    "name": "AK103_Shoot_2__6c7b584ed97a"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24311,
+     "type": "AudioClip",
+     "name": "AK103_Shoot_1__3a065be0b50d"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24658,
+     "type": "AudioClip",
+     "name": "AK103_Shoot_2__6c7b584ed97a"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24119,
+     "type": "AudioClip",
+     "name": "AK103_Select__972d9cc80fd6"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24401,
+     "type": "AudioClip",
+     "name": "AK103_ClipIn__2ff646d21ab0"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24420,
+     "type": "AudioClip",
+     "name": "AK103_ClipOut__9eb82bdeb18a"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24155,
+     "type": "AudioClip",
+     "name": "AK103_Reload__9fc624ef751a"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

@@ -1,0 +1,152 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "anaconda__rez",
+ "family": "ANACONDA",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/ANACONDA/G_MZC_ANACONDA_BCBACK.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24531,
+    "type": "AudioClip",
+    "name": "G_MZC_ANACONDA_BCBACK__14f3362c6471"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/ANACONDA/G_MZC_ANACONDA_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24023,
+    "type": "AudioClip",
+    "name": "G_MZC_ANACONDA_CLIPIN__f7b9d3025bec"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/ANACONDA/G_MZC_ANACONDA_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24439,
+    "type": "AudioClip",
+    "name": "G_MZC_ANACONDA_CLIPOUT__f53db92da92c"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/ANACONDA/G_RELOAD2_ANACONDA.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24187,
+    "type": "AudioClip",
+    "name": "G_RELOAD2_ANACONDA__61bc4e7c02f6"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/ANACONDA/G_RELOAD_ANACONDA.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24520,
+    "type": "AudioClip",
+    "name": "G_RELOAD_ANACONDA__80060c04e725"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/ANACONDA/G_SHOOT_ANACONDA_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24100,
+    "type": "AudioClip",
+    "name": "G_SHOOT_ANACONDA_1__629e45334809"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/ANACONDA/G_SHOOT_ANACONDA_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24328,
+    "type": "AudioClip",
+    "name": "G_SHOOT_ANACONDA_2__629e45334809"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24100,
+     "type": "AudioClip",
+     "name": "G_SHOOT_ANACONDA_1__629e45334809"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24328,
+     "type": "AudioClip",
+     "name": "G_SHOOT_ANACONDA_2__629e45334809"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24023,
+     "type": "AudioClip",
+     "name": "G_MZC_ANACONDA_CLIPIN__f7b9d3025bec"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24439,
+     "type": "AudioClip",
+     "name": "G_MZC_ANACONDA_CLIPOUT__f53db92da92c"
+    }
+   ]
+  },
+  {
+   "role": "WeaponDelBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24531,
+     "type": "AudioClip",
+     "name": "G_MZC_ANACONDA_BCBACK__14f3362c6471"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24520,
+     "type": "AudioClip",
+     "name": "G_RELOAD_ANACONDA__80060c04e725"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload2",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24187,
+     "type": "AudioClip",
+     "name": "G_RELOAD2_ANACONDA__61bc4e7c02f6"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

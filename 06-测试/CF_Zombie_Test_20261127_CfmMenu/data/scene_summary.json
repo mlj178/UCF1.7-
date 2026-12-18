@@ -1,0 +1,708 @@
+{
+ "level0": {
+  "roots": 2,
+  "root_names": [
+   "Menu Camera#1",
+   "CF Main Menu#2"
+  ],
+  "custom_counts": {},
+  "mapinfo": [],
+  "botmatch_keys": []
+ },
+ "level1": {
+  "roots": 13,
+  "root_names": [
+   "EventSystem#15",
+   "----------------------------------------------#17",
+   "CF Pyramid Atmosphere#23",
+   "CF Return To Menu#30",
+   "CF Bot Match • F7#34",
+   "CF Character Sun#39",
+   "PostProcessing#43",
+   "----------------------------------------------#45",
+   "-----------------TEMPLATE------------------#49",
+   "CF Arsenal#52",
+   "Kim Tu Thap 2.0 - CF source#815",
+   "CowsinsFPSController#180"
+  ],
+  "custom_counts": {
+   "CFBots.CFBotMatch": 1,
+   "CFAssault.CFSourceMarker": 20
+  },
+  "mapinfo": [],
+  "botmatch_keys": [
+   {
+    "path_id": 2880,
+    "keys": [
+     "m_GameObject",
+     "m_Enabled",
+     "m_Script",
+     "m_Name",
+     "grPrefab",
+     "blPrefab",
+     "grSpawns",
+     "blSpawns",
+     "patrolPoints",
+     "grCount",
+     "blCount",
+     "ability",
+     "playerTeam",
+     "autoStart",
+     "respawn",
+     "respawnSeconds"
+    ]
+   }
+  ]
+ },
+ "level2": {
+  "roots": 14,
+  "root_names": [
+   "CF SAS GR Animation Preview#55",
+   "EventSystem#65",
+   "----------------------------------------------#75",
+   "Environment#97",
+   "Bombsite A#113",
+   "CF Return To Menu#128",
+   "CF Bot Match • F7#147",
+   "PostProcessing#201",
+   "----------------------------------------------#208",
+   "-----------------TEMPLATE------------------#220",
+   "CF Arsenal#227",
+   "CowsinsFPSController#391"
+  ],
+  "custom_counts": {
+   "CFBots.CFBotMatch": 1
+  },
+  "mapinfo": [],
+  "botmatch_keys": [
+   {
+    "path_id": 4091,
+    "keys": [
+     "m_GameObject",
+     "m_Enabled",
+     "m_Script",
+     "m_Name",
+     "grPrefab",
+     "blPrefab",
+     "grSpawns",
+     "blSpawns",
+     "patrolPoints",
+     "grCount",
+     "blCount",
+     "ability",
+     "playerTeam",
+     "autoStart",
+     "respawn",
+     "respawnSeconds"
+    ]
+   }
+  ]
+ },
+ "level3": {
+  "roots": 4,
+  "root_names": [
+   "EventSystem#1",
+   "Scene#13",
+   "InputManager#140",
+   "MainMenuUI#25"
+  ],
+  "custom_counts": {},
+  "mapinfo": [],
+  "botmatch_keys": []
+ },
+ "level4": {
+  "roots": 7,
+  "root_names": [
+   "EventSystem#4",
+   "----------------------------------------------#43",
+   "Environment#54",
+   "PostProcessing#142",
+   "-----------------TEMPLATE------------------#160",
+   "MovementCowsinsFPSController#373",
+   "Tips_Canvas#791"
+  ],
+  "custom_counts": {},
+  "mapinfo": [],
+  "botmatch_keys": []
+ },
+ "level5": {
+  "roots": 8,
+  "root_names": [
+   "EventSystem#37",
+   "----------------------------------------------#45",
+   "Environment#61",
+   "PostProcessing#126",
+   "----------------------------------------------#131",
+   "-----------------TEMPLATE------------------#138",
+   "CowsinsFPSController#299",
+   "Tips_Canvas#89"
+  ],
+  "custom_counts": {},
+  "mapinfo": [],
+  "botmatch_keys": []
+ },
+ "level6": {
+  "roots": 12,
+  "root_names": [
+   "EventSystem#15",
+   "----------------------------------------------#17",
+   "CF Return To Menu#29",
+   "CF Bot Match • F7#33",
+   "CF Character Sun#38",
+   "PostProcessing#42",
+   "----------------------------------------------#44",
+   "-----------------TEMPLATE------------------#48",
+   "CF Arsenal#51",
+   "CowsinsFPSController#181",
+   "Tàu Chở Hàng 2.0 - CF source#508",
+   "CFClassicHUD#789"
+  ],
+  "custom_counts": {
+   "CFBots.CFBotMatch": 1,
+   "CFBots.CFMapInfo": 1,
+   "CFAssault.CFSourceMarker": 20
+  },
+  "mapinfo": [
+   {
+    "path_id": 2964,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 33
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 26860322816
+     },
+     "m_Name": "",
+     "displayName": "Tàu Chở Hàng 2.0",
+     "sourceMap": "Transportship_ren_remake.DAT",
+     "mapScale": 2.0,
+     "grYaw": [
+      89.99998474121094,
+      89.99998474121094,
+      89.99998474121094,
+      89.99998474121094,
+      89.99998474121094,
+      89.99998474121094,
+      90.00003814697266,
+      89.99998474121094
+     ],
+     "blYaw": [
+      -90.00003814697266,
+      -90.00003814697266,
+      -89.99998474121094,
+      -89.99998474121094,
+      -90.00003814697266,
+      -90.00003814697266,
+      -89.99998474121094,
+      -89.99998474121094
+     ]
+    }
+   }
+  ],
+  "botmatch_keys": [
+   {
+    "path_id": 2963,
+    "keys": [
+     "m_GameObject",
+     "m_Enabled",
+     "m_Script",
+     "m_Name",
+     "grPrefab",
+     "blPrefab",
+     "grSpawns",
+     "blSpawns",
+     "patrolPoints",
+     "grCount",
+     "blCount",
+     "ability",
+     "playerTeam",
+     "autoStart",
+     "respawn",
+     "respawnSeconds"
+    ]
+   }
+  ]
+ },
+ "level7": {
+  "roots": 12,
+  "root_names": [
+   "EventSystem#15",
+   "----------------------------------------------#17",
+   "CF Return To Menu#29",
+   "CF Bot Match • F7#33",
+   "CF Character Sun#38",
+   "PostProcessing#42",
+   "----------------------------------------------#44",
+   "-----------------TEMPLATE------------------#48",
+   "CF Arsenal#51",
+   "CowsinsFPSController#181",
+   "Bootcamp - CF source#193",
+   "CFClassicHUD#796"
+  ],
+  "custom_counts": {
+   "CFBots.CFBotMatch": 1,
+   "CFBots.CFMapInfo": 1,
+   "CFAssault.CFSourceMarker": 20
+  },
+  "mapinfo": [
+   {
+    "path_id": 3043,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 33
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 26860322816
+     },
+     "m_Name": "",
+     "displayName": "Bootcamp",
+     "sourceMap": "TD_CQB.DAT",
+     "mapScale": 2.0,
+     "grYaw": [
+      -1.9999665021896362,
+      0.0,
+      5.9999566078186035,
+      8.00003719329834,
+      5.9999566078186035,
+      5.729577969759703e-05,
+      15.00003433227539,
+      3.000006914138794
+     ],
+     "blYaw": [
+      -179.99990844726562,
+      -165.00003051757812,
+      -180.00001525878906,
+      -179.99996948242188,
+      -178.99998474121094,
+      179.00009155273438,
+      -176.99990844726562,
+      -179.99990844726562
+     ]
+    }
+   }
+  ],
+  "botmatch_keys": [
+   {
+    "path_id": 3042,
+    "keys": [
+     "m_GameObject",
+     "m_Enabled",
+     "m_Script",
+     "m_Name",
+     "grPrefab",
+     "blPrefab",
+     "grSpawns",
+     "blSpawns",
+     "patrolPoints",
+     "grCount",
+     "blCount",
+     "ability",
+     "playerTeam",
+     "autoStart",
+     "respawn",
+     "respawnSeconds"
+    ]
+   }
+  ]
+ },
+ "level8": {
+  "roots": 12,
+  "root_names": [
+   "EventSystem#19",
+   "----------------------------------------------#21",
+   "CF Return To Menu#33",
+   "CF Bot Match • F7#37",
+   "CF Character Sun#42",
+   "PostProcessing#46",
+   "----------------------------------------------#48",
+   "-----------------TEMPLATE------------------#52",
+   "CF Arsenal#55",
+   "CowsinsFPSController#196",
+   "Submarine Bay / Căn Cứ Ngầm - CF source#446",
+   "CFClassicHUD#841"
+  ],
+  "custom_counts": {
+   "CFBots.CFBotMatch": 1,
+   "CFBots.CFMapInfo": 1,
+   "CFAssault.CFSourceMarker": 48
+  },
+  "mapinfo": [
+   {
+    "path_id": 3172,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 37
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 26860322816
+     },
+     "m_Name": "",
+     "displayName": "Submarine Bay / Căn Cứ Ngầm",
+     "sourceMap": "Submarine_TD.DAT",
+     "mapScale": 2.0,
+     "grYaw": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "blYaw": [
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906
+     ]
+    }
+   }
+  ],
+  "botmatch_keys": [
+   {
+    "path_id": 3171,
+    "keys": [
+     "m_GameObject",
+     "m_Enabled",
+     "m_Script",
+     "m_Name",
+     "grPrefab",
+     "blPrefab",
+     "grSpawns",
+     "blSpawns",
+     "patrolPoints",
+     "grCount",
+     "blCount",
+     "ability",
+     "playerTeam",
+     "autoStart",
+     "respawn",
+     "respawnSeconds"
+    ]
+   }
+  ]
+ },
+ "level9": {
+  "roots": 12,
+  "root_names": [
+   "EventSystem#15",
+   "----------------------------------------------#17",
+   "CF Return To Menu#29",
+   "CF Bot Match • F7#33",
+   "CF Character Sun#38",
+   "PostProcessing#42",
+   "----------------------------------------------#44",
+   "-----------------TEMPLATE------------------#48",
+   "CF Arsenal#51",
+   "CowsinsFPSController#179",
+   "Fortress / Tiền Đồn Biên Giới - CF source#831",
+   "CFClassicHUD#796"
+  ],
+  "custom_counts": {
+   "CFBots.CFBotMatch": 1,
+   "CFBots.CFMapInfo": 1,
+   "CFAssault.CFSourceMarker": 26
+  },
+  "mapinfo": [
+   {
+    "path_id": 2970,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 33
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 26860322816
+     },
+     "m_Name": "",
+     "displayName": "Fortress / Tiền Đồn Biên Giới",
+     "sourceMap": "FORTRESS.DAT",
+     "mapScale": 2.0,
+     "grYaw": [
+      229.99998474121094,
+      130.0,
+      134.99996948242188,
+      229.99998474121094,
+      130.0,
+      130.0,
+      -120.00006103515625,
+      -120.00011444091797
+     ],
+     "blYaw": [
+      50.000022888183594,
+      310.0000305175781,
+      310.0000305175781,
+      50.000022888183594,
+      310.0000305175781,
+      310.0000305175781,
+      50.000022888183594,
+      50.000022888183594
+     ]
+    }
+   }
+  ],
+  "botmatch_keys": [
+   {
+    "path_id": 2969,
+    "keys": [
+     "m_GameObject",
+     "m_Enabled",
+     "m_Script",
+     "m_Name",
+     "grPrefab",
+     "blPrefab",
+     "grSpawns",
+     "blSpawns",
+     "patrolPoints",
+     "grCount",
+     "blCount",
+     "ability",
+     "playerTeam",
+     "autoStart",
+     "respawn",
+     "respawnSeconds"
+    ]
+   }
+  ]
+ },
+ "level10": {
+  "roots": 15,
+  "root_names": [
+   "Khu13 - Horror Atmosphere FX#10",
+   "Khu13 - Eerie Lighting#27",
+   "EventSystem#30",
+   "----------------------------------------------#35",
+   "Jump to camp 5#53",
+   "CF Return To Menu#64",
+   "CF Bot Match • F7#73",
+   "CF Character Sun#89",
+   "PostProcessing#99",
+   "----------------------------------------------#103",
+   "-----------------TEMPLATE------------------#110",
+   "CF Arsenal#116"
+  ],
+  "custom_counts": {
+   "CFBots.CFCampPoint": 16,
+   "CFMaps.CFEerieLampFlicker": 1,
+   "CFBots.CFBotMatch": 1,
+   "CFBots.CFMapInfo": 1,
+   "CFQQWorkshop.CFSourceMarker": 181
+  },
+  "mapinfo": [
+   {
+    "path_id": 5543,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 73
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 26860322816
+     },
+     "m_Name": "",
+     "displayName": "Khu Vực 13 · Workshop",
+     "sourceMap": "341_86069_NA30TERMINATOR.DAT",
+     "mapScale": 0.3937007784843445,
+     "grYaw": [
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      -0.0,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      180.00001525878906,
+      -175.0,
+      -175.0,
+      -175.0,
+      -175.0,
+      -175.0,
+      -175.0,
+      -175.0,
+      -175.0,
+      -175.0,
+      -175.0,
+      -175.0,
+      -175.0,
+      -175.0,
+      -175.0,
+      -175.0,
+      -0.0,
+      -0.0
+     ],
+     "blYaw": [
+      -175.0,
+      -175.0,
+      -175.0,
+      -175.0,
+      -95.00001525878906,
+      -95.00001525878906,
+      -95.00001525878906,
+      -0.0,
+      -0.0,
+      -95.00001525878906,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -95.00001525878906,
+      -0.0,
+      -0.0,
+      -0.0,
+      -95.00001525878906,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0
+     ]
+    }
+   }
+  ],
+  "botmatch_keys": [
+   {
+    "path_id": 5542,
+    "keys": [
+     "m_GameObject",
+     "m_Enabled",
+     "m_Script",
+     "m_Name",
+     "grPrefab",
+     "blPrefab",
+     "grSpawns",
+     "blSpawns",
+     "patrolPoints",
+     "grCount",
+     "blCount",
+     "ability",
+     "playerTeam",
+     "autoStart",
+     "respawn",
+     "respawnSeconds"
+    ]
+   }
+  ]
+ },
+ "level11": {
+  "roots": 12,
+  "root_names": [
+   "EventSystem#22",
+   "----------------------------------------------#24",
+   "CF Return To Menu#36",
+   "CF Bot Match • F7#40",
+   "CF Character Sun#45",
+   "PostProcessing#49",
+   "----------------------------------------------#51",
+   "-----------------TEMPLATE------------------#55",
+   "CF Arsenal#58",
+   "CowsinsFPSController#388",
+   "Trận Trường Bình · Workshop - CFQQ source#2176",
+   "CFClassicHUD#1839"
+  ],
+  "custom_counts": {
+   "CFBots.CFBotMatch": 1,
+   "CFBots.CFMapInfo": 1,
+   "CFQQWorkshop.CFSourceMarker": 942,
+   "CFQQWorkshop.CFSourceLadder": 7
+  },
+  "mapinfo": [
+   {
+    "path_id": 7307,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 40
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 26860322816
+     },
+     "m_Name": "",
+     "displayName": "Trận Trường Bình · Workshop",
+     "sourceMap": "343_84191_NA30TERMINATOR.DAT",
+     "mapScale": 1.0,
+     "grYaw": [
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0
+     ],
+     "blYaw": [
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0
+     ]
+    }
+   }
+  ],
+  "botmatch_keys": [
+   {
+    "path_id": 7306,
+    "keys": [
+     "m_GameObject",
+     "m_Enabled",
+     "m_Script",
+     "m_Name",
+     "grPrefab",
+     "blPrefab",
+     "grSpawns",
+     "blSpawns",
+     "patrolPoints",
+     "grCount",
+     "blCount",
+     "ability",
+     "playerTeam",
+     "autoStart",
+     "respawn",
+     "respawnSeconds"
+    ]
+   }
+  ]
+ }
+}

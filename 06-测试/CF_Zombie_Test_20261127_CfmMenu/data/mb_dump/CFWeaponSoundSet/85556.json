@@ -1,0 +1,97 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "pimauser__rez",
+ "family": "PI_MAUSER",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/MAUSER/MAUSER_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24213,
+    "type": "AudioClip",
+    "name": "MAUSER_CLIPIN__da2a0202ed83"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MAUSER/MAUSER_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24145,
+    "type": "AudioClip",
+    "name": "MAUSER_CLIPOUT__14683f2e88e9"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MAUSER/MAUSER_SELECT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24030,
+    "type": "AudioClip",
+    "name": "MAUSER_SELECT__ec703805897b"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MAUSER/MAUSER_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24004,
+    "type": "AudioClip",
+    "name": "MAUSER_SHOOT_1__58910e468f22"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24004,
+     "type": "AudioClip",
+     "name": "MAUSER_SHOOT_1__58910e468f22"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24030,
+     "type": "AudioClip",
+     "name": "MAUSER_SELECT__ec703805897b"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24213,
+     "type": "AudioClip",
+     "name": "MAUSER_CLIPIN__da2a0202ed83"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24145,
+     "type": "AudioClip",
+     "name": "MAUSER_CLIPOUT__14683f2e88e9"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

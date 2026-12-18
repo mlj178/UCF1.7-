@@ -1,0 +1,77 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "xm1014balance__rez",
+ "family": "XM1014_Balance",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/CFS_XM1014/XM1014_CLIP_IN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24667,
+    "type": "AudioClip",
+    "name": "XM1014_CLIP_IN__9c662c7d31c3"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/CFS_XM1014/XM1014_RELOAD.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24120,
+    "type": "AudioClip",
+    "name": "XM1014_RELOAD__843c57528a59"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/CFS_XM1014/XM1014_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24008,
+    "type": "AudioClip",
+    "name": "XM1014_SHOOT_1__a8e716dbf0b0"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24008,
+     "type": "AudioClip",
+     "name": "XM1014_SHOOT_1__a8e716dbf0b0"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24667,
+     "type": "AudioClip",
+     "name": "XM1014_CLIP_IN__9c662c7d31c3"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24120,
+     "type": "AudioClip",
+     "name": "XM1014_RELOAD__843c57528a59"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

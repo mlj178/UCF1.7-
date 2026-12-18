@@ -1,0 +1,1283 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 22682796032,
+  "unresolved": true
+ },
+ "m_Name": "CFNanoOriginalHudArt",
+ "damage100": {
+  "file_id": 0,
+  "path_id": 4330,
+  "type": "Texture2D",
+  "name": "NoBossSide100_61139511"
+ },
+ "damage500": {
+  "file_id": 0,
+  "path_id": 4825,
+  "type": "Texture2D",
+  "name": "NoBossSide500_80815cd0"
+ },
+ "damageStar": {
+  "file_id": 0,
+  "path_id": 2809,
+  "type": "Texture2D",
+  "name": "NoBossStar_42d653ce"
+ },
+ "damageCollect": {
+  "file_id": 0,
+  "path_id": 5794,
+  "type": "Texture2D",
+  "name": "NoBossEffect_bf771510"
+ },
+ "damagePopup": {
+  "file_id": 0,
+  "path_id": 4368,
+  "type": "Texture2D",
+  "name": "BossDamage_6fb6f3fd"
+ },
+ "damage1000Sound": {
+  "file_id": 0,
+  "path_id": 24552,
+  "type": "AudioClip",
+  "name": "UI_SPECIALKILL2"
+ },
+ "heroes": [
+  {
+   "kind": 0,
+   "characterType": 17,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 3757,
+    "type": "Texture2D",
+    "name": "HP_FBG_HumanBoss_96469611"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 6480,
+    "type": "Texture2D",
+    "name": "HP_FLINE_HumanBoss_3bc65047"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 3640,
+    "type": "Texture2D",
+    "name": "Derived_ScoreIcon_HumanBoss"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24994,
+    "type": "Sprite",
+    "name": "HP_FBGEFFECT_HumanBoss_a136ea0f"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 25002,
+    "type": "Sprite",
+    "name": "HUMAN_BOSS_02a8eaab"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 24889,
+    "type": "Sprite",
+    "name": "Derived_SelectionCard_HumanBoss"
+   }
+  },
+  {
+   "kind": 1,
+   "characterType": 12,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 4884,
+    "type": "Texture2D",
+    "name": "HP_FBG_HERO_151f28be"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 2149,
+    "type": "Texture2D",
+    "name": "HP_FLINE_HERO_99eef570"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 4173,
+    "type": "Texture2D",
+    "name": "NANO3HEROICON_e7faf7bf"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24853,
+    "type": "Sprite",
+    "name": "HP_FBGEFFECT_HERO_a44a7bbf"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 24737,
+    "type": "Sprite",
+    "name": "Slot_Hero_c99a321b"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 24737,
+    "type": "Sprite",
+    "name": "Slot_Hero_c99a321b"
+   }
+  },
+  {
+   "kind": 2,
+   "characterType": 22,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 2972,
+    "type": "Texture2D",
+    "name": "HP_FBG_HEROWOMAN_9fd07912"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 3352,
+    "type": "Texture2D",
+    "name": "HP_FLINE_HEROWOMAN_a56e64ee"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 5145,
+    "type": "Texture2D",
+    "name": "Derived_ScoreIcon_WomanHumanBoss"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24880,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_HEROWOMAN_21c756b3"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 25105,
+    "type": "Sprite",
+    "name": "WOMAN_HUMAN_BOSS_612e4cb5"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 24724,
+    "type": "Sprite",
+    "name": "Derived_SelectionCard_WomanHumanBoss"
+   }
+  },
+  {
+   "kind": 3,
+   "characterType": 287,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 2146,
+    "type": "Texture2D",
+    "name": "HP_FBG_GOSTBLADE_84fc7c07"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 6265,
+    "type": "Texture2D",
+    "name": "HP_FLINE_GOSTBLADE_8e1041aa"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 3821,
+    "type": "Texture2D",
+    "name": "TabGhostBladeIcon_9d4789d7"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24955,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_GOSTBLADE_0f35c72c"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 25113,
+    "type": "Sprite",
+    "name": "Slot_GhostBlade_0ccbc656"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 25113,
+    "type": "Sprite",
+    "name": "Slot_GhostBlade_0ccbc656"
+   }
+  },
+  {
+   "kind": 4,
+   "characterType": 68,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 6365,
+    "type": "Texture2D",
+    "name": "HP_FBG_DevilHunter_68151833"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 3414,
+    "type": "Texture2D",
+    "name": "HP_FLINE_DevilHunter_02c0c070"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 3332,
+    "type": "Texture2D",
+    "name": "TapDevilHunterIcon_ec7f4acb"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24826,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_DevilHunter_98e7f852"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 24966,
+    "type": "Sprite",
+    "name": "DEVIL_HUNTER_6b958b31"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 24861,
+    "type": "Sprite",
+    "name": "Derived_SelectionCard_DevilHunter"
+   }
+  },
+  {
+   "kind": 5,
+   "characterType": 120,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 6455,
+    "type": "Texture2D",
+    "name": "Derived_HPBackground_MasterHumanHero"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 6328,
+    "type": "Texture2D",
+    "name": "HP_FLINE_MASTERHERO_2af65986"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 5901,
+    "type": "Texture2D",
+    "name": "TabMasterHumanHero_11840da1"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24753,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_MASTERHERO_c616e03a"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 25110,
+    "type": "Sprite",
+    "name": "Slot_MASTER_HUMANBOSS_7167547a"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 25110,
+    "type": "Sprite",
+    "name": "Slot_MASTER_HUMANBOSS_7167547a"
+   }
+  },
+  {
+   "kind": 6,
+   "characterType": 121,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 3569,
+    "type": "Texture2D",
+    "name": "HP_FBG_MasterHunter_59c6e4f7"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 5824,
+    "type": "Texture2D",
+    "name": "HP_FLINE_MasterHunter_94396e32"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 4702,
+    "type": "Texture2D",
+    "name": "TabMasterHunterIcon_d21f4729"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24931,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_MasterHunter_7b5e8f52"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 24788,
+    "type": "Sprite",
+    "name": "Slot_DEVILHUNTER_BLUE_e3436ac6"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 24788,
+    "type": "Sprite",
+    "name": "Slot_DEVILHUNTER_BLUE_e3436ac6"
+   }
+  },
+  {
+   "kind": 7,
+   "characterType": 176,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 6268,
+    "type": "Texture2D",
+    "name": "HP_FBG_AsceticHero_f2526cba"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 6430,
+    "type": "Texture2D",
+    "name": "HP_FLINE_AsceticHero_4fe244c0"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 3927,
+    "type": "Texture2D",
+    "name": "TabMasterAsceticIcon_ee84dbd6"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24822,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_AsceticHero_569a4a29"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 24859,
+    "type": "Sprite",
+    "name": "Slot_MASTER_ASCETIC_64ab2405"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 24859,
+    "type": "Sprite",
+    "name": "Slot_MASTER_ASCETIC_64ab2405"
+   }
+  },
+  {
+   "kind": 8,
+   "characterType": 188,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 2783,
+    "type": "Texture2D",
+    "name": "HP_FBG_MysticHero_c9f2f0f8"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 5919,
+    "type": "Texture2D",
+    "name": "HP_FLINE_MysticHero_05a26fb7"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 5220,
+    "type": "Texture2D",
+    "name": "TabMysticHeroIcon_42217633"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24890,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_MysticHero_355b6f02"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 25114,
+    "type": "Sprite",
+    "name": "Slot_MysticHero_dd00a208"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 25114,
+    "type": "Sprite",
+    "name": "Slot_MysticHero_dd00a208"
+   }
+  },
+  {
+   "kind": 9,
+   "characterType": 219,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 3742,
+    "type": "Texture2D",
+    "name": "HP_FBG_MechanicHero_bdcfed31"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 6362,
+    "type": "Texture2D",
+    "name": "HP_FLINE_MechanicHero_49285016"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 4958,
+    "type": "Texture2D",
+    "name": "TabMechanicHeroIcon_e22e0535"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 25024,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_MechanicHero_cbf309ad"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 25058,
+    "type": "Sprite",
+    "name": "Slot_MechanicHero_6200e168"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 25058,
+    "type": "Sprite",
+    "name": "Slot_MechanicHero_6200e168"
+   }
+  },
+  {
+   "kind": 10,
+   "characterType": 202,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 3252,
+    "type": "Texture2D",
+    "name": "HP_FBG_MasterHunterDragon_56b3c941"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 4028,
+    "type": "Texture2D",
+    "name": "HP_FLINE_MasterHunterDragon_17aeb9c6"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 5031,
+    "type": "Texture2D",
+    "name": "TapMasterHunterDragonIcon_bbb98e63"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24925,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_MasterHunterDragon_d1d696a2"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 24881,
+    "type": "Sprite",
+    "name": "Slot_MasterHunterDragon_7eef6f69"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 24881,
+    "type": "Sprite",
+    "name": "Slot_MasterHunterDragon_7eef6f69"
+   }
+  },
+  {
+   "kind": 11,
+   "characterType": 220,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 3117,
+    "type": "Texture2D",
+    "name": "HP_FBG_TopMasterHero_419dd911"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 5252,
+    "type": "Texture2D",
+    "name": "HP_FLINE_TopMasterHero_10946a6b"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 3052,
+    "type": "Texture2D",
+    "name": "TabTopMasterHeroIcon_8cb03f5b"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 25026,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_TopMasterHero_ed07f620"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 25048,
+    "type": "Sprite",
+    "name": "Slot_TopMasterHero_9172e472"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 25048,
+    "type": "Sprite",
+    "name": "Slot_TopMasterHero_9172e472"
+   }
+  },
+  {
+   "kind": 12,
+   "characterType": 247,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 2868,
+    "type": "Texture2D",
+    "name": "HP_FBG_SubtlyHero_fc5d15a6"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 4891,
+    "type": "Texture2D",
+    "name": "HP_FLINE_SubtlyHero_4caed895"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 3563,
+    "type": "Texture2D",
+    "name": "TabSubtlyHeroIcon_15ed5edf"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24821,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_SubtlyHero_b580fa8f"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 25016,
+    "type": "Sprite",
+    "name": "Slot_SubtlyHero_bec9ca2b"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 25016,
+    "type": "Sprite",
+    "name": "Slot_SubtlyHero_bec9ca2b"
+   }
+  },
+  {
+   "kind": 13,
+   "characterType": 248,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 3228,
+    "type": "Texture2D",
+    "name": "HP_FBG_MasterHunter_Phantom_41f9f047"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 3961,
+    "type": "Texture2D",
+    "name": "HP_FLINE_MasterHunter_Phantom_4639ffc2"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 5133,
+    "type": "Texture2D",
+    "name": "Derived_ScoreIcon_MasterHunterPhantom"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 25044,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_MasterHunter_Phantom_d2ee5041"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 24825,
+    "type": "Sprite",
+    "name": "Hero_Slot_MasterHunter_Phantom_afc55b1f"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 24887,
+    "type": "Sprite",
+    "name": "Derived_SelectionCard_MasterHunterPhantom"
+   }
+  },
+  {
+   "kind": 14,
+   "characterType": 264,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 4471,
+    "type": "Texture2D",
+    "name": "HP_FBG_MechanicWomanhero_64194e55"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 2477,
+    "type": "Texture2D",
+    "name": "HP_FLINE_MechanicWomanhero_7831139c"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 2671,
+    "type": "Texture2D",
+    "name": "Derived_ScoreIcon_MechanicWomanHero"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 25031,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_MechanicWomanhero_4f1bc8fe"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 24732,
+    "type": "Sprite",
+    "name": "Hero_Slot_MechanicWomanHero_5d74583d"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 24816,
+    "type": "Sprite",
+    "name": "Derived_SelectionCard_MechanicWomanHero"
+   }
+  },
+  {
+   "kind": 15,
+   "characterType": 265,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 6151,
+    "type": "Texture2D",
+    "name": "HP_FBG_MasterHero_Assasin_028e0124"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 2596,
+    "type": "Texture2D",
+    "name": "HP_FLINE_MasterHero_Assasin_a08229fa"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 4334,
+    "type": "Texture2D",
+    "name": "Derived_ScoreIcon_MasterHeroAssassin"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24873,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_MasterHero_Assasin_b8db8fbd"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 24884,
+    "type": "Sprite",
+    "name": "Hero_Slot_MasterHero_Assasin_be47d6cd"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 24923,
+    "type": "Sprite",
+    "name": "Derived_SelectionCard_MasterHeroAssassin"
+   }
+  },
+  {
+   "kind": 16,
+   "characterType": 321,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 2862,
+    "type": "Texture2D",
+    "name": "HP_FBG_MasterHero_Terracotta_0e1ba966"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 3118,
+    "type": "Texture2D",
+    "name": "HP_FLINE_MasterHero_Terracotta_635c9ae5"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 4074,
+    "type": "Texture2D",
+    "name": "Derived_ScoreIcon_MasterHeroTerracotta"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 25072,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_MasterHero_Terracotta_95095e8a"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 24746,
+    "type": "Sprite",
+    "name": "Hero_Slot_MasterHero_Terracotta_0668224e"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 25025,
+    "type": "Sprite",
+    "name": "Derived_SelectionCard_MasterHeroTerracotta"
+   }
+  },
+  {
+   "kind": 17,
+   "characterType": 331,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 5716,
+    "type": "Texture2D",
+    "name": "HP_FBG_BlazeHero_Nezha_ee64f3e4"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 4300,
+    "type": "Texture2D",
+    "name": "HP_FLINE_BlazeHero_Nezha_7a26bed9"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 2231,
+    "type": "Texture2D",
+    "name": "TabBlazeHero_a692ab18"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24836,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_BlazeHero_Nezha_b11cb404"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 25119,
+    "type": "Sprite",
+    "name": "Slot_BlazeHero_Nezha_7e0114e7"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 25119,
+    "type": "Sprite",
+    "name": "Slot_BlazeHero_Nezha_7e0114e7"
+   }
+  },
+  {
+   "kind": 18,
+   "characterType": 379,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 5796,
+    "type": "Texture2D",
+    "name": "HP_FBG_Hero_Veteran_83fc2c1d"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 1915,
+    "type": "Texture2D",
+    "name": "HP_FLINE_Hero_Veteran_3ae74a05"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 5100,
+    "type": "Texture2D",
+    "name": "Derived_ScoreIcon_HeroVeteran"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 25116,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_Hero_Veteran_5442957d"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 24834,
+    "type": "Sprite",
+    "name": "Hero_Slot_Hero_Veteran_edcfa304"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 25028,
+    "type": "Sprite",
+    "name": "Derived_SelectionCard_HeroVeteran"
+   }
+  },
+  {
+   "kind": 19,
+   "characterType": 392,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 4263,
+    "type": "Texture2D",
+    "name": "HP_FBG_AsceticHero_SavageFist_2a0da5d1"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 5958,
+    "type": "Texture2D",
+    "name": "HP_FLINE_AsceticHero_SavageFist_008c599b"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 4745,
+    "type": "Texture2D",
+    "name": "Derived_ScoreIcon_AsceticHeroSavageFist"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24781,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_AsceticHero_SavageFist_5040e50d"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 24948,
+    "type": "Sprite",
+    "name": "AsceticHero_SavageFist_cb62acea"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 24891,
+    "type": "Sprite",
+    "name": "Derived_SelectionCard_AsceticHeroSavageFist"
+   }
+  },
+  {
+   "kind": 20,
+   "characterType": 0,
+   "hpBackground": {
+    "file_id": 0,
+    "path_id": 3543,
+    "type": "Texture2D",
+    "name": "HP_FBG_HumanheroTerminator_734cb250"
+   },
+   "hpLine": {
+    "file_id": 0,
+    "path_id": 3773,
+    "type": "Texture2D",
+    "name": "HP_FLINE_HumanheroTerminator_d7fba546"
+   },
+   "scoreIcon": {
+    "file_id": 0,
+    "path_id": 5700,
+    "type": "Texture2D",
+    "name": "TabHumanheroTerminatorIcon_fab7c972"
+   },
+   "hpEffect": {
+    "file_id": 0,
+    "path_id": 24895,
+    "type": "Sprite",
+    "name": "HP_FEFFECT_HumanheroTerminator_b9dad7ca"
+   },
+   "portrait": {
+    "file_id": 0,
+    "path_id": 24733,
+    "type": "Sprite",
+    "name": "Slot_HumanHeroTerminator_2dc0ca05"
+   },
+   "selectionCard": {
+    "file_id": 0,
+    "path_id": 24733,
+    "type": "Sprite",
+    "name": "Slot_HumanHeroTerminator_2dc0ca05"
+   }
+  }
+ ],
+ "selectBackground": {
+  "file_id": 0,
+  "path_id": 25117,
+  "type": "Sprite",
+  "name": "Hero_Select_Bg_edbc2fff"
+ },
+ "slotBackground": {
+  "file_id": 0,
+  "path_id": 24961,
+  "type": "Sprite",
+  "name": "Hero_Slot_Bg_01_de2275dd"
+ },
+ "slotCover": {
+  "file_id": 0,
+  "path_id": 25075,
+  "type": "Sprite",
+  "name": "Hero_Slot_Bg_02_61b265b4"
+ },
+ "topBoard": {
+  "file_id": 0,
+  "path_id": 25091,
+  "type": "Sprite",
+  "name": "GOALSCORE_NANO_aab470ce"
+ },
+ "topBoardZombie": {
+  "file_id": 0,
+  "path_id": 24776,
+  "type": "Sprite",
+  "name": "GOALSCORE_NANO_R_dadad682"
+ },
+ "numberDisabled": {
+  "file_id": 0,
+  "path_id": 24772,
+  "type": "Sprite",
+  "name": "Icon_Key_Num_Dis_6baaddf4"
+ },
+ "numberBadges": [
+  null,
+  {
+   "file_id": 0,
+   "path_id": 24779,
+   "type": "Sprite",
+   "name": "Icon_Key_Num_1_26109a51"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24782,
+   "type": "Sprite",
+   "name": "Icon_Key_Num_2_42867ad5"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24811,
+   "type": "Sprite",
+   "name": "Icon_Key_Num_3_3cd2291f"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24943,
+   "type": "Sprite",
+   "name": "Icon_Key_Num_4_8d07ff1f"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24868,
+   "type": "Sprite",
+   "name": "Icon_Key_Num_5_ea61499a"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24997,
+   "type": "Sprite",
+   "name": "Icon_Key_Num_6_85d22e38"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25050,
+   "type": "Sprite",
+   "name": "Icon_Key_Num_7_cd9907aa"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25051,
+   "type": "Sprite",
+   "name": "Icon_Key_Num_8_f587bb08"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25071,
+   "type": "Sprite",
+   "name": "Icon_Key_Num_9_6b45771a"
+  }
+ ],
+ "topScoreDigits": {
+  "file_id": 0,
+  "path_id": 5019,
+  "type": "Texture2D",
+  "name": "SCORE_NUMBER_14f5b960"
+ },
+ "topTimeDigits": {
+  "file_id": 0,
+  "path_id": 5168,
+  "type": "Texture2D",
+  "name": "TIME_NUMBER_77b8c3c3"
+ },
+ "topSmallDigits": {
+  "file_id": 0,
+  "path_id": 6375,
+  "type": "Texture2D",
+  "name": "SMALLNUM_GRAY_41530916"
+ },
+ "topMiddleDigits": {
+  "file_id": 0,
+  "path_id": 1917,
+  "type": "Texture2D",
+  "name": "MIDDLENUM_GRAY_ad7f41e7"
+ },
+ "topMiddleWhiteDigits": {
+  "file_id": 0,
+  "path_id": 6115,
+  "type": "Texture2D",
+  "name": "MIDDLENUM_WHITE_401acce8"
+ },
+ "topPips": {
+  "file_id": 0,
+  "path_id": 2227,
+  "type": "Texture2D",
+  "name": "HUDSETR_1c67e91e"
+ },
+ "topBoardSize": {
+  "x": 256.0,
+  "y": 64.0
+ },
+ "topScoreGlyphSize": {
+  "x": 21.0,
+  "y": 32.0
+ },
+ "topTimeGlyphSize": {
+  "x": 22.0,
+  "y": 32.0
+ },
+ "extras": [
+  {
+   "name": "Hero_Slot_PhotoN_08",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24729,
+    "type": "Sprite",
+    "name": "Hero_Slot_PhotoN_08_072b2345"
+   }
+  },
+  {
+   "name": "Hero_Slot_PhotoN_07",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24748,
+    "type": "Sprite",
+    "name": "Hero_Slot_PhotoN_07_6141e79d"
+   }
+  },
+  {
+   "name": "Hero_Slot_PhotoN_06",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25018,
+    "type": "Sprite",
+    "name": "Hero_Slot_PhotoN_06_bcd1e94c"
+   }
+  },
+  {
+   "name": "Hero_Slot_PhotoN_05",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24736,
+    "type": "Sprite",
+    "name": "Hero_Slot_PhotoN_05_085e9673"
+   }
+  },
+  {
+   "name": "Hero_Slot_PhotoN_04",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25046,
+    "type": "Sprite",
+    "name": "Hero_Slot_PhotoN_04_278b2f07"
+   }
+  },
+  {
+   "name": "Hero_Slot_PhotoN_03",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24751,
+    "type": "Sprite",
+    "name": "Hero_Slot_PhotoN_03_2cef4a5a"
+   }
+  },
+  {
+   "name": "Hero_Slot_PhotoN_02",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24863,
+    "type": "Sprite",
+    "name": "Hero_Slot_PhotoN_02_80cc47e3"
+   }
+  },
+  {
+   "name": "Hero_Slot_PhotoN_01",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25109,
+    "type": "Sprite",
+    "name": "Hero_Slot_PhotoN_01_8ced7a26"
+   }
+  },
+  {
+   "name": "Hero_Slot_PhotoN_00",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25023,
+    "type": "Sprite",
+    "name": "Hero_Slot_PhotoN_00_ba281d57"
+   }
+  },
+  {
+   "name": "Hero_Slot_PhotoN_000",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24841,
+    "type": "Sprite",
+    "name": "Hero_Slot_PhotoN_000_3f1e919f"
+   }
+  },
+  {
+   "name": "Hero_Select_List_Num_06",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25070,
+    "type": "Sprite",
+    "name": "Hero_Select_List_Num_06_f1f9f957"
+   }
+  },
+  {
+   "name": "Hero_Select_List_Num_05",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24803,
+    "type": "Sprite",
+    "name": "Hero_Select_List_Num_05_7a5d00d1"
+   }
+  },
+  {
+   "name": "Hero_Select_List_Num_04",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24731,
+    "type": "Sprite",
+    "name": "Hero_Select_List_Num_04_18759c0b"
+   }
+  },
+  {
+   "name": "Hero_Select_List_Num_03",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24749,
+    "type": "Sprite",
+    "name": "Hero_Select_List_Num_03_34d59a76"
+   }
+  },
+  {
+   "name": "Hero_Select_List_Num_02",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24849,
+    "type": "Sprite",
+    "name": "Hero_Select_List_Num_02_66902e8a"
+   }
+  },
+  {
+   "name": "Hero_Select_List_Num_01",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25095,
+    "type": "Sprite",
+    "name": "Hero_Select_List_Num_01_e6783131"
+   }
+  },
+  {
+   "name": "Hero_Select_List_Num_03-156179",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24837,
+    "type": "Sprite",
+    "name": "Hero_Select_List_Num_03-156179_73db987f"
+   }
+  },
+  {
+   "name": "Hero_Slot_Photo_10",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24728,
+    "type": "Sprite",
+    "name": "Hero_Slot_Photo_10_41e234f8"
+   }
+  },
+  {
+   "name": "Hero_Slot_Photo_09",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24791,
+    "type": "Sprite",
+    "name": "Hero_Slot_Photo_09_bccd4e76"
+   }
+  },
+  {
+   "name": "Hero_Slot_Photo_08",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24757,
+    "type": "Sprite",
+    "name": "Hero_Slot_Photo_08_f4f631cb"
+   }
+  },
+  {
+   "name": "Hero_Slot_Photo_07",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24951,
+    "type": "Sprite",
+    "name": "Hero_Slot_Photo_07_f9a51e10"
+   }
+  },
+  {
+   "name": "Hero_Slot_Photo_06",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24928,
+    "type": "Sprite",
+    "name": "Hero_Slot_Photo_06_9aaaf625"
+   }
+  },
+  {
+   "name": "Hero_Slot_Photo_05",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24866,
+    "type": "Sprite",
+    "name": "Hero_Slot_Photo_05_bf0acbd9"
+   }
+  },
+  {
+   "name": "Hero_Slot_Photo_04",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24761,
+    "type": "Sprite",
+    "name": "Hero_Slot_Photo_04_cd4264f3"
+   }
+  },
+  {
+   "name": "Hero_Slot_Photo_03",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 25041,
+    "type": "Sprite",
+    "name": "Hero_Slot_Photo_03_28ba5192"
+   }
+  },
+  {
+   "name": "Hero_Slot_Photo_02",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24766,
+    "type": "Sprite",
+    "name": "Hero_Slot_Photo_02_96e841aa"
+   }
+  },
+  {
+   "name": "Hero_Slot_Photo_01",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24745,
+    "type": "Sprite",
+    "name": "Hero_Slot_Photo_01_f4d5eb36"
+   }
+  },
+  {
+   "name": "Hero_Slot_Photo_00",
+   "sprite": {
+    "file_id": 0,
+    "path_id": 24952,
+    "type": "Sprite",
+    "name": "Hero_Slot_Photo_00_ed8989a3"
+   }
+  }
+ ]
+}

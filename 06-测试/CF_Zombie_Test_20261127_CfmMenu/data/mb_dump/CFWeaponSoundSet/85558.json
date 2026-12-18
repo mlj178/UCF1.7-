@@ -1,0 +1,137 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "psg1__rez",
+ "family": "PSG1",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/PSG1/G_MZC_PSG1_BCY.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24392,
+    "type": "AudioClip",
+    "name": "G_MZC_PSG1_BCY__1b8f8fb26df1"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/PSG1/G_MZC_PSG1_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24524,
+    "type": "AudioClip",
+    "name": "G_MZC_PSG1_CLIPIN__40afcf25bf41"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/PSG1/G_MZC_PSG1_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24089,
+    "type": "AudioClip",
+    "name": "G_MZC_PSG1_CLIPOUT__9b809d1b2140"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/PSG1/G_MZC_PSG1_CY.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24333,
+    "type": "AudioClip",
+    "name": "G_MZC_PSG1_CY__7e3976304465"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/PSG1/G_RELOAD_PSG1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24332,
+    "type": "AudioClip",
+    "name": "G_RELOAD_PSG1__27989c595a72"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/PSG1/G_SHOOT_PSG1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24092,
+    "type": "AudioClip",
+    "name": "G_SHOOT_PSG1__e3b6bb305ab4"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24092,
+     "type": "AudioClip",
+     "name": "G_SHOOT_PSG1__e3b6bb305ab4"
+    }
+   ]
+  },
+  {
+   "role": "WeaponBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24333,
+     "type": "AudioClip",
+     "name": "G_MZC_PSG1_CY__7e3976304465"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24524,
+     "type": "AudioClip",
+     "name": "G_MZC_PSG1_CLIPIN__40afcf25bf41"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24089,
+     "type": "AudioClip",
+     "name": "G_MZC_PSG1_CLIPOUT__9b809d1b2140"
+    }
+   ]
+  },
+  {
+   "role": "WeaponDelBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24392,
+     "type": "AudioClip",
+     "name": "G_MZC_PSG1_BCY__1b8f8fb26df1"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24332,
+     "type": "AudioClip",
+     "name": "G_RELOAD_PSG1__27989c595a72"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

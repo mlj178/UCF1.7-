@@ -1,0 +1,213 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 28353495040,
+  "unresolved": true
+ },
+ "m_Name": "Katana",
+ "_name": "Katana",
+ "description": "",
+ "icon": {
+  "file_id": 0,
+  "path_id": 340,
+  "type": "Sprite",
+  "name": "3DKatanaIcon"
+ },
+ "pickUpGraphics": {
+  "file_id": 0,
+  "path_id": 979,
+  "type": "GameObject",
+  "name": "Katana_PickUpGraphics"
+ },
+ "maxStack": 1,
+ "itemSize": {
+  "x": 3,
+  "y": 1
+ },
+ "irregularItemIcon": {
+  "file_id": 0,
+  "path_id": 330,
+  "type": "Sprite",
+  "name": "NewKatanaIcon - Irregular"
+ },
+ "applyWeight": 1,
+ "weightMultiplier": 1.0,
+ "weaponObject": {
+  "file_id": 0,
+  "path_id": 2375,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "cowsins.WeaponIdentification"
+ },
+ "shootStyle": 2,
+ "shootMethod": 1,
+ "holdProgressSpeed": 0.0,
+ "reloadStyle": 0,
+ "allowCancelReload": 0,
+ "bulletTypeIdentifier": null,
+ "projectile": null,
+ "projectileUsesGravity": 0,
+ "shootDelay": 0.0,
+ "bulletDuration": 0.10000000149011612,
+ "speed": 40.0,
+ "explosionOnHit": 0,
+ "hurtsPlayer": 0,
+ "explosionRadius": 0.0,
+ "explosionForce": 0.0,
+ "explosionVFX": null,
+ "continuousFire": 0,
+ "fireRate": 0.30000001192092896,
+ "reloadTime": 1.2000000476837158,
+ "emptyReloadTime": 1.0,
+ "overrideUnholsterTime": 0,
+ "unholsterTime": 0.0,
+ "coolSpeed": 0.0,
+ "cooledPercentageAfterOverheat": 0.0,
+ "infiniteBullets": 0,
+ "magazineSize": 17,
+ "bulletsPerFire": 1,
+ "ammoCostPerFire": 0,
+ "bulletRange": 100,
+ "timeBetweenShots": 0.0,
+ "penetrationAmount": 1.3899999856948853,
+ "penetrationDamageReduction": 0.5789999961853027,
+ "allowAim": 0,
+ "ignoreAimPoint": 0,
+ "aimDistance": 0.0,
+ "aimingRotation": {
+  "x": 0.0,
+  "y": 0.0,
+  "z": 0.0
+ },
+ "aimingSpeed": 20.0,
+ "aimingFOV": 45.0,
+ "allowAimingIfReloading": 0,
+ "movementSpeedWhileAiming": 0.0,
+ "setMovementSpeedWhileAiming": 0,
+ "crosshairResize": 40.0,
+ "crosshairParts": {
+  "topPart": 0,
+  "downPart": 0,
+  "leftPart": 1,
+  "rightPart": 1,
+  "center": 0,
+  "topLeftBracket": 0,
+  "topRightBracket": 0,
+  "bottomLeftBracket": 0,
+  "bottomRightBracket": 0
+ },
+ "applyBulletSpread": 1,
+ "spreadAmount": 0.019999999552965164,
+ "aimSpreadAmount": 0.0,
+ "applyRecoil": 0,
+ "recoilX": {
+  "m_Curve": [],
+  "m_PreInfinity": 2,
+  "m_PostInfinity": 2,
+  "m_RotationOrder": 4
+ },
+ "recoilY": {
+  "m_Curve": [],
+  "m_PreInfinity": 2,
+  "m_PostInfinity": 2,
+  "m_RotationOrder": 4
+ },
+ "xRecoilAmount": 0.0,
+ "yRecoilAmount": 0.0,
+ "recoilRelaxSpeed": 0.0,
+ "recoverRecoil": 1,
+ "applyDifferentRecoilOnAiming": 0,
+ "xRecoilAmountOnAiming": 0.0,
+ "yRecoilAmountOnAiming": 0.0,
+ "damagePerBullet": 2.0,
+ "applyDamageReductionBasedOnDistance": 0,
+ "minimumDistanceToApplyDamageReduction": 0.0,
+ "damageReductionMultiplier": 0.0,
+ "criticalDamageMultiplier": 1.0,
+ "limitedMagazines": 0,
+ "totalMagazines": 2,
+ "showBulletShells": 1,
+ "bulletHoleImpact": {
+  "defaultImpact": {
+   "file_id": 0,
+   "path_id": 542,
+   "type": "GameObject",
+   "name": "SlashHoleImpact"
+  },
+  "bulletHoleImpact": []
+ },
+ "muzzleVFX": null,
+ "bulletGraphics": null,
+ "useProceduralShot": 0,
+ "proceduralShotPattern": null,
+ "audioSFX": {
+  "shooting": [
+   {
+    "file_id": 0,
+    "path_id": 311,
+    "type": "AudioClip",
+    "name": "Katana_Slash_SFX"
+   }
+  ],
+  "holster": {
+   "file_id": 0,
+   "path_id": 307,
+   "type": "AudioClip",
+   "name": "Katana_Holster_SFX"
+  },
+  "unholster": {
+   "file_id": 0,
+   "path_id": 309,
+   "type": "AudioClip",
+   "name": "Unholster_Katana_SFX"
+  },
+  "reload": {
+   "file_id": 0,
+   "path_id": 288,
+   "type": "AudioClip",
+   "name": "emptyMag_SFX"
+  },
+  "emptyMagReload": {
+   "file_id": 0,
+   "path_id": 303,
+   "type": "AudioClip",
+   "name": "BurstRifle_Reload_SFX"
+  },
+  "emptyMagShoot": {
+   "file_id": 0,
+   "path_id": 303,
+   "type": "AudioClip",
+   "name": "BurstRifle_Reload_SFX"
+  }
+ },
+ "pitchVariationFiringSFX": 0.15000000596046448,
+ "grapplesFromTip": 0,
+ "camShakeAmount": 0.10000000149011612,
+ "camShakeAimMultiplier": 0.0,
+ "camShakeCrouchMultiplier": 0.0,
+ "applyFOVEffectOnShooting": 0,
+ "FOVValueToSubtract": 0.0,
+ "AimingFOVValueToSubtract": 0.0,
+ "amountOfShootAnimations": 3,
+ "bulletTrail": null,
+ "damagePerHit": 20.0,
+ "attackRate": 0.699999988079071,
+ "hitDelay": 0.0,
+ "hitDelays": [
+  0.07000000029802322,
+  0.30000001192092896,
+  0.25
+ ],
+ "attackRange": 2.0,
+ "dontShowMagazine": 0,
+ "locomotionTransitions": {
+  "overrideTransitions": 0,
+  "idleToWalkSpeed": 2.0,
+  "walkToIdleSpeed": 2.0,
+  "walkToRunSpeed": 2.0,
+  "runToWalkSpeed": 2.0
+ },
+ "presetName": "MeleePreset"
+}

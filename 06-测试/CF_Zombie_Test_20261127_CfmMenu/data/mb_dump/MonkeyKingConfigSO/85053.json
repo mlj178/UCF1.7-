@@ -1,0 +1,534 @@
+{
+ "m_GameObject": {
+  "m_FileID": 0,
+  "m_PathID": 0
+ },
+ "m_Enabled": 1,
+ "m_Script": {
+  "m_FileID": 16777216,
+  "m_PathID": 15200157696
+ },
+ "m_Name": "MonkeyKingConfig",
+ "MoveSpeed": 7.199999809265137,
+ "SprintMultiplier": 1.2799999713897705,
+ "NormalJumpSpeed": 4.685800075531006,
+ "NormalGravity": -13.5,
+ "MonkeyJumpInitSpeed": 7.300000190734863,
+ "MonkeyJumpGravity": -18.700000762939453,
+ "SkillActiveDuration": 3.5,
+ "SkillCooldown": 15.0,
+ "SlamRepulseRadius": 5.199999809265137,
+ "SlamRepulseDuration": 1.2000000476837158,
+ "SlamRepulsePeakSpeed": 16.0,
+ "SlamMaxDamage": 2800.0,
+ "SlamMinDamageRatio": 0.44999998807907104,
+ "WeakNetProtectTimeout": 0.699999988079071,
+ "LightAttackRange": 3.5999999046325684,
+ "LightAttackRadius": 0.6499999761581421,
+ "LightAttack1Damage": 950.0,
+ "LightAttack2Damage": 1150.0,
+ "LightAttackInterval": 0.5199999809265137,
+ "ComboResetWindow": 1.100000023841858,
+ "HeavyAttackRange": 4.300000190734863,
+ "HeavyAttackRadius": 0.949999988079071,
+ "HeavyAttackDamage": 2400.0,
+ "HeavyAttackWindup": 0.36000001430511475,
+ "HeavyAttackInterval": 1.149999976158142,
+ "DefaultWorldFov": 65.0,
+ "AccelBuffFovFrom": 80.0,
+ "AccelBuffFovChangeRate": 100.0,
+ "Spine1PitchFactor": 0.25,
+ "Spine2PitchFactor": 0.25,
+ "TorsoPitchFactor": 0.75,
+ "SimulateLowQualitySetting": 0,
+ "HeavyAttackFxLifetime": 1.4500000476837158,
+ "DeathFxLifetime": 3.0,
+ "CorpseHideDelay": 1.7999999523162842,
+ "RepulseHudBadgeDuration": 1.5,
+ "Avatar1PPrefab": {
+  "m_FileID": 0,
+  "m_PathID": 46821
+ },
+ "Avatar3PPrefab": {
+  "m_FileID": 0,
+  "m_PathID": 41187
+ },
+ "Weapon1PPrefab": {
+  "m_FileID": 0,
+  "m_PathID": 0
+ },
+ "Weapon3PPrefab": {
+  "m_FileID": 0,
+  "m_PathID": 0
+ },
+ "VfxOverrides": [
+  {
+   "AssetID": 310000408,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 42349
+   }
+  },
+  {
+   "AssetID": 310000409,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 40069
+   }
+  },
+  {
+   "AssetID": 310000411,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 48505
+   }
+  },
+  {
+   "AssetID": 310000427,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 36445
+   }
+  },
+  {
+   "AssetID": 310000428,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 33711
+   }
+  },
+  {
+   "AssetID": 310000429,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 51484
+   }
+  },
+  {
+   "AssetID": 310000406,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 33642
+   }
+  },
+  {
+   "AssetID": 310000407,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 44305
+   }
+  },
+  {
+   "AssetID": 310000413,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 30083
+   }
+  },
+  {
+   "AssetID": 310000433,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 41983
+   }
+  },
+  {
+   "AssetID": 310000434,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 27736
+   }
+  },
+  {
+   "AssetID": 310000438,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 46570
+   }
+  },
+  {
+   "AssetID": 310000432,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 37398
+   }
+  },
+  {
+   "AssetID": 310000430,
+   "Prefab": {
+    "m_FileID": 0,
+    "m_PathID": 48089
+   }
+  }
+ ],
+ "SoundOverrides": [
+  {
+   "SoundID": 12391,
+   "WwiseEventName": "Bio_SunWukong_Attack1",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24343
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24336
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24428
+    }
+   ]
+  },
+  {
+   "SoundID": 12395,
+   "WwiseEventName": "Bio_SunWukong_Attack1",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24343
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24336
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24428
+    }
+   ]
+  },
+  {
+   "SoundID": 12392,
+   "WwiseEventName": "Bio_SunWukong_Attack2",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24383
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 23976
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24241
+    }
+   ]
+  },
+  {
+   "SoundID": 12396,
+   "WwiseEventName": "Bio_SunWukong_Attack2",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24383
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 23976
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24241
+    }
+   ]
+  },
+  {
+   "SoundID": 12393,
+   "WwiseEventName": "Bio_SunWukong_Stab",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24388
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24631
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24462
+    }
+   ]
+  },
+  {
+   "SoundID": 12397,
+   "WwiseEventName": "Bio_SunWukong_Stab",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24388
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24631
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24462
+    }
+   ]
+  },
+  {
+   "SoundID": 12394,
+   "WwiseEventName": "Bio_SunWukong_Skill",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24602
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24453
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24603
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24278
+    }
+   ]
+  },
+  {
+   "SoundID": 12398,
+   "WwiseEventName": "Bio_SunWukong_Skill",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24602
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24453
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24603
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24278
+    }
+   ]
+  },
+  {
+   "SoundID": 12399,
+   "WwiseEventName": "VOX_Bio_SunWukong_Bron",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24096
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24660
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24471
+    }
+   ]
+  },
+  {
+   "SoundID": 12400,
+   "WwiseEventName": "VOX_Bio_SunWukong_Bron",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24096
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24660
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24471
+    }
+   ]
+  },
+  {
+   "SoundID": 18588,
+   "WwiseEventName": "Mode_Bio_Hunter_SunWuKong_Appear",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24080
+    }
+   ]
+  },
+  {
+   "SoundID": 18582,
+   "WwiseEventName": "VOX_Role_SunWuKong_GR_Hurt",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24577
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24167
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24036
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24151
+    }
+   ]
+  },
+  {
+   "SoundID": 18586,
+   "WwiseEventName": "VOX_Role_SunWuKong_GR_Hurt",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24577
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24167
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24036
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24151
+    }
+   ]
+  },
+  {
+   "SoundID": 18583,
+   "WwiseEventName": "VOX_Role_SunWuKong_GR_Death",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 23990
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24541
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24612
+    }
+   ]
+  },
+  {
+   "SoundID": 12490,
+   "WwiseEventName": "VOX_Bio_SunWukong_Kill_BaiGuJing",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24227
+    }
+   ]
+  },
+  {
+   "SoundID": 12495,
+   "WwiseEventName": "VOX_Bio_SunWukong_Killed_BaiGuJing",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24576
+    }
+   ]
+  },
+  {
+   "SoundID": 12494,
+   "WwiseEventName": "VOX_Bio_SunWukong_Killed",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24365
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24417
+    }
+   ]
+  },
+  {
+   "SoundID": 12411,
+   "WwiseEventName": "VOX_Bio_SunWukong_Interact_LianHuaTai",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24058
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24566
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24638
+    }
+   ]
+  },
+  {
+   "SoundID": 12413,
+   "WwiseEventName": "VOX_Bio_SunWukong_Interact_Throne",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24282
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24192
+    }
+   ]
+  },
+  {
+   "SoundID": 12414,
+   "WwiseEventName": "VOX_Bio_SunWukong_Interact_YuSeShi",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24485
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24522
+    }
+   ]
+  },
+  {
+   "SoundID": 12486,
+   "WwiseEventName": "VOX_Bio_SunWukong_Interact_JiuZhuo",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24507
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24381
+    }
+   ]
+  },
+  {
+   "SoundID": 12487,
+   "WwiseEventName": "VOX_Bio_SunWukong_Interact_QiuQian",
+   "Variations": [
+    {
+     "m_FileID": 0,
+     "m_PathID": 24086
+    },
+    {
+     "m_FileID": 0,
+     "m_PathID": 24342
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1966 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 22817013760,
+  "unresolved": true
+ },
+ "m_Name": "",
+ "profiles": [
+  {
+   "kind": 0,
+   "label": "Anh Hùng song quắm",
+   "source": "CF CharacterType 17 / native Unity CF NanoRole HumanBoss",
+   "pose": "Hero_Kukri",
+   "attackSuffix": "Hero_Kukri",
+   "skillClip": "M-bigshot_Hero_Kukri",
+   "skillHint": "F: Lao tới + phòng thủ",
+   "body": {
+    "file_id": 0,
+    "path_id": 32329,
+    "type": "GameObject",
+    "name": "Body_HumanBoss"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 46234,
+    "type": "GameObject",
+    "name": "Hands_HumanBoss"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 47423,
+    "type": "GameObject",
+    "name": "Held_HumanBoss"
+   },
+   "sentry": null,
+   "arms": {
+    "file_id": 0,
+    "path_id": 85269,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "CFArmModelSkin"
+   },
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 466,
+    "type": "Material",
+    "name": "S-HERO_ARM"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 469,
+    "type": "Material",
+    "name": "S-HERO_HAND"
+   },
+   "projectileSound": null,
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24540,
+     "type": "AudioClip",
+     "name": "Hero-Kukri_ATTACK_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24129,
+     "type": "AudioClip",
+     "name": "Hero-Kukri_ATTACK_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24457,
+     "type": "AudioClip",
+     "name": "Hero-Kukri_ATTACK_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.2799999713897705,
+   "damage": 2500.0,
+   "heavyDamage": 5000.0,
+   "cooldown": 15.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": null,
+   "utilityHands": null,
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 60,
+   "pellets": 1,
+   "gunDamage": 180.0,
+   "fireInterval": 0.10000000149011612,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 0,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85286,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 1,
+   "label": "Savior / Kẻ Cứu Rỗi",
+   "source": "CF CharacterType 12 / native Unity CF NanoRole Savior",
+   "pose": "FALCustom",
+   "attackSuffix": "FALCustom",
+   "skillClip": "M-Shoot-FALCustom-Upper",
+   "skillHint": "Chuột phải: đổi súng / phóng lựu · Chuột trái: bắn · R: nạp",
+   "body": {
+    "file_id": 0,
+    "path_id": 26546,
+    "type": "GameObject",
+    "name": "Body_Savior"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 33248,
+    "type": "GameObject",
+    "name": "Hands_Savior"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 45572,
+    "type": "GameObject",
+    "name": "Held_Savior"
+   },
+   "sentry": null,
+   "arms": {
+    "file_id": 0,
+    "path_id": 85273,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "CFArmModelSkin"
+   },
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 435,
+    "type": "Material",
+    "name": "FVIEW_ARM_HERO"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 442,
+    "type": "Material",
+    "name": "FVIEW_HAND_HERO"
+   },
+   "projectileSound": {
+    "file_id": 0,
+    "path_id": 24017,
+    "type": "AudioClip",
+    "name": "FALCUSTOM_SHOOT_1"
+   },
+   "impactSound": {
+    "file_id": 0,
+    "path_id": 24304,
+    "type": "AudioClip",
+    "name": "T_BOOM_HE__b7e4ab957be3"
+   },
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 23968,
+     "type": "AudioClip",
+     "name": "Hero-Kukri_ATTACK_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24063,
+     "type": "AudioClip",
+     "name": "Hero-Kukri_ATTACK_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24312,
+     "type": "AudioClip",
+     "name": "Hero-Kukri_ATTACK_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 2500.0,
+   "heavyDamage": 5000.0,
+   "cooldown": 15.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": null,
+   "utilityHands": null,
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 80,
+   "pellets": 1,
+   "gunDamage": 180.0,
+   "fireInterval": 0.08571428805589676,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 0,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85290,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 1,
+   "magic": 0
+  },
+  {
+   "kind": 2,
+   "label": "Nữ Anh Hùng song rìu",
+   "source": "CF CharacterType 22 / native Unity CF NanoRole WomanHumanBoss",
+   "pose": "dual_axe",
+   "attackSuffix": "dual_axe",
+   "skillClip": "M-bigshot_dual_axe",
+   "skillHint": "Chuột trái: chém đôi · Chuột phải: bổ rìu",
+   "body": {
+    "file_id": 0,
+    "path_id": 39422,
+    "type": "GameObject",
+    "name": "Body_WomanHumanBoss"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 52382,
+    "type": "GameObject",
+    "name": "Hands_WomanHumanBoss"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 41836,
+    "type": "GameObject",
+    "name": "Held_WomanHumanBoss"
+   },
+   "sentry": null,
+   "arms": {
+    "file_id": 0,
+    "path_id": 85274,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "CFArmModelSkin"
+   },
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 438,
+    "type": "Material",
+    "name": "FVIEW_ARM_WomanHumanBoss"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 443,
+    "type": "Material",
+    "name": "FVIEW_HAND_WomanHumanBoss"
+   },
+   "projectileSound": null,
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24215,
+     "type": "AudioClip",
+     "name": "Dual-Axe_ATTACK_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24275,
+     "type": "AudioClip",
+     "name": "Dual-Axe_ATTACK_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24635,
+     "type": "AudioClip",
+     "name": "Dual-Axe_ATTACK_3"
+    }
+   ],
+   "normalRate": 1.100000023841858,
+   "heavyRate": 1.2000000476837158,
+   "damage": 2500.0,
+   "heavyDamage": 5000.0,
+   "cooldown": 15.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": null,
+   "utilityHands": null,
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 60,
+   "pellets": 1,
+   "gunDamage": 180.0,
+   "fireInterval": 0.10000000149011612,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 1,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85291,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 3,
+   "label": "Quỷ Kiếm Sĩ",
+   "source": "CF CharacterType 287 / native Unity CF NanoRole GhostBlade",
+   "pose": "nano",
+   "attackSuffix": "nano",
+   "skillClip": "M-Btldefense",
+   "skillHint": "F: Đổi tư thế · Chuột phải: đỡ đòn · Space: lướt khi chiến đấu",
+   "body": {
+    "file_id": 0,
+    "path_id": 49888,
+    "type": "GameObject",
+    "name": "Body_GhostBlade"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 25502,
+    "type": "GameObject",
+    "name": "Hands_GhostBlade"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 41784,
+    "type": "GameObject",
+    "name": "Held_GhostBlade"
+   },
+   "sentry": null,
+   "arms": {
+    "file_id": 0,
+    "path_id": 85268,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "CFArmModelSkin"
+   },
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 474,
+    "type": "Material",
+    "name": "ghostblade_arm"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 445,
+    "type": "Material",
+    "name": "Ghostblade_hand"
+   },
+   "projectileSound": null,
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24438,
+     "type": "AudioClip",
+     "name": "GhostBlade_Attack_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24558,
+     "type": "AudioClip",
+     "name": "GhostBlade_Attack_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24317,
+     "type": "AudioClip",
+     "name": "GhostBlade_Attack_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 2500.0,
+   "heavyDamage": 5000.0,
+   "cooldown": 15.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": null,
+   "utilityHands": null,
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 60,
+   "pellets": 1,
+   "gunDamage": 180.0,
+   "fireInterval": 0.10000000149011612,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 0,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85285,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 4,
+   "label": "Thợ Săn Quỷ",
+   "source": "CF CharacterType 68 / native Unity CF NanoRole DevilHunter",
+   "pose": "ias",
+   "attackSuffix": "DH",
+   "skillClip": "M-skill-DevilHunter",
+   "skillHint": "Hạ zombie: hồi 500–1000 HP, giới hạn bởi HP đã mất",
+   "body": {
+    "file_id": 0,
+    "path_id": 51410,
+    "type": "GameObject",
+    "name": "Body_DevilHunter"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 27063,
+    "type": "GameObject",
+    "name": "Hands_DevilHunter"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 46308,
+    "type": "GameObject",
+    "name": "Held_DevilHunter"
+   },
+   "sentry": null,
+   "arms": {
+    "file_id": 0,
+    "path_id": 85271,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "CFArmModelSkin"
+   },
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 434,
+    "type": "Material",
+    "name": "FVIEW_ARM_DevilHunter"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 441,
+    "type": "Material",
+    "name": "FVIEW_HAND_DevilHunter"
+   },
+   "projectileSound": null,
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24234,
+     "type": "AudioClip",
+     "name": "DevilHunter_Attack_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24318,
+     "type": "AudioClip",
+     "name": "DevilHunter_Attack_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24072,
+     "type": "AudioClip",
+     "name": "DevilHunter_Attack_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 2500.0,
+   "heavyDamage": 5000.0,
+   "cooldown": 15.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": null,
+   "utilityHands": null,
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 60,
+   "pellets": 1,
+   "gunDamage": 180.0,
+   "fireInterval": 0.10000000149011612,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 1,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85284,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 5,
+   "label": "Kiếm Thánh",
+   "source": "CF CharacterType 120 / native Unity CF NanoRole MasterHumanHero",
+   "pose": "ias",
+   "attackSuffix": "MasterHero",
+   "skillClip": "M-skill-MasterHero",
+   "skillHint": "G / F: bốn nhịp kiếm · 8 giây hồi",
+   "body": {
+    "file_id": 0,
+    "path_id": 51540,
+    "type": "GameObject",
+    "name": "Body_MasterHumanHero"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 36046,
+    "type": "GameObject",
+    "name": "Hands_MasterHumanHero"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 47292,
+    "type": "GameObject",
+    "name": "Held_MasterHumanHero"
+   },
+   "sentry": null,
+   "arms": {
+    "file_id": 0,
+    "path_id": 85270,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "CFArmModelSkin"
+   },
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 444,
+    "type": "Material",
+    "name": "FVIEW_MasterHERO"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 444,
+    "type": "Material",
+    "name": "FVIEW_MasterHERO"
+   },
+   "projectileSound": null,
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24394,
+     "type": "AudioClip",
+     "name": "MasterHero_Attack_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24232,
+     "type": "AudioClip",
+     "name": "MasterHero_Attack_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24027,
+     "type": "AudioClip",
+     "name": "MasterHero_Attack_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 2500.0,
+   "heavyDamage": 6000.0,
+   "cooldown": 8.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": null,
+   "utilityHands": null,
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 60,
+   "pellets": 1,
+   "gunDamage": 180.0,
+   "fireInterval": 0.10000000149011612,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 0,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85287,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 6,
+   "label": "Nữ Thợ Săn",
+   "source": "CF CharacterType 121 / native Unity CF NanoRole MasterHunter",
+   "pose": "ias",
+   "attackSuffix": "DH",
+   "skillClip": "M-skill-DevilHunter",
+   "skillHint": "F: Tàng hình + tốc độ",
+   "body": {
+    "file_id": 0,
+    "path_id": 35404,
+    "type": "GameObject",
+    "name": "Body_MasterHunter"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 34788,
+    "type": "GameObject",
+    "name": "Hands_MasterHunter"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 28963,
+    "type": "GameObject",
+    "name": "Held_MasterHunter"
+   },
+   "sentry": null,
+   "arms": {
+    "file_id": 0,
+    "path_id": 85271,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "CFArmModelSkin"
+   },
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 433,
+    "type": "Material",
+    "name": "FVIEW_ARM_DEVILHUNTER_BLUE"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 440,
+    "type": "Material",
+    "name": "FVIEW_HAND_DEVILHUNTER_BLUE"
+   },
+   "projectileSound": null,
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24234,
+     "type": "AudioClip",
+     "name": "DevilHunter_Attack_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24318,
+     "type": "AudioClip",
+     "name": "DevilHunter_Attack_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24072,
+     "type": "AudioClip",
+     "name": "DevilHunter_Attack_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 2500.0,
+   "heavyDamage": 5000.0,
+   "cooldown": 15.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": null,
+   "utilityHands": null,
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 60,
+   "pellets": 1,
+   "gunDamage": 180.0,
+   "fireInterval": 0.10000000149011612,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 1,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85288,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 7,
+   "label": "Quyền Thánh",
+   "source": "CF CharacterType 176 / native Unity CF NanoRole AsceticHero",
+   "pose": "Knuckle",
+   "attackSuffix": "AsceticHero",
+   "skillClip": "",
+   "skillHint": "G: Khiên nổ · 7.000 HP · 5 giây",
+   "body": {
+    "file_id": 0,
+    "path_id": 35316,
+    "type": "GameObject",
+    "name": "Body_AsceticHero"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 30193,
+    "type": "GameObject",
+    "name": "Hands_AsceticHero"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 48164,
+    "type": "GameObject",
+    "name": "Held_AsceticHero"
+   },
+   "sentry": null,
+   "arms": {
+    "file_id": 0,
+    "path_id": 85267,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "CFArmModelSkin"
+   },
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 432,
+    "type": "Material",
+    "name": "FVIEW_ARM_AsceticHero"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 439,
+    "type": "Material",
+    "name": "FVIEW_HAND_AsceticHero"
+   },
+   "projectileSound": null,
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24528,
+     "type": "AudioClip",
+     "name": "AsceticHero_Attack_1"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 3000.0,
+   "heavyDamage": 5000.0,
+   "cooldown": 12.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": null,
+   "utilityHands": null,
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 60,
+   "pellets": 1,
+   "gunDamage": 180.0,
+   "fireInterval": 0.10000000149011612,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 0,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85283,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 8,
+   "label": "Mystic Hero / Nhà Giả Kim",
+   "source": "Original CF CharacterType 188 / MysticHeroCorrection; primary WeaponBute4178 corrected to HeartStimulater, PlasmaKnife removed",
+   "pose": "XuanYuanSword",
+   "attackSuffix": "HeartStimulater",
+   "skillClip": "M-shoot-grenade-upper",
+   "skillHint": "F: chữa bệnh · G: cầm bom băng · Chuột trái: ném · 1: cất bom",
+   "body": {
+    "file_id": 0,
+    "path_id": 45382,
+    "type": "GameObject",
+    "name": "Body_MysticHeroCorrection"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 42797,
+    "type": "GameObject",
+    "name": "Hands_PV-HeartStimulater_WOMAN_GR"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 43687,
+    "type": "GameObject",
+    "name": "Held_PV-HeartStimulater_WOMAN_GR"
+   },
+   "sentry": null,
+   "arms": null,
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 485,
+    "type": "Material",
+    "name": "FVIEW_ARM_MysticHero"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 495,
+    "type": "Material",
+    "name": "FVIEW_hand_MysticHero"
+   },
+   "projectileSound": null,
+   "impactSound": {
+    "file_id": 0,
+    "path_id": 24513,
+    "type": "AudioClip",
+    "name": "GrenadeMysticHero_Explo"
+   },
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24048,
+     "type": "AudioClip",
+     "name": "HeartStimulater_Attack_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24165,
+     "type": "AudioClip",
+     "name": "HeartStimulater_Attack_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24267,
+     "type": "AudioClip",
+     "name": "HeartStimulater_Attack_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 3000.0,
+   "heavyDamage": 7000.0,
+   "cooldown": 15.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": {
+    "file_id": 0,
+    "path_id": 35553,
+    "type": "GameObject",
+    "name": "Hands_PV-Grenade_MysticHero_WOMAN_GR"
+   },
+   "utilityHands": {
+    "file_id": 0,
+    "path_id": 38923,
+    "type": "GameObject",
+    "name": "Hands_PV-NanoMedicalGun_WOMAN_GR"
+   },
+   "skillHeld": {
+    "file_id": 0,
+    "path_id": 41267,
+    "type": "GameObject",
+    "name": "Held_MysticIceGrenade"
+   },
+   "utilityHeld": {
+    "file_id": 0,
+    "path_id": 37275,
+    "type": "GameObject",
+    "name": "Held_MysticMedical"
+   },
+   "projectileModel": {
+    "file_id": 0,
+    "path_id": 45222,
+    "type": "GameObject",
+    "name": "MysticFreezeGrenade"
+   },
+   "alternatePose": "ias",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 0,
+   "pellets": 1,
+   "gunDamage": 3000.0,
+   "fireInterval": 1.0,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 1,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85099,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 9,
+   "label": "Cơ Giới Sư",
+   "source": "CF CharacterType 219 / native Unity CF NanoRole MechanicHero",
+   "pose": "MechanicHero",
+   "attackSuffix": "MechanicHero",
+   "skillClip": "M-changemode-MechanicHero",
+   "skillHint": "1: XM214 · 3: Tay cơ giới · F: Đặt trụ · G: Bom Arcane",
+   "body": {
+    "file_id": 0,
+    "path_id": 48852,
+    "type": "GameObject",
+    "name": "Body_MechanicHero"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 44379,
+    "type": "GameObject",
+    "name": "Hands_MechanicHero"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 48073,
+    "type": "GameObject",
+    "name": "Held_MechanicHero"
+   },
+   "sentry": {
+    "file_id": 0,
+    "path_id": 35194,
+    "type": "GameObject",
+    "name": "MechanicSentry"
+   },
+   "arms": {
+    "file_id": 0,
+    "path_id": 85272,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "CFArmModelSkin"
+   },
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 437,
+    "type": "Material",
+    "name": "FVIEW_ARM_MechanicXM214"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 436,
+    "type": "Material",
+    "name": "FVIEW_ARM_MechanicHero"
+   },
+   "projectileSound": {
+    "file_id": 0,
+    "path_id": 24273,
+    "type": "AudioClip",
+    "name": "Kac-Chainsaw_SHOOT_1"
+   },
+   "impactSound": {
+    "file_id": 0,
+    "path_id": 24024,
+    "type": "AudioClip",
+    "name": "MechanicArcane_Explosion"
+   },
+   "utilitySound": {
+    "file_id": 0,
+    "path_id": 23979,
+    "type": "AudioClip",
+    "name": "MechanicArcane_Fire"
+   },
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24102,
+     "type": "AudioClip",
+     "name": "MechanicHero_Attack_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24544,
+     "type": "AudioClip",
+     "name": "MechanicHero_Attack_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24263,
+     "type": "AudioClip",
+     "name": "MechanicHero_Attack_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 2500.0,
+   "heavyDamage": 5000.0,
+   "cooldown": 15.0,
+   "alternateHands": [
+    {
+     "file_id": 0,
+     "path_id": 28977,
+     "type": "GameObject",
+     "name": "Hands_PV-MechanicXM214_GR"
+    }
+   ],
+   "alternateHeld": [
+    {
+     "file_id": 0,
+     "path_id": 48073,
+     "type": "GameObject",
+     "name": "Held_MechanicHero"
+    }
+   ],
+   "skillHands": {
+    "file_id": 0,
+    "path_id": 25194,
+    "type": "GameObject",
+    "name": "Hands_MechanicSentryDeploy"
+   },
+   "utilityHands": {
+    "file_id": 0,
+    "path_id": 32156,
+    "type": "GameObject",
+    "name": "Hands_PV-MechanicArcane_GR"
+   },
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "MechanicXM214",
+   "alternateRanged": 1,
+   "sniper": 0,
+   "capacity": 150,
+   "pellets": 1,
+   "gunDamage": 220.0,
+   "fireInterval": 0.08571428805589676,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 0,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85289,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": {
+    "file_id": 0,
+    "path_id": 85266,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 11,
+   "label": "Top Master Hero",
+   "source": "Original CF CharacterType 220 / TopMasterHero",
+   "pose": "benelliM3",
+   "attackSuffix": "benelliM3",
+   "skillClip": "M-Rshoot-M37TopMasterHero",
+   "skillHint": "G: M37 đơn / đôi · 4: cầm bomb · Chuột trái: ném",
+   "body": {
+    "file_id": 0,
+    "path_id": 28622,
+    "type": "GameObject",
+    "name": "Body_TopMasterHero"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 36809,
+    "type": "GameObject",
+    "name": "Hands_PV-M37_TopMasterHero_GR"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 36764,
+    "type": "GameObject",
+    "name": "Held_PV-M37_TopMasterHero_GR"
+   },
+   "sentry": null,
+   "arms": null,
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 487,
+    "type": "Material",
+    "name": "FVIEW_ARM_TopMasterHero"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 490,
+    "type": "Material",
+    "name": "FVIEW_HAND_TopMasterHero"
+   },
+   "projectileSound": {
+    "file_id": 0,
+    "path_id": 24621,
+    "type": "AudioClip",
+    "name": "M37StakeoutSlug_Shoot_1"
+   },
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 23968,
+     "type": "AudioClip",
+     "name": "Hero-Kukri_ATTACK_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24063,
+     "type": "AudioClip",
+     "name": "Hero-Kukri_ATTACK_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24312,
+     "type": "AudioClip",
+     "name": "Hero-Kukri_ATTACK_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 2500.0,
+   "heavyDamage": 5000.0,
+   "cooldown": 7.0,
+   "alternateHands": [
+    {
+     "file_id": 0,
+     "path_id": 50435,
+     "type": "GameObject",
+     "name": "Hands_PV-M37_TopMasterHero_Dual_GR"
+    }
+   ],
+   "alternateHeld": [
+    {
+     "file_id": 0,
+     "path_id": 43561,
+     "type": "GameObject",
+     "name": "Held_PV-M37_TopMasterHero_Dual_GR"
+    }
+   ],
+   "skillHands": null,
+   "utilityHands": {
+    "file_id": 0,
+    "path_id": 34861,
+    "type": "GameObject",
+    "name": "Hands_PV_Grenade_Gravity_TopMasterHero_GR"
+   },
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": {
+    "file_id": 0,
+    "path_id": 45428,
+    "type": "GameObject",
+    "name": "TopGravityGrenade"
+   },
+   "alternatePose": "dual_doublebarrel",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 20,
+   "pellets": 8,
+   "gunDamage": 140.0,
+   "fireInterval": 0.5,
+   "knockback": 0.8999999761581421,
+   "meleeReach": 4.0,
+   "female": 0,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85320,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 1,
+   "magic": 0
+  },
+  {
+   "kind": 12,
+   "label": "Subtlety Hero",
+   "source": "Original CF CharacterType 247 / SubtletyHero",
+   "pose": "SubtletyHero",
+   "attackSuffix": "SubtletyHero",
+   "skillClip": "M-skill2-SubtletyHero",
+   "skillHint": "1: Thường → Lửa → Băng · Giữ/thả G: Revenge · G khi đang bay: thu hồi",
+   "body": {
+    "file_id": 0,
+    "path_id": 28310,
+    "type": "GameObject",
+    "name": "Body_SubtletyHero"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 37190,
+    "type": "GameObject",
+    "name": "Hands_PV-SubtletyHero_WOMAN_GR"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 39842,
+    "type": "GameObject",
+    "name": "Held_PV-SubtletyHero_WOMAN_GR"
+   },
+   "sentry": null,
+   "arms": null,
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 486,
+    "type": "Material",
+    "name": "FVIEW_ARM_SubtlyHero"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 492,
+    "type": "Material",
+    "name": "FVIEW_Hand_SubtlyHero"
+   },
+   "projectileSound": {
+    "file_id": 0,
+    "path_id": 24160,
+    "type": "AudioClip",
+    "name": "SHeroDaggerAttFire_1"
+   },
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24160,
+     "type": "AudioClip",
+     "name": "SHeroDaggerAttFire_1"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 1800.0,
+   "heavyDamage": 5000.0,
+   "cooldown": 7.0,
+   "alternateHands": [
+    {
+     "file_id": 0,
+     "path_id": 31863,
+     "type": "GameObject",
+     "name": "Hands_PV-SubtletyHero_fire_WOMAN_GR"
+    },
+    {
+     "file_id": 0,
+     "path_id": 50854,
+     "type": "GameObject",
+     "name": "Hands_PV-SubtletyHero_ice_WOMAN_GR"
+    }
+   ],
+   "alternateHeld": [
+    {
+     "file_id": 0,
+     "path_id": 37966,
+     "type": "GameObject",
+     "name": "Held_PV-SubtletyHero_fire_WOMAN_GR"
+    },
+    {
+     "file_id": 0,
+     "path_id": 26693,
+     "type": "GameObject",
+     "name": "Held_PV-SubtletyHero_ice_WOMAN_GR"
+    }
+   ],
+   "skillHands": {
+    "file_id": 0,
+    "path_id": 31539,
+    "type": "GameObject",
+    "name": "Hands_PV-SubtletyHero_avenge_WOMAN_GR"
+   },
+   "utilityHands": null,
+   "skillHeld": {
+    "file_id": 0,
+    "path_id": 33619,
+    "type": "GameObject",
+    "name": "RevengeSolidModel"
+   },
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "grenade",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 150,
+   "pellets": 1,
+   "gunDamage": 1800.0,
+   "fireInterval": 0.6499999761581421,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 1,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85325,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": {
+    "file_id": 0,
+    "path_id": 85326,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "ranged": 0,
+   "magic": 1
+  },
+  {
+   "kind": 14,
+   "label": "Nữ Cơ Giới Sư",
+   "source": "Original CF CharacterType 264 / MechanicWomanHero",
+   "pose": "ias",
+   "attackSuffix": "Urd_Energy_Blade",
+   "skillClip": "M-BladeRush",
+   "skillHint": "1: XM214 · 3: Kiếm · F: Đặt trụ · G: Bom Arcane",
+   "body": {
+    "file_id": 0,
+    "path_id": 45695,
+    "type": "GameObject",
+    "name": "Body_MechanicWomanHero"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 52456,
+    "type": "GameObject",
+    "name": "Hands_PV-MechanicWomanHero_BroadSword_WOMAN_GR"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 38766,
+    "type": "GameObject",
+    "name": "Held_PV-MechanicWomanHero_BroadSword_WOMAN_GR"
+   },
+   "sentry": {
+    "file_id": 0,
+    "path_id": 40217,
+    "type": "GameObject",
+    "name": "WomanPurpleMasterSentry"
+   },
+   "arms": null,
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 484,
+    "type": "Material",
+    "name": "FVIEW_ARM_MechanicWomanHero"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 489,
+    "type": "Material",
+    "name": "FVIEW_HAND_MechanicWomanHero"
+   },
+   "projectileSound": {
+    "file_id": 0,
+    "path_id": 24339,
+    "type": "AudioClip",
+    "name": "M136_SHOOT_1"
+   },
+   "impactSound": null,
+   "utilitySound": {
+    "file_id": 0,
+    "path_id": 23979,
+    "type": "AudioClip",
+    "name": "MechanicArcane_Fire"
+   },
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24634,
+     "type": "AudioClip",
+     "name": "MechaWHeroBroadSword_ATT_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 23966,
+     "type": "AudioClip",
+     "name": "MechaWHeroBroadSword_ATT_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24435,
+     "type": "AudioClip",
+     "name": "MechaWHeroBroadSword_ATT_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 220.0,
+   "heavyDamage": 5000.0,
+   "cooldown": 7.0,
+   "alternateHands": [
+    {
+     "file_id": 0,
+     "path_id": 51752,
+     "type": "GameObject",
+     "name": "Hands_PV-MechanicWomanHero_XM214_WOMAN_GR"
+    }
+   ],
+   "alternateHeld": [
+    {
+     "file_id": 0,
+     "path_id": 48987,
+     "type": "GameObject",
+     "name": "Held_PV-MechanicWomanHero_XM214_WOMAN_GR"
+    }
+   ],
+   "skillHands": {
+    "file_id": 0,
+    "path_id": 32055,
+    "type": "GameObject",
+    "name": "Hands_PV-SentryGun_3RD_Hero_WOMAN_GR"
+   },
+   "utilityHands": {
+    "file_id": 0,
+    "path_id": 50280,
+    "type": "GameObject",
+    "name": "Hands_PV-MechanicWomanHero_Arcane_WOMAN_GR"
+   },
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "MechanicXM214",
+   "alternateRanged": 1,
+   "sniper": 0,
+   "capacity": 100,
+   "pellets": 1,
+   "gunDamage": 220.0,
+   "fireInterval": 0.08500000089406967,
+   "knockback": 0.15000000596046448,
+   "meleeReach": 4.0,
+   "female": 1,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85318,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": {
+    "file_id": 0,
+    "path_id": 85319,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 15,
+   "label": "Master Hero Assassin",
+   "source": "Original CF CharacterType 265 / MasterHeroAssassin",
+   "pose": "ias",
+   "attackSuffix": "MasterHero",
+   "skillClip": "M-skill-MasterHero",
+   "skillHint": "F: Lướt ẩn thân · R: Chém năng lượng",
+   "body": {
+    "file_id": 0,
+    "path_id": 27775,
+    "type": "GameObject",
+    "name": "Body_MasterHeroAssassin"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 39939,
+    "type": "GameObject",
+    "name": "Hands_PV_MasterHero_AssasinScimitar_GR"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 45548,
+    "type": "GameObject",
+    "name": "Held_PV_MasterHero_AssasinScimitar_GR"
+   },
+   "sentry": null,
+   "arms": null,
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 494,
+    "type": "Material",
+    "name": "FVIEW_MasterHero_Assasin"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 494,
+    "type": "Material",
+    "name": "FVIEW_MasterHero_Assasin"
+   },
+   "projectileSound": null,
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24394,
+     "type": "AudioClip",
+     "name": "MasterHero_Attack_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24232,
+     "type": "AudioClip",
+     "name": "MasterHero_Attack_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24027,
+     "type": "AudioClip",
+     "name": "MasterHero_Attack_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 2800.0,
+   "heavyDamage": 6000.0,
+   "cooldown": 15.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": null,
+   "utilityHands": null,
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "ias",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 0,
+   "pellets": 1,
+   "gunDamage": 2800.0,
+   "fireInterval": 1.0,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 0,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85317,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 17,
+   "label": "Blaze Hero Nezha",
+   "source": "Original CF CharacterType 331 / BlazeHeroNezha",
+   "pose": "FireTipped_Spear_Nezha",
+   "attackSuffix": "FireTipped_Spear_Nezha",
+   "skillClip": "M-Skill1-FireTipped_Spear_Nezha",
+   "skillHint": "F: Combustion (4s) · R: Giữ nạp Blaze Wave, thả để phóng",
+   "body": {
+    "file_id": 0,
+    "path_id": 48312,
+    "type": "GameObject",
+    "name": "Body_BlazeHeroNezha"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 42074,
+    "type": "GameObject",
+    "name": "Hands_PV-FireTipped_Spear_Nezha_GR"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 29692,
+    "type": "GameObject",
+    "name": "Held_PV-FireTipped_Spear_Nezha_GR"
+   },
+   "sentry": null,
+   "arms": null,
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 483,
+    "type": "Material",
+    "name": "FVIEW_ARM_BlazeHero_Nezha"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 491,
+    "type": "Material",
+    "name": "FVIEW_Hand_BlazeHero_Nezha"
+   },
+   "projectileSound": null,
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24448,
+     "type": "AudioClip",
+     "name": "FireTippedSpearNezha_ATT_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24493,
+     "type": "AudioClip",
+     "name": "FireTippedSpearNezha_ATT_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24411,
+     "type": "AudioClip",
+     "name": "FireTippedSpearNezha_ATT_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 3000.0,
+   "heavyDamage": 6000.0,
+   "cooldown": 15.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": null,
+   "utilityHands": null,
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "FireTipped_Spear_Nezha",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 0,
+   "pellets": 1,
+   "gunDamage": 3000.0,
+   "fireInterval": 1.0,
+   "knockback": 0.0,
+   "meleeReach": 6.0,
+   "female": 0,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85315,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 19,
+   "label": "Ascetic Hero Savage Fist",
+   "source": "Original CF CharacterType 392 / AsceticHeroSavageFist",
+   "pose": "Knuckle",
+   "attackSuffix": "AsceticHero",
+   "skillClip": "M-bigshot_AsceticHero",
+   "skillHint": "F: Khiên quyền / phản kích · R: Xung kích",
+   "body": {
+    "file_id": 0,
+    "path_id": 51386,
+    "type": "GameObject",
+    "name": "Body_AsceticHeroSavageFist"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 49265,
+    "type": "GameObject",
+    "name": "Hands_PV-AsceticHero_SavageFist_WOMAN_GR"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 42749,
+    "type": "GameObject",
+    "name": "Held_PV-AsceticHero_SavageFist_WOMAN_GR"
+   },
+   "sentry": null,
+   "arms": null,
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 482,
+    "type": "Material",
+    "name": "FVIEW_ARM_AsceticHero_SavageFist"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 488,
+    "type": "Material",
+    "name": "FVIEW_HAND_AsceticHero_SavageFist"
+   },
+   "projectileSound": null,
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24107,
+     "type": "AudioClip",
+     "name": "AsceticHeroSF_ATT_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24198,
+     "type": "AudioClip",
+     "name": "AsceticHeroSF_ATT_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24382,
+     "type": "AudioClip",
+     "name": "AsceticHeroSF_ATT_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 3200.0,
+   "heavyDamage": 7000.0,
+   "cooldown": 15.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": null,
+   "utilityHands": null,
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "Knuckle",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 0,
+   "pellets": 1,
+   "gunDamage": 3200.0,
+   "fireInterval": 1.0,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 1,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85314,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 20,
+   "label": "Human Hero Terminator",
+   "source": "Original CF NanoCharacterItem NanoType70",
+   "pose": "nano",
+   "attackSuffix": "nano",
+   "skillClip": "M-Skill1_1",
+   "skillHint": "F: Lướt phòng thủ",
+   "body": {
+    "file_id": 0,
+    "path_id": 31286,
+    "type": "GameObject",
+    "name": "Body_HumanHeroTerminator"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 28155,
+    "type": "GameObject",
+    "name": "Hands_PV-HumanheroTerminator"
+   },
+   "held": {
+    "file_id": 0,
+    "path_id": 30187,
+    "type": "GameObject",
+    "name": "Held_PV-HumanheroTerminator"
+   },
+   "sentry": null,
+   "arms": null,
+   "armMaterial": {
+    "file_id": 0,
+    "path_id": 493,
+    "type": "Material",
+    "name": "FVIEW_HumanheroTerminator"
+   },
+   "handMaterial": {
+    "file_id": 0,
+    "path_id": 493,
+    "type": "Material",
+    "name": "FVIEW_HumanheroTerminator"
+   },
+   "projectileSound": null,
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 24059,
+     "type": "AudioClip",
+     "name": "HumanheroTerminator_Att_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24163,
+     "type": "AudioClip",
+     "name": "HumanheroTerminator_Att_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24178,
+     "type": "AudioClip",
+     "name": "HumanheroTerminator_Att_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 2500.0,
+   "heavyDamage": 5000.0,
+   "cooldown": 15.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": null,
+   "utilityHands": null,
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "nano",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 0,
+   "pellets": 1,
+   "gunDamage": 2500.0,
+   "fireInterval": 1.0,
+   "knockback": 0.0,
+   "meleeReach": 4.0,
+   "female": 0,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85316,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 0,
+   "magic": 0
+  },
+  {
+   "kind": 21,
+   "label": "Sun WuKong",
+   "source": "Supplied CFM_SunWuKong_URP_FullPack",
+   "pose": "SunWuKong",
+   "attackSuffix": "SunWuKong",
+   "skillClip": "M-SunWuKong-skill-start",
+   "skillHint": "F: Cân Đẩu Vân",
+   "body": {
+    "file_id": 0,
+    "path_id": 46501,
+    "type": "GameObject",
+    "name": "SunWuKongBody"
+   },
+   "hands": {
+    "file_id": 0,
+    "path_id": 29705,
+    "type": "GameObject",
+    "name": "SunWuKongHands"
+   },
+   "held": null,
+   "sentry": null,
+   "arms": null,
+   "armMaterial": null,
+   "handMaterial": null,
+   "projectileSound": null,
+   "impactSound": null,
+   "utilitySound": null,
+   "swings": [
+    {
+     "file_id": 0,
+     "path_id": 23968,
+     "type": "AudioClip",
+     "name": "Hero-Kukri_ATTACK_1"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24063,
+     "type": "AudioClip",
+     "name": "Hero-Kukri_ATTACK_2"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24312,
+     "type": "AudioClip",
+     "name": "Hero-Kukri_ATTACK_3"
+    }
+   ],
+   "normalRate": 1.0,
+   "heavyRate": 1.0,
+   "damage": 950.0,
+   "heavyDamage": 2400.0,
+   "cooldown": 15.0,
+   "alternateHands": [],
+   "alternateHeld": [],
+   "skillHands": null,
+   "utilityHands": null,
+   "skillHeld": null,
+   "utilityHeld": null,
+   "projectileModel": null,
+   "alternatePose": "",
+   "alternateRanged": 0,
+   "sniper": 0,
+   "capacity": 60,
+   "pellets": 1,
+   "gunDamage": 180.0,
+   "fireInterval": 0.10000000149011612,
+   "knockback": 0.0,
+   "meleeReach": 3.5999999046325684,
+   "female": 0,
+   "weapon": {
+    "file_id": 0,
+    "path_id": 85353,
+    "type": "MonoBehaviour",
+    "name": "",
+    "script_class": "cowsins.Weapon_SO"
+   },
+   "alternateWeapon": null,
+   "ranged": 0,
+   "magic": 0
+  }
+ ]
+}

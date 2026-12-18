@@ -1,0 +1,117 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "evo3a1__rez2",
+ "family": "EVO3A1",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/EVO3A1/EVO3A1_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24446,
+    "type": "AudioClip",
+    "name": "EVO3A1_ClipIn__3c2519fe2d86"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/EVO3A1/EVO3A1_ClipOut.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23964,
+    "type": "AudioClip",
+    "name": "EVO3A1_ClipOut__bd03c930f0bc"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/EVO3A1/EVO3A1_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24238,
+    "type": "AudioClip",
+    "name": "EVO3A1_Reload__fd39a2142e07"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/EVO3A1/EVO3A1_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24351,
+    "type": "AudioClip",
+    "name": "EVO3A1_Select__d1012edc737c"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/EVO3A1/EVO3A1_Shoot_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24440,
+    "type": "AudioClip",
+    "name": "EVO3A1_Shoot_1__099ba8ea6cf5"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24440,
+     "type": "AudioClip",
+     "name": "EVO3A1_Shoot_1__099ba8ea6cf5"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24351,
+     "type": "AudioClip",
+     "name": "EVO3A1_Select__d1012edc737c"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24446,
+     "type": "AudioClip",
+     "name": "EVO3A1_ClipIn__3c2519fe2d86"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23964,
+     "type": "AudioClip",
+     "name": "EVO3A1_ClipOut__bd03c930f0bc"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24238,
+     "type": "AudioClip",
+     "name": "EVO3A1_Reload__fd39a2142e07"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

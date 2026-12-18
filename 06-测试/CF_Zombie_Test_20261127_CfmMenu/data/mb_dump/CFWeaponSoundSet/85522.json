@@ -1,0 +1,112 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "ak74__rez",
+ "family": "AK74",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/AK47/G_MZC_AK47_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24358,
+    "type": "AudioClip",
+    "name": "G_MZC_AK47_CLIPIN__d95260535016"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AK47/G_MZC_AK47_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24584,
+    "type": "AudioClip",
+    "name": "G_MZC_AK47_CLIPOUT__35420bdb1fe8"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AK47/G_RELOAD_AK47.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24359,
+    "type": "AudioClip",
+    "name": "G_RELOAD_AK47__7c6b2936a0d1"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AK74/G_SHOOT_AK74_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24156,
+    "type": "AudioClip",
+    "name": "G_SHOOT_AK74_1__0097e31eb26f"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AK74/G_SHOOT_AK74_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24483,
+    "type": "AudioClip",
+    "name": "G_SHOOT_AK74_2__293c791116ec"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24156,
+     "type": "AudioClip",
+     "name": "G_SHOOT_AK74_1__0097e31eb26f"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24483,
+     "type": "AudioClip",
+     "name": "G_SHOOT_AK74_2__293c791116ec"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24358,
+     "type": "AudioClip",
+     "name": "G_MZC_AK47_CLIPIN__d95260535016"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24584,
+     "type": "AudioClip",
+     "name": "G_MZC_AK47_CLIPOUT__35420bdb1fe8"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24359,
+     "type": "AudioClip",
+     "name": "G_RELOAD_AK47__7c6b2936a0d1"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

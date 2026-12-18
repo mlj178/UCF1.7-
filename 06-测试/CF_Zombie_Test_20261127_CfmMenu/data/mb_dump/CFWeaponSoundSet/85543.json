@@ -1,0 +1,137 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "m200cheytac__rez",
+ "family": "M200CheyTac",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/CheyTac/CheyTac_BlowBack.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24075,
+    "type": "AudioClip",
+    "name": "CheyTac_BlowBack__ee3fd704bcf0"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/CheyTac/CheyTac_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24467,
+    "type": "AudioClip",
+    "name": "CheyTac_ClipIn__b48e66deac63"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/CheyTac/CheyTac_ClipOut.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24583,
+    "type": "AudioClip",
+    "name": "CheyTac_ClipOut__04bf4862d095"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/CheyTac/CheyTac_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24637,
+    "type": "AudioClip",
+    "name": "CheyTac_Reload__026656e17dee"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/CheyTac/CheyTac_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24581,
+    "type": "AudioClip",
+    "name": "CheyTac_Select__e1a3bd71edf8"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/CheyTac/CheyTac_Shoot_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24530,
+    "type": "AudioClip",
+    "name": "CheyTac_Shoot_1__8ca034ed13b8"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24530,
+     "type": "AudioClip",
+     "name": "CheyTac_Shoot_1__8ca034ed13b8"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24581,
+     "type": "AudioClip",
+     "name": "CheyTac_Select__e1a3bd71edf8"
+    }
+   ]
+  },
+  {
+   "role": "WeaponBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24075,
+     "type": "AudioClip",
+     "name": "CheyTac_BlowBack__ee3fd704bcf0"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24467,
+     "type": "AudioClip",
+     "name": "CheyTac_ClipIn__b48e66deac63"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24583,
+     "type": "AudioClip",
+     "name": "CheyTac_ClipOut__04bf4862d095"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24637,
+     "type": "AudioClip",
+     "name": "CheyTac_Reload__026656e17dee"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

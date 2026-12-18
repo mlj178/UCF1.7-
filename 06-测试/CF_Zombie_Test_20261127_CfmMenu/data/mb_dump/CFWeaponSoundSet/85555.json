@@ -1,0 +1,112 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "p90__rez",
+ "family": "P90",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/P90/G_MZC_P90_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24368,
+    "type": "AudioClip",
+    "name": "G_MZC_P90_CLIPIN__abc0f56ac119"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/P90/G_MZC_P90_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24270,
+    "type": "AudioClip",
+    "name": "G_MZC_P90_CLIPOUT__da9464c9f072"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/P90/G_RELOAD_P90.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24646,
+    "type": "AudioClip",
+    "name": "G_RELOAD_P90__994504cbeef9"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/P90/G_SHOOT_P90_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24463,
+    "type": "AudioClip",
+    "name": "G_SHOOT_P90_1__7a4a10aa6b06"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/P90/G_SHOOT_P90_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24216,
+    "type": "AudioClip",
+    "name": "G_SHOOT_P90_2__57040f1ac47b"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24463,
+     "type": "AudioClip",
+     "name": "G_SHOOT_P90_1__7a4a10aa6b06"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24216,
+     "type": "AudioClip",
+     "name": "G_SHOOT_P90_2__57040f1ac47b"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24368,
+     "type": "AudioClip",
+     "name": "G_MZC_P90_CLIPIN__abc0f56ac119"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24270,
+     "type": "AudioClip",
+     "name": "G_MZC_P90_CLIPOUT__da9464c9f072"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24646,
+     "type": "AudioClip",
+     "name": "G_RELOAD_P90__994504cbeef9"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

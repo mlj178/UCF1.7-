@@ -1,0 +1,209 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "pimk23__rez",
+ "family": "PI_MK23",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/MK23_SOCOM/MK23_BBACK.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24663,
+    "type": "AudioClip",
+    "name": "MK23_BBACK__e9e8524b5fa8"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MK23_SOCOM/MK23_BCBACK.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24326,
+    "type": "AudioClip",
+    "name": "MK23_BCBACK__e9f88245625e"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MK23_SOCOM/MK23_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24403,
+    "type": "AudioClip",
+    "name": "MK23_CLIPIN__d0b84a425f9a"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MK23_SOCOM/MK23_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24300,
+    "type": "AudioClip",
+    "name": "MK23_CLIPOUT__81247a71eec6"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MK23_SOCOM/MK23_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24626,
+    "type": "AudioClip",
+    "name": "MK23_SHOOT_1__0e873319deda"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MK23_SOCOM/MK23_BBACK.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24663,
+    "type": "AudioClip",
+    "name": "MK23_BBACK__e9e8524b5fa8"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MK23_SOCOM/MK23_BCBACK.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24326,
+    "type": "AudioClip",
+    "name": "MK23_BCBACK__e9f88245625e"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MK23_SOCOM/MK23_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24403,
+    "type": "AudioClip",
+    "name": "MK23_CLIPIN__d0b84a425f9a"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MK23_SOCOM/MK23_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24300,
+    "type": "AudioClip",
+    "name": "MK23_CLIPOUT__81247a71eec6"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MK23_SOCOM/MK23_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24626,
+    "type": "AudioClip",
+    "name": "MK23_SHOOT_1__0e873319deda"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24626,
+     "type": "AudioClip",
+     "name": "MK23_SHOOT_1__0e873319deda"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24626,
+     "type": "AudioClip",
+     "name": "MK23_SHOOT_1__0e873319deda"
+    }
+   ]
+  },
+  {
+   "role": "WeaponBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24663,
+     "type": "AudioClip",
+     "name": "MK23_BBACK__e9e8524b5fa8"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24663,
+     "type": "AudioClip",
+     "name": "MK23_BBACK__e9e8524b5fa8"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24403,
+     "type": "AudioClip",
+     "name": "MK23_CLIPIN__d0b84a425f9a"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24403,
+     "type": "AudioClip",
+     "name": "MK23_CLIPIN__d0b84a425f9a"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24300,
+     "type": "AudioClip",
+     "name": "MK23_CLIPOUT__81247a71eec6"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24300,
+     "type": "AudioClip",
+     "name": "MK23_CLIPOUT__81247a71eec6"
+    }
+   ]
+  },
+  {
+   "role": "WeaponDelBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24326,
+     "type": "AudioClip",
+     "name": "MK23_BCBACK__e9f88245625e"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24326,
+     "type": "AudioClip",
+     "name": "MK23_BCBACK__e9f88245625e"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24663,
+     "type": "AudioClip",
+     "name": "MK23_BBACK__e9e8524b5fa8"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24663,
+     "type": "AudioClip",
+     "name": "MK23_BBACK__e9e8524b5fa8"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

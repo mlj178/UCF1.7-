@@ -1,0 +1,166 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "Audio_1_Hands_Savior",
+ "family": "Savior",
+ "sourceMappingEvidence": "Native event roles retained; supplementary WAV families matched by explicit hero prefix; firearm shots stay on gameplay actor to prevent doubles.",
+ "sourceClips": [
+  {
+   "sourcePath": "Assets/CFNano/Audio/FALCUSTOM_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24302,
+    "type": "AudioClip",
+    "name": "FALCUSTOM_CLIPIN"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Audio/FALCUSTOM_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24038,
+    "type": "AudioClip",
+    "name": "FALCUSTOM_CLIPOUT"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Audio/FALCUSTOM_RELOAD.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23980,
+    "type": "AudioClip",
+    "name": "FALCUSTOM_RELOAD"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Audio/FALCUSTOM_SELECT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24561,
+    "type": "AudioClip",
+    "name": "FALCUSTOM_SELECT"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Audio/FALCUSTOM_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24017,
+    "type": "AudioClip",
+    "name": "FALCUSTOM_SHOOT_1"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Audio/FALCUSTOM_STRAY_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24518,
+    "type": "AudioClip",
+    "name": "FALCUSTOM_STRAY_CLIPIN"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Audio/FALCUSTOM_STRAY_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24362,
+    "type": "AudioClip",
+    "name": "FALCUSTOM_STRAY_CLIPOUT"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/Audio/FALCUSTOM_STRAY_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24307,
+    "type": "AudioClip",
+    "name": "FALCUSTOM_STRAY_SHOOT_1"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24561,
+     "type": "AudioClip",
+     "name": "FALCUSTOM_SELECT"
+    }
+   ]
+  },
+  {
+   "role": "Reload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23980,
+     "type": "AudioClip",
+     "name": "FALCUSTOM_RELOAD"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23980,
+     "type": "AudioClip",
+     "name": "FALCUSTOM_RELOAD"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24038,
+     "type": "AudioClip",
+     "name": "FALCUSTOM_CLIPOUT"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24302,
+     "type": "AudioClip",
+     "name": "FALCUSTOM_CLIPIN"
+    }
+   ]
+  },
+  {
+   "role": "WeaponBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24561,
+     "type": "AudioClip",
+     "name": "FALCUSTOM_SELECT"
+    }
+   ]
+  },
+  {
+   "role": "WeaponDelBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24561,
+     "type": "AudioClip",
+     "name": "FALCUSTOM_SELECT"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

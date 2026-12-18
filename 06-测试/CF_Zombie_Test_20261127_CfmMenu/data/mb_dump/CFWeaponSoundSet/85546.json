@@ -1,0 +1,132 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "m60__rez",
+ "family": "M60",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/M60/G_MZC_M60_BULLETIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24407,
+    "type": "AudioClip",
+    "name": "G_MZC_M60_BULLETIN__6d6b70d7b830"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M60/G_MZC_M60_CLOSE.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24586,
+    "type": "AudioClip",
+    "name": "G_MZC_M60_CLOSE__6c8617982769"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M60/G_MZC_M60_OPEN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24136,
+    "type": "AudioClip",
+    "name": "G_MZC_M60_OPEN__089b47d9bcf6"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M60/G_OUT_M60.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24133,
+    "type": "AudioClip",
+    "name": "G_OUT_M60__151ab6e9053b"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M60/G_SHOOT_M60_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24652,
+    "type": "AudioClip",
+    "name": "G_SHOOT_M60_1__1d730bea88cf"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M60/G_SHOOT_M60_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24666,
+    "type": "AudioClip",
+    "name": "G_SHOOT_M60_2__e28d778307ff"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24652,
+     "type": "AudioClip",
+     "name": "G_SHOOT_M60_1__1d730bea88cf"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24666,
+     "type": "AudioClip",
+     "name": "G_SHOOT_M60_2__e28d778307ff"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24133,
+     "type": "AudioClip",
+     "name": "G_OUT_M60__151ab6e9053b"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24586,
+     "type": "AudioClip",
+     "name": "G_MZC_M60_CLOSE__6c8617982769"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24136,
+     "type": "AudioClip",
+     "name": "G_MZC_M60_OPEN__089b47d9bcf6"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24407,
+     "type": "AudioClip",
+     "name": "G_MZC_M60_BULLETIN__6d6b70d7b830"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

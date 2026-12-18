@@ -1,0 +1,859 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 14159970304,
+  "unresolved": true
+ },
+ "m_Name": "CFNanoCombatArt",
+ "additive": {
+  "file_id": 0,
+  "path_id": 613,
+  "type": "Material",
+  "name": "UIAdditive"
+ },
+ "roles": [
+  {
+   "name": "ArmoredTerminator",
+   "background": {
+    "file_id": 0,
+    "path_id": 6068,
+    "type": "Texture2D",
+    "name": "resources_2651_HP_FBG_Armored terminator"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4877,
+    "type": "Texture2D",
+    "name": "resources_1804_HP_FLINE_Armored terminator"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 25089,
+    "type": "Sprite",
+    "name": "resources_7248_HP_FEFFECT_Armored terminator"
+   }
+  },
+  {
+   "name": "AsceticHero",
+   "background": {
+    "file_id": 0,
+    "path_id": 2236,
+    "type": "Texture2D",
+    "name": "resources_2576_HP_FBG_AsceticHero"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 1980,
+    "type": "Texture2D",
+    "name": "resources_1559_HP_FLINE_AsceticHero"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 25053,
+    "type": "Sprite",
+    "name": "resources_7243_HP_FEFFECT_AsceticHero"
+   }
+  },
+  {
+   "name": "Bope",
+   "background": {
+    "file_id": 0,
+    "path_id": 3858,
+    "type": "Texture2D",
+    "name": "resources_2045_HP_FBG_BOPE"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2019,
+    "type": "Texture2D",
+    "name": "resources_2017_HP_FLINE_BOPE"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24888,
+    "type": "Sprite",
+    "name": "resources_7331_HP_FEFFECT_BOPE"
+   }
+  },
+  {
+   "name": "CNSoldier",
+   "background": {
+    "file_id": 0,
+    "path_id": 2508,
+    "type": "Texture2D",
+    "name": "resources_2265_HP_FBG_SWAT"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2978,
+    "type": "Texture2D",
+    "name": "resources_2782_HP_FLINE_CNSOLDIER"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 25061,
+    "type": "Sprite",
+    "name": "resources_7305_HP_FBGEFFECT_SWAT"
+   }
+  },
+  {
+   "name": "Commando",
+   "background": {
+    "file_id": 0,
+    "path_id": 3642,
+    "type": "Texture2D",
+    "name": "resources_1843_HP_FBG_Commando"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4732,
+    "type": "Texture2D",
+    "name": "resources_1630_HP_FLINE_Commando"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 25015,
+    "type": "Sprite",
+    "name": "resources_7270_HP_FEFFECT_Commando"
+   }
+  },
+  {
+   "name": "Crazy",
+   "background": {
+    "file_id": 0,
+    "path_id": 5494,
+    "type": "Texture2D",
+    "name": "resources_2164_HP_FBG_CRAZY"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 3018,
+    "type": "Texture2D",
+    "name": "resources_1834_HP_FLINE_CRAZY"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 25092,
+    "type": "Sprite",
+    "name": "resources_7261_HP_FBGEFFECT_CRAZY"
+   }
+  },
+  {
+   "name": "DemonTerminator",
+   "background": {
+    "file_id": 0,
+    "path_id": 2526,
+    "type": "Texture2D",
+    "name": "resources_2569_HP_FBG_DemonTerminator"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2475,
+    "type": "Texture2D",
+    "name": "resources_2349_HP_FLINE_DemonTerminator"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24771,
+    "type": "Sprite",
+    "name": "resources_7265_HP_FEFFECT_DemonTerminator"
+   }
+  },
+  {
+   "name": "Esports_Yun",
+   "background": {
+    "file_id": 0,
+    "path_id": 2348,
+    "type": "Texture2D",
+    "name": "resources_1707_HP_FBG_Esports_Yun"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 3675,
+    "type": "Texture2D",
+    "name": "resources_1352_HP_FLINE_Esports_Yun"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24945,
+    "type": "Sprite",
+    "name": "resources_7269_HP_FBGEFFECT_Esports_Yun"
+   }
+  },
+  {
+   "name": "EvilTerminator",
+   "background": {
+    "file_id": 0,
+    "path_id": 3407,
+    "type": "Texture2D",
+    "name": "resources_1192_HP_FBG_Terminator"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4926,
+    "type": "Texture2D",
+    "name": "resources_2330_HP_FLINE_EvilTerminator"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 25121,
+    "type": "Sprite",
+    "name": "resources_7249_HP_FEFFECT_Terminator"
+   }
+  },
+  {
+   "name": "FoxHawl",
+   "background": {
+    "file_id": 0,
+    "path_id": 2076,
+    "type": "Texture2D",
+    "name": "resources_2874_HP_FBG_FOXHAWL"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4765,
+    "type": "Texture2D",
+    "name": "resources_2183_HP_FLINE_FOXHAWL"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24993,
+    "type": "Sprite",
+    "name": "resources_7322_HP_FBGEFFECT_FOXHAWL"
+   }
+  },
+  {
+   "name": "FoxHawl_Deneb",
+   "background": {
+    "file_id": 0,
+    "path_id": 4236,
+    "type": "Texture2D",
+    "name": "resources_2311_HP_FBG_FoxHowl_Deneb"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2107,
+    "type": "Texture2D",
+    "name": "resources_1605_HP_FLINE_FoxHowl_Deneb"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24917,
+    "type": "Sprite",
+    "name": "resources_7299_HP_FBGEFFECT_FoxHowl_Deneb"
+   }
+  },
+  {
+   "name": "GhostBlade",
+   "background": {
+    "file_id": 0,
+    "path_id": 2626,
+    "type": "Texture2D",
+    "name": "resources_1199_HP_FBG_GOSTBLADE"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 5380,
+    "type": "Texture2D",
+    "name": "resources_2895_HP_FLINE_GOSTBLADE"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 25099,
+    "type": "Sprite",
+    "name": "resources_7266_HP_FEFFECT_GOSTBLADE"
+   }
+  },
+  {
+   "name": "GrandTerminator",
+   "background": {
+    "file_id": 0,
+    "path_id": 3258,
+    "type": "Texture2D",
+    "name": "resources_2879_HP_FBG_GrandTerminator"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4211,
+    "type": "Texture2D",
+    "name": "resources_2607_HP_FLINE_GrandTerminator"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24744,
+    "type": "Sprite",
+    "name": "resources_7252_HP_FEFFECT_GrandTerminator"
+   }
+  },
+  {
+   "name": "Hero",
+   "background": {
+    "file_id": 0,
+    "path_id": 5629,
+    "type": "Texture2D",
+    "name": "resources_1637_HP_FBG_HERO"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 3099,
+    "type": "Texture2D",
+    "name": "resources_1223_HP_FLINE_HERO"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24848,
+    "type": "Sprite",
+    "name": "resources_7271_HP_FBGEFFECT_HERO"
+   }
+  },
+  {
+   "name": "HeroWoman",
+   "background": {
+    "file_id": 0,
+    "path_id": 2979,
+    "type": "Texture2D",
+    "name": "resources_2925_HP_FBG_HEROWOMAN"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 6439,
+    "type": "Texture2D",
+    "name": "resources_1715_HP_FLINE_HEROWOMAN"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24972,
+    "type": "Sprite",
+    "name": "resources_7281_HP_FEFFECT_HEROWOMAN"
+   }
+  },
+  {
+   "name": "Hulk",
+   "background": {
+    "file_id": 0,
+    "path_id": 3486,
+    "type": "Texture2D",
+    "name": "resources_2163_HP_FBG_HULK"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4854,
+    "type": "Texture2D",
+    "name": "resources_1437_HP_FLINE_HULK"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24900,
+    "type": "Sprite",
+    "name": "resources_7226_HP_FEFFECT_HULK"
+   }
+  },
+  {
+   "name": "HumanBoss",
+   "background": {
+    "file_id": 0,
+    "path_id": 4858,
+    "type": "Texture2D",
+    "name": "resources_2027_HP_FBG_HumanBoss"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4780,
+    "type": "Texture2D",
+    "name": "resources_1492_HP_FLINE_HumanBoss"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24831,
+    "type": "Sprite",
+    "name": "resources_7277_HP_FBGEFFECT_HumanBoss"
+   }
+  },
+  {
+   "name": "MasterHero",
+   "background": {
+    "file_id": 0,
+    "path_id": 3694,
+    "type": "Texture2D",
+    "name": "resources_2781_HP_FBG_MASTERHERO"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 3395,
+    "type": "Texture2D",
+    "name": "resources_2296_HP_FLINE_MASTERHERO"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24967,
+    "type": "Sprite",
+    "name": "resources_7259_HP_FEFFECT_MASTERHERO"
+   }
+  },
+  {
+   "name": "MasterHunter",
+   "background": {
+    "file_id": 0,
+    "path_id": 6255,
+    "type": "Texture2D",
+    "name": "resources_1569_HP_FBG_MasterHunter"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2447,
+    "type": "Texture2D",
+    "name": "resources_2601_HP_FLINE_MasterHunter"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24785,
+    "type": "Sprite",
+    "name": "resources_7324_HP_FEFFECT_MasterHunter"
+   }
+  },
+  {
+   "name": "MechanicHero",
+   "background": {
+    "file_id": 0,
+    "path_id": 2876,
+    "type": "Texture2D",
+    "name": "resources_1618_HP_FBG_MechanicHero"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 6003,
+    "type": "Texture2D",
+    "name": "resources_1862_HP_FLINE_MechanicHero"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 25088,
+    "type": "Sprite",
+    "name": "resources_7244_HP_FEFFECT_MechanicHero"
+   }
+  },
+  {
+   "name": "Nano",
+   "background": {
+    "file_id": 0,
+    "path_id": 3839,
+    "type": "Texture2D",
+    "name": "resources_2409_HP_FBG_NANO"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 6548,
+    "type": "Texture2D",
+    "name": "resources_1927_HP_FLINE_NANO"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24727,
+    "type": "Sprite",
+    "name": "resources_7262_HP_FBGEFFECT_NANO"
+   }
+  },
+  {
+   "name": "NewOmoh",
+   "background": {
+    "file_id": 0,
+    "path_id": 5395,
+    "type": "Texture2D",
+    "name": "resources_2509_HP_FBG_NEW_OMOH"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4503,
+    "type": "Texture2D",
+    "name": "resources_2699_HP_FLINE_NEW_OMOH"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24892,
+    "type": "Sprite",
+    "name": "resources_7247_HP_FBGEFFECT_NEW_OMOH"
+   }
+  },
+  {
+   "name": "NewSas",
+   "background": {
+    "file_id": 0,
+    "path_id": 5243,
+    "type": "Texture2D",
+    "name": "resources_2207_HP_FBG_NEW_SAS"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2499,
+    "type": "Texture2D",
+    "name": "resources_2595_HP_FLINE_NEW_SAS"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24964,
+    "type": "Sprite",
+    "name": "resources_7237_HP_FBGEFFECT_NEW_SAS"
+   }
+  },
+  {
+   "name": "NewSwat",
+   "background": {
+    "file_id": 0,
+    "path_id": 3028,
+    "type": "Texture2D",
+    "name": "sharedassets0_614_HP_FBG_NEW_SWAT"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4341,
+    "type": "Texture2D",
+    "name": "sharedassets0_964_HP_FLINE_NEW_SWAT"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24909,
+    "type": "Sprite",
+    "name": "sharedassets0_3134_HP_FBGEFFECT_NEW_SWAT"
+   }
+  },
+  {
+   "name": "OutlawTerminator",
+   "background": {
+    "file_id": 0,
+    "path_id": 5126,
+    "type": "Texture2D",
+    "name": "resources_2810_HP_FEFFECT_OutlawTerminator"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2938,
+    "type": "Texture2D",
+    "name": "resources_2348_HP_FLINE_OutlawTerminator"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 25120,
+    "type": "Sprite",
+    "name": "resources_7254_HP_FBG_OutlawTerminator"
+   }
+  },
+  {
+   "name": "Psycho",
+   "background": {
+    "file_id": 0,
+    "path_id": 1940,
+    "type": "Texture2D",
+    "name": "resources_2841_HP_FBG_PSYCHO_NANO"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 3326,
+    "type": "Texture2D",
+    "name": "resources_2865_HP_FLINE_PSYCHO_NANO"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24767,
+    "type": "Sprite",
+    "name": "resources_7298_HP_FEFFECT_PSYCHO_NANO"
+   }
+  },
+  {
+   "name": "Terminator",
+   "background": {
+    "file_id": 0,
+    "path_id": 3407,
+    "type": "Texture2D",
+    "name": "resources_1192_HP_FBG_Terminator"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 5932,
+    "type": "Texture2D",
+    "name": "resources_2762_HP_FLINE_Terminator"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 25121,
+    "type": "Sprite",
+    "name": "resources_7249_HP_FEFFECT_Terminator"
+   }
+  },
+  {
+   "name": "VoidTerminator",
+   "background": {
+    "file_id": 0,
+    "path_id": 2922,
+    "type": "Texture2D",
+    "name": "resources_2377_HP_FBG_VoidTerminator"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4718,
+    "type": "Texture2D",
+    "name": "resources_2909_HP_FLINE_VoidTerminator"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 24924,
+    "type": "Sprite",
+    "name": "resources_7250_HP_FEFFECT_VoidTerminator"
+   }
+  },
+  {
+   "name": "White_Wolf",
+   "background": {
+    "file_id": 0,
+    "path_id": 6274,
+    "type": "Texture2D",
+    "name": "resources_1299_HP_FBG_White_Wolf"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 5996,
+    "type": "Texture2D",
+    "name": "resources_1428_HP_FLINE_White_Wolf"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 25074,
+    "type": "Sprite",
+    "name": "resources_7239_HP_FEFFECT_White_Wolf"
+   }
+  },
+  {
+   "name": "Woman",
+   "background": {
+    "file_id": 0,
+    "path_id": 3604,
+    "type": "Texture2D",
+    "name": "resources_2654_HP_FBG_WOMAN"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 5027,
+    "type": "Texture2D",
+    "name": "resources_2363_HP_FLINE_WOMAN"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 25065,
+    "type": "Sprite",
+    "name": "resources_7316_HP_FBGEFFECT_WOMAN"
+   }
+  }
+ ],
+ "icons": [
+  {
+   "name": "Infected",
+   "texture": {
+    "file_id": 0,
+    "path_id": 5063,
+    "type": "Texture2D",
+    "name": "sharedassets0_1729_NANOGHOSTICON"
+   }
+  },
+  {
+   "name": "Respawn",
+   "texture": {
+    "file_id": 0,
+    "path_id": 4369,
+    "type": "Texture2D",
+    "name": "sharedassets0_736_NANO3RESPAWN"
+   }
+  },
+  {
+   "name": "Savior",
+   "texture": {
+    "file_id": 0,
+    "path_id": 2266,
+    "type": "Texture2D",
+    "name": "sharedassets0_1688_NANO3HEROICON"
+   }
+  },
+  {
+   "name": "Terminator",
+   "texture": {
+    "file_id": 0,
+    "path_id": 5627,
+    "type": "Texture2D",
+    "name": "sharedassets0_2017_TapTerminatorIcon"
+   }
+  },
+  {
+   "name": "GrandTerminator",
+   "texture": {
+    "file_id": 0,
+    "path_id": 2860,
+    "type": "Texture2D",
+    "name": "sharedassets0_1127_TapGrandTerminatorIcon"
+   }
+  },
+  {
+   "name": "MasterHumanHero",
+   "texture": {
+    "file_id": 0,
+    "path_id": 3919,
+    "type": "Texture2D",
+    "name": "sharedassets0_2000_TapMasterHumanHero"
+   }
+  },
+  {
+   "name": "EvilTerminator",
+   "texture": {
+    "file_id": 0,
+    "path_id": 2556,
+    "type": "Texture2D",
+    "name": "sharedassets0_1037_TapMasterNanoTerminatorIcon"
+   }
+  },
+  {
+   "name": "DemonTerminator",
+   "texture": {
+    "file_id": 0,
+    "path_id": 2275,
+    "type": "Texture2D",
+    "name": "sharedassets0_1328_TapDemonTerminator"
+   }
+  },
+  {
+   "name": "AsceticHero",
+   "texture": {
+    "file_id": 0,
+    "path_id": 5474,
+    "type": "Texture2D",
+    "name": "sharedassets0_811_TapMasterAsceticIcon"
+   }
+  },
+  {
+   "name": "MechanicHero",
+   "texture": {
+    "file_id": 0,
+    "path_id": 3598,
+    "type": "Texture2D",
+    "name": "sharedassets0_712_TapMechanicHeroIcon"
+   }
+  },
+  {
+   "name": "MasterHunter",
+   "texture": {
+    "file_id": 0,
+    "path_id": 4177,
+    "type": "Texture2D",
+    "name": "sharedassets0_1758_TapMasterHunterIcon"
+   }
+  },
+  {
+   "name": "VoidTerminator",
+   "texture": {
+    "file_id": 0,
+    "path_id": 5198,
+    "type": "Texture2D",
+    "name": "sharedassets0_1286_TapVoidTerminator"
+   }
+  },
+  {
+   "name": "OutlawTerminator",
+   "texture": {
+    "file_id": 0,
+    "path_id": 2013,
+    "type": "Texture2D",
+    "name": "sharedassets0_889_TapOutlawTerminator"
+   }
+  }
+ ],
+ "vitals": {
+  "file_id": 0,
+  "path_id": 25309,
+  "type": "GameObject",
+  "name": "HUD_Role"
+ },
+ "row": {
+  "file_id": 0,
+  "path_id": 46828,
+  "type": "GameObject",
+  "name": "PlayerData_Nano4"
+ },
+ "damage": {
+  "file_id": 0,
+  "path_id": 45398,
+  "type": "GameObject",
+  "name": "HUD_NanoDamageScore"
+ },
+ "board": {
+  "file_id": 0,
+  "path_id": 24999,
+  "type": "Sprite",
+  "name": "sharedassets0_3258_NANOBigEscape_SCOREBOARD"
+ },
+ "focus": {
+  "file_id": 0,
+  "path_id": 24875,
+  "type": "Sprite",
+  "name": "sharedassets0_3019_SCOREBOARD_Focus"
+ },
+ "star": {
+  "file_id": 0,
+  "path_id": 3855,
+  "type": "Texture2D",
+  "name": "sharedassets0_778_NoBossStar"
+ },
+ "star100": {
+  "file_id": 0,
+  "path_id": 1981,
+  "type": "Texture2D",
+  "name": "sharedassets0_603_NoBossSide100"
+ },
+ "star500": {
+  "file_id": 0,
+  "path_id": 4839,
+  "type": "Texture2D",
+  "name": "sharedassets0_1233_NoBossSide500"
+ },
+ "goal": {
+  "file_id": 0,
+  "path_id": 5279,
+  "type": "Texture2D",
+  "name": "sharedassets0_1977_NoBossEffect"
+ },
+ "score": {
+  "file_id": 0,
+  "path_id": 4401,
+  "type": "Texture2D",
+  "name": "sharedassets0_1077_BossDamage"
+ },
+ "killFrames": [
+  {
+   "file_id": 0,
+   "path_id": 5540,
+   "type": "Texture2D",
+   "name": "sharedassets0_3000_NanoKill_1_S"
+  },
+  {
+   "file_id": 0,
+   "path_id": 2668,
+   "type": "Texture2D",
+   "name": "sharedassets0_3464_NanoKill_2_S"
+  },
+  {
+   "file_id": 0,
+   "path_id": 1992,
+   "type": "Texture2D",
+   "name": "sharedassets0_3437_NanoKill_3_S"
+  },
+  {
+   "file_id": 0,
+   "path_id": 3345,
+   "type": "Texture2D",
+   "name": "sharedassets0_3390_NanoKill_4_S"
+  },
+  {
+   "file_id": 0,
+   "path_id": 3991,
+   "type": "Texture2D",
+   "name": "sharedassets0_3381_NanoKill_N_S"
+  }
+ ]
+}

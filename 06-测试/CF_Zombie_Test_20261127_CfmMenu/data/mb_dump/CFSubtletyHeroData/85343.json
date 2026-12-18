@@ -1,0 +1,196 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 4529848320,
+  "unresolved": true
+ },
+ "m_Name": "CFSubtletyHeroData",
+ "projectiles": [
+  {
+   "file_id": 0,
+   "path_id": 39842,
+   "type": "GameObject",
+   "name": "Held_PV-SubtletyHero_WOMAN_GR"
+  },
+  {
+   "file_id": 0,
+   "path_id": 37966,
+   "type": "GameObject",
+   "name": "Held_PV-SubtletyHero_fire_WOMAN_GR"
+  },
+  {
+   "file_id": 0,
+   "path_id": 26693,
+   "type": "GameObject",
+   "name": "Held_PV-SubtletyHero_ice_WOMAN_GR"
+  }
+ ],
+ "weapons": [
+  {
+   "file_id": 0,
+   "path_id": 85325,
+   "type": "MonoBehaviour",
+   "name": "",
+   "script_class": "cowsins.Weapon_SO"
+  },
+  {
+   "file_id": 0,
+   "path_id": 85326,
+   "type": "MonoBehaviour",
+   "name": "",
+   "script_class": "cowsins.Weapon_SO"
+  },
+  {
+   "file_id": 0,
+   "path_id": 85327,
+   "type": "MonoBehaviour",
+   "name": "",
+   "script_class": "cowsins.Weapon_SO"
+  }
+ ],
+ "throwSound": {
+  "file_id": 0,
+  "path_id": 24595,
+  "type": "AudioClip",
+  "name": "SHeroDaggerAtt_1"
+ },
+ "hitSound": {
+  "file_id": 0,
+  "path_id": 24452,
+  "type": "AudioClip",
+  "name": "ThrowingKnife_Hit"
+ },
+ "revengeCharge": {
+  "file_id": 0,
+  "path_id": 24141,
+  "type": "AudioClip",
+  "name": "SHeroDaggerSkillReady"
+ },
+ "revengeThrow": {
+  "file_id": 0,
+  "path_id": 24534,
+  "type": "AudioClip",
+  "name": "SHeroDaggerSkillShot"
+ },
+ "revengeReturn": null,
+ "revengeLoop": {
+  "file_id": 0,
+  "path_id": 24568,
+  "type": "AudioClip",
+  "name": "SHeroDaggerSkillLoop"
+ },
+ "heroSelect": {
+  "file_id": 0,
+  "path_id": 24090,
+  "type": "AudioClip",
+  "name": "SubtlyHeroSelect"
+ },
+ "throwSounds": [
+  {
+   "file_id": 0,
+   "path_id": 24595,
+   "type": "AudioClip",
+   "name": "SHeroDaggerAtt_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24093,
+   "type": "AudioClip",
+   "name": "SHeroDaggerAttFire_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24314,
+   "type": "AudioClip",
+   "name": "SHeroDaggerAttIce_1"
+  }
+ ],
+ "hitSounds": [
+  {
+   "file_id": 0,
+   "path_id": 24452,
+   "type": "AudioClip",
+   "name": "ThrowingKnife_Hit"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24380,
+   "type": "AudioClip",
+   "name": "SHeroDaggerExploseFire"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24482,
+   "type": "AudioClip",
+   "name": "SHeroDaggerExploseIce"
+  }
+ ],
+ "selectSounds": [
+  {
+   "file_id": 0,
+   "path_id": 23954,
+   "type": "AudioClip",
+   "name": "SHeroDaggerSelect"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24559,
+   "type": "AudioClip",
+   "name": "SHeroDaggerSelectFire"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24184,
+   "type": "AudioClip",
+   "name": "SHeroDaggerSelectIce"
+  }
+ ],
+ "capacities": [
+  150,
+  10,
+  6
+ ],
+ "normalDamage": 1500.0,
+ "fireDamage": 1500.0,
+ "iceDamage": 100.0,
+ "fireRadius": 3.0,
+ "iceRadius": 3.0,
+ "throwSpeed": 160.0,
+ "throwSpeeds": [
+  160.0,
+  170.0,
+  170.0
+ ],
+ "lifetimes": [
+  3.0,
+  1.7999999523162842,
+  1.7999999523162842
+ ],
+ "normalAnimRate": 1.2999999523162842,
+ "viewFov": 50.0,
+ "viewOffset": {
+  "x": 0.005599979776889086,
+  "y": -0.0246999803930521,
+  "z": 0.0091999601572752
+ },
+ "viewEuler": {
+  "x": -10.714309692382812,
+  "y": -4.01070499420166,
+  "z": 0.0
+ },
+ "freezeSeconds": 5.0,
+ "freezeReleaseHits": 10,
+ "revengeCooldown": 10.0,
+ "chargeMin": 1.0,
+ "chargeMax": 5.0,
+ "chargeMoveScale": 0.5,
+ "revengeDamage": 210.0,
+ "chargeDamageRate": 1.2999999523162842,
+ "revengeSpeed": 35.0,
+ "revengeRadius": 1.100000023841858,
+ "outboundMin": 3.0,
+ "outboundMax": 6.0,
+ "returnCooldown": 3.0
+}

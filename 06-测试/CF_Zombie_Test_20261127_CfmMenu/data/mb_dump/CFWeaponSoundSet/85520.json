@@ -1,0 +1,117 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "ak12__rez",
+ "family": "AK12",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/AK12/AK12_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24564,
+    "type": "AudioClip",
+    "name": "AK12_ClipIn__e490f6f31289"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AK12/AK12_ClipOut.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24229,
+    "type": "AudioClip",
+    "name": "AK12_ClipOut__5c85fcd01e4b"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AK12/AK12_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24653,
+    "type": "AudioClip",
+    "name": "AK12_Reload__38d9bd4ae4eb"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AK12/AK12_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24484,
+    "type": "AudioClip",
+    "name": "AK12_Select__d64a7b8efe25"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AK12/AK12_Shoot_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24632,
+    "type": "AudioClip",
+    "name": "AK12_Shoot_1__e6cf2037823d"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24632,
+     "type": "AudioClip",
+     "name": "AK12_Shoot_1__e6cf2037823d"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24484,
+     "type": "AudioClip",
+     "name": "AK12_Select__d64a7b8efe25"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24564,
+     "type": "AudioClip",
+     "name": "AK12_ClipIn__e490f6f31289"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24229,
+     "type": "AudioClip",
+     "name": "AK12_ClipOut__5c85fcd01e4b"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24653,
+     "type": "AudioClip",
+     "name": "AK12_Reload__38d9bd4ae4eb"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

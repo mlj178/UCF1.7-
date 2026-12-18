@@ -1,0 +1,147 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "mam249__rez",
+ "family": "MA_M249",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/M249/M249_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24287,
+    "type": "AudioClip",
+    "name": "M249_CLIPIN__49f0a09d0780"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M249/M249_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24279,
+    "type": "AudioClip",
+    "name": "M249_CLIPOUT__b80f66f436f7"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M249/M249_RELOAD.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24321,
+    "type": "AudioClip",
+    "name": "M249_RELOAD__c685c363cbb9"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M249/M249_SELECT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24549,
+    "type": "AudioClip",
+    "name": "M249_SELECT__eabef4537cd8"
+   }
+  },
+  {
+   "sourcePath": "snd/weapon/M249/M249_Shoot.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24091,
+    "type": "AudioClip",
+    "name": "M249_Shoot__c0f18c72cbe6"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M249/M249_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24661,
+    "type": "AudioClip",
+    "name": "M249_SHOOT_1__c0f18c72cbe6"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M249/M249_SHOOT_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24456,
+    "type": "AudioClip",
+    "name": "M249_SHOOT_2__c0f18c72cbe6"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24091,
+     "type": "AudioClip",
+     "name": "M249_Shoot__c0f18c72cbe6"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24661,
+     "type": "AudioClip",
+     "name": "M249_SHOOT_1__c0f18c72cbe6"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24456,
+     "type": "AudioClip",
+     "name": "M249_SHOOT_2__c0f18c72cbe6"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24549,
+     "type": "AudioClip",
+     "name": "M249_SELECT__eabef4537cd8"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24287,
+     "type": "AudioClip",
+     "name": "M249_CLIPIN__49f0a09d0780"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24279,
+     "type": "AudioClip",
+     "name": "M249_CLIPOUT__b80f66f436f7"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24321,
+     "type": "AudioClip",
+     "name": "M249_RELOAD__c685c363cbb9"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

@@ -1,0 +1,772 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 22598909952,
+  "unresolved": true
+ },
+ "m_Name": "CFNanoHeroWeaponHudArt",
+ "entries": [
+  {
+   "kind": 0,
+   "form": 0,
+   "displayName": "Dual Kukri",
+   "sourceStem": "HeroKukri",
+   "evidence": "WeaponBute541 BigIconName",
+   "background": {
+    "file_id": 0,
+    "path_id": 2739,
+    "type": "Texture2D",
+    "name": "HeroKukri_BG_bad52a5b"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 6462,
+    "type": "Texture2D",
+    "name": "HeroKukri_LINE_f0fe2f6a"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 4828,
+    "type": "Texture2D",
+    "name": "HeroKukri_EFFECT_28a85dd2"
+   }
+  },
+  {
+   "kind": 1,
+   "form": 0,
+   "displayName": "FAL Custom Camo",
+   "sourceStem": "FALCUSTOM-CAMO",
+   "evidence": "Current imported Savior FAL model; original AMMOICON source; BigIcon binding pending",
+   "background": {
+    "file_id": 0,
+    "path_id": 3403,
+    "type": "Texture2D",
+    "name": "FALCUSTOM-CAMO_BG_b9cb8cd4"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2098,
+    "type": "Texture2D",
+    "name": "FALCUSTOM-CAMO_LINE_1dbd8f8d"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 4873,
+    "type": "Texture2D",
+    "name": "FALCUSTOM-CAMO_EFFECT_eb6d99c7"
+   }
+  },
+  {
+   "kind": 2,
+   "form": 0,
+   "displayName": "Dual Axe",
+   "sourceStem": "DualAxe",
+   "evidence": "WeaponBute673 BigIconName",
+   "background": {
+    "file_id": 0,
+    "path_id": 4237,
+    "type": "Texture2D",
+    "name": "DualAxe_BG_02e02e85"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2273,
+    "type": "Texture2D",
+    "name": "DualAxe_LINE_64b428f9"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 5949,
+    "type": "Texture2D",
+    "name": "DualAxe_EFFECT_e7a1ddba"
+   }
+  },
+  {
+   "kind": 3,
+   "form": 0,
+   "displayName": "Ghost Blade",
+   "sourceStem": "Ghostblade",
+   "evidence": "WeaponBute1069 BigIconName",
+   "background": {
+    "file_id": 0,
+    "path_id": 6521,
+    "type": "Texture2D",
+    "name": "Ghostblade_BG_02f70352"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 3717,
+    "type": "Texture2D",
+    "name": "Ghostblade_LINE_8358a1d0"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 2963,
+    "type": "Texture2D",
+    "name": "Ghostblade_EFFECT_0f4560dc"
+   }
+  },
+  {
+   "kind": 4,
+   "form": 0,
+   "displayName": "Dual Blade",
+   "sourceStem": "DevilHunter",
+   "evidence": "Native ammoicon/DevilHunter_* matching PV-DevilHunter",
+   "background": {
+    "file_id": 0,
+    "path_id": 6149,
+    "type": "Texture2D",
+    "name": "DevilHunter_BG"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 3536,
+    "type": "Texture2D",
+    "name": "DevilHunter_LINE"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 4099,
+    "type": "Texture2D",
+    "name": "devilhunter_effect"
+   }
+  },
+  {
+   "kind": 5,
+   "form": 0,
+   "displayName": "Master Hero Saber",
+   "sourceStem": "MasterheroSaber",
+   "evidence": "WeaponBute2976 BigIconName",
+   "background": {
+    "file_id": 0,
+    "path_id": 5022,
+    "type": "Texture2D",
+    "name": "MasterheroSaber_BG_a5d8eb13"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 1936,
+    "type": "Texture2D",
+    "name": "MasterheroSaber_LINE_8f49b75d"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 3328,
+    "type": "Texture2D",
+    "name": "MasterheroSaber_EFFECT_5f150947"
+   }
+  },
+  {
+   "kind": 6,
+   "form": 0,
+   "displayName": "Master Hunter",
+   "sourceStem": "DevilHunter",
+   "evidence": "WeaponBute3495 BigIconName",
+   "background": {
+    "file_id": 0,
+    "path_id": 5368,
+    "type": "Texture2D",
+    "name": "DevilHunter_BG_b44f0895"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2291,
+    "type": "Texture2D",
+    "name": "DevilHunter_LINE_d8a62399"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 2669,
+    "type": "Texture2D",
+    "name": "devilhunter_effect_e02a72ea"
+   }
+  },
+  {
+   "kind": 7,
+   "form": 0,
+   "displayName": "Holy Fist Hunter",
+   "sourceStem": "AsceticHero",
+   "evidence": "WeaponBute3831 BigIconName",
+   "background": {
+    "file_id": 0,
+    "path_id": 6515,
+    "type": "Texture2D",
+    "name": "AsceticHero_BG_8746ab90"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 5947,
+    "type": "Texture2D",
+    "name": "AsceticHero_LINE_a1b4d3bd"
+   },
+   "effect": null
+  },
+  {
+   "kind": 9,
+   "form": 0,
+   "displayName": "Mechanic Power Arm",
+   "sourceStem": "MechanicHero",
+   "evidence": "Current native MechanicHero first-person model and source AMMOICON",
+   "background": {
+    "file_id": 0,
+    "path_id": 2935,
+    "type": "Texture2D",
+    "name": "MechanicHero_BG_194ac62f"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4190,
+    "type": "Texture2D",
+    "name": "MechanicHero_LINE_37bddbe2"
+   },
+   "effect": null
+  },
+  {
+   "kind": 10,
+   "form": 0,
+   "displayName": "M82A1 Dragon",
+   "sourceStem": "MasterHunterDragon_M82A1",
+   "evidence": "Current native PV-MasterHunterDragon_M82A1 and source AMMOICON",
+   "background": {
+    "file_id": 0,
+    "path_id": 5381,
+    "type": "Texture2D",
+    "name": "MasterHunterDragon_M82A1_BG_dc09e9c7"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 3879,
+    "type": "Texture2D",
+    "name": "MasterHunterDragon_M82A1_LINE_85834acc"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 5658,
+    "type": "Texture2D",
+    "name": "MasterHunterDragon_M82A1_EFFECT_fe6103fc"
+   }
+  },
+  {
+   "kind": 11,
+   "form": 0,
+   "displayName": "M37 Top Master Hero",
+   "sourceStem": "M37_TopMasterHero",
+   "evidence": "Current native PV-M37_TopMasterHero and source AMMOICON",
+   "background": {
+    "file_id": 0,
+    "path_id": 2119,
+    "type": "Texture2D",
+    "name": "M37_TopMasterHero_BG_1b23076f"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 3664,
+    "type": "Texture2D",
+    "name": "M37_TopMasterHero_LINE_5ebc8a07"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 4128,
+    "type": "Texture2D",
+    "name": "M37_TopMasterHero_EFFECT_9f1f165d"
+   }
+  },
+  {
+   "kind": 12,
+   "form": 0,
+   "displayName": "Normal Dagger",
+   "sourceStem": "Subtlyhero_Dagger",
+   "evidence": "Native CF Subtlyhero_Dagger ammo atlas",
+   "background": {
+    "file_id": 0,
+    "path_id": 5319,
+    "type": "Texture2D",
+    "name": "Subtlyhero_Dagger_BG"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4903,
+    "type": "Texture2D",
+    "name": "Subtlyhero_Dagger_LINE"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 2122,
+    "type": "Texture2D",
+    "name": "Subtlyhero_Dagger_EFFECT"
+   }
+  },
+  {
+   "kind": 13,
+   "form": 0,
+   "displayName": "Master Hunter Phantom",
+   "sourceStem": "DevilHunter",
+   "evidence": "Native first-person inherited PV-DevilHunter_Blue variant",
+   "background": {
+    "file_id": 0,
+    "path_id": 5368,
+    "type": "Texture2D",
+    "name": "DevilHunter_BG_b44f0895"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2291,
+    "type": "Texture2D",
+    "name": "DevilHunter_LINE_d8a62399"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 2669,
+    "type": "Texture2D",
+    "name": "devilhunter_effect_e02a72ea"
+   }
+  },
+  {
+   "kind": 14,
+   "form": 0,
+   "displayName": "Mechanic Broad Sword",
+   "sourceStem": "MechanicWomanHero_BroadSword",
+   "evidence": "Current native PV-MechanicWomanHero_BroadSword and source AMMOICON",
+   "background": {
+    "file_id": 0,
+    "path_id": 4380,
+    "type": "Texture2D",
+    "name": "MechanicWomanHero_BroadSword_BG_f62ed14d"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 6366,
+    "type": "Texture2D",
+    "name": "MechanicWomanHero_BroadSword_LINE_85b90067"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 2360,
+    "type": "Texture2D",
+    "name": "MechanicWomanHero_BroadSword_EFFECT_87494a8b"
+   }
+  },
+  {
+   "kind": 15,
+   "form": 0,
+   "displayName": "Assassin Scimitar",
+   "sourceStem": "MasterHero_AssasinScimitar",
+   "evidence": "Current native PV_MasterHero_AssasinScimitar and source AMMOICON",
+   "background": {
+    "file_id": 0,
+    "path_id": 4096,
+    "type": "Texture2D",
+    "name": "MasterHero_AssasinScimitar_BG_3d57127f"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 3237,
+    "type": "Texture2D",
+    "name": "MasterHero_AssasinScimitar_LINE_ee980239"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 5835,
+    "type": "Texture2D",
+    "name": "MasterHero_AssasinScimitar_EFFECT_abc1f808"
+   }
+  },
+  {
+   "kind": 16,
+   "form": 0,
+   "displayName": "Terracotta Dual Sword",
+   "sourceStem": "MasterHero_DualSword",
+   "evidence": "Shared source sword HUD pending exact BigIconName; explicit local fallback",
+   "background": {
+    "file_id": 0,
+    "path_id": 6398,
+    "type": "Texture2D",
+    "name": "MasterHero_DualSword_BG_4027bb3d"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2144,
+    "type": "Texture2D",
+    "name": "MasterHero_DualSword_LINE_a375ec95"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 4204,
+    "type": "Texture2D",
+    "name": "MasterHero_DualSword_EFFECT_dc640e7d"
+   }
+  },
+  {
+   "kind": 17,
+   "form": 0,
+   "displayName": "Fire Tipped Spear",
+   "sourceStem": "FireTipped_Spear_Nezha",
+   "evidence": "WeaponBute6749/6750 BigIconName FireTipped_Spear_Nezha (not VVIP FireTipped_Spear)",
+   "background": {
+    "file_id": 0,
+    "path_id": 1957,
+    "type": "Texture2D",
+    "name": "FireTipped_Spear_Nezha_BG_90dac627"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 5130,
+    "type": "Texture2D",
+    "name": "FireTipped_Spear_Nezha_LINE_e47e0df1"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 2061,
+    "type": "Texture2D",
+    "name": "FireTipped_Spear_Nezha_EFFECT_beb98ca0"
+   }
+  },
+  {
+   "kind": 18,
+   "form": 0,
+   "displayName": "KAC ChainSAW",
+   "sourceStem": "Hero_Veteran_KACChainSAW",
+   "evidence": "Current native PV-Hero_Veteran_KACChainSAW and source AMMOICON",
+   "background": {
+    "file_id": 0,
+    "path_id": 3275,
+    "type": "Texture2D",
+    "name": "Hero_Veteran_KACChainSAW_BG_b875dfee"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 5292,
+    "type": "Texture2D",
+    "name": "Hero_Veteran_KACChainSAW_LINE_3effceb9"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 2643,
+    "type": "Texture2D",
+    "name": "Hero_Veteran_KACChainSAW_EFFECT_898ed8ad"
+   }
+  },
+  {
+   "kind": 19,
+   "form": 0,
+   "displayName": "Savage Fist",
+   "sourceStem": "AsceticHero_SavageFist",
+   "evidence": "Current native PV-AsceticHero_SavageFist and source AMMOICON",
+   "background": {
+    "file_id": 0,
+    "path_id": 5643,
+    "type": "Texture2D",
+    "name": "AsceticHero_SavageFist_BG_8808dd47"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4185,
+    "type": "Texture2D",
+    "name": "AsceticHero_SavageFist_LINE_d311b8d1"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 4554,
+    "type": "Texture2D",
+    "name": "AsceticHero_SavageFist_EFFECT_68be7646"
+   }
+  },
+  {
+   "kind": 20,
+   "form": 0,
+   "displayName": "Human Hero Terminator",
+   "sourceStem": "Humanterminator",
+   "evidence": "Current HumanheroTerminator first-person weapon and source AMMOICON",
+   "background": {
+    "file_id": 0,
+    "path_id": 4070,
+    "type": "Texture2D",
+    "name": "Humanterminator_BG_735e5895"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 3172,
+    "type": "Texture2D",
+    "name": "Humanterminator_LINE_fc711d36"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 4398,
+    "type": "Texture2D",
+    "name": "Humanterminator_EFFECT_286e7ac8"
+   }
+  },
+  {
+   "kind": 3,
+   "form": 1,
+   "displayName": "Ghost Blade Battle Form",
+   "sourceStem": "Ghostblade",
+   "evidence": "Current port form model +matching CF AMMOICON; source form key order verified in HeroRuntime",
+   "background": {
+    "file_id": 0,
+    "path_id": 6521,
+    "type": "Texture2D",
+    "name": "Ghostblade_BG_02f70352"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 3717,
+    "type": "Texture2D",
+    "name": "Ghostblade_LINE_8358a1d0"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 2963,
+    "type": "Texture2D",
+    "name": "Ghostblade_EFFECT_0f4560dc"
+   }
+  },
+  {
+   "kind": 9,
+   "form": 1,
+   "displayName": "XM214",
+   "sourceStem": "MechanicXM214",
+   "evidence": "Original CF MechanicXM214 ammo atlas; Unity CF 1.7.2 weapon index4851",
+   "background": {
+    "file_id": 0,
+    "path_id": 5248,
+    "type": "Texture2D",
+    "name": "MechanicXM214_BG"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2872,
+    "type": "Texture2D",
+    "name": "MechanicXM214_LINE"
+   },
+   "effect": null
+  },
+  {
+   "kind": 11,
+   "form": 1,
+   "displayName": "Dual M37",
+   "sourceStem": "M37_TopMasterHero",
+   "evidence": "Current port form model +matching CF AMMOICON; source form key order verified in HeroRuntime",
+   "background": {
+    "file_id": 0,
+    "path_id": 2119,
+    "type": "Texture2D",
+    "name": "M37_TopMasterHero_BG_1b23076f"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 3664,
+    "type": "Texture2D",
+    "name": "M37_TopMasterHero_LINE_5ebc8a07"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 4128,
+    "type": "Texture2D",
+    "name": "M37_TopMasterHero_EFFECT_9f1f165d"
+   }
+  },
+  {
+   "kind": 12,
+   "form": 1,
+   "displayName": "Fire Dagger",
+   "sourceStem": "Subtlyhero_Dagger_Fire",
+   "evidence": "Native CF Subtlyhero_Dagger ammo atlas",
+   "background": {
+    "file_id": 0,
+    "path_id": 5666,
+    "type": "Texture2D",
+    "name": "Subtlyhero_Dagger_Fire_BG"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 5468,
+    "type": "Texture2D",
+    "name": "Subtlyhero_Dagger_Fire_LINE"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 2905,
+    "type": "Texture2D",
+    "name": "Subtlyhero_Dagger_Fire_EFFECT"
+   }
+  },
+  {
+   "kind": 12,
+   "form": 2,
+   "displayName": "Ice Dagger",
+   "sourceStem": "Subtlyhero_Dagger_Ice",
+   "evidence": "Native CF Subtlyhero_Dagger ammo atlas",
+   "background": {
+    "file_id": 0,
+    "path_id": 5491,
+    "type": "Texture2D",
+    "name": "Subtlyhero_Dagger_Ice_BG"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2915,
+    "type": "Texture2D",
+    "name": "Subtlyhero_Dagger_Ice_LINE"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 2871,
+    "type": "Texture2D",
+    "name": "Subtlyhero_Dagger_Ice_EFFECT"
+   }
+  },
+  {
+   "kind": 14,
+   "form": 1,
+   "displayName": "Mechanic XM214",
+   "sourceStem": "MechanicWomanHero_XM214",
+   "evidence": "Current port form model +matching CF AMMOICON; source form key order verified in HeroRuntime",
+   "background": {
+    "file_id": 0,
+    "path_id": 2134,
+    "type": "Texture2D",
+    "name": "MechanicWomanHero_XM214_BG_3844ffa9"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 6487,
+    "type": "Texture2D",
+    "name": "MechanicWomanHero_XM214_LINE_73c0efab"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 6166,
+    "type": "Texture2D",
+    "name": "MechanicWomanHero_XM214_EFFECT_61f2dbab"
+   }
+  },
+  {
+   "kind": 8,
+   "form": 0,
+   "displayName": "Heart Stimulater",
+   "sourceStem": "HeartStimulater",
+   "evidence": "WeaponBute4178/4179 BigIconName and original grenade HUD",
+   "background": {
+    "file_id": 0,
+    "path_id": 2287,
+    "type": "Texture2D",
+    "name": "HeartStimulater_BG"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 5712,
+    "type": "Texture2D",
+    "name": "HeartStimulater_LINE"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 3251,
+    "type": "Texture2D",
+    "name": "HeartStimulater_EFFECT"
+   }
+  },
+  {
+   "kind": 8,
+   "form": 1,
+   "displayName": "Nano Medical Gun",
+   "sourceStem": "MedicalGun_Cure",
+   "evidence": "WeaponBute4178/4179 BigIconName and original grenade HUD",
+   "background": {
+    "file_id": 0,
+    "path_id": 2303,
+    "type": "Texture2D",
+    "name": "MedicalGun_Cure_BG"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 2985,
+    "type": "Texture2D",
+    "name": "MedicalGun_Cure_LINE"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 5831,
+    "type": "Texture2D",
+    "name": "MedicalGun_Cure_EFFECT"
+   }
+  },
+  {
+   "kind": 8,
+   "form": 2,
+   "displayName": "Nano Grenade-Freeze",
+   "sourceStem": "Grenade_MysticHero",
+   "evidence": "WeaponBute4178/4179 BigIconName and original grenade HUD",
+   "background": {
+    "file_id": 0,
+    "path_id": 6220,
+    "type": "Texture2D",
+    "name": "Grenade_MysticHero_BG"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4032,
+    "type": "Texture2D",
+    "name": "Grenade_MysticHero_LINE"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 2125,
+    "type": "Texture2D",
+    "name": "Grenade_MysticHero_EFFECT"
+   }
+  },
+  {
+   "kind": 12,
+   "form": 3,
+   "displayName": "Revenge Dagger",
+   "sourceStem": "Subtlyhero_Dagger",
+   "evidence": "Native CF Subtlyhero_Dagger ammo atlas",
+   "background": {
+    "file_id": 0,
+    "path_id": 5319,
+    "type": "Texture2D",
+    "name": "Subtlyhero_Dagger_BG"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 4903,
+    "type": "Texture2D",
+    "name": "Subtlyhero_Dagger_LINE"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 2122,
+    "type": "Texture2D",
+    "name": "Subtlyhero_Dagger_EFFECT"
+   }
+  },
+  {
+   "kind": 11,
+   "form": 2,
+   "displayName": "Gravity Grenade",
+   "sourceStem": "Grenade_Gravity_TopMasterHero",
+   "evidence": "",
+   "background": {
+    "file_id": 0,
+    "path_id": 3119,
+    "type": "Texture2D",
+    "name": "Grenade_Gravity_TopMasterHero_BG"
+   },
+   "line": {
+    "file_id": 0,
+    "path_id": 6334,
+    "type": "Texture2D",
+    "name": "Grenade_Gravity_TopMasterHero_LINE"
+   },
+   "effect": {
+    "file_id": 0,
+    "path_id": 6256,
+    "type": "Texture2D",
+    "name": "Grenade_Gravity_TopMasterHero_EFFECT"
+   }
+  }
+ ]
+}

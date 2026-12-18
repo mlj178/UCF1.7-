@@ -1,0 +1,117 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "snfrf2__rez",
+ "family": "SN_FR-F2",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/FR-F2/FR-F2_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24574,
+    "type": "AudioClip",
+    "name": "FR-F2_ClipIn__15a3042623f0"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FR-F2/FR-F2_ClipOut.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24125,
+    "type": "AudioClip",
+    "name": "FR-F2_ClipOut__296505061edc"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FR-F2/FR-F2_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24425,
+    "type": "AudioClip",
+    "name": "FR-F2_Reload__c5126391e692"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FR-F2/FR-F2_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24557,
+    "type": "AudioClip",
+    "name": "FR-F2_Select__0f55d9c5263f"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/FR-F2/FR-F2_Shoot.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23971,
+    "type": "AudioClip",
+    "name": "FR-F2_Shoot__fa677f291f9f"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23971,
+     "type": "AudioClip",
+     "name": "FR-F2_Shoot__fa677f291f9f"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24557,
+     "type": "AudioClip",
+     "name": "FR-F2_Select__0f55d9c5263f"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24574,
+     "type": "AudioClip",
+     "name": "FR-F2_ClipIn__15a3042623f0"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24125,
+     "type": "AudioClip",
+     "name": "FR-F2_ClipOut__296505061edc"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24425,
+     "type": "AudioClip",
+     "name": "FR-F2_Reload__c5126391e692"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

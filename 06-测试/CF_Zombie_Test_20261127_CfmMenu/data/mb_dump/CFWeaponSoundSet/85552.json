@@ -1,0 +1,137 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "mosinnagant__rez",
+ "family": "MosinNagant",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/MosinNagant/MosinNagant_BlowBack.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24305,
+    "type": "AudioClip",
+    "name": "MosinNagant_BlowBack__87088574cc0c"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MosinNagant/MosinNagant_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24022,
+    "type": "AudioClip",
+    "name": "MosinNagant_ClipIn__44db0483c706"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MosinNagant/MosinNagant_DelBlowBack.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24315,
+    "type": "AudioClip",
+    "name": "MosinNagant_DelBlowBack__f42e9ea65176"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MosinNagant/MosinNagant_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24413,
+    "type": "AudioClip",
+    "name": "MosinNagant_Reload__6f5b79543ad2"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MosinNagant/MosinNagant_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24132,
+    "type": "AudioClip",
+    "name": "MosinNagant_Select__3cbc31db9175"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MosinNagant/MosinNagant_Shoot_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24533,
+    "type": "AudioClip",
+    "name": "MosinNagant_Shoot_1__8750c39deea4"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24533,
+     "type": "AudioClip",
+     "name": "MosinNagant_Shoot_1__8750c39deea4"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24132,
+     "type": "AudioClip",
+     "name": "MosinNagant_Select__3cbc31db9175"
+    }
+   ]
+  },
+  {
+   "role": "WeaponBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24305,
+     "type": "AudioClip",
+     "name": "MosinNagant_BlowBack__87088574cc0c"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24022,
+     "type": "AudioClip",
+     "name": "MosinNagant_ClipIn__44db0483c706"
+    }
+   ]
+  },
+  {
+   "role": "WeaponDelBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24315,
+     "type": "AudioClip",
+     "name": "MosinNagant_DelBlowBack__f42e9ea65176"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24413,
+     "type": "AudioClip",
+     "name": "MosinNagant_Reload__6f5b79543ad2"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

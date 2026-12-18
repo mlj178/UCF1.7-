@@ -1,0 +1,221 @@
+{
+ "path_id": 85043,
+ "entries": [
+  {
+   "id": "default",
+   "label": "Mặc định",
+   "gr": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#88600",
+    "legs": "MonoBehaviour:CFPlayerLegModel#87389",
+    "arms": "",
+    "armMaterial": "",
+    "handMaterial": "",
+    "hpBackground": "",
+    "hpFill": "",
+    "hpLine": ""
+   },
+   "bl": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#86641",
+    "legs": "MonoBehaviour:CFPlayerLegModel#86392",
+    "arms": "",
+    "armMaterial": "",
+    "handMaterial": "",
+    "hpBackground": "",
+    "hpFill": "",
+    "hpLine": ""
+   }
+  },
+  {
+   "id": "SOV",
+   "label": "SOV",
+   "gr": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#86534",
+    "legs": "MonoBehaviour:CFPlayerLegModel#86131",
+    "arms": "MonoBehaviour:CFArmModelSkin#85041",
+    "armMaterial": "Material:SOV_GR_Arm#213",
+    "handMaterial": "Material:SOV_GR_Hand#214",
+    "hpBackground": "Sprite:HP_FBG_ROSE.DTX#24930",
+    "hpFill": "Sprite:HP_FBGEFFECT_ROSE.DTX#24977",
+    "hpLine": "Sprite:HP_FLINE_ROSE.DTX#25027"
+   },
+   "bl": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#85689",
+    "legs": "MonoBehaviour:CFPlayerLegModel#86322",
+    "arms": "MonoBehaviour:CFArmModelSkin#85040",
+    "armMaterial": "Material:SOV_BL_Arm#211",
+    "handMaterial": "Material:SOV_BL_Hand#212",
+    "hpBackground": "Sprite:HP_FBG_ROSE.DTX#24930",
+    "hpFill": "Sprite:HP_FBGEFFECT_ROSE.DTX#24977",
+    "hpLine": "Sprite:HP_FLINE_ROSE.DTX#25027"
+   }
+  },
+  {
+   "id": "MOS",
+   "label": "MOS",
+   "gr": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#87161",
+    "legs": "MonoBehaviour:CFPlayerLegModel#86476",
+    "arms": "MonoBehaviour:CFArmModelSkin#85039",
+    "armMaterial": "Material:MOS_GR_Arm#209",
+    "handMaterial": "Material:MOS_GR_Hand#210",
+    "hpBackground": "Sprite:HP_FBG_MOS.DTX#24796",
+    "hpFill": "Sprite:HP_FBGEFFECT_MOS.DTX#25068",
+    "hpLine": "Sprite:HP_FLINE_MOS.DTX#24882"
+   },
+   "bl": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#88054",
+    "legs": "MonoBehaviour:CFPlayerLegModel#85760",
+    "arms": "MonoBehaviour:CFArmModelSkin#85038",
+    "armMaterial": "Material:MOS_BL_Arm#207",
+    "handMaterial": "Material:MOS_BL_Hand#208",
+    "hpBackground": "Sprite:HP_FBG_MOS.DTX#24796",
+    "hpFill": "Sprite:HP_FBGEFFECT_MOS.DTX#25068",
+    "hpLine": "Sprite:HP_FLINE_MOS.DTX#24882"
+   }
+  },
+  {
+   "id": "SWAT_Elite",
+   "label": "SWAT Elite",
+   "gr": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#86449",
+    "legs": "MonoBehaviour:CFPlayerLegModel#87178",
+    "arms": "MonoBehaviour:CFArmModelSkin#85039",
+    "armMaterial": "Material:SWAT_Elite_GR_Arm#217",
+    "handMaterial": "Material:SWAT_Elite_GR_Hand#218",
+    "hpBackground": "Sprite:HP_FBG_SWAT-ELITE.DTX#24845",
+    "hpFill": "Sprite:HP_FBGEFFECT_SWAT-ELITE.DTX#24817",
+    "hpLine": "Sprite:HP_FLINE_SWAT-ELITE.DTX#25013"
+   },
+   "bl": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#88137",
+    "legs": "MonoBehaviour:CFPlayerLegModel#86000",
+    "arms": "MonoBehaviour:CFArmModelSkin#85038",
+    "armMaterial": "Material:SWAT_Elite_BL_Arm#215",
+    "handMaterial": "Material:SWAT_Elite_BL_Hand#216",
+    "hpBackground": "Sprite:HP_FBG_SWAT-ELITE.DTX#24845",
+    "hpFill": "Sprite:HP_FBGEFFECT_SWAT-ELITE.DTX#24817",
+    "hpLine": "Sprite:HP_FLINE_SWAT-ELITE.DTX#25013"
+   }
+  },
+  {
+   "id": "Ixions",
+   "label": "Ixions",
+   "gr": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#88165",
+    "legs": "MonoBehaviour:CFPlayerLegModel#87657",
+    "arms": "MonoBehaviour:CFArmModelSkin#85039",
+    "armMaterial": "Material:Ixions_GR_Arm#205",
+    "handMaterial": "Material:Ixions_GR_Hand#206",
+    "hpBackground": "Sprite:HP_FBG_Ixions.DTX#25066",
+    "hpFill": "Sprite:HP_FBGEFFECT_Ixions.DTX#25014",
+    "hpLine": "Sprite:HP_FLINE_Ixions.DTX#24764"
+   },
+   "bl": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#88250",
+    "legs": "MonoBehaviour:CFPlayerLegModel#86183",
+    "arms": "MonoBehaviour:CFArmModelSkin#85038",
+    "armMaterial": "Material:Ixions_BL_Arm#203",
+    "handMaterial": "Material:Ixions_BL_Hand#204",
+    "hpBackground": "Sprite:HP_FBG_Ixions.DTX#25066",
+    "hpFill": "Sprite:HP_FBGEFFECT_Ixions.DTX#25014",
+    "hpLine": "Sprite:HP_FLINE_Ixions.DTX#24764"
+   }
+  },
+  {
+   "id": "BOPE",
+   "label": "BOPE",
+   "gr": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#86115",
+    "legs": "MonoBehaviour:CFPlayerLegModel#85746",
+    "arms": "MonoBehaviour:CFArmModelSkin#85039",
+    "armMaterial": "Material:BOPE_GR_Arm#189",
+    "handMaterial": "Material:BOPE_GR_Hand#190",
+    "hpBackground": "Sprite:HP_FBG_BOPE.DTX#24970",
+    "hpFill": "Sprite:HP_FEFFECT_BOPE.DTX#24809",
+    "hpLine": "Sprite:HP_FLINE_BOPE.DTX#24911"
+   },
+   "bl": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#86625",
+    "legs": "MonoBehaviour:CFPlayerLegModel#86296",
+    "arms": "MonoBehaviour:CFArmModelSkin#85038",
+    "armMaterial": "Material:BOPE_BL_Arm#187",
+    "handMaterial": "Material:BOPE_BL_Hand#188",
+    "hpBackground": "Sprite:HP_FBG_BOPE.DTX#24970",
+    "hpFill": "Sprite:HP_FEFFECT_BOPE.DTX#24809",
+    "hpLine": "Sprite:HP_FLINE_BOPE.DTX#24911"
+   }
+  },
+  {
+   "id": "FoxHowl",
+   "label": "FOX",
+   "gr": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#86151",
+    "legs": "MonoBehaviour:CFPlayerLegModel#87735",
+    "arms": "MonoBehaviour:CFArmModelSkin#85041",
+    "armMaterial": "Material:FoxHowl_GR_Arm#197",
+    "handMaterial": "Material:FoxHowl_GR_Hand#198",
+    "hpBackground": "Sprite:HP_FBG_FOXHOWL.DTX#25019",
+    "hpFill": "Sprite:HP_FBGEFFECT_FOXHOWL.DTX#24932",
+    "hpLine": "Sprite:HP_FLINE_FOXHOWL.DTX#24973"
+   },
+   "bl": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#87781",
+    "legs": "MonoBehaviour:CFPlayerLegModel#86238",
+    "arms": "MonoBehaviour:CFArmModelSkin#85040",
+    "armMaterial": "Material:FoxHowl_BL_Arm#195",
+    "handMaterial": "Material:FoxHowl_BL_Hand#196",
+    "hpBackground": "Sprite:HP_FBG_FOXHOWL.DTX#25019",
+    "hpFill": "Sprite:HP_FBGEFFECT_FOXHOWL.DTX#24932",
+    "hpLine": "Sprite:HP_FLINE_FOXHOWL.DTX#24973"
+   }
+  },
+  {
+   "id": "DX",
+   "label": "DX",
+   "gr": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#86517",
+    "legs": "MonoBehaviour:CFPlayerLegModel#87930",
+    "arms": "MonoBehaviour:CFArmModelSkin#85041",
+    "armMaterial": "Material:DX_GR_Arm#193",
+    "handMaterial": "Material:DX_GR_Hand#194",
+    "hpBackground": "Sprite:hp_fbg_dx.dtx#24962",
+    "hpFill": "Sprite:hp_feffect_dx.dtx#24894",
+    "hpLine": "Sprite:hp_fline_dx.dtx#24832"
+   },
+   "bl": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#87923",
+    "legs": "MonoBehaviour:CFPlayerLegModel#88561",
+    "arms": "MonoBehaviour:CFArmModelSkin#85040",
+    "armMaterial": "Material:DX_BL_Arm#191",
+    "handMaterial": "Material:DX_BL_Hand#192",
+    "hpBackground": "Sprite:hp_fbg_dx.dtx#24962",
+    "hpFill": "Sprite:hp_feffect_dx.dtx#24894",
+    "hpLine": "Sprite:hp_fline_dx.dtx#24832"
+   }
+  },
+  {
+   "id": "GSG9",
+   "label": "GSG9",
+   "gr": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#85869",
+    "legs": "MonoBehaviour:CFPlayerLegModel#88592",
+    "arms": "MonoBehaviour:CFArmModelSkin#85039",
+    "armMaterial": "Material:GSG9_GR_Arm#201",
+    "handMaterial": "Material:GSG9_GR_Hand#202",
+    "hpBackground": "Sprite:hp_fbg_gsg9.dtx#25097",
+    "hpFill": "Sprite:hp_fbgeffect_gsg9.dtx#24937",
+    "hpLine": "Sprite:hp_fline_gsg9.dtx#25006"
+   },
+   "bl": {
+    "bot": "MonoBehaviour:CFBots.CFBotAgent#87626",
+    "legs": "MonoBehaviour:CFPlayerLegModel#86213",
+    "arms": "MonoBehaviour:CFArmModelSkin#85038",
+    "armMaterial": "Material:GSG9_BL_Arm#199",
+    "handMaterial": "Material:GSG9_BL_Hand#200",
+    "hpBackground": "Sprite:hp_fbg_gsg9.dtx#25097",
+    "hpFill": "Sprite:hp_fbgeffect_gsg9.dtx#24937",
+    "hpLine": "Sprite:hp_fline_gsg9.dtx#25006"
+   }
+  }
+ ]
+}

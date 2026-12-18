@@ -1,0 +1,161 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "deagle__rez",
+ "family": "DEAGLE",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys; fire uses numbered _1/_2 resources; removed unnumbered alternate from default fire binding",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/DEAGLE/G_MZC_DEAGLE_BBACK.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24579,
+    "type": "AudioClip",
+    "name": "G_MZC_DEAGLE_BBACK__4bd10d380031"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/DEAGLE/G_MZC_DEAGLE_BCBACK.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24347,
+    "type": "AudioClip",
+    "name": "G_MZC_DEAGLE_BCBACK__950a01d4db7d"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/DEAGLE/G_MZC_DEAGLE_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23975,
+    "type": "AudioClip",
+    "name": "G_MZC_DEAGLE_CLIPIN__c15b84b68154"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/DEAGLE/G_MZC_DEAGLE_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24633,
+    "type": "AudioClip",
+    "name": "G_MZC_DEAGLE_CLIPOUT__786908b1193e"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/DEAGLE/G_RELOAD_DEAGLE.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24593,
+    "type": "AudioClip",
+    "name": "G_RELOAD_DEAGLE__fa6d6b06f179"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/DEAGLE/G_SHOOT_DEAGLE.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24211,
+    "type": "AudioClip",
+    "name": "G_SHOOT_DEAGLE__c5b877667f4e"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/DEAGLE/G_SHOOT_DEAGLE_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24423,
+    "type": "AudioClip",
+    "name": "G_SHOOT_DEAGLE_1__fe451012cbc9"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/DEAGLE/G_SHOOT_DEAGLE_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24286,
+    "type": "AudioClip",
+    "name": "G_SHOOT_DEAGLE_2__fe451012cbc9"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24423,
+     "type": "AudioClip",
+     "name": "G_SHOOT_DEAGLE_1__fe451012cbc9"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24286,
+     "type": "AudioClip",
+     "name": "G_SHOOT_DEAGLE_2__fe451012cbc9"
+    }
+   ]
+  },
+  {
+   "role": "WeaponBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24579,
+     "type": "AudioClip",
+     "name": "G_MZC_DEAGLE_BBACK__4bd10d380031"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23975,
+     "type": "AudioClip",
+     "name": "G_MZC_DEAGLE_CLIPIN__c15b84b68154"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24633,
+     "type": "AudioClip",
+     "name": "G_MZC_DEAGLE_CLIPOUT__786908b1193e"
+    }
+   ]
+  },
+  {
+   "role": "WeaponDelBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24347,
+     "type": "AudioClip",
+     "name": "G_MZC_DEAGLE_BCBACK__950a01d4db7d"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24593,
+     "type": "AudioClip",
+     "name": "G_RELOAD_DEAGLE__fa6d6b06f179"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

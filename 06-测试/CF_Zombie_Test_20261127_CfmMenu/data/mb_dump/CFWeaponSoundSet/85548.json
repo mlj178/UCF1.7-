@@ -1,0 +1,117 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "mac10__rez",
+ "family": "MAC10",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/MAC10/MAC10_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24173,
+    "type": "AudioClip",
+    "name": "MAC10_ClipIn__bd99d9c65cc4"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MAC10/MAC10_ClipOut.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24029,
+    "type": "AudioClip",
+    "name": "MAC10_ClipOut__ede7f7e4315b"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MAC10/MAC10_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24384,
+    "type": "AudioClip",
+    "name": "MAC10_Reload__07d9612ae437"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MAC10/MAC10_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24101,
+    "type": "AudioClip",
+    "name": "MAC10_Select__18dcbc3db310"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/MAC10/MAC10_Shoot_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24316,
+    "type": "AudioClip",
+    "name": "MAC10_Shoot_1__726f06505d66"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24316,
+     "type": "AudioClip",
+     "name": "MAC10_Shoot_1__726f06505d66"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24101,
+     "type": "AudioClip",
+     "name": "MAC10_Select__18dcbc3db310"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24173,
+     "type": "AudioClip",
+     "name": "MAC10_ClipIn__bd99d9c65cc4"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24029,
+     "type": "AudioClip",
+     "name": "MAC10_ClipOut__ede7f7e4315b"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24384,
+     "type": "AudioClip",
+     "name": "MAC10_Reload__07d9612ae437"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

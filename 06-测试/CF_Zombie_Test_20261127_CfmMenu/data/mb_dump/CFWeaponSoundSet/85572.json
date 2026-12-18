@@ -1,0 +1,112 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "subizonpp19__rez",
+ "family": "SU-BIZONPP19",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/BIZONPP19/BIZONPP19_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24587,
+    "type": "AudioClip",
+    "name": "BIZONPP19_CLIPIN__a001d1e8bd9b"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/BIZONPP19/BIZONPP19_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24556,
+    "type": "AudioClip",
+    "name": "BIZONPP19_CLIPOUT__de65bd61bfdb"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/BIZONPP19/BIZONPP19_SELECT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24424,
+    "type": "AudioClip",
+    "name": "BIZONPP19_SELECT__e3a86fbfe3b4"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/BIZONPP19/BIZONPP19_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24056,
+    "type": "AudioClip",
+    "name": "BIZONPP19_SHOOT_1__cd191bf92a47"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/BIZONPP19/BIZONPP19_SHOOT_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24071,
+    "type": "AudioClip",
+    "name": "BIZONPP19_SHOOT_2__027bec80dea4"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24056,
+     "type": "AudioClip",
+     "name": "BIZONPP19_SHOOT_1__cd191bf92a47"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24071,
+     "type": "AudioClip",
+     "name": "BIZONPP19_SHOOT_2__027bec80dea4"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24424,
+     "type": "AudioClip",
+     "name": "BIZONPP19_SELECT__e3a86fbfe3b4"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24587,
+     "type": "AudioClip",
+     "name": "BIZONPP19_CLIPIN__a001d1e8bd9b"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24556,
+     "type": "AudioClip",
+     "name": "BIZONPP19_CLIPOUT__de65bd61bfdb"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

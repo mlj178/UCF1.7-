@@ -1,0 +1,117 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "sntrg21__rez",
+ "family": "SN_TRG21",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/TRG-21/TRG-21_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24543,
+    "type": "AudioClip",
+    "name": "TRG-21_ClipIn__3bd303d6b752"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/TRG-21/TRG-21_ClipOut.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24285,
+    "type": "AudioClip",
+    "name": "TRG-21_ClipOut__b58923171088"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/TRG-21/TRG-21_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24608,
+    "type": "AudioClip",
+    "name": "TRG-21_Reload__02c8f2f144e1"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/TRG-21/TRG-21_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24221,
+    "type": "AudioClip",
+    "name": "TRG-21_Select__6937038eadff"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/TRG-21/TRG-21_Shoot.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24642,
+    "type": "AudioClip",
+    "name": "TRG-21_Shoot__73972f881e7e"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24642,
+     "type": "AudioClip",
+     "name": "TRG-21_Shoot__73972f881e7e"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24221,
+     "type": "AudioClip",
+     "name": "TRG-21_Select__6937038eadff"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24543,
+     "type": "AudioClip",
+     "name": "TRG-21_ClipIn__3bd303d6b752"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24285,
+     "type": "AudioClip",
+     "name": "TRG-21_ClipOut__b58923171088"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24608,
+     "type": "AudioClip",
+     "name": "TRG-21_Reload__02c8f2f144e1"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

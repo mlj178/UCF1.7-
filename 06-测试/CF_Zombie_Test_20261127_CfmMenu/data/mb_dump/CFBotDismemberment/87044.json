@@ -1,0 +1,351 @@
+{
+ "m_GameObject": {
+  "file_id": 0,
+  "path_id": 50730,
+  "type": "GameObject",
+  "name": "CF_Default_BL_Bot"
+ },
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 6727663616,
+  "unresolved": true
+ },
+ "m_Name": "",
+ "cuts": [
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82987,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 1,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 6994,
+    "type": "Mesh",
+    "name": "BL_Object02_Head_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 6995,
+    "type": "Mesh",
+    "name": "BL_Object02_Head_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6958,
+    "type": "Mesh",
+    "name": "OMOH_BODY_BL_0"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82987,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 2,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 6996,
+    "type": "Mesh",
+    "name": "BL_Object02_LeftArm_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 6997,
+    "type": "Mesh",
+    "name": "BL_Object02_LeftArm_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6958,
+    "type": "Mesh",
+    "name": "OMOH_BODY_BL_0"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82987,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 3,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7000,
+    "type": "Mesh",
+    "name": "BL_Object02_RightArm_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7001,
+    "type": "Mesh",
+    "name": "BL_Object02_RightArm_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6958,
+    "type": "Mesh",
+    "name": "OMOH_BODY_BL_0"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82987,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 4,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 6998,
+    "type": "Mesh",
+    "name": "BL_Object02_LeftLeg_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 6999,
+    "type": "Mesh",
+    "name": "BL_Object02_LeftLeg_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6958,
+    "type": "Mesh",
+    "name": "OMOH_BODY_BL_0"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82987,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 5,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7002,
+    "type": "Mesh",
+    "name": "BL_Object02_RightLeg_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7003,
+    "type": "Mesh",
+    "name": "BL_Object02_RightLeg_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6958,
+    "type": "Mesh",
+    "name": "OMOH_BODY_BL_0"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82987,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 6,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 7004,
+    "type": "Mesh",
+    "name": "BL_Object02_UpperBody_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 7005,
+    "type": "Mesh",
+    "name": "BL_Object02_UpperBody_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6958,
+    "type": "Mesh",
+    "name": "OMOH_BODY_BL_0"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82512,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 1,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 6982,
+    "type": "Mesh",
+    "name": "BL_OMOH_BL_Head_Head_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 6983,
+    "type": "Mesh",
+    "name": "BL_OMOH_BL_Head_Head_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6959,
+    "type": "Mesh",
+    "name": "OMOH_BODY_BL_1"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82512,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 2,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 6984,
+    "type": "Mesh",
+    "name": "BL_OMOH_BL_Head_LeftArm_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 6985,
+    "type": "Mesh",
+    "name": "BL_OMOH_BL_Head_LeftArm_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6959,
+    "type": "Mesh",
+    "name": "OMOH_BODY_BL_1"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82512,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 3,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 6988,
+    "type": "Mesh",
+    "name": "BL_OMOH_BL_Head_RightArm_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 6989,
+    "type": "Mesh",
+    "name": "BL_OMOH_BL_Head_RightArm_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6959,
+    "type": "Mesh",
+    "name": "OMOH_BODY_BL_1"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82512,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 4,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 6986,
+    "type": "Mesh",
+    "name": "BL_OMOH_BL_Head_LeftLeg_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 6987,
+    "type": "Mesh",
+    "name": "BL_OMOH_BL_Head_LeftLeg_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6959,
+    "type": "Mesh",
+    "name": "OMOH_BODY_BL_1"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82512,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 5,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 6990,
+    "type": "Mesh",
+    "name": "BL_OMOH_BL_Head_RightLeg_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 6991,
+    "type": "Mesh",
+    "name": "BL_OMOH_BL_Head_RightLeg_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6959,
+    "type": "Mesh",
+    "name": "OMOH_BODY_BL_1"
+   }
+  },
+  {
+   "renderer": {
+    "file_id": 0,
+    "path_id": 82512,
+    "type": "SkinnedMeshRenderer",
+    "name": ""
+   },
+   "part": 6,
+   "remaining": {
+    "file_id": 0,
+    "path_id": 6992,
+    "type": "Mesh",
+    "name": "BL_OMOH_BL_Head_UpperBody_Body"
+   },
+   "detached": {
+    "file_id": 0,
+    "path_id": 6993,
+    "type": "Mesh",
+    "name": "BL_OMOH_BL_Head_UpperBody_Part"
+   },
+   "source": {
+    "file_id": 0,
+    "path_id": 6959,
+    "type": "Mesh",
+    "name": "OMOH_BODY_BL_1"
+   }
+  }
+ ],
+ "woundMaterial": {
+  "file_id": 0,
+  "path_id": 139,
+  "type": "Material",
+  "name": "Wound"
+ },
+ "headshots": 1,
+ "limbs": 1,
+ "shotgunTorso": 1,
+ "debrisLifetime": 12.0
+}

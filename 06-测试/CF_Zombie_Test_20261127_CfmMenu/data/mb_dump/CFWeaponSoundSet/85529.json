@@ -1,0 +1,137 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "c4__rez",
+ "family": "C4",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/C4/C4_BEEP.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24656,
+    "type": "AudioClip",
+    "name": "C4_BEEP__bcb1fb0e4871"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/C4/C4_BOOM.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24601,
+    "type": "AudioClip",
+    "name": "C4_BOOM__b33baa78f1e6"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/C4/C4_CLICK.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24239,
+    "type": "AudioClip",
+    "name": "C4_CLICK__6d402aed18ac"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/C4/C4_DISARM.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23950,
+    "type": "AudioClip",
+    "name": "C4_DISARM__5d58b91c9ff4"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/C4/C4_DROP.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24303,
+    "type": "AudioClip",
+    "name": "C4_DROP__3670fcafd5cb"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/C4/C4_OUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24625,
+    "type": "AudioClip",
+    "name": "C4_OUT__f0534533d83a"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Beep",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24656,
+     "type": "AudioClip",
+     "name": "C4_BEEP__bcb1fb0e4871"
+    }
+   ]
+  },
+  {
+   "role": "C4Click",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24239,
+     "type": "AudioClip",
+     "name": "C4_CLICK__6d402aed18ac"
+    }
+   ]
+  },
+  {
+   "role": "Disarm",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23950,
+     "type": "AudioClip",
+     "name": "C4_DISARM__5d58b91c9ff4"
+    }
+   ]
+  },
+  {
+   "role": "Explosion",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24601,
+     "type": "AudioClip",
+     "name": "C4_BOOM__b33baa78f1e6"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24625,
+     "type": "AudioClip",
+     "name": "C4_OUT__f0534533d83a"
+    }
+   ]
+  },
+  {
+   "role": "Throw",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24303,
+     "type": "AudioClip",
+     "name": "C4_DROP__3670fcafd5cb"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

@@ -1,0 +1,117 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "m700__rez",
+ "family": "M700",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/M700/G_MZC_M700.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24005,
+    "type": "AudioClip",
+    "name": "G_MZC_M700__505d77d71904"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M700/G_MZC_M700_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24353,
+    "type": "AudioClip",
+    "name": "G_MZC_M700_CLIPIN__b380fbfae26d"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M700/G_MZC_M700_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24244,
+    "type": "AudioClip",
+    "name": "G_MZC_M700_CLIPOUT__4e5fc15ea76e"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M700/G_RELOAD_M700.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24134,
+    "type": "AudioClip",
+    "name": "G_RELOAD_M700__ee29eeb66adc"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M700/G_SHOOT_M700.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24121,
+    "type": "AudioClip",
+    "name": "G_SHOOT_M700__4a10c2fdc6fc"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24121,
+     "type": "AudioClip",
+     "name": "G_SHOOT_M700__4a10c2fdc6fc"
+    }
+   ]
+  },
+  {
+   "role": "Other",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24005,
+     "type": "AudioClip",
+     "name": "G_MZC_M700__505d77d71904"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24353,
+     "type": "AudioClip",
+     "name": "G_MZC_M700_CLIPIN__b380fbfae26d"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24244,
+     "type": "AudioClip",
+     "name": "G_MZC_M700_CLIPOUT__4e5fc15ea76e"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24134,
+     "type": "AudioClip",
+     "name": "G_RELOAD_M700__ee29eeb66adc"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

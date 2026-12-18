@@ -1,0 +1,152 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "ksg15__rez",
+ "family": "KSG15",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/KSG15/KSG15_BlowBack.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24402,
+    "type": "AudioClip",
+    "name": "KSG15_BlowBack__bba6d4046a07"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KSG15/KSG15_ClipIn.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24131,
+    "type": "AudioClip",
+    "name": "KSG15_ClipIn__7309fd5fb451"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KSG15/KSG15_DelBlowBack.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24590,
+    "type": "AudioClip",
+    "name": "KSG15_DelBlowBack__ba9ede179d71"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KSG15/KSG15_Reload.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24499,
+    "type": "AudioClip",
+    "name": "KSG15_Reload__0e5d54a2abc1"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KSG15/KSG15_Select.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24193,
+    "type": "AudioClip",
+    "name": "KSG15_Select__98edb32e5d40"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KSG15/KSG15_SHOOT_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24142,
+    "type": "AudioClip",
+    "name": "KSG15_SHOOT_1__946a691be04a"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/KSG15/KSG15_SHOOT_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24433,
+    "type": "AudioClip",
+    "name": "KSG15_SHOOT_2__946a691be04a"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24142,
+     "type": "AudioClip",
+     "name": "KSG15_SHOOT_1__946a691be04a"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24433,
+     "type": "AudioClip",
+     "name": "KSG15_SHOOT_2__946a691be04a"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24193,
+     "type": "AudioClip",
+     "name": "KSG15_Select__98edb32e5d40"
+    }
+   ]
+  },
+  {
+   "role": "WeaponBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24402,
+     "type": "AudioClip",
+     "name": "KSG15_BlowBack__bba6d4046a07"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24131,
+     "type": "AudioClip",
+     "name": "KSG15_ClipIn__7309fd5fb451"
+    }
+   ]
+  },
+  {
+   "role": "WeaponDelBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24590,
+     "type": "AudioClip",
+     "name": "KSG15_DelBlowBack__ba9ede179d71"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24499,
+     "type": "AudioClip",
+     "name": "KSG15_Reload__0e5d54a2abc1"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

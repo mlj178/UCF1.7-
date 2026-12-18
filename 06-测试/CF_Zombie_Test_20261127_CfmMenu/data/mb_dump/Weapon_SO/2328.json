@@ -1,0 +1,289 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 28353495040,
+  "unresolved": true
+ },
+ "m_Name": "RocketLauncher",
+ "_name": "Rocket Launcher",
+ "description": "",
+ "icon": {
+  "file_id": 0,
+  "path_id": 328,
+  "type": "Sprite",
+  "name": "3DRocketLauncherIcon"
+ },
+ "pickUpGraphics": {
+  "file_id": 0,
+  "path_id": 515,
+  "type": "GameObject",
+  "name": "RocketLauncherPickUpGraphics"
+ },
+ "maxStack": 1,
+ "itemSize": {
+  "x": 3,
+  "y": 1
+ },
+ "irregularItemIcon": {
+  "file_id": 0,
+  "path_id": 333,
+  "type": "Sprite",
+  "name": "NewRocketLauncherIcon - Irregular"
+ },
+ "applyWeight": 1,
+ "weightMultiplier": 0.800000011920929,
+ "weaponObject": {
+  "file_id": 0,
+  "path_id": 2377,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "cowsins.WeaponIdentification"
+ },
+ "shootStyle": 1,
+ "shootMethod": 1,
+ "holdProgressSpeed": 454.0,
+ "reloadStyle": 0,
+ "allowCancelReload": 0,
+ "bulletTypeIdentifier": null,
+ "projectile": {
+  "file_id": 0,
+  "path_id": 973,
+  "type": "GameObject",
+  "name": "Rocket"
+ },
+ "projectileUsesGravity": 0,
+ "shootDelay": 0.0,
+ "bulletDuration": 8.0,
+ "speed": 40.0,
+ "explosionOnHit": 1,
+ "hurtsPlayer": 0,
+ "explosionRadius": 10.0,
+ "explosionForce": 5.0,
+ "explosionVFX": {
+  "file_id": 0,
+  "path_id": 794,
+  "type": "GameObject",
+  "name": "ExplosionVFX"
+ },
+ "continuousFire": 0,
+ "fireRate": 0.3499999940395355,
+ "reloadTime": 4.400000095367432,
+ "emptyReloadTime": 4.400000095367432,
+ "overrideUnholsterTime": 0,
+ "unholsterTime": 0.0,
+ "coolSpeed": 0.30000001192092896,
+ "cooledPercentageAfterOverheat": 0.6000000238418579,
+ "infiniteBullets": 0,
+ "magazineSize": 1,
+ "bulletsPerFire": 1,
+ "ammoCostPerFire": 1,
+ "bulletRange": 100,
+ "timeBetweenShots": 0.0,
+ "penetrationAmount": 8.8100004196167,
+ "penetrationDamageReduction": 0.5789999961853027,
+ "allowAim": 1,
+ "ignoreAimPoint": 0,
+ "aimDistance": 0.20000000298023224,
+ "aimingRotation": {
+  "x": -2.0,
+  "y": 0.0,
+  "z": -6.0
+ },
+ "aimingSpeed": 6.0,
+ "aimingFOV": 45.0,
+ "allowAimingIfReloading": 0,
+ "movementSpeedWhileAiming": 6.0,
+ "setMovementSpeedWhileAiming": 1,
+ "crosshairResize": 40.0,
+ "crosshairParts": {
+  "topPart": 1,
+  "downPart": 1,
+  "leftPart": 1,
+  "rightPart": 1,
+  "center": 0,
+  "topLeftBracket": 0,
+  "topRightBracket": 0,
+  "bottomLeftBracket": 0,
+  "bottomRightBracket": 0
+ },
+ "applyBulletSpread": 1,
+ "spreadAmount": 0.0,
+ "aimSpreadAmount": 0.009999999776482582,
+ "applyRecoil": 0,
+ "recoilX": {
+  "m_Curve": [
+   {
+    "time": 0.0,
+    "value": 0.0,
+    "inSlope": 0.12671254575252533,
+    "outSlope": 0.12671254575252533,
+    "weightedMode": 0,
+    "inWeight": 0.0,
+    "outWeight": 0.3333333432674408
+   },
+   {
+    "time": 0.11722935736179352,
+    "value": 0.01485443115234375,
+    "inSlope": 0.08717621117830276,
+    "outSlope": 0.08717621117830276,
+    "weightedMode": 0,
+    "inWeight": 0.3333333432674408,
+    "outWeight": 0.09671581536531448
+   },
+   {
+    "time": 0.31043606996536255,
+    "value": -0.013479858636856079,
+    "inSlope": 0.07768841087818146,
+    "outSlope": 0.07768841087818146,
+    "weightedMode": 0,
+    "inWeight": 0.18840523064136505,
+    "outWeight": 0.09363004565238953
+   },
+   {
+    "time": 1.0,
+    "value": 0.0,
+    "inSlope": 0.019548380747437477,
+    "outSlope": 0.019548380747437477,
+    "weightedMode": 0,
+    "inWeight": 0.3333333432674408,
+    "outWeight": 0.0
+   }
+  ],
+  "m_PreInfinity": 2,
+  "m_PostInfinity": 2,
+  "m_RotationOrder": 4
+ },
+ "recoilY": {
+  "m_Curve": [
+   {
+    "time": 0.0,
+    "value": 0.0,
+    "inSlope": 1.0,
+    "outSlope": 1.0,
+    "weightedMode": 0,
+    "inWeight": 0.0,
+    "outWeight": 0.0
+   },
+   {
+    "time": 1.0,
+    "value": 1.0,
+    "inSlope": 1.0,
+    "outSlope": 1.0,
+    "weightedMode": 0,
+    "inWeight": 0.0,
+    "outWeight": 0.0
+   }
+  ],
+  "m_PreInfinity": 2,
+  "m_PostInfinity": 2,
+  "m_RotationOrder": 4
+ },
+ "xRecoilAmount": 80.0,
+ "yRecoilAmount": 10.0,
+ "recoilRelaxSpeed": 1.0,
+ "recoverRecoil": 1,
+ "applyDifferentRecoilOnAiming": 1,
+ "xRecoilAmountOnAiming": 40.0,
+ "yRecoilAmountOnAiming": 2.0,
+ "damagePerBullet": 20.0,
+ "applyDamageReductionBasedOnDistance": 0,
+ "minimumDistanceToApplyDamageReduction": 40.29999923706055,
+ "damageReductionMultiplier": 1.0,
+ "criticalDamageMultiplier": 1.0,
+ "limitedMagazines": 0,
+ "totalMagazines": 1,
+ "showBulletShells": 0,
+ "bulletHoleImpact": {
+  "defaultImpact": {
+   "file_id": 4,
+   "path_id": 32721,
+   "unresolved": true
+  },
+  "bulletHoleImpact": []
+ },
+ "muzzleVFX": {
+  "file_id": 0,
+  "path_id": 349,
+  "type": "GameObject",
+  "name": "RocketMuzzleFlashVFX"
+ },
+ "bulletGraphics": {
+  "file_id": 0,
+  "path_id": 2106,
+  "type": "Rigidbody",
+  "name": ""
+ },
+ "useProceduralShot": 0,
+ "proceduralShotPattern": null,
+ "audioSFX": {
+  "shooting": [
+   {
+    "file_id": 0,
+    "path_id": 284,
+    "type": "AudioClip",
+    "name": "RocketLauncher_Fire_SFX"
+   }
+  ],
+  "holster": {
+   "file_id": 0,
+   "path_id": 281,
+   "type": "AudioClip",
+   "name": "RocketLauncher_Holster_SFX"
+  },
+  "unholster": {
+   "file_id": 0,
+   "path_id": 315,
+   "type": "AudioClip",
+   "name": "RocketLauncher_Unholster_SFX"
+  },
+  "reload": {
+   "file_id": 0,
+   "path_id": 282,
+   "type": "AudioClip",
+   "name": "RocketLauncher_Reload_SFX"
+  },
+  "emptyMagReload": {
+   "file_id": 0,
+   "path_id": 282,
+   "type": "AudioClip",
+   "name": "RocketLauncher_Reload_SFX"
+  },
+  "emptyMagShoot": {
+   "file_id": 0,
+   "path_id": 288,
+   "type": "AudioClip",
+   "name": "emptyMag_SFX"
+  }
+ },
+ "pitchVariationFiringSFX": 0.15000000596046448,
+ "grapplesFromTip": 0,
+ "camShakeAmount": 0.15000000596046448,
+ "camShakeAimMultiplier": 0.800000011920929,
+ "camShakeCrouchMultiplier": 0.800000011920929,
+ "applyFOVEffectOnShooting": 1,
+ "FOVValueToSubtract": 4.0,
+ "AimingFOVValueToSubtract": 2.0,
+ "amountOfShootAnimations": 0,
+ "bulletTrail": {
+  "file_id": 0,
+  "path_id": 2206,
+  "type": "TrailRenderer",
+  "name": ""
+ },
+ "damagePerHit": 12.0,
+ "attackRate": 1.3600000143051147,
+ "hitDelay": 0.0,
+ "hitDelays": [],
+ "attackRange": 1.909999966621399,
+ "dontShowMagazine": 0,
+ "locomotionTransitions": {
+  "overrideTransitions": 1,
+  "idleToWalkSpeed": 2.0,
+  "walkToIdleSpeed": 2.0,
+  "walkToRunSpeed": 3.0,
+  "runToWalkSpeed": 3.0
+ },
+ "presetName": "ProjectileWeaponPreset"
+}

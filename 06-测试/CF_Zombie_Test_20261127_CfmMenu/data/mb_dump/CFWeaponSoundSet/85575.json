@@ -1,0 +1,115 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "uzi__rez",
+ "family": "UZI",
+ "sourceMappingEvidence": "UZI Fire switched to G_SHOOT_UZI_2.WAV short-tail variant after user identified the unsuffixed Fire clip as the wrong sound. Source clips retained unchanged.",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/UZI/G_MZC_UZI_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24061,
+    "type": "AudioClip",
+    "name": "G_MZC_UZI_CLIPIN__9bb6024085eb"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/UZI/G_MZC_UZI_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24669,
+    "type": "AudioClip",
+    "name": "G_MZC_UZI_CLIPOUT__697c8d17cc69"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/UZI/G_RELOAD_UZI.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24525,
+    "type": "AudioClip",
+    "name": "G_RELOAD_UZI__64dffeef01da"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/UZI/G_SHOOT_UZI.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24355,
+    "type": "AudioClip",
+    "name": "G_SHOOT_UZI__ee66d70c3b3a"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/UZI/G_SHOOT_UZI_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24605,
+    "type": "AudioClip",
+    "name": "G_SHOOT_UZI_1__3ef1814abb88"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/UZI/G_SHOOT_UZI_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24018,
+    "type": "AudioClip",
+    "name": "G_SHOOT_UZI_2__21b33e3656e8"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24018,
+     "type": "AudioClip",
+     "name": "G_SHOOT_UZI_2__21b33e3656e8"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24061,
+     "type": "AudioClip",
+     "name": "G_MZC_UZI_CLIPIN__9bb6024085eb"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24669,
+     "type": "AudioClip",
+     "name": "G_MZC_UZI_CLIPOUT__697c8d17cc69"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24525,
+     "type": "AudioClip",
+     "name": "G_RELOAD_UZI__64dffeef01da"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

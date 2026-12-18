@@ -1,0 +1,97 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "",
+ "family": "AT4-Nano",
+ "sourceMappingEvidence": "Unity 1.7.1 PlaySound animation event identifiers",
+ "sourceClips": [
+  {
+   "sourcePath": "Assets/CFNano/UnitySupplySource/Battle_AT4_Select.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24073,
+    "type": "AudioClip",
+    "name": "Battle_AT4_Select"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/UnitySupplySource/Battle_AT4_Reload.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24021,
+    "type": "AudioClip",
+    "name": "Battle_AT4_Reload"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/UnitySupplySource/Battle_AT4_Shoot.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23956,
+    "type": "AudioClip",
+    "name": "Battle_AT4_Shoot"
+   }
+  },
+  {
+   "sourcePath": "Assets/CFNano/UnitySupplySource/Battle_AT4_Explosion.wav",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24636,
+    "type": "AudioClip",
+    "name": "Battle_AT4_Explosion"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "AT4~0",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24073,
+     "type": "AudioClip",
+     "name": "Battle_AT4_Select"
+    }
+   ]
+  },
+  {
+   "role": "AT4~1",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24021,
+     "type": "AudioClip",
+     "name": "Battle_AT4_Reload"
+    }
+   ]
+  },
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23956,
+     "type": "AudioClip",
+     "name": "Battle_AT4_Shoot"
+    }
+   ]
+  },
+  {
+   "role": "Explosion",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24636,
+     "type": "AudioClip",
+     "name": "Battle_AT4_Explosion"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

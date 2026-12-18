@@ -1,0 +1,152 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "auga1__rez",
+ "family": "AUGA1",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/AUG/G_MZC_AUG_BCY.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24354,
+    "type": "AudioClip",
+    "name": "G_MZC_AUG_BCY__37e23a536d6e"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AUG/G_MZC_AUG_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24252,
+    "type": "AudioClip",
+    "name": "G_MZC_AUG_CLIPIN__7b986a4335e7"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AUG/G_MZC_AUG_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24629,
+    "type": "AudioClip",
+    "name": "G_MZC_AUG_CLIPOUT__7a5e253df20e"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AUG/G_MZC_AUG_CY.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24466,
+    "type": "AudioClip",
+    "name": "G_MZC_AUG_CY__72202772b5be"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AUG/G_RELOAD_AUG.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24306,
+    "type": "AudioClip",
+    "name": "G_RELOAD_AUG__87b0131c04f1"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AUG/G_SHOOT_AUG_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24429,
+    "type": "AudioClip",
+    "name": "G_SHOOT_AUG_1__62620e1e037d"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/AUG/G_SHOOT_AUG_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24489,
+    "type": "AudioClip",
+    "name": "G_SHOOT_AUG_2__59e1278ae6af"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24429,
+     "type": "AudioClip",
+     "name": "G_SHOOT_AUG_1__62620e1e037d"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24489,
+     "type": "AudioClip",
+     "name": "G_SHOOT_AUG_2__59e1278ae6af"
+    }
+   ]
+  },
+  {
+   "role": "WeaponBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24466,
+     "type": "AudioClip",
+     "name": "G_MZC_AUG_CY__72202772b5be"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24252,
+     "type": "AudioClip",
+     "name": "G_MZC_AUG_CLIPIN__7b986a4335e7"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24629,
+     "type": "AudioClip",
+     "name": "G_MZC_AUG_CLIPOUT__7a5e253df20e"
+    }
+   ]
+  },
+  {
+   "role": "WeaponDelBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24354,
+     "type": "AudioClip",
+     "name": "G_MZC_AUG_BCY__37e23a536d6e"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24306,
+     "type": "AudioClip",
+     "name": "G_RELOAD_AUG__87b0131c04f1"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

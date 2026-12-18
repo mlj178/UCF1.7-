@@ -1,0 +1,462 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 26960986112,
+  "unresolved": true
+ },
+ "m_Name": "CFNanoNativeAssets",
+ "humanSupply": {
+  "file_id": 0,
+  "path_id": 37137,
+  "type": "GameObject",
+  "name": "CommonSupplyBox"
+ },
+ "zombieSupply": {
+  "file_id": 0,
+  "path_id": 39339,
+  "type": "GameObject",
+  "name": "BlackSupplyBox"
+ },
+ "termShield": {
+  "file_id": 0,
+  "path_id": 34386,
+  "type": "GameObject",
+  "name": "Shield_Terminator"
+ },
+ "masterShield": {
+  "file_id": 0,
+  "path_id": 49421,
+  "type": "GameObject",
+  "name": "Shield_GrandTerminator"
+ },
+ "supplyShield": {
+  "file_id": 0,
+  "path_id": 26577,
+  "type": "GameObject",
+  "name": "SupplyBoxShield"
+ },
+ "fireballFx": {
+  "file_id": 0,
+  "path_id": 41716,
+  "type": "GameObject",
+  "name": "3rd_EviTer_FireBall"
+ },
+ "humanGauge": {
+  "file_id": 0,
+  "path_id": 50314,
+  "type": "GameObject",
+  "name": "HumanGauge"
+ },
+ "finalBattle": {
+  "file_id": 0,
+  "path_id": 45257,
+  "type": "GameObject",
+  "name": "HUD_NanoFinalBattle_Nano4"
+ },
+ "supplyTimer": {
+  "file_id": 0,
+  "path_id": 41165,
+  "type": "GameObject",
+  "name": "HUD_SupplyBoxTimer"
+ },
+ "transformationFx": {
+  "file_id": 0,
+  "path_id": 41795,
+  "type": "GameObject",
+  "name": "NanoChangeFX"
+ },
+ "debuffFx": {
+  "file_id": 0,
+  "path_id": 49899,
+  "type": "GameObject",
+  "name": "MasterHeroSkill_Debuff"
+ },
+ "fireballImpact": {
+  "file_id": 0,
+  "path_id": 49572,
+  "type": "GameObject",
+  "name": "NativeFireballImpact"
+ },
+ "maleDeath": {
+  "file_id": 0,
+  "path_id": 24405,
+  "type": "AudioClip",
+  "name": "PLAYER_DEATH_SCREAM"
+ },
+ "femaleDeath": {
+  "file_id": 0,
+  "path_id": 24628,
+  "type": "AudioClip",
+  "name": "PLAYER_DEATH_SCREAM_WOMAN"
+ },
+ "hulkSwings": [
+  {
+   "file_id": 0,
+   "path_id": 24644,
+   "type": "AudioClip",
+   "name": "HULK_SHOOT_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24578,
+   "type": "AudioClip",
+   "name": "HULK_SHOOT_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24451,
+   "type": "AudioClip",
+   "name": "HULK_SHOOT_3"
+  }
+ ],
+ "hulkUpSwings": [
+  {
+   "file_id": 0,
+   "path_id": 24118,
+   "type": "AudioClip",
+   "name": "HULK_UP_SHOOT_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24291,
+   "type": "AudioClip",
+   "name": "HULK_UP_SHOOT_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24449,
+   "type": "AudioClip",
+   "name": "HULK_UP_SHOOT_3"
+  }
+ ],
+ "nurseSwings": [
+  {
+   "file_id": 0,
+   "path_id": 24379,
+   "type": "AudioClip",
+   "name": "CRAZY_SHOOT_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24258,
+   "type": "AudioClip",
+   "name": "CRAZY_SHOOT_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24375,
+   "type": "AudioClip",
+   "name": "CRAZY_SHOOT_3"
+  }
+ ],
+ "nurseUpSwings": [
+  {
+   "file_id": 0,
+   "path_id": 24288,
+   "type": "AudioClip",
+   "name": "HOSTCRAZY_SHOOT_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24640,
+   "type": "AudioClip",
+   "name": "HOSTCRAZY_SHOOT_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 23993,
+   "type": "AudioClip",
+   "name": "HOSTCRAZY_SHOOT_3"
+  }
+ ],
+ "termSwings": [
+  {
+   "file_id": 0,
+   "path_id": 23991,
+   "type": "AudioClip",
+   "name": "Terminator_ATTACK_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24427,
+   "type": "AudioClip",
+   "name": "Terminator_ATTACK_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24176,
+   "type": "AudioClip",
+   "name": "Terminator_ATTACK_3"
+  }
+ ],
+ "masterSwings": [
+  {
+   "file_id": 0,
+   "path_id": 24515,
+   "type": "AudioClip",
+   "name": "GrandTerminator_ATTACK_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24235,
+   "type": "AudioClip",
+   "name": "GrandTerminator_ATTACK_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24606,
+   "type": "AudioClip",
+   "name": "GrandTerminator_ATTACK_3"
+  }
+ ],
+ "speedSkill": {
+  "file_id": 0,
+  "path_id": 24259,
+  "type": "AudioClip",
+  "name": "Nano2_SpeedUP_Scream"
+ },
+ "masterDeath": {
+  "file_id": 0,
+  "path_id": 24076,
+  "type": "AudioClip",
+  "name": "GrandTerminatorDie"
+ },
+ "masterImpact": {
+  "file_id": 0,
+  "path_id": 24511,
+  "type": "AudioClip",
+  "name": "GrandTerminator_Player_Hit"
+ },
+ "termJump": {
+  "file_id": 0,
+  "path_id": 24298,
+  "type": "AudioClip",
+  "name": "Terminator_Jump"
+ },
+ "maleBreath": {
+  "file_id": 0,
+  "path_id": 24659,
+  "type": "AudioClip",
+  "name": "NanoGhostBreath"
+ },
+ "femaleBreath": {
+  "file_id": 0,
+  "path_id": 24479,
+  "type": "AudioClip",
+  "name": "WomanNanoGhostBreath"
+ },
+ "humanSign": {
+  "file_id": 0,
+  "path_id": 25125,
+  "type": "Sprite",
+  "name": "3436_NANOBOX_Human_0"
+ },
+ "zombieSign": {
+  "file_id": 0,
+  "path_id": 25124,
+  "type": "Sprite",
+  "name": "3375_NANOBOX_NANO_0"
+ },
+ "radar": [
+  {
+   "file_id": 0,
+   "path_id": 24705,
+   "type": "Sprite",
+   "name": "3459_RADERNANOBOX_0_0"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25127,
+   "type": "Sprite",
+   "name": "3064_RADERNANOBOX_1_0"
+  },
+  {
+   "file_id": 0,
+   "path_id": 25123,
+   "type": "Sprite",
+   "name": "3041_RADERNANOBOX_2_0"
+  }
+ ],
+ "slotOn": {
+  "file_id": 0,
+  "path_id": 5668,
+  "type": "Texture2D",
+  "name": "1237_SlotOn"
+ },
+ "slotOff": {
+  "file_id": 0,
+  "path_id": 4444,
+  "type": "Texture2D",
+  "name": "1986_SlotOff"
+ },
+ "countdown": [
+  {
+   "file_id": 0,
+   "path_id": 24468,
+   "type": "AudioClip",
+   "name": "Ghost_Count_1"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24573,
+   "type": "AudioClip",
+   "name": "Ghost_Count_2"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24079,
+   "type": "AudioClip",
+   "name": "Ghost_Count_3"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24487,
+   "type": "AudioClip",
+   "name": "Ghost_Count_4"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24031,
+   "type": "AudioClip",
+   "name": "Ghost_Count_5"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24461,
+   "type": "AudioClip",
+   "name": "Ghost_Count_6"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24647,
+   "type": "AudioClip",
+   "name": "Ghost_Count_7"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24104,
+   "type": "AudioClip",
+   "name": "Ghost_Count_8"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24497,
+   "type": "AudioClip",
+   "name": "Ghost_Count_9"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24087,
+   "type": "AudioClip",
+   "name": "Ghost_Count_10"
+  }
+ ],
+ "appearMale": [
+  {
+   "file_id": 0,
+   "path_id": 24657,
+   "type": "AudioClip",
+   "name": "NanoAppearSnd"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24143,
+   "type": "AudioClip",
+   "name": "NanoAppearSnd2"
+  }
+ ],
+ "appearFemale": [
+  {
+   "file_id": 0,
+   "path_id": 24152,
+   "type": "AudioClip",
+   "name": "WomanNanoAppearSnd"
+  },
+  {
+   "file_id": 0,
+   "path_id": 24476,
+   "type": "AudioClip",
+   "name": "WomanNanoAppearSnd2"
+  }
+ ],
+ "countdownFinish": {
+  "file_id": 0,
+  "path_id": 24418,
+  "type": "AudioClip",
+  "name": "Nano_CountDownFin"
+ },
+ "drop": {
+  "file_id": 0,
+  "path_id": 24459,
+  "type": "AudioClip",
+  "name": "Nano_ItemBoxDrop"
+ },
+ "helicopter": {
+  "file_id": 0,
+  "path_id": 24033,
+  "type": "AudioClip",
+  "name": "Nano2_Supply_Helicopter"
+ },
+ "pickup": {
+  "file_id": 0,
+  "path_id": 24051,
+  "type": "AudioClip",
+  "name": "All_GetBox"
+ },
+ "heal": {
+  "file_id": 0,
+  "path_id": 24648,
+  "type": "AudioClip",
+  "name": "Nano2_HpRecover"
+ },
+ "evolve2": {
+  "file_id": 0,
+  "path_id": 24378,
+  "type": "AudioClip",
+  "name": "Nano_Upgrade2"
+ },
+ "evolve3": {
+  "file_id": 0,
+  "path_id": 24028,
+  "type": "AudioClip",
+  "name": "Nano_Upgrade3"
+ },
+ "humanWin": {
+  "file_id": 0,
+  "path_id": 24331,
+  "type": "AudioClip",
+  "name": "Sol_Win"
+ },
+ "zombieWin": {
+  "file_id": 0,
+  "path_id": 24260,
+  "type": "AudioClip",
+  "name": "Nano_Win"
+ },
+ "termSkill": {
+  "file_id": 0,
+  "path_id": 24470,
+  "type": "AudioClip",
+  "name": "Terminator_Skill"
+ },
+ "masterSkill": {
+  "file_id": 0,
+  "path_id": 24649,
+  "type": "AudioClip",
+  "name": "GrandTerminatorSkill"
+ },
+ "heroSkill": {
+  "file_id": 0,
+  "path_id": 24478,
+  "type": "AudioClip",
+  "name": "MasterHero_Skill"
+ },
+ "nurseSkill": {
+  "file_id": 0,
+  "path_id": 24369,
+  "type": "AudioClip",
+  "name": "Nano_Invisible_Skill"
+ }
+}

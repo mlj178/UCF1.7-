@@ -1,0 +1,112 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "m4a1__rez",
+ "family": "M4A1",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/M4A1/G_MZC_M4A1_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24094,
+    "type": "AudioClip",
+    "name": "G_MZC_M4A1_CLIPIN__7e802462d88b"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M4A1/G_MZC_M4A1_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24209,
+    "type": "AudioClip",
+    "name": "G_MZC_M4A1_CLIPOUT__09b392221619"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M4A1/G_RELOAD_M4A1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24172,
+    "type": "AudioClip",
+    "name": "G_RELOAD_M4A1__a060f59b7758"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M4A1/G_SHOOT_M4A1_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24510,
+    "type": "AudioClip",
+    "name": "G_SHOOT_M4A1_1__9491a0142d86"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/M4A1/G_SHOOT_M4A1_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24376,
+    "type": "AudioClip",
+    "name": "G_SHOOT_M4A1_2__0b75bfbe4039"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24510,
+     "type": "AudioClip",
+     "name": "G_SHOOT_M4A1_1__9491a0142d86"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24376,
+     "type": "AudioClip",
+     "name": "G_SHOOT_M4A1_2__0b75bfbe4039"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24094,
+     "type": "AudioClip",
+     "name": "G_MZC_M4A1_CLIPIN__7e802462d88b"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24209,
+     "type": "AudioClip",
+     "name": "G_MZC_M4A1_CLIPOUT__09b392221619"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24172,
+     "type": "AudioClip",
+     "name": "G_RELOAD_M4A1__a060f59b7758"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

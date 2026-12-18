@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     编译 ucf_mod.dll（可选同步到 run\payload 部署弹药库）
 

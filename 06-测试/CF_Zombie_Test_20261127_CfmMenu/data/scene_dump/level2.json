@@ -1,0 +1,259 @@
+{
+ "name": "level2",
+ "types": {
+  "GameObject": 1339,
+  "Transform": 478,
+  "Camera": 2,
+  "MeshRenderer": 140,
+  "MeshFilter": 139,
+  "Rigidbody": 18,
+  "BoxCollider": 92,
+  "AudioListener": 1,
+  "AudioSource": 10,
+  "Animator": 54,
+  "TextMesh": 1,
+  "RenderSettings": 1,
+  "Light": 19,
+  "Animation": 5,
+  "LineRenderer": 2,
+  "CapsuleCollider": 3,
+  "SkinnedMeshRenderer": 6,
+  "LightmapSettings": 1,
+  "NavMeshSettings": 1,
+  "ParticleSystem": 2,
+  "ParticleSystemRenderer": 2,
+  "SpriteRenderer": 2,
+  "CanvasRenderer": 701,
+  "Canvas": 24,
+  "RectTransform": 861,
+  "CanvasGroup": 10,
+  "ParentConstraint": 1,
+  "MonoBehaviour": 1086
+ },
+ "custom": {
+  "CFBots.CFBotMatch": [
+   {
+    "path_id": 4091,
+    "data": {
+     "m_GameObject": {
+      "m_FileID": 0,
+      "m_PathID": 147
+     },
+     "m_Enabled": 1,
+     "m_Script": {
+      "m_FileID": 16777216,
+      "m_PathID": 31104958464
+     },
+     "m_Name": "",
+     "grPrefab": {
+      "m_FileID": 4,
+      "m_PathID": 88600
+     },
+     "blPrefab": {
+      "m_FileID": 4,
+      "m_PathID": 86641
+     },
+     "grSpawns": [
+      {
+       "x": -4.0,
+       "y": 0.6071271896362305,
+       "z": 5.0
+      },
+      {
+       "x": 5.099999904632568,
+       "y": 0.6071271896362305,
+       "z": 10.0
+      },
+      {
+       "x": -4.0,
+       "y": 0.6071271896362305,
+       "z": 8.0
+      },
+      {
+       "x": 5.099999904632568,
+       "y": 0.6071271896362305,
+       "z": 13.0
+      }
+     ],
+     "blSpawns": [
+      {
+       "x": -4.0,
+       "y": 0.6071271896362305,
+       "z": 28.0
+      },
+      {
+       "x": 4.0,
+       "y": 0.6071271896362305,
+       "z": 30.0
+      },
+      {
+       "x": -3.0,
+       "y": 0.6071271896362305,
+       "z": 34.0
+      },
+      {
+       "x": 4.700000286102295,
+       "y": 0.6071271896362305,
+       "z": 35.0
+      }
+     ],
+     "patrolPoints": [
+      {
+       "x": -4.0,
+       "y": 0.6071271896362305,
+       "z": 10.0
+      },
+      {
+       "x": 4.0,
+       "y": 7.907127380371094,
+       "z": 15.0
+      },
+      {
+       "x": -2.0,
+       "y": 0.6071271896362305,
+       "z": 20.0
+      },
+      {
+       "x": 5.0,
+       "y": 0.6071271896362305,
+       "z": 27.0
+      },
+      {
+       "x": 0.0,
+       "y": 0.6071271896362305,
+       "z": 32.0
+      }
+     ],
+     "grCount": 2,
+     "blCount": 2,
+     "ability": 0.5,
+     "playerTeam": 0,
+     "autoStart": 1,
+     "respawn": 1,
+     "respawnSeconds": 3.0
+    }
+   }
+  ]
+ },
+ "root_names": [],
+ "mapinfo": [],
+ "botmatch": [
+  {
+   "path_id": 4091,
+   "data": {
+    "m_GameObject": {
+     "m_FileID": 0,
+     "m_PathID": 147
+    },
+    "m_Enabled": 1,
+    "m_Script": {
+     "m_FileID": 16777216,
+     "m_PathID": 31104958464
+    },
+    "m_Name": "",
+    "grPrefab": {
+     "m_FileID": 4,
+     "m_PathID": 88600
+    },
+    "blPrefab": {
+     "m_FileID": 4,
+     "m_PathID": 86641
+    },
+    "grSpawns": [
+     {
+      "x": -4.0,
+      "y": 0.6071271896362305,
+      "z": 5.0
+     },
+     {
+      "x": 5.099999904632568,
+      "y": 0.6071271896362305,
+      "z": 10.0
+     },
+     {
+      "x": -4.0,
+      "y": 0.6071271896362305,
+      "z": 8.0
+     },
+     {
+      "x": 5.099999904632568,
+      "y": 0.6071271896362305,
+      "z": 13.0
+     }
+    ],
+    "blSpawns": [
+     {
+      "x": -4.0,
+      "y": 0.6071271896362305,
+      "z": 28.0
+     },
+     {
+      "x": 4.0,
+      "y": 0.6071271896362305,
+      "z": 30.0
+     },
+     {
+      "x": -3.0,
+      "y": 0.6071271896362305,
+      "z": 34.0
+     },
+     {
+      "x": 4.700000286102295,
+      "y": 0.6071271896362305,
+      "z": 35.0
+     }
+    ],
+    "patrolPoints": [
+     {
+      "x": -4.0,
+      "y": 0.6071271896362305,
+      "z": 10.0
+     },
+     {
+      "x": 4.0,
+      "y": 7.907127380371094,
+      "z": 15.0
+     },
+     {
+      "x": -2.0,
+      "y": 0.6071271896362305,
+      "z": 20.0
+     },
+     {
+      "x": 5.0,
+      "y": 0.6071271896362305,
+      "z": 27.0
+     },
+     {
+      "x": 0.0,
+      "y": 0.6071271896362305,
+      "z": 32.0
+     }
+    ],
+    "grCount": 2,
+    "blCount": 2,
+    "ability": 0.5,
+    "playerTeam": 0,
+    "autoStart": 1,
+    "respawn": 1,
+    "respawnSeconds": 3.0
+   }
+  }
+ ],
+ "roots": [
+  "CF SAS GR Animation Preview#55",
+  "EventSystem#65",
+  "----------------------------------------------#75",
+  "Environment#97",
+  "Bombsite A#113",
+  "CF Return To Menu#128",
+  "CF Bot Match • F7#147",
+  "PostProcessing#201",
+  "----------------------------------------------#208",
+  "-----------------TEMPLATE------------------#220",
+  "CF Arsenal#227",
+  "CowsinsFPSController#391",
+  "Tips_Canvas#143",
+  "CFClassicHUD#1106"
+ ]
+}

@@ -1,0 +1,334 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 28353495040,
+  "unresolved": true
+ },
+ "m_Name": "SMG",
+ "_name": "MP7",
+ "description": "",
+ "icon": {
+  "file_id": 0,
+  "path_id": 332,
+  "type": "Sprite",
+  "name": "3DSMGIcon"
+ },
+ "pickUpGraphics": {
+  "file_id": 0,
+  "path_id": 512,
+  "type": "GameObject",
+  "name": "SMGPickUpGraphics"
+ },
+ "maxStack": 1,
+ "itemSize": {
+  "x": 2,
+  "y": 1
+ },
+ "irregularItemIcon": {
+  "file_id": 0,
+  "path_id": 335,
+  "type": "Sprite",
+  "name": "NewMP5RifleIcon"
+ },
+ "applyWeight": 1,
+ "weightMultiplier": 1.0,
+ "weaponObject": {
+  "file_id": 0,
+  "path_id": 2379,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "cowsins.WeaponIdentification"
+ },
+ "shootStyle": 0,
+ "shootMethod": 1,
+ "holdProgressSpeed": 0.0,
+ "reloadStyle": 0,
+ "allowCancelReload": 0,
+ "bulletTypeIdentifier": null,
+ "projectile": null,
+ "projectileUsesGravity": 0,
+ "shootDelay": 0.0,
+ "bulletDuration": 0.0,
+ "speed": 40.0,
+ "explosionOnHit": 0,
+ "hurtsPlayer": 0,
+ "explosionRadius": 0.0,
+ "explosionForce": 0.0,
+ "explosionVFX": null,
+ "continuousFire": 0,
+ "fireRate": 0.09000000357627869,
+ "reloadTime": 2.4000000953674316,
+ "emptyReloadTime": 2.799999952316284,
+ "overrideUnholsterTime": 0,
+ "unholsterTime": 0.0,
+ "coolSpeed": 0.0,
+ "cooledPercentageAfterOverheat": 0.0,
+ "infiniteBullets": 0,
+ "magazineSize": 36,
+ "bulletsPerFire": 1,
+ "ammoCostPerFire": 1,
+ "bulletRange": 100,
+ "timeBetweenShots": 0.0,
+ "penetrationAmount": 5.0,
+ "penetrationDamageReduction": 0.7419999837875366,
+ "allowAim": 1,
+ "ignoreAimPoint": 0,
+ "aimDistance": 0.30000001192092896,
+ "aimingRotation": {
+  "x": 0.0,
+  "y": 0.0,
+  "z": 0.0
+ },
+ "aimingSpeed": 30.0,
+ "aimingFOV": 40.0,
+ "allowAimingIfReloading": 0,
+ "movementSpeedWhileAiming": 6.0,
+ "setMovementSpeedWhileAiming": 1,
+ "crosshairResize": 40.0,
+ "crosshairParts": {
+  "topPart": 1,
+  "downPart": 1,
+  "leftPart": 1,
+  "rightPart": 1,
+  "center": 1,
+  "topLeftBracket": 0,
+  "topRightBracket": 0,
+  "bottomLeftBracket": 0,
+  "bottomRightBracket": 0
+ },
+ "applyBulletSpread": 1,
+ "spreadAmount": 0.03500000014901161,
+ "aimSpreadAmount": 0.019999999552965164,
+ "applyRecoil": 1,
+ "recoilX": {
+  "m_Curve": [
+   {
+    "time": 0.0,
+    "value": 0.0,
+    "inSlope": 0.060502104461193085,
+    "outSlope": 0.060502104461193085,
+    "weightedMode": 0,
+    "inWeight": 0.0,
+    "outWeight": 0.3333333432674408
+   },
+   {
+    "time": 0.155927836894989,
+    "value": 0.009433962404727936,
+    "inSlope": -0.025892607867717743,
+    "outSlope": -0.025892607867717743,
+    "weightedMode": 0,
+    "inWeight": 0.3333333432674408,
+    "outWeight": 0.3333333432674408
+   },
+   {
+    "time": 0.34809455275535583,
+    "value": -0.012143922969698906,
+    "inSlope": 0.1811055690050125,
+    "outSlope": 0.1811055690050125,
+    "weightedMode": 0,
+    "inWeight": 0.3333333432674408,
+    "outWeight": 0.08673747628927231
+   },
+   {
+    "time": 1.0,
+    "value": 0.0,
+    "inSlope": 0.018628351390361786,
+    "outSlope": 0.018628351390361786,
+    "weightedMode": 0,
+    "inWeight": 0.3333333432674408,
+    "outWeight": 0.0
+   }
+  ],
+  "m_PreInfinity": 2,
+  "m_PostInfinity": 2,
+  "m_RotationOrder": 4
+ },
+ "recoilY": {
+  "m_Curve": [
+   {
+    "time": 0.0,
+    "value": 0.0,
+    "inSlope": 1.0,
+    "outSlope": 1.0,
+    "weightedMode": 0,
+    "inWeight": 0.0,
+    "outWeight": 0.0
+   },
+   {
+    "time": 1.0,
+    "value": 1.0,
+    "inSlope": 1.0,
+    "outSlope": 1.0,
+    "weightedMode": 0,
+    "inWeight": 0.0,
+    "outWeight": 0.0
+   }
+  ],
+  "m_PreInfinity": 2,
+  "m_PostInfinity": 2,
+  "m_RotationOrder": 4
+ },
+ "xRecoilAmount": 100.0,
+ "yRecoilAmount": 4.0,
+ "recoilRelaxSpeed": 6.0,
+ "recoverRecoil": 1,
+ "applyDifferentRecoilOnAiming": 1,
+ "xRecoilAmountOnAiming": 30.0,
+ "yRecoilAmountOnAiming": 2.0,
+ "damagePerBullet": 1.5,
+ "applyDamageReductionBasedOnDistance": 0,
+ "minimumDistanceToApplyDamageReduction": 0.0,
+ "damageReductionMultiplier": 0.0,
+ "criticalDamageMultiplier": 1.5,
+ "limitedMagazines": 0,
+ "totalMagazines": 2,
+ "showBulletShells": 1,
+ "bulletHoleImpact": {
+  "defaultImpact": {
+   "file_id": 4,
+   "path_id": 32721,
+   "unresolved": true
+  },
+  "bulletHoleImpact": [
+   {
+    "layerName": "Ground",
+    "bulletHoleImpact": {
+     "file_id": 4,
+     "path_id": 32721,
+     "unresolved": true
+    },
+    "cachedLayerIndex": 3
+   },
+   {
+    "layerName": "Enemy",
+    "bulletHoleImpact": {
+     "file_id": 4,
+     "path_id": 32719,
+     "unresolved": true
+    },
+    "cachedLayerIndex": 7
+   },
+   {
+    "layerName": "Grass",
+    "bulletHoleImpact": {
+     "file_id": 4,
+     "path_id": 32720,
+     "unresolved": true
+    },
+    "cachedLayerIndex": 10
+   },
+   {
+    "layerName": "Metal",
+    "bulletHoleImpact": {
+     "file_id": 4,
+     "path_id": 32721,
+     "unresolved": true
+    },
+    "cachedLayerIndex": 11
+   },
+   {
+    "layerName": "Mud",
+    "bulletHoleImpact": {
+     "file_id": 4,
+     "path_id": 32717,
+     "unresolved": true
+    },
+    "cachedLayerIndex": 12
+   },
+   {
+    "layerName": "Wood",
+    "bulletHoleImpact": {
+     "file_id": 4,
+     "path_id": 32718,
+     "unresolved": true
+    },
+    "cachedLayerIndex": 13
+   }
+  ]
+ },
+ "muzzleVFX": {
+  "file_id": 0,
+  "path_id": 348,
+  "type": "GameObject",
+  "name": "MuzzleFlashVFX"
+ },
+ "bulletGraphics": {
+  "file_id": 0,
+  "path_id": 2106,
+  "type": "Rigidbody",
+  "name": ""
+ },
+ "useProceduralShot": 0,
+ "proceduralShotPattern": null,
+ "audioSFX": {
+  "shooting": [
+   {
+    "file_id": 0,
+    "path_id": 310,
+    "type": "AudioClip",
+    "name": "SMG_Fire_SFX"
+   }
+  ],
+  "holster": {
+   "file_id": 0,
+   "path_id": 291,
+   "type": "AudioClip",
+   "name": "SMG_Holster_SFX"
+  },
+  "unholster": {
+   "file_id": 0,
+   "path_id": 305,
+   "type": "AudioClip",
+   "name": "SMG_Unholster_SFX"
+  },
+  "reload": {
+   "file_id": 0,
+   "path_id": 298,
+   "type": "AudioClip",
+   "name": "SMG_Reload_SFX"
+  },
+  "emptyMagReload": {
+   "file_id": 0,
+   "path_id": 313,
+   "type": "AudioClip",
+   "name": "SMG_Reload_Empty_SFX"
+  },
+  "emptyMagShoot": {
+   "file_id": 0,
+   "path_id": 288,
+   "type": "AudioClip",
+   "name": "emptyMag_SFX"
+  }
+ },
+ "pitchVariationFiringSFX": 0.15000000596046448,
+ "grapplesFromTip": 0,
+ "camShakeAmount": 0.029999999329447746,
+ "camShakeAimMultiplier": 0.800000011920929,
+ "camShakeCrouchMultiplier": 0.800000011920929,
+ "applyFOVEffectOnShooting": 1,
+ "FOVValueToSubtract": 1.0,
+ "AimingFOVValueToSubtract": 0.5,
+ "amountOfShootAnimations": 0,
+ "bulletTrail": {
+  "file_id": 0,
+  "path_id": 2206,
+  "type": "TrailRenderer",
+  "name": ""
+ },
+ "damagePerHit": 0.0,
+ "attackRate": 0.0,
+ "hitDelay": 0.0,
+ "hitDelays": [],
+ "attackRange": 0.0,
+ "dontShowMagazine": 0,
+ "locomotionTransitions": {
+  "overrideTransitions": 0,
+  "idleToWalkSpeed": 2.0,
+  "walkToIdleSpeed": 2.0,
+  "walkToRunSpeed": 2.0,
+  "runToWalkSpeed": 2.0
+ },
+ "presetName": "SMGPreset"
+}

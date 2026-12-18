@@ -1,0 +1,61 @@
+{
+ "m_GameObject": {
+  "file_id": 0,
+  "path_id": 35785,
+  "type": "GameObject",
+  "name": "FoxHowl_BL"
+ },
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 29930553344,
+  "unresolved": true
+ },
+ "m_Name": "",
+ "animationPlayer": {
+  "file_id": 0,
+  "path_id": 87522,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "CFBots.CFBotAnimation"
+ },
+ "weaponVisual": {
+  "file_id": 0,
+  "path_id": 87336,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "CFBots.CFBotWeaponVisual"
+ },
+ "weapon": {
+  "file_id": 0,
+  "path_id": 84952,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "cowsins.Weapon_SO"
+ },
+ "member": {
+  "file_id": 0,
+  "path_id": 86381,
+  "type": "MonoBehaviour",
+  "name": "",
+  "script_class": "CFBots.CFTeamMember"
+ },
+ "abilityLevel": 0.5,
+ "maxHealth": 100.0,
+ "viewDistance": 45.0,
+ "combatDistance": 16.0,
+ "respawnDelay": 5.0,
+ "maxArmor": 100.0,
+ "hasVest": 1,
+ "hasHelmet": 1,
+ "respawn": 1,
+ "shootingEnabled": 1,
+ "standingHeight": 2.75,
+ "runSpeed": 5.5,
+ "walkSpeed": 3.5999999046325684,
+ "crouchSpeed": 2.0999999046325684,
+ "allowCombatCrouch": 1,
+ "patrolPoints": [],
+ "slotIndex": 0,
+ "match": null
+}

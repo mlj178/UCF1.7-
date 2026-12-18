@@ -1,0 +1,117 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "sndsr1__rez",
+ "family": "SN_DSR-1",
+ "sourceMappingEvidence": "explicit firearm-family alias; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/DSR-1/DSR-1_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24150,
+    "type": "AudioClip",
+    "name": "DSR-1_CLIPIN__8e9cb71c339e"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/DSR-1/DSR-1_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24050,
+    "type": "AudioClip",
+    "name": "DSR-1_CLIPOUT__61e33c3e31b5"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/DSR-1/DSR-1_RELOAD.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 23988,
+    "type": "AudioClip",
+    "name": "DSR-1_RELOAD__b53ef6211d52"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/DSR-1/DSR-1_SELECT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24049,
+    "type": "AudioClip",
+    "name": "DSR-1_SELECT__fcb6f32a92ae"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/DSR-1/DSR-1_SHOOT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24157,
+    "type": "AudioClip",
+    "name": "DSR-1_SHOOT__ba9971be2d57"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24157,
+     "type": "AudioClip",
+     "name": "DSR-1_SHOOT__ba9971be2d57"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24049,
+     "type": "AudioClip",
+     "name": "DSR-1_SELECT__fcb6f32a92ae"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24150,
+     "type": "AudioClip",
+     "name": "DSR-1_CLIPIN__8e9cb71c339e"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24050,
+     "type": "AudioClip",
+     "name": "DSR-1_CLIPOUT__61e33c3e31b5"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 23988,
+     "type": "AudioClip",
+     "name": "DSR-1_RELOAD__b53ef6211d52"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

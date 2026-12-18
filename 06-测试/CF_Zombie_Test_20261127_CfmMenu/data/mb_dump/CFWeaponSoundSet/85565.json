@@ -1,0 +1,87 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "shovel__rez",
+ "family": "SHOVEL",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/SHOVEL/SHOVEL_ATTACK_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24589,
+    "type": "AudioClip",
+    "name": "SHOVEL_ATTACK_1__508054726c1d"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/SHOVEL/SHOVEL_ATTACK_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24416,
+    "type": "AudioClip",
+    "name": "SHOVEL_ATTACK_2__e1e7ce13f7d9"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/SHOVEL/SHOVEL_ATTACK_3.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24554,
+    "type": "AudioClip",
+    "name": "SHOVEL_ATTACK_3__ed267c718500"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/SHOVEL/SHOVEL_SELECT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24067,
+    "type": "AudioClip",
+    "name": "SHOVEL_SELECT__f70994d76a51"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "KnifeAttack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24589,
+     "type": "AudioClip",
+     "name": "SHOVEL_ATTACK_1__508054726c1d"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24416,
+     "type": "AudioClip",
+     "name": "SHOVEL_ATTACK_2__e1e7ce13f7d9"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24554,
+     "type": "AudioClip",
+     "name": "SHOVEL_ATTACK_3__ed267c718500"
+    }
+   ]
+  },
+  {
+   "role": "Select",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24067,
+     "type": "AudioClip",
+     "name": "SHOVEL_SELECT__f70994d76a51"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

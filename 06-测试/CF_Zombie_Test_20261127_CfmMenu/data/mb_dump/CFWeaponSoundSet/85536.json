@@ -1,0 +1,152 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "hegrenade__rez",
+ "family": "HEGRENADE",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/HEGRENADE/T_BOOM_GRENADE_HEART.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24140,
+    "type": "AudioClip",
+    "name": "T_BOOM_GRENADE_HEART__1c7cee5144bb"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/HEGRENADE/T_BOOM_GRENADE_STUN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24266,
+    "type": "AudioClip",
+    "name": "T_BOOM_GRENADE_STUN__a769aa3cd09d"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/HEGRENADE/T_BOOM_HE.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24304,
+    "type": "AudioClip",
+    "name": "T_BOOM_HE__b7e4ab957be3"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/HEGRENADE/T_HEGRENADE_DROP.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24169,
+    "type": "AudioClip",
+    "name": "T_HEGRENADE_DROP__04c30d1a72fa"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/HEGRENADE/T_HEGRENADE_PIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24414,
+    "type": "AudioClip",
+    "name": "T_HEGRENADE_PIN__c86294f19603"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/HEGRENADE/T_THROW_HE.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24117,
+    "type": "AudioClip",
+    "name": "T_THROW_HE__8a6b3719763a"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/THROW/T_THROW_DROP.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24297,
+    "type": "AudioClip",
+    "name": "T_THROW_DROP__665f09a3af96"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/THROW/T_THROW_PIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24237,
+    "type": "AudioClip",
+    "name": "T_THROW_PIN__820daea7e2ff"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Explosion",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24304,
+     "type": "AudioClip",
+     "name": "T_BOOM_HE__b7e4ab957be3"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24140,
+     "type": "AudioClip",
+     "name": "T_BOOM_GRENADE_HEART__1c7cee5144bb"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24266,
+     "type": "AudioClip",
+     "name": "T_BOOM_GRENADE_STUN__a769aa3cd09d"
+    }
+   ]
+  },
+  {
+   "role": "GrenadeRemovePin",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24414,
+     "type": "AudioClip",
+     "name": "T_HEGRENADE_PIN__c86294f19603"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24237,
+     "type": "AudioClip",
+     "name": "T_THROW_PIN__820daea7e2ff"
+    }
+   ]
+  },
+  {
+   "role": "Throw",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24169,
+     "type": "AudioClip",
+     "name": "T_HEGRENADE_DROP__04c30d1a72fa"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24117,
+     "type": "AudioClip",
+     "name": "T_THROW_HE__8a6b3719763a"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24297,
+     "type": "AudioClip",
+     "name": "T_THROW_DROP__665f09a3af96"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}

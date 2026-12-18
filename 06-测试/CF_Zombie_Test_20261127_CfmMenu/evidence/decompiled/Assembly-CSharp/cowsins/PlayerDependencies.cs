@@ -1,0 +1,113 @@
+using UnityEngine;
+
+namespace cowsins;
+
+public class PlayerDependencies : MonoBehaviour
+{
+	[SerializeField]
+	private InputManager inputManager;
+
+	[SerializeField]
+	private CameraFOVManager cameraFOVManager;
+
+	[SerializeField]
+	private CameraEffects cameraEffects;
+
+	[SerializeField]
+	private WeaponEffects weaponEffects;
+
+	[SerializeField]
+	private UIManager uiManager;
+
+	[SerializeField]
+	private Crosshair crosshair;
+
+	public InputManager InputManager => inputManager;
+
+	public CameraFOVManager CameraFOVManager => cameraFOVManager;
+
+	public UIManager UIManager => uiManager;
+
+	public Crosshair Crosshair => crosshair;
+
+	public IPlayerMovementEventsProvider PlayerMovementEvents { get; private set; }
+
+	public IPlayerMovementStateProvider PlayerMovementState { get; private set; }
+
+	public IWeaponReferenceProvider WeaponReference { get; private set; }
+
+	public IWeaponBehaviourProvider WeaponBehaviour { get; private set; }
+
+	public IWeaponRecoilProvider WeaponRecoil { get; private set; }
+
+	public IWeaponEventsProvider WeaponEvents { get; private set; }
+
+	public IDamageable Damageable { get; private set; }
+
+	public IPlayerStatsProvider PlayerStats { get; private set; }
+
+	public IPlayerStatsEventsProvider PlayerStatsEvents { get; private set; }
+
+	public IFallHeightProvider FallHeight { get; private set; }
+
+	public IInteractManagerProvider InteractManager { get; private set; }
+
+	public IInteractEventsProvider InteractEvents { get; private set; }
+
+	public IPlayerControlProvider PlayerControl { get; private set; }
+
+	public IPlayerMultipliers PlayerMultipliers { get; private set; }
+
+	public ProgressionManager ProgressionManager { get; private set; }
+
+	private void OnEnable()
+	{
+		BindReferences();
+	}
+
+	private void Awake()
+	{
+		BindReferences();
+		inputManager?.SetPlayer(this);
+		cameraFOVManager?.Initialize(this);
+		cameraEffects?.Initialize(this);
+		weaponEffects?.Initialize(this);
+	}
+
+	private void BindReferences()
+	{
+		PlayerMovementEvents = GetRequiredComponent<IPlayerMovementEventsProvider>();
+		PlayerMovementState = GetRequiredComponent<IPlayerMovementStateProvider>();
+		WeaponReference = GetRequiredComponent<IWeaponReferenceProvider>();
+		WeaponBehaviour = GetRequiredComponent<IWeaponBehaviourProvider>();
+		WeaponRecoil = GetRequiredComponent<IWeaponRecoilProvider>();
+		WeaponEvents = GetRequiredComponent<IWeaponEventsProvider>();
+		Damageable = GetRequiredComponent<IDamageable>();
+		PlayerStats = GetRequiredComponent<IPlayerStatsProvider>();
+		PlayerStatsEvents = GetRequiredComponent<IPlayerStatsEventsProvider>();
+		FallHeight = GetRequiredComponent<IFallHeightProvider>();
+		InteractManager = GetRequiredComponent<IInteractManagerProvider>();
+		InteractEvents = GetRequiredComponent<IInteractEventsProvider>();
+		PlayerControl = GetRequiredComponent<IPlayerControlProvider>();
+		PlayerMultipliers = GetRequiredComponent<IPlayerMultipliers>();
+		ProgressionManager = GetRequiredComponent<ProgressionManager>();
+	}
+
+	private void Start()
+	{
+		if (uiManager != null && uiManager.isActiveAndEnabled)
+		{
+			uiManager.Initialize(this);
+		}
+	}
+
+	private T GetRequiredComponent<T>() where T : class
+	{
+		T component = GetComponent<T>();
+		if (component == null)
+		{
+			CowsinsUtilities.LogError("Missing required component of type {typeof(T).Name} on {gameObject.name}");
+		}
+		return component;
+	}
+}

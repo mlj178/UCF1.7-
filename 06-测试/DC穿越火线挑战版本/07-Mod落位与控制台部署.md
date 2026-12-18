@@ -27,7 +27,7 @@
 | 部署语义 | 文件不存在且 `orig` 为 null 则新增；当前哈希等于原版哈希则备份→覆盖→校验；已经是补丁版本则跳过；哈希既不是原版也不是补丁版本则拒绝并说明 | DC 补丁部署时同样按原版哈希严格校验，绝不盲打；不匹配就拒绝 |
 | 部署备份与清单 | 覆盖前备份在 `run\deploy_backup`，部署清单在 `run\runtime\deploy`；卸载按清单和包内 `orig\` 还原，新增文件直接删除 | DC mod 的部署、还原和状态查看都走这套机制 |
 | 卸载/还原 | 只还原有 `orig` 且当前仍是我们那份哈希的文件；新增文件直接删除 | DC mod 关闭或卸载后，UCF 原版文件回到部署前状态 |
-| 开关 | `patch.json` 的 `switch` 对应控制台「插件开关」里的功能开关，存在 `run\runtime\ucf_mod.json` 的 `features`；未启用的包默认不铺 | DC mod 每个功能（地图/兰/武器/挑战模式/特效等）注册对应开关，在控制台里可开关、能看清启用了什么 |
+| 开关 | `patch.json` 的 `switch` 对应控制台「插件开关」里的功能开关，存在 `run\runtime\ucf_mod.json` 的 `features`；未启用的包默认不铺 | DC mod 每个功能（地图/葵/武器/挑战模式/特效等）注册对应开关，在控制台里可开关、能看清启用了什么 |
 | 控制台部署入口 | 控制台「部署」页一键部署；或命令行 `python app\tabs\deploy\deploy_mod.py --game-exe ...`；控制台显示部署状态、校验和卸载 | DC mod 的部署目标由控制台「部署」页选择/指定，不手工复制 |
 | 地图运行时入口 | 地图页/插件开关有 `hidden_map` 类注入先例（运行时向选图列表注入地图项）；已有 map 补丁包示例 | DC 的「神秘营地」入口由控制台管理：控制台地图页/插件开关选择，由插件注入/启动进入新图 |
 | 资产台账 | `run\gamepatch` 与各游戏副本有 `ledger.py` 对账（scan/verify），`_index.json` 是包总表 | DC 包也登记进 `_index.json`/台账，控制台能看到对应关系和文件清单 |
@@ -44,32 +44,43 @@
 
 ## 2. DC Mod 在 ucf_mod 里的落位建议
 
-原则：**所有 DC 源内容都在 `06-测试\ucf_mod` 内，能留在工程端/插件侧的不进游戏目录；只有 UCF 引擎强依赖的文件才打成部署包。** 建议按现有工程结构增加 DC 专属工作区，具体目录名可在实施时与现有控制台/构建脚本对齐：
+原则：**所有 DC 源内容都在 `06-测试\ucf_mod` 内，能留在工程端/插件侧的不进游戏目录；只有 UCF 引擎强依赖的文件才打成部署包。** 工程端采用「按迁移对象分模块」的结构：每个模块一个文件夹，模块内部再分 `source`、`data`、`unity`、`patches_src`。第一个模块是葵（`dc\kui\`），已建立目录并完成 C-01。
 
 ```text
 06-测试\ucf_mod\
-├─ dc\                          DC mod 专属工作区（建议新增，全部留在工程端）
-│  ├─ source\                   DC 原始解包/反编译资料、提取脚本、映射表
-│  ├─ data\                     神秘营地坐标/刷怪表、武器数值映射、兰配置等
-│  ├─ unity\                    神秘营地独立新场景 Unity 工程、角色/武器本地化工程
-│  ├─ patches_src\              生成 gamepatch 包前的原始文件与构建产物
-│  └─ README.md                 DC mod 说明与清单
-├─ docs\dc\                     DC mod 文档/维护说明（实施时可把评估资料整理到这里）
+├─ dc\                          DC mod 总工作区（全部留在工程端）
+│  ├─ README.md                 DC mod 总说明
+│  ├─ MANIFEST.md               所有模块的总清单
+│  ├─ docs\                     DC 文档入口（链接规划、评估和执行记录）
+│  ├─ kui\                      葵模块（已建，C-01 已完成）
+│  │  ├─ README.md              葵模块说明（目录、用法、校验命令、状态）
+│  │  ├─ source\                从 DC 导出的原始素材副本和导出/校验脚本
+│  │  │  ├─ textures\           6 张 PNG（手臂/手部 4 张、头像 2 张）
+│  │  │  ├─ sprites\            2 个 Sprite PNG
+│  │  │  ├─ audio\              2 个 WAV
+│  │  │  └─ scripts\            export_kui.py、verify_kui.py
+│  │  ├─ data\                  素材清单和对应表（kui_assets_inventory.json/.md）
+│  │  ├─ unity\                 URP 材质或预览用 Unity 中间工程（待用）
+│  │  ├─ patches_src\           打包前中间文件和构建脚本（待用）
+│  │  └─ docs\                  葵模块补充检查记录（待用）
+│  └─ <后续模块>\               武器、地图、挑战模式各建独立模块文件夹，内部同样分 source/data/unity/patches_src
 ├─ src\                         现有原生插件源码；DC 功能按现有方式增加模块/Hook
 ├─ app\                         现有控制台；增加 DC 开关、地图入口、部署联动
-├─ unity-map-project\           现有地图工程区；DC 新地图工程可按约定放这里或 dc\unity\
+├─ unity-map-project\           现有地图工程区；新地图模块的中间工程按约定放 dc\<地图模块>\unity 或这里
 ├─ run\gamepatch\<编号>_ShenMiYingDi神秘营地\
 │  ├─ patch.json                唯一权威：目标文件、原版哈希、补丁后哈希、开关
 │  ├─ README.md                 人读说明
 │  ├─ UnityCrossFire_Data\...   需要部署到游戏目录的文件（levelN、sharedassetsN 等）
 │  └─ orig\...                  原版副本（部署覆盖/卸载还原用）
+├─ run\gamepatch\11_DC葵角色\  葵的最终补丁包（C-04 生成；控制台部署页只扫描 run\gamepatch）
 └─ run\runtime\ / run\deploy_backup\   控制台运行时状态与部署备份（已有机制）
 ```
 
 说明：
 
-- 上表的 `dc\` 是实现时建议的 DC 专属工作区；不管目录名怎么定，DC 的代码、资源、构建脚本、配置和文档都必须在 `06-测试\ucf_mod` 内由控制台/构建流程管理。
-- 当前评估文档在 `06-测试\DC穿越火线挑战版本\`，属于规划阶段资料；实施时可以把维护说明/索引放进 `06-测试\ucf_mod\docs\dc\`，评估文档可保留或一并归位。
+- 模块文件夹里放该迁移对象自己的源素材、数据、中间工程和打包源；`dc\` 根下只保留跨模块的总说明、总清单和文档入口。`dc\` 根下旧的空 `source\`、`data\`、`unity\`、`patches_src\` 占位目录已由模块目录取代，并于 2026-12-16 删除。
+- 当前评估文档在 `06-测试\DC穿越火线挑战版本\`，属于规划阶段资料；DC 文档入口已放在 `06-测试\ucf_mod\dc\docs\README.md` 并链接这些评估文档，后续维护说明直接写在 `06-测试\ucf_mod\dc\docs\`。
+- 最终补丁包必须留在 `run\gamepatch\`，不能搬进模块目录；`dc\kui\patches_src\` 是打包前的工作区，C-04 时从它生成到 `run\gamepatch\11_DC葵角色\`，最终包不手工修改。
 
 ---
 
@@ -77,13 +88,13 @@
 
 | 内容 | 放在哪里 | 是否进游戏目录 | 说明 |
 | --- | --- | --- | --- |
-| DC 原始素材、反编译代码、提取脚本、数值/坐标表 | `ucf_mod\dc\source`、`dc\data` 等 | 否 | 只在工程端，供构建/配置使用 |
-| 神秘营地 Unity 工程、角色/武器本地化工程与中间产物 | `ucf_mod\dc\unity` 或 `unity-map-project\...` | 否 | 中间结果留工程端；最终需要的资源打进部署包 |
+| DC 原始素材、反编译代码、提取脚本、数值/坐标表 | `ucf_mod\dc\<模块>\source`、`dc\<模块>\data` 等 | 否 | 只在工程端，供构建/配置使用 |
+| 神秘营地 Unity 工程、角色/武器本地化工程与中间产物 | `ucf_mod\dc\<模块>\unity` 或 `unity-map-project\...` | 否 | 中间结果留工程端；最终需要的资源打进部署包 |
 | 原生插件代码、挑战模式/控制台逻辑、配置 | `ucf_mod\src`、`ucf_mod\app`、`ucf_mod\run\runtime` | 只有加载器 `winhttp*.dll` 和登记补丁进游戏目录 | 插件通过现有代理加载器加载；游戏目录不建 `ucf_mod\` |
 | 新地图场景 `levelN`、`sharedassetsN(.resS)` | `run\gamepatch\<DC地图包>\UnityCrossFire_Data\...` | **是**，由控制台部署 | UCF 引擎按文件名从 `UnityCrossFire_Data` 加载；属于新增文件（`orig: null`） |
 | 场景名册 `globalgamemanagers` | `run\gamepatch\<DC地图包>\` 内，`patch.json` 写原版哈希与 `orig_file` | **是**，仅当必须追加场景名册时由控制台部署 | UCF 引擎只允许加载名册内的场景；这是对现有文件的补丁，部署器会先备份、替换、校验、可还原 |
 | 控制台地图入口/开关配置 | `ucf_mod` 控制台开关页面 + 插件注入逻辑；`run\runtime\ucf_mod.json` 的 `features` | 否 | 由控制台启动时注入/选择地图，不手工改原版下拉注册表 |
-| 武器、女性角色（兰）等需要挂到 UCF 现有共享资产的数据/资源 | 源材料/Unity 工程在 `ucf_mod\dc`；最终 UCF 兼容资源与现有共享资产补丁打进 `run\gamepatch\<对应包>\` | **仅必需的最终文件**由控制台部署 | 需要改 `sharedassets1.assets` / `resources.assets` / `sharedassets0.assets` 等 UCF 原版文件时，必须作为带 `orig` 哈希的补丁包部署并支持还原 |
+| 武器、女性角色（葵）等需要挂到 UCF 现有共享资产的数据/资源 | 源材料/Unity 工程在 `ucf_mod\dc`；最终 UCF 兼容资源与现有共享资产补丁打进 `run\gamepatch\<对应包>\` | **仅必需的最终文件**由控制台部署 | 需要改 `sharedassets1.assets` / `resources.assets` / `sharedassets0.assets` 等 UCF 原版文件时，必须作为带 `orig` 哈希的补丁包部署并支持还原 |
 | 挑战模式怪物/图标/音频等资源 | 源资源/规则在 `ucf_mod\dc` 与插件代码；若 UCF 必须从 `UnityCrossFire_Data` 读取，则打进补丁包 | 视加载方式定 | 优先由插件/工程端外部加载，减少对游戏目录的改动；必须进游戏目录的走部署包 |
 
 ---
@@ -92,7 +103,7 @@
 
 | 控制台位置 | 要看到/控制什么 | 对应实现 |
 | --- | --- | --- |
-| 插件开关（地图/功能） | DC mod 的开关，例如「神秘营地地图」「DC 武器」「兰角色」「挑战模式」「英雄级特效」等；开关状态持久化，能一键启用/关闭 | 复用现有 `features` 开关机制，`patch.json` 的 `switch` 与功能开关对应 |
+| 插件开关（地图/功能） | DC mod 的开关，例如「神秘营地地图」「DC 武器」「葵角色」「挑战模式」「英雄级特效」等；开关状态持久化，能一键启用/关闭 | 复用现有 `features` 开关机制，`patch.json` 的 `switch` 与功能开关对应 |
 | 地图页/启动条 | 「神秘营地（DC Mod）」地图入口；点击/启动时由插件注入选图或携带启动参数进入新地图 | 复用现有地图注入（如 `hidden_map` 运行时机注入）和控制台「开始游戏」流程；插件新增逻辑已获准 |
 | 部署页 | DC 补丁包列表、每个包包含哪些文件、原版/补丁哈希、当前是否已部署、校验结果、部署目标 UCF 1.7 位置、一键部署/校验/卸载 | 沿用现有 `run\gamepatch` + `patch.json` + `deploy_mod.py` 机制，DC 包按同一规范登记 |
 | 数据/台账 | 工程端源文件、构建产物、gamepatch 包与游戏副本对账 | 沿用 `ledger.py` / `_index.json` / 部署备份清单 |
@@ -115,4 +126,4 @@
 
 - 地图路线 A：新场景内容完全重做，不复制原版地图几何和渲染位；UCF 运行时管理器组件复用；最终需要进游戏目录的新地图文件和场景名册补丁都按本文件走 `run\gamepatch` + 控制台部署。
 - 地图启动入口从控制台进入：控制台地图页/插件开关负责选图/启动，不手工改原版下拉注册表。
-- 女性角色兰、枪械与挑战模式：源文件/工程/配置全在 `ucf_mod`；需要改 UCF 现有共享资产或加游戏目录文件时，逐项打进 `run\gamepatch` 包并按原版哈希校验；新增 UCF 字段/方法仍按 [06-新增字段与改动清单.md](06-新增字段与改动清单.md) 登记。
+- 女性角色葵、枪械与挑战模式：源文件/工程/配置全在 `ucf_mod`；需要改 UCF 现有共享资产或加游戏目录文件时，逐项打进 `run\gamepatch` 包并按原版哈希校验；新增 UCF 字段/方法仍按 [06-新增字段与改动清单.md](06-新增字段与改动清单.md) 登记。

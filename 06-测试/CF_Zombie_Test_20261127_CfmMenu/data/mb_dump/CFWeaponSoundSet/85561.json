@@ -1,0 +1,132 @@
+{
+ "m_GameObject": null,
+ "m_Enabled": 1,
+ "m_Script": {
+  "file_id": 16777216,
+  "path_id": 23773315072,
+  "unresolved": true
+ },
+ "m_Name": "rpk__rez",
+ "family": "RPK",
+ "sourceMappingEvidence": "normalized exact weapon sound folder; source clips extracted; role mapping from filenames and native animation keys",
+ "sourceClips": [
+  {
+   "sourcePath": "SND/WEAPON/RPK/G_MZC_RPK_BBACK.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24623,
+    "type": "AudioClip",
+    "name": "G_MZC_RPK_BBACK__c6e9f3b2508d"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/RPK/G_MZC_RPK_CLIPIN.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24299,
+    "type": "AudioClip",
+    "name": "G_MZC_RPK_CLIPIN__c2e5084d2c17"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/RPK/G_MZC_RPK_CLIPOUT.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24098,
+    "type": "AudioClip",
+    "name": "G_MZC_RPK_CLIPOUT__93dd1e2c4e19"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/RPK/G_RELOAD_RPK.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24147,
+    "type": "AudioClip",
+    "name": "G_RELOAD_RPK__515a8fba9fe1"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/RPK/G_SHOOT_RPK_1.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24442,
+    "type": "AudioClip",
+    "name": "G_SHOOT_RPK_1__0e0da2e1c726"
+   }
+  },
+  {
+   "sourcePath": "SND/WEAPON/RPK/G_SHOOT_RPK_2.WAV",
+   "clip": {
+    "file_id": 0,
+    "path_id": 24551,
+    "type": "AudioClip",
+    "name": "G_SHOOT_RPK_2__0e0da2e1c726"
+   }
+  }
+ ],
+ "bindings": [
+  {
+   "role": "Fire",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24442,
+     "type": "AudioClip",
+     "name": "G_SHOOT_RPK_1__0e0da2e1c726"
+    },
+    {
+     "file_id": 0,
+     "path_id": 24551,
+     "type": "AudioClip",
+     "name": "G_SHOOT_RPK_2__0e0da2e1c726"
+    }
+   ]
+  },
+  {
+   "role": "WeaponBlowBack",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24623,
+     "type": "AudioClip",
+     "name": "G_MZC_RPK_BBACK__c6e9f3b2508d"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipIn",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24299,
+     "type": "AudioClip",
+     "name": "G_MZC_RPK_CLIPIN__c2e5084d2c17"
+    }
+   ]
+  },
+  {
+   "role": "WeaponClipOut",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24098,
+     "type": "AudioClip",
+     "name": "G_MZC_RPK_CLIPOUT__93dd1e2c4e19"
+    }
+   ]
+  },
+  {
+   "role": "WeaponReload",
+   "clips": [
+    {
+     "file_id": 0,
+     "path_id": 24147,
+     "type": "AudioClip",
+     "name": "G_RELOAD_RPK__515a8fba9fe1"
+    }
+   ]
+  }
+ ],
+ "unresolvedSourceEvents": ""
+}
