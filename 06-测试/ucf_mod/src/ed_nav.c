@@ -722,10 +722,31 @@ static void nav_edge(P g, P a, P b, int on) {
     nav_refresh(g);
   }
 }
+/* 2026-12-19：新增沙漠灰205 是 0 原生点图，普通公式只剩 n0-…0000，会和飓风危城
+ * 及控制台登记的 n0-…0205 冲突，导致 pack 的 grow 文件永远读不到。按本图唯一的
+ * MapManager.SP_BL[0]（源 DAT GameStartPoint0 换算 60.889,16.226,-15.753，8 个点）
+ * 认图，返回控制台/地图数据已登记的固定指纹。必须在 grow 交换数组前判断，grow 后
+ * 保存才不会再变回 n0-…0000。 */
+static int nav_is_desert205(void) {
+  P mm = 0, arr;
+  int n;
+  float x, y, z;
+  if (!g_mmInstField || !x_field_static_get_value) return 0;
+  x_field_static_get_value(g_mmInstField, &mm);
+  if (!mm || !mem_ok(mm, 0x18)) return 0;
+  arr = *(P*)((char*)mm + 0x10);
+  if (!arr || !mem_ok(arr, 0x10)) return 0;
+  n = *(int*)((char*)arr + 0xC);
+  if (n != 8 || !mem_ok((char*)arr + 0x10, 16)) return 0;
+  x = *(float*)((char*)arr + 0x10); y = *(float*)((char*)arr + 0x14); z = *(float*)((char*)arr + 0x18);
+  return x > 60.0f && x < 61.8f && y > 15.8f && y < 16.7f && z > -16.4f && z < -15.1f;
+}
+
 static void nav_fp(char* out, int cap) {
   P g = navfix_point_graph();
   unsigned long long xr = 0;
   int i, n = nav_count(g);
+  if (nav_is_desert205()) { snprintf(out, (size_t)cap, "n0-0000000000000205"); return; }
   /* grow 把原生数组换出去了：指纹仍然按原数组算，否则保存一次就变成 n68-…。 */
   if (g_growSwapped && g_growArr) {
     n = g_growArrN;

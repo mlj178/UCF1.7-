@@ -1,0 +1,73 @@
+start project=D:\trae_project\ucf1.7-modifier\06-测试\RF205-沙漠灰迁移\code\unity\RF205Migration\unity
+input=D:/trae_project/ucf1.7-modifier/06-测试/RF205-沙漠灰迁移/code/unity/RF205Migration/unity/Assets\RF205Input/rf205_mesh.bin exists=True
+materials in binary=52
+shader=RF205/TempLit
+render group dust_bli01 -> collision STONE tris=153
+render group dust04_01 -> collision STONE tris=711
+render group dust04_01_d -> collision STONE tris=196
+render group dust01_01 -> collision STONE tris=2053
+render group dust01_01_d -> collision STONE tris=600
+render group dust03_01 -> collision STONE tris=204
+render group italy_obj_box_001-1 -> collision WOOD tris=614
+render group dust_sand_01 -> collision STONE tris=532
+render group dust01_02_a -> collision STONE tris=806
+render group dust_sandblock_01 -> collision STONE tris=56
+render group dust01_02_u1 -> collision STONE tris=102
+render group dustpatt_01 -> collision STONE tris=562
+collision-only group collision_only -> DIRT verts=28 tris=34
+render group dust06_04 -> collision WOOD tris=1752
+render group dust01_02_d -> collision STONE tris=877
+render group dust02_01 -> collision STONE tris=514
+render group dust01_02_u -> collision STONE tris=774
+render group dust06_01 -> collision WOOD tris=1533
+render group dust01_03_u1 -> collision STONE tris=200
+render group dust01_03_u -> collision STONE tris=332
+render group dust06_05 -> collision WOOD tris=138
+render group dust09_04 -> collision STONE tris=19
+render group dust05_whitestill -> collision METAL tris=74
+render group dust06_03 -> collision WOOD tris=1078
+render group dustroofd -> collision STONE tris=325
+render group dustroof -> collision STONE tris=65
+render group dust09_02 -> collision STONE tris=444
+render group dust06_02 -> collision WOOD tris=1528
+render group dust09_01 -> collision STONE tris=141
+render group dust09_03 -> collision STONE tris=269
+render group dust_bigdoor1 -> collision WOOD tris=239
+collision-only group ALPHA -> DIRT verts=193 tris=79
+render group maxican-wdow02 -> collision WOOD tris=44
+render group tboxtop -> collision WOOD tris=318
+render group dust03_01_d -> collision STONE tris=119
+render group dustbr_1_1 -> collision STONE tris=119
+render group wallshot_dust01_01_d -> collision STONE tris=69
+render group dust03_02 -> collision STONE tris=115
+render group dust_window -> collision STONE tris=12
+render group wallshot_dust01_01 -> collision STONE tris=23
+render group sbox_01 -> collision METAL tris=34
+render group sbox_02 -> collision METAL tris=144
+render group dust10_01 -> collision WOOD tris=8
+render group dust03_02_d -> collision STONE tris=106
+render group dust_bigdoor2 -> collision WOOD tris=48
+render group dust_kidoor2 -> collision WOOD tris=4
+skip sky mesh group EagleSky_UP
+skip sky mesh group EagleSky_LF
+skip sky mesh group EagleSky_FR
+skip sky mesh group EagleSky_RT
+skip sky mesh group EagleSky_BK
+skip sky mesh group EagleSky_bottom
+skybox textures=True,True,True,True,True,True shader=Skybox/6 Sided
+skybox material created
+minimap texture=RF205_MINIMAP
+minimap material created
+skydome texture=RF205_SKYDOME 1024x512
+skydome ellipsoid mesh created: Rx=440 Ry=260 Rz=380 centerY=8
+collision category STONE verts=20006 tris=10498
+collision category METAL verts=457 tris=252
+collision category WOOD verts=13639 tris=7304
+collision category DIRT verts=221 tris=113
+scene saved; totalVerts=34102 totalTris=18054 collisionVerts=34323 collisionTris=18167
+building -> D:\trae_project\ucf1.7-modifier\06-测试\RF205-沙漠灰迁移\code\unity\RF205Migration\unity\Build\RF205Build.exe
+build result=Succeeded errors=0 size=60868164
+OUT level0 23132
+OUT sharedassets0.assets 2515132
+OUT sharedassets0.assets.resS 4227800
+DONE

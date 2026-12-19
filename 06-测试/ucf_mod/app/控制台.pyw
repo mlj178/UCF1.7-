@@ -6,6 +6,8 @@ r"""UCF 控制台 —— 窗口壳（入口）。页签代码在 app/tabs/，共
 """
 
 
+import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -1177,9 +1179,47 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
                 note = "mod + 成品（还没有发布，等于原版）"
         return env, note
 
+    def enabled_map_patch_missing(self):
+        r"""地图开关 map_mexico205 已打开时，检查部署包在游戏目录里是否齐全且为最新版。"""
+        try:
+            feats = self.cfg.get("features") or {}
+            if not feats.get("map_mexico205"):
+                return []
+            root = os.path.dirname(HERE)
+            pp = os.path.join(root, "run", "gamepatch", "13_Desert205沙漠灰205", "patch.json")
+            with open(pp, "r", encoding="utf-8") as f:
+                doc = json.load(f)
+            game_dir = os.path.dirname(GAME_EXE)
+            miss = []
+            for e in doc.get("files") or []:
+                rel = str(e.get("path") or "").replace("/", os.sep)
+                dst = os.path.join(game_dir, rel)
+                if not os.path.isfile(dst):
+                    miss.append(os.path.basename(rel))
+                    continue
+                h = hashlib.sha256()
+                with open(dst, "rb") as fh:
+                    for chunk in iter(lambda: fh.read(1 << 20), b""):
+                        h.update(chunk)
+                if h.hexdigest() != str(e.get("sha256") or "").lower():
+                    miss.append(os.path.basename(rel) + "（版本过期）")
+            return miss
+        except Exception:                 # noqa: BLE001
+            return []
+
     def launch_game(self):
         if not os.path.isfile(GAME_EXE):
             self.set_status("找不到 %s" % GAME_EXE)
+            return
+        missing_patch = self.enabled_map_patch_missing()
+        if missing_patch:
+            msg = ("新地图已启用，但游戏目录里的部署文件缺失或过期：\n\n  " + "\n  ".join(missing_patch)
+                   + "\n\n请先到「部署与测试 → 部署」点击「一键部署」，再从这里启动游戏。")
+            try:
+                messagebox.showwarning("请先部署新地图文件", msg, parent=self)
+            except Exception:             # noqa: BLE001
+                pass
+            self.set_status("部署文件缺失或过期：" + "、".join(missing_patch) + "；请先到部署页点一键部署")
             return
         if (hasattr(self, "master_var") and self.master_var.get()
                 and not (os.path.isfile(BUILD_DLL) or os.path.isfile(PAYLOAD_DLL))):

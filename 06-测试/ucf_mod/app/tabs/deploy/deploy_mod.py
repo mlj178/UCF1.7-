@@ -237,7 +237,8 @@ def build_plan(game, include_disabled=False):
                 "gamepatch",
                 sha256=entry.get("sha256"), bytes_=entry.get("bytes", src.stat().st_size),
                 orig_sha256=orig_sha, orig_file=orig_rel, pack=pack_id,
-                enabled=enabled, allow_missing=(orig_sha is None)))
+                enabled=enabled, allow_missing=(orig_sha is None),
+                replaceable_sha256=(entry.get("replaceable_sha256") or [])))
     return steps
 
 

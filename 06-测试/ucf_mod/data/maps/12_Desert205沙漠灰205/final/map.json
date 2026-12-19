@@ -1,0 +1,32 @@
+{
+  "format": "ucf-navgraph",
+  "version": 1,
+  "generated": "2026-12-19 17:15:26",
+  "plugin": "RF205 route generator + console grow draft",
+  "map": {
+    "name": "level12_Desert205",
+    "label": "沙漠灰205",
+    "level": "level12",
+    "scene": "Desert205",
+    "source": "new-map",
+    "origin": "new-map-generated-collision",
+    "node_count": 1418,
+    "edge_count": 4572,
+    "fingerprint": "n0-0000000000000205",
+    "native_only": false,
+    "note": "RF205 沙漠灰205 人机路线：从迁移后的真实碰撞网格采样生成 UCF grow 点图（1418 点 / 4572 边）；16 个出生点原样来自源 DAT GameStartPoint，全部在同一连通分量。"
+  },
+  "counts": {
+    "nodes": 1418,
+    "edges": 4572,
+    "features": 0
+  },
+  "nodes": [],
+  "edges": [],
+  "features": [],
+  "lines": {
+    "nano_neighbor": [],
+    "entrance_escape": [],
+    "jump": []
+  }
+}

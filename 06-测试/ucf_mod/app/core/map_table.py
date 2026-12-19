@@ -33,6 +33,7 @@ _BUILTIN = [
     ("level8", "生化酒店", "NanoResort"),
     ("level9", "飓风危城", "Nano30_Storm"),
     ("level10", "新寂静村", "Nano_DawnVillage"),
+    ("level12", "沙漠灰205", "Desert205"),
 ]
 
 _cache = None
@@ -48,7 +49,7 @@ def table_path():
 
 
 def rows():
-    r"""[(序号, 关卡, 中文名, 场景名)]；永远返回 11 条（读不到表就用兜底表）。"""
+    r"""[(序号, 关卡, 中文名, 场景名)]；读 ucf_mod 标准表（原版 11 张 + 项目新增 level12 沙漠灰205）。"""
     global _cache
     if _cache is not None:
         return _cache

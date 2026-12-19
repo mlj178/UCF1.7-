@@ -759,8 +759,8 @@ def final_store_publish(pid, note=""):
     if not os.path.isfile(src):
         sys.exit("草稿里没有 %s（先在里面写路线）" % (fp + ".txt"))
     level = str(man.get("level") or "")
-    if fp.startswith("n0-") and level != "level9":
-        sys.exit("0 点图只有飓风危城（level9）可以发布；胜利广场 / 死亡擂台请留在编辑中")
+    if fp.startswith("n0-") and level not in ("level9", "level12"):
+        sys.exit("0 点图只有飓风危城（level9）/ 新增 desert205（level12）可以发布；胜利广场 / 死亡擂台请留在编辑中")
     dst = _final_target(pdir, fp)
     if not dst:
         sys.exit("认不出 %s 是哪张图（manifest 里没有 level）" % fp)
@@ -2064,8 +2064,10 @@ def cmd_pack_promote(args):
     src = os.path.join(pdir, fp + ".txt")
     if not os.path.isfile(src):
         sys.exit("草稿里没有 %s（先在里面写改动）" % (fp + ".txt"))
-    if fp.startswith("n0-") and str(man.get("level") or "") != "level9":
-        sys.exit("0 点图只有飓风危城（level9）可以发布；胜利广场 / 死亡擂台请留在编辑中")
+    lv = str(man.get("level") or "")
+    # 2026-12-19：新增 level12 沙漠灰205 走空白 grow 草稿（n0-…0205），也允许发成品。
+    if fp.startswith("n0-") and lv not in ("level9", "level12"):
+        sys.exit("0 点图只有飓风危城（level9）/ 新增 desert205（level12）可以发布；胜利广场 / 死亡擂台请留在编辑中")
     if getattr(args, "into", "") or getattr(args, "as_name", ""):
         print("  提示：--into / --as 已废弃（成品不再有版本），本次忽略。")
     if args.dry:

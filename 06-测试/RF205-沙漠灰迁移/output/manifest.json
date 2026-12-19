@@ -1,0 +1,36 @@
+{
+  "project": "RF205-沙漠灰迁移",
+  "scheme": "ucf_mod gamepatch 13_Desert205沙漠灰205（keep vanilla; console-gated map injection）",
+  "generated_at": "2026-12-19",
+  "install_target": "D:\\BaiduNetdiskDownload\\UCF1.7\\UnityCrossFire1.7.1\\UnityCrossFire1.7.1",
+  "deploy_via": "控制台「插件开关→地图」勾选 map_mexico205 + 「部署」页一键部署",
+  "ucf_mod_patch_dir": "D:\\trae_project\\ucf1.7-modifier\\06-测试\\ucf_mod\\run\\gamepatch\\13_Desert205沙漠灰205",
+  "files": [
+    {
+      "file": "level12",
+      "target": "UnityCrossFire_Data/level12",
+      "bytes": 61980,
+      "sha256": "1c5927f15290ebeb610cdf46a04c5ce101b5c6f0f1b9ddde3517cf56ab6d4291"
+    },
+    {
+      "file": "sharedassets12.assets",
+      "target": "UnityCrossFire_Data/sharedassets12.assets",
+      "bytes": 2515132,
+      "sha256": "c591edde96501921f3f661c22f4aa6928d45d2f57c35ca938a84736004cbd91f"
+    },
+    {
+      "file": "sharedassets12.assets.resS",
+      "target": "UnityCrossFire_Data/sharedassets12.assets.resS",
+      "bytes": 4227800,
+      "sha256": "a833c09462350ef26840f5e47c75f5a1a01f299d8b820c861c62f2324e286434"
+    },
+    {
+      "file": "globalgamemanagers",
+      "target": "UnityCrossFire_Data/globalgamemanagers",
+      "bytes": 1614560,
+      "sha256": "e319a3176b8d4da2ed254611d6a20eb97b7d906a743d2313a1746dd4e7247086"
+    }
+  ],
+  "updated_at": "2026-12-19 20:26:54",
+  "notes": "2026-12-19 route + minimap correction: map2 recovered, ALPHA collision-only, four tagged collision classes, generated 1418-node/4572-edge point graph published; MapManager.minimap replaced with generated north-up 512x512 RF205_MINIMAP, radar origin (0,0,0), 2.30 px/m. | 2026-12-19 sky fix: replaced visible 6-sided cubemap look with actual ellipsoid dome mesh Rx440/Ry260/Rz380 centerY8, original 6 EagleSky faces reprojected to 1024x512 equirectangular texture RF205_SKYDOME, double-sided emission material; mesh PID105, material48, texture51."
+}

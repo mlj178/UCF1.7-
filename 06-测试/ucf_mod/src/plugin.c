@@ -13,12 +13,24 @@ static int gGameMode = 6;
 static int g_hiddenMap = 1;   /* cfg: features.hidden_map */
 static char gScene[128] = "Nano30_Storm";
 static char gLabel[256] = "隐藏地图 飓风危城";
+/* 新地图：默认关闭，控制台勾选 map_mexico205 后才在团队模式列表追加 */
+static int g_mapMexico205 = 0;  /* cfg: features.map_mexico205 */
+static char gScene205[128] = "Desert205";
+static char gLabel205[256] = "沙漠灰205";
+static int gGameMode205 = 0;
 
 extern volatile LONG g_appQuit;
 extern HWND navfix_hwnd(void);
 
 
 static P g_field;   /* UI_GameRoom singleton instance field */
+
+/* UCF 1.7.1 GameAssembly.dll 中原生方法 MapAsset.UpdateMapDropDown(Dropdown)。
+ * 游戏自己的 UI_GameRoom.OnMatchTypeChange 也是直接调用这个入口，栈参数是
+ * (this=MapAsset, dropdown, 0)。注入只换了 MapAsset.datas 数组；当前大厅
+ * 已经建好的 Dropdown.options 还是旧的，所以注入成功后要再调一次刷新界面。 */
+#define RV_UPDATE_MAP_DROPDOWN 0x00AEA4B0u
+typedef void (*update_map_dropdown_fn)(P ma, P dropdown, void* unused);
 
 /* UnityEngine.Object.m_CachedPtr; destroyed components leave a fake-null
  * managed wrapper.  Touching one from native code raises a managed
@@ -59,7 +71,7 @@ static P find_image(const char* name) {
   return 0;
 }
 
-static int inject_one(P ma) {
+static int inject_one(P ma, const char* scene, const char* label) {
   P arr, klass, elem, na, sScene, sLabel;
   P hna = 0, hs = 0, hl = 0;
   int n, i;
@@ -69,15 +81,15 @@ static int inject_one(P ma) {
   if (!arr) return 0;
   n = *(int*)((char*)arr + 0xC);
   data = (char*)arr + 0x10;
-  for (i = 0; i < n; i++) if (str_eq_il2cpp(*(P*)(data + i*0x1C), gScene)) return 0;
+  for (i = 0; i < n; i++) if (str_eq_il2cpp(*(P*)(data + i*0x1C), scene)) return 0;
 
   /* Strings/arrays are managed objects held only in native locals here.  Root
    * them across the next allocations: a GC in p_array_new/p_string_new would
    * otherwise free them and the MapAsset field would point at dead memory,
    * which crashes the next GC (0xC0000005 in GameAssembly GC mark). */
-  sScene = p_string_new(gScene);
+  sScene = p_string_new(scene);
   if (p_gchandle_new) hs = (P)p_gchandle_new(sScene, 0);
-  sLabel = p_string_new(gLabel);
+  sLabel = p_string_new(label);
   if (p_gchandle_new) hl = (P)p_gchandle_new(sLabel, 0);
 
   klass = *(P*)arr;
@@ -112,12 +124,106 @@ static int inject_one(P ma) {
   return n + 1;
 }
 
+static P active_map_asset(P inst) {
+  P cur = *(P*)((char*)inst + 0x30);
+  P matchDd, mapDatas;
+  if (p_live(cur)) return cur;
+  matchDd = *(P*)((char*)inst + 0x0C);
+  mapDatas = *(P*)((char*)inst + 0x2C);
+  if (p_live(matchDd) && p_live(mapDatas)) {
+    int idx = *(int*)((char*)matchDd + 0xC4);   /* Dropdown.m_Value */
+    int n = *(int*)((char*)mapDatas + 0xC);
+    if (idx >= 0 && idx < n) return *(P*)((char*)mapDatas + 0x10 + idx*4);
+  }
+  return 0;
+}
+
+static int dropdown_option_count(P dd) {
+  P optList, list;
+  if (!p_live(dd)) return -1;
+  optList = *(P*)((char*)dd + 0xC8);            /* Dropdown.m_Options */
+  if (!optList) return -1;
+  list = *(P*)((char*)optList + 0x8);           /* OptionDataList.m_Options */
+  if (!list) return -1;
+  return *(int*)((char*)list + 0xC);
+}
+
+static void refresh_map_dropdown(P inst, P ma) {
+  P dd, active;
+  update_map_dropdown_fn fn;
+  if (!p_live(inst) || !p_live(ma)) return;
+  active = active_map_asset(inst);
+  if (active != ma) {
+    logf_("refresh map dropdown skipped: active MapAsset=%p injected=%p", active, ma);
+    return;
+  }
+  dd = *(P*)((char*)inst + 0x10);              /* UI_GameRoom.mapDropdown */
+  if (!p_live(dd)) {
+    logf_("refresh map dropdown skipped: mapDropdown=%p not live", dd);
+    return;
+  }
+  fn = (update_map_dropdown_fn)((char*)GA + RV_UPDATE_MAP_DROPDOWN);
+  fn(ma, dd, 0);
+  logf_("refreshed map dropdown: MapAsset=%p dropdown=%p option_count=%d value=%d",
+        ma, dd, dropdown_option_count(dd), *(int*)((char*)dd + 0xC4));
+}
+
+/* ---- 2026-12-19：沙漠灰205 自动补人机客户端 --------------------------------
+ * 游戏直进地图时 UI_GameRoom.players 只有玩家自己（probe: bots=0），所以新的
+ * level12 即使有 PointGraph 也没人机。这里在大厅阶段调用原生
+ * UI_GameRoom.GenerateBotClient（RVA 0xB25B80），由它按现有流程交替加两队 ClientData，
+ * 随后 GameManager.AddPlayers 进图照常创建 Bot。数量 cfg auto_bots205（默认8，0关）。
+ * 已有 >1 个 ClientData（游戏自己/之前已生成）时只记日志不重复添加。 */
+static int g_bots205Done = 0;
+static void try_auto_bots205(P inst) {
+  if (g_bots205Done || !g_mapMexico205) return;
+  int want = cfg_int("auto_bots205", 8);
+  if (want < 0) want = 0;
+  if (want > 15) want = 15;
+  if (want == 0) { g_bots205Done = 1; logf_("bots205: disabled by auto_bots205=0"); return; }
+  P dd = *(P*)((char*)inst + 0x3C);
+  if (!p_live(dd)) {
+    logf_("bots205: waiting: botCountDropDown=%p not live yet", dd);
+    return;
+  }
+  P list = 0, f = 0;
+  P klass = *(P*)inst;
+  if (klass && p_class_get_field_from_name) f = p_class_get_field_from_name(klass, "players");
+  if (f && p_field_static_get_value) p_field_static_get_value(f, &list);
+  if (!f && klass) {                       /* 兜底：UI_GameRoom.players 是首个静态字段，static_fields 在 class+0x5C */
+    P sf = *(P*)((char*)klass + 0x5C);
+    if (sf) list = *(P*)sf;
+  }
+  if (!list || !*(P*)((char*)list + 8)) {
+    logf_("bots205: waiting: players=%p field=%p", list, f);
+    return;
+  }
+  int before = *(int*)((char*)list + 0xC);
+  int oldVal = *(int*)((char*)dd + 0xC4);
+  logf_("bots205: before clients=%d dropdown=%d want=%d", before, oldVal, want);
+  if (before > 1) {
+    g_bots205Done = 1;
+    logf_("bots205: %d clients already exist, skip adding", before);
+    return;
+  }
+  *(int*)((char*)dd + 0xC4) = want;
+  typedef void (*gen_bot_fn)(P, void*);
+  gen_bot_fn fn = (gen_bot_fn)((char*)GA + 0x00B25B80u);
+  fn(inst, 0);
+  /* 游戏自己的开局流程稍后还会调一次 GenerateBotClient；把下拉值还原成旧值(0)，
+   * 让那一次加 0 个，最终就是这里生成的 want 个，避免重复两倍 16 只。 */
+  *(int*)((char*)dd + 0xC4) = oldVal;
+  int after = *(int*)((char*)list + 0xC);
+  logf_("bots205: GenerateBotClient done: clients %d -> %d (auto_bots205=%d), dropdown restored to %d", before, after, want, oldVal);
+  g_bots205Done = 1;
+}
+
 /* runs on the game's main thread (posted from the inject worker) */
 void plugin_tick(void) {
   P inst = 0;
   if (InterlockedCompareExchange(&g_appQuit, 0, 0)) return;
   if (!g_field) return;
-  if (!g_hiddenMap) return;          /* cfg: hidden_map = off */
+  if (!g_hiddenMap && !g_mapMexico205) return;   /* 两个地图开关都关 = 不注入 */
   p_field_static_get_value(g_field, &inst);
   if (!p_live(inst)) return;
   {
@@ -128,12 +234,24 @@ void plugin_tick(void) {
         P ma = *(P*)((char*)mapDatas + 0x10 + i*4);
         if (!p_live(ma)) continue;
         int gm = *(int*)((char*)ma + 0xC);
-        if (gGameMode >= 0 && gm != gGameMode) continue;
-        int r = inject_one(ma);
-        if (r) logf_("injected into MapAsset %p (mode=%d) -> %d entries", ma, gm, r);
+        if (g_hiddenMap && gGameMode >= 0 && gm == gGameMode) {
+          int r = inject_one(ma, gScene, gLabel);
+          if (r) {
+            logf_("injected hidden map into MapAsset %p (mode=%d) -> %d entries", ma, gm, r);
+            refresh_map_dropdown(inst, ma);
+          }
+        }
+        if (g_mapMexico205 && gGameMode205 >= 0 && gm == gGameMode205) {
+          int r = inject_one(ma, gScene205, gLabel205);
+          if (r) {
+            logf_("injected map_mexico205 into MapAsset %p (mode=%d) -> %d entries", ma, gm, r);
+            refresh_map_dropdown(inst, ma);
+          }
+        }
       }
     }
   }
+  try_auto_bots205(inst);
 }
 
 static DWORD WINAPI worker(LPVOID x) {
@@ -216,8 +334,15 @@ BOOL APIENTRY DllMain(HMODULE h, DWORD reason, LPVOID reserved) {
     cfg_str("label", "隐藏地图 飓风危城", gLabel, sizeof(gLabel));
     gGameMode = cfg_int("game_mode", 6);
     g_hiddenMap = cfg_bool("hidden_map", 1);
+    g_mapMexico205 = cfg_bool("map_mexico205", 0);
+    cfg_str("map_mexico205_scene", "Desert205", gScene205, sizeof(gScene205));
+    cfg_str("map_mexico205_label", "沙漠灰205", gLabel205, sizeof(gLabel205));
+    gGameMode205 = cfg_int("map_mexico205_game_mode", 0);
     logf_("config: scene=%s label=%s game_mode=%d hidden_map=%d",
           gScene, gLabel, gGameMode, g_hiddenMap);
+    logf_("config: map_mexico205=%d scene=%s label=%s game_mode=%d",
+          g_mapMexico205, gScene205, gLabel205, gGameMode205);
+    logf_("config: auto_bots205=%d", cfg_int("auto_bots205", 8));
 
     if (!cfg_bool("enabled", 1)) {
       logf_("master switch OFF (enabled=false) - loaded but idle, nothing will run");
