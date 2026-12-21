@@ -62,3 +62,9 @@ Thumbs.db
 **/plugins/universal_hook/inject_log.txt
 **/plugins/universal_hook/esp_debug.log
 **/plugins/universal_hook/esp_dllmain_test.txt
+
+# 旧版本备份（迁移/回滚用的整份副本，体积大，不入库）
+**/backup/
+
+# 路点采集轨迹日志（_inbox 派生数据，可重录，不进 git）
+**/_inbox/trace/*.jsonl
