@@ -86,13 +86,16 @@ char g_mkFp[64];           /* g_file 是按哪张图的指纹算出来的（防�
 
 int  g_inited, g_initFail;
 
-int  g_team;
-
 int  g_n, g_areaCount, g_curArea = -1;
 
 /* 新建守卫点的默认安全等级（0~3）。菜单「守卫区工具 → 5」循环；
  * 存 markers.txt 的 # nano_safety 行，下次进图沿用。 */
 int  g_nanoSafety = 3;
+
+/* 新建蹲守点的默认模式：0 = 普通（always=false），1 = 常驻（always=true）。
+ * 在标记页选中任一蹲守项后按 ← 选普通、→ 选常驻；只影响之后新放的点。
+ * 存 markers.txt 的 # crouch_always 行，下次进图沿用。 */
+int  g_crouchAlways = 0;
 
 P    g_lastAstar;
 
@@ -235,7 +238,8 @@ int g_wpMenuSubSel;
  * 存 aid 而不是 g_mk 下标：中间删了别的标记，下标会左移。-1 = 没选中。 */
 int g_areaMoveAid = -1;
 
-/* 0 normal 1 jump 2 crouch 3 guard 4 area 5 tag 6 出生点 BL 7 出生点 GR 8 出生点 中立 */
+/* 0 normal 1 jump 2 蹲守 BL 3 guard 4 area 5 tag 6 出生点 BL 7 出生点 GR 8 出生点 中立
+ * 9 红箱 10 蓝箱 11 蹲守 GR（见 ucf.h 的 WP_BRUSH_*） */
 int g_wpBrush;
 
 int g_wpPath;            /* 0 both 1 A->B 2 接面网 */
@@ -313,7 +317,11 @@ int g_mkeRedoN;
 
 
 /* marker type colours */
-const COL COL_CROUCH = { 1.00f, 0.15f, 0.12f, 1.0f };  /* red    */
+const COL COL_CROUCH = { 1.00f, 0.15f, 0.12f, 1.0f };  /* red：潜伏者 BL 蹲守点（槽 1） */
+
+const COL COL_CROUCH_BLUE = { 0.15f, 0.40f, 1.00f, 1.0f };  /* blue：蹲守点蓝球项 / 朝向我蓝（槽 11） */
+
+const COL COL_CROUCH_NEUTRAL = { 1.00f, 0.85f, 0.20f, 1.0f };  /* gold/yellow：蹲守点黄球项（中立 team=2，槽 14） */
 
 const COL COL_POS    = { 0.10f, 1.00f, 0.25f, 1.0f };  /* green  */
 
@@ -488,4 +496,3 @@ unsigned* g_nmTris;
 unsigned char* g_nmTriFlag;  /* 每个三角形：bit0 = 底座，bit1 = 还没进 A* 的补块 */
 
 /* ---- 用 RESOLVE 宏间接引用的绑定（宏拼接，按名字扫不到，必须留在共享状态里）---- */
-

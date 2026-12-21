@@ -1,0 +1,809 @@
+# ucf-walk-graph v1 gap=2.00 slopegap=0.80 dup=0.35 link=6.00 rise=0.60 ny=0.70 flat=0.96 sect=8
+# N <id> <x> <y> <z>   y = 地面高度（米）
+# E <a> <b> <walk|ray> 无向边，a < b
+# --- 2026-12-19 21:11:52 开走：ny 0.70 平面 0.96 间距 2.00 坡上 0.80 连边 6.00
+N 0 -64.456 9.186 -63.291
+N 1 -67.950 9.186 -63.306
+E 1 0 ray
+N 2 -70.756 9.186 -63.802
+E 1 2 walk
+N 3 -73.654 9.186 -64.019
+E 2 3 walk
+E 3 1 ray
+N 4 -76.612 9.186 -63.912
+E 3 4 walk
+E 4 2 ray
+N 5 -79.443 9.186 -64.479
+E 4 5 walk
+E 5 3 ray
+N 6 -82.083 9.186 -67.704
+E 6 5 ray
+N 7 -84.300 9.186 -69.258
+E 6 7 walk
+N 8 -87.510 9.186 -69.255
+E 8 7 ray
+N 9 -89.187 9.186 -73.000
+N 10 -91.782 9.186 -72.530
+E 9 10 walk
+N 11 -89.579 9.186 -74.389
+E 10 11 walk
+E 11 9 ray
+N 12 -87.753 9.186 -76.620
+E 11 12 walk
+E 12 9 ray
+N 13 -84.959 9.186 -75.823
+E 12 13 walk
+E 13 11 ray
+N 14 -81.612 9.186 -76.141
+E 14 13 ray
+N 15 -79.272 9.186 -75.891
+E 14 15 walk
+E 15 13 ray
+N 16 -78.948 9.186 -73.312
+E 15 16 walk
+E 16 14 ray
+N 17 -76.163 9.186 -73.307
+E 16 17 walk
+N 18 -73.518 9.186 -75.322
+E 18 17 ray
+N 19 -70.991 9.186 -76.654
+E 18 19 walk
+N 20 -68.017 9.186 -76.665
+E 19 20 walk
+E 20 18 ray
+N 21 -65.479 9.186 -73.731
+E 21 20 ray
+N 22 -64.148 9.186 -70.327
+E 22 21 ray
+N 23 -64.160 9.186 -67.573
+E 22 23 walk
+E 23 0 ray
+N 24 -65.591 9.186 -65.001
+E 23 24 walk
+E 24 22 ray
+E 24 0 ray
+E 24 1 ray
+N 25 -66.862 9.186 -63.247
+E 24 25 walk
+E 25 1 ray
+E 25 23 ray
+E 25 0 ray
+N 26 -69.242 9.186 -63.762
+E 25 26 walk
+E 26 2 ray
+E 26 24 ray
+E 26 1 ray
+N 27 -71.851 9.186 -64.838
+E 26 27 walk
+E 27 2 ray
+E 27 3 ray
+N 28 -74.682 9.186 -63.424
+E 28 4 ray
+E 28 3 ray
+N 29 -77.418 9.186 -63.242
+E 28 29 walk
+E 29 5 ray
+E 29 4 ray
+N 30 -79.512 9.186 -63.669
+E 29 30 walk
+E 30 4 ray
+E 30 28 ray
+N 31 -79.401 9.186 -65.886
+E 30 31 walk
+E 31 6 ray
+E 31 4 ray
+E 31 29 ray
+E 31 5 ray
+N 32 -80.856 9.186 -68.084
+E 31 32 walk
+E 32 7 ray
+E 32 16 ray
+E 32 4 ray
+E 32 5 ray
+E 32 6 ray
+N 33 -83.053 9.186 -69.721
+E 32 33 walk
+E 33 16 ray
+E 33 6 ray
+E 33 7 ray
+N 34 -85.439 9.186 -70.688
+E 33 34 walk
+E 34 9 ray
+E 34 13 ray
+E 34 6 ray
+E 34 7 ray
+E 34 8 ray
+N 35 -87.442 9.186 -72.720
+E 34 35 walk
+E 35 9 ray
+E 35 12 ray
+E 35 13 ray
+E 35 33 ray
+E 35 7 ray
+E 35 8 ray
+E 35 10 ray
+N 36 -85.701 9.186 -74.289
+E 35 36 walk
+E 36 11 ray
+E 36 12 ray
+E 36 13 ray
+E 36 14 ray
+E 36 34 ray
+E 36 8 ray
+E 36 9 ray
+N 37 -81.412 9.186 -75.741
+E 37 13 ray
+E 37 15 ray
+E 37 16 ray
+E 37 36 ray
+N 38 -79.285 9.186 -76.500
+E 37 38 walk
+E 38 16 ray
+E 38 14 ray
+N 39 -79.270 9.186 -74.291
+E 38 39 walk
+E 39 37 ray
+E 39 15 ray
+E 39 17 ray
+E 39 16 ray
+E 39 33 ray
+N 40 -77.090 9.186 -72.965
+E 39 40 walk
+E 40 16 ray
+E 40 18 ray
+N 41 -74.392 9.186 -73.491
+E 40 41 walk
+E 41 39 ray
+E 41 18 ray
+E 41 19 ray
+E 41 17 ray
+N 42 -72.034 9.186 -74.747
+E 41 42 walk
+E 42 18 ray
+E 42 19 ray
+E 42 20 ray
+E 42 17 ray
+N 43 -69.496 9.186 -74.755
+E 42 43 walk
+E 43 18 ray
+E 43 19 ray
+E 43 20 ray
+E 43 21 ray
+E 43 41 ray
+N 44 -66.975 9.186 -73.426
+E 43 44 walk
+E 44 19 ray
+E 44 20 ray
+E 44 21 ray
+E 44 22 ray
+N 45 -66.327 9.186 -70.356
+E 45 44 ray
+E 45 21 ray
+E 45 22 ray
+E 45 23 ray
+N 46 -66.917 9.186 -67.517
+E 45 46 walk
+E 46 44 ray
+E 46 22 ray
+E 46 23 ray
+E 46 24 ray
+E 46 1 ray
+E 46 2 ray
+N 47 -69.304 9.186 -64.732
+E 47 27 ray
+E 47 46 ray
+E 47 24 ray
+E 47 25 ray
+E 47 1 ray
+E 47 2 ray
+N 48 -72.522 9.186 -65.346
+E 48 2 ray
+E 48 3 ray
+E 48 28 ray
+N 49 -75.244 9.186 -64.313
+E 48 49 walk
+E 49 5 ray
+E 49 27 ray
+E 49 3 ray
+E 49 28 ray
+E 49 4 ray
+N 50 -77.574 9.186 -66.075
+E 49 50 walk
+E 50 32 ray
+E 50 28 ray
+E 50 4 ray
+E 50 30 ray
+E 50 31 ray
+N 51 -79.752 9.186 -68.576
+E 51 33 ray
+E 51 16 ray
+E 51 31 ray
+E 51 32 ray
+N 52 -82.208 9.186 -70.221
+E 51 52 walk
+E 52 34 ray
+E 52 36 ray
+E 52 39 ray
+E 52 16 ray
+E 52 6 ray
+E 52 7 ray
+N 53 -84.752 9.186 -71.625
+E 52 53 walk
+E 53 35 ray
+E 53 36 ray
+E 53 37 ray
+E 53 32 ray
+E 53 7 ray
+E 53 34 ray
+E 53 8 ray
+N 54 -87.454 9.186 -73.129
+E 54 11 ray
+E 54 12 ray
+E 54 13 ray
+E 54 36 ray
+E 54 53 ray
+E 54 34 ray
+E 54 8 ray
+E 54 9 ray
+N 55 -85.616 9.186 -75.384
+E 54 55 walk
+E 55 12 ray
+E 55 14 ray
+E 55 53 ray
+E 55 36 ray
+E 55 11 ray
+N 56 -82.340 9.186 -74.943
+E 56 13 ray
+E 56 14 ray
+E 56 37 ray
+E 56 39 ray
+E 56 52 ray
+E 56 53 ray
+E 56 36 ray
+N 57 -79.233 9.186 -73.539
+E 57 56 ray
+E 57 15 ray
+E 57 40 ray
+E 57 52 ray
+E 57 33 ray
+N 58 -76.551 9.186 -71.753
+E 58 16 ray
+E 58 40 ray
+E 58 17 ray
+E 58 41 ray
+E 58 50 ray
+E 58 51 ray
+N 59 -73.754 9.186 -72.168
+E 58 59 walk
+E 59 17 ray
+E 59 41 ray
+E 59 42 ray
+E 59 43 ray
+N 60 -71.190 9.186 -73.873
+E 60 18 ray
+E 60 42 ray
+E 60 19 ray
+E 60 43 ray
+E 60 44 ray
+E 60 59 ray
+N 61 -68.771 9.186 -72.512
+E 60 61 walk
+E 61 42 ray
+E 61 43 ray
+E 61 20 ray
+E 61 44 ray
+E 61 45 ray
+E 61 46 ray
+E 61 59 ray
+N 62 -66.646 9.186 -69.748
+E 62 61 ray
+E 62 21 ray
+E 62 22 ray
+E 62 23 ray
+E 62 24 ray
+E 62 46 ray
+N 63 -66.210 9.186 -66.986
+E 62 63 walk
+E 63 45 ray
+E 63 22 ray
+E 63 23 ray
+E 63 24 ray
+E 63 25 ray
+E 63 47 ray
+N 64 -68.287 9.186 -65.330
+E 63 64 walk
+E 64 48 ray
+E 64 46 ray
+E 64 23 ray
+E 64 24 ray
+E 64 1 ray
+E 64 26 ray
+E 64 47 ray
+N 65 -70.888 9.186 -65.059
+E 64 65 walk
+E 65 48 ray
+E 65 46 ray
+E 65 47 ray
+E 65 2 ray
+E 65 3 ray
+N 66 -73.543 9.186 -66.603
+E 66 59 ray
+E 66 65 ray
+E 66 48 ray
+E 66 3 ray
+E 66 50 ray
+N 67 -76.471 9.186 -67.463
+E 67 51 ray
+E 67 58 ray
+E 67 59 ray
+E 67 66 ray
+E 67 49 ray
+E 67 50 ray
+E 67 31 ray
+N 68 -78.771 9.186 -69.591
+E 68 52 ray
+E 68 16 ray
+E 68 40 ray
+E 68 58 ray
+E 68 67 ray
+E 68 50 ray
+E 68 51 ray
+E 68 32 ray
+N 69 -80.710 9.186 -72.273
+E 69 36 ray
+E 69 56 ray
+E 69 39 ray
+E 69 57 ray
+E 69 58 ray
+E 69 68 ray
+E 69 52 ray
+E 69 53 ray
+N 70 -83.339 9.186 -73.371
+E 69 70 walk
+E 70 36 ray
+E 70 13 ray
+E 70 56 ray
+E 70 57 ray
+E 70 16 ray
+E 70 52 ray
+E 70 53 ray
+E 70 54 ray
+N 71 -85.138 9.186 -73.096
+E 70 71 walk
+E 71 54 ray
+E 71 36 ray
+E 71 13 ray
+E 71 56 ray
+E 71 52 ray
+E 71 53 ray
+E 71 34 ray
+E 71 35 ray
+N 72 -81.730 9.186 -73.780
+E 72 13 ray
+E 72 56 ray
+E 72 37 ray
+E 72 39 ray
+E 72 57 ray
+E 72 69 ray
+E 72 52 ray
+E 72 70 ray
+N 73 -84.680 9.186 -72.459
+E 73 35 ray
+E 73 36 ray
+E 73 56 ray
+E 73 70 ray
+E 73 52 ray
+E 73 33 ray
+E 73 34 ray
+N 74 -87.052 9.186 -70.950
+E 73 74 walk
+E 74 9 ray
+E 74 35 ray
+E 74 71 ray
+E 74 53 ray
+E 74 34 ray
+E 74 8 ray
+N 75 -88.077 9.186 -73.306
+E 74 75 walk
+E 75 11 ray
+E 75 12 ray
+E 75 36 ray
+E 75 71 ray
+E 75 8 ray
+E 75 9 ray
+N 76 -88.771 9.186 -76.499
+E 76 12 ray
+E 76 55 ray
+E 76 75 ray
+E 76 11 ray
+N 77 -89.414 9.186 -76.067
+E 76 77 walk
+E 77 12 ray
+E 77 55 ray
+E 77 75 ray
+E 77 11 ray
+N 78 -91.437 9.186 -74.227
+E 77 78 walk
+E 78 11 ray
+E 78 9 ray
+E 78 10 ray
+E 78 75 ray
+N 79 -87.968 9.186 -73.724
+E 79 11 ray
+E 79 77 ray
+E 79 12 ray
+E 79 36 ray
+E 79 71 ray
+E 79 35 ray
+E 79 9 ray
+N 80 -84.576 9.186 -74.054
+E 80 36 ray
+E 80 55 ray
+E 80 56 ray
+E 80 70 ray
+E 80 52 ray
+E 80 71 ray
+E 80 54 ray
+N 81 -83.763 9.186 -75.949
+E 80 81 walk
+E 81 12 ray
+E 81 14 ray
+E 81 56 ray
+E 81 70 ray
+E 81 71 ray
+E 81 13 ray
+E 80 12 ray
+E 80 13 ray
+E 80 37 ray
+E 80 72 ray
+E 80 33 ray
+E 80 73 ray
+E 80 35 ray
+N 82 -85.867 9.186 -70.686
+E 82 74 ray
+E 82 35 ray
+E 82 73 ray
+E 82 53 ray
+E 82 7 ray
+E 82 8 ray
+N 83 -82.565 9.186 -68.934
+E 83 7 ray
+E 83 53 ray
+E 83 52 ray
+E 83 68 ray
+E 83 32 ray
+E 83 6 ray
+N 84 -80.459 9.186 -66.746
+E 84 6 ray
+E 84 32 ray
+E 84 51 ray
+E 84 67 ray
+E 84 31 ray
+E 84 5 ray
+N 85 -78.317 9.186 -65.037
+E 84 85 walk
+E 85 31 ray
+E 85 51 ray
+E 85 50 ray
+E 85 66 ray
+E 85 4 ray
+E 85 29 ray
+E 85 30 ray
+E 85 5 ray
+N 86 -76.327 9.186 -67.066
+E 85 86 walk
+E 86 51 ray
+E 86 68 ray
+E 86 59 ray
+E 86 66 ray
+E 86 49 ray
+E 86 4 ray
+E 86 50 ray
+N 87 -73.884 9.186 -68.591
+E 86 87 walk
+E 87 68 ray
+E 87 58 ray
+E 87 59 ray
+E 87 47 ray
+E 87 66 ray
+E 87 49 ray
+E 87 67 ray
+N 88 -70.718 9.186 -67.459
+E 88 87 ray
+E 88 59 ray
+E 88 61 ray
+E 88 46 ray
+E 88 64 ray
+E 88 47 ray
+E 88 65 ray
+E 88 66 ray
+N 89 -67.989 9.186 -67.027
+E 88 89 walk
+E 89 61 ray
+E 89 62 ray
+E 89 46 ray
+E 89 63 ray
+E 89 1 ray
+E 89 64 ray
+E 89 65 ray
+N 90 -67.532 9.186 -71.750
+E 90 61 ray
+E 90 43 ray
+E 90 44 ray
+E 90 21 ray
+E 90 22 ray
+E 90 45 ray
+E 90 89 ray
+N 91 -69.715 9.186 -71.127
+E 90 91 walk
+E 91 59 ray
+E 91 60 ray
+E 91 61 ray
+E 91 44 ray
+E 91 62 ray
+E 91 89 ray
+E 91 88 ray
+E 91 87 ray
+N 92 -72.268 9.186 -69.939
+E 91 92 walk
+E 92 58 ray
+E 92 59 ray
+E 92 60 ray
+E 92 61 ray
+E 92 89 ray
+E 92 88 ray
+E 92 66 ray
+E 92 87 ray
+N 93 -72.722 9.186 -67.957
+E 92 93 walk
+E 93 87 ray
+E 93 59 ray
+E 93 91 ray
+E 93 88 ray
+E 93 48 ray
+E 93 66 ray
+E 93 86 ray
+N 94 -70.414 9.186 -67.869
+E 93 94 walk
+E 94 87 ray
+E 94 92 ray
+E 94 91 ray
+E 94 62 ray
+E 94 89 ray
+E 94 64 ray
+E 94 65 ray
+E 94 66 ray
+N 95 -68.892 9.186 -70.210
+E 94 95 walk
+E 95 59 ray
+E 95 91 ray
+E 95 90 ray
+E 95 45 ray
+E 95 62 ray
+E 95 89 ray
+E 95 88 ray
+E 95 92 ray
+N 96 -72.793 9.186 -68.801
+E 96 58 ray
+E 96 59 ray
+E 96 92 ray
+E 96 91 ray
+E 96 88 ray
+E 96 48 ray
+E 96 66 ray
+E 96 87 ray
+N 97 -74.024 9.186 -66.614
+E 96 97 walk
+E 97 86 ray
+E 97 58 ray
+E 97 93 ray
+E 97 88 ray
+E 97 48 ray
+E 97 3 ray
+E 97 49 ray
+E 97 50 ray
+N 98 -71.874 9.186 -65.272
+E 97 98 walk
+E 98 66 ray
+E 98 93 ray
+E 98 88 ray
+E 98 64 ray
+E 98 65 ray
+E 98 2 ray
+E 98 3 ray
+N 99 -70.032 9.186 -66.363
+E 98 99 walk
+E 99 93 ray
+E 99 88 ray
+E 99 95 ray
+E 99 89 ray
+E 99 64 ray
+E 99 47 ray
+E 99 65 ray
+E 99 27 ray
+N 100 -73.192 9.186 -68.068
+E 100 68 ray
+E 100 59 ray
+E 100 92 ray
+E 100 91 ray
+E 100 88 ray
+E 100 48 ray
+E 100 66 ray
+E 100 86 ray
+N 101 -74.972 9.186 -70.144
+E 100 101 walk
+E 101 16 ray
+E 101 58 ray
+E 101 59 ray
+E 101 60 ray
+E 101 96 ray
+E 101 87 ray
+E 101 67 ray
+E 101 68 ray
+N 102 -75.105 9.186 -73.344
+E 102 57 ray
+E 102 18 ray
+E 102 42 ray
+E 102 59 ray
+E 102 101 ray
+E 102 58 ray
+E 102 17 ray
+N 103 -77.267 9.186 -71.948
+E 102 103 walk
+E 103 16 ray
+E 103 39 ray
+E 103 40 ray
+E 103 41 ray
+E 103 101 ray
+E 103 67 ray
+E 103 68 ray
+E 103 52 ray
+N 104 -75.544 9.186 -73.010
+E 103 104 walk
+E 104 16 ray
+E 104 18 ray
+E 104 41 ray
+E 104 59 ray
+E 104 101 ray
+E 104 58 ray
+E 104 40 ray
+N 105 -75.379 9.186 -75.596
+E 104 105 walk
+E 105 19 ray
+E 105 18 ray
+E 105 102 ray
+E 105 17 ray
+N 106 -73.289 9.186 -76.600
+E 105 106 walk
+E 106 19 ray
+E 106 43 ray
+E 106 42 ray
+E 106 18 ray
+E 106 40 ray
+N 107 -70.146 9.186 -76.560
+E 107 106 ray
+E 107 20 ray
+E 107 44 ray
+E 107 43 ray
+E 107 60 ray
+E 107 42 ray
+N 108 -67.890 9.186 -75.620
+E 107 108 walk
+E 108 19 ray
+E 108 20 ray
+E 108 21 ray
+E 108 44 ray
+E 108 61 ray
+E 108 43 ray
+N 109 -65.261 9.186 -73.320
+E 109 44 ray
+E 109 20 ray
+E 109 22 ray
+E 109 45 ray
+E 109 90 ray
+N 110 -64.572 9.186 -71.071
+E 109 110 walk
+E 110 90 ray
+E 110 21 ray
+E 110 23 ray
+E 110 46 ray
+E 110 45 ray
+N 111 -62.967 9.186 -68.347
+E 111 45 ray
+E 111 22 ray
+E 111 24 ray
+E 111 23 ray
+N 112 -64.668 9.186 -67.004
+E 111 112 walk
+E 112 46 ray
+E 112 62 ray
+E 112 22 ray
+E 112 0 ray
+E 112 24 ray
+E 112 63 ray
+N 113 -65.656 9.186 -64.454
+E 112 113 walk
+E 113 64 ray
+E 113 63 ray
+E 113 23 ray
+E 113 0 ray
+E 113 25 ray
+E 113 1 ray
+N 114 -65.883 9.186 -63.604
+E 113 114 walk
+E 114 64 ray
+E 114 63 ray
+E 114 24 ray
+E 114 0 ray
+E 114 25 ray
+N 115 -68.679 9.186 -63.379
+E 114 115 walk
+E 115 2 ray
+E 115 47 ray
+E 115 64 ray
+E 115 113 ray
+E 115 25 ray
+N 116 -71.478 9.186 -63.241
+E 115 116 walk
+E 116 3 ray
+E 116 27 ray
+E 116 65 ray
+E 116 26 ray
+N 117 -74.311 9.186 -63.590
+E 116 117 walk
+E 117 49 ray
+E 117 86 ray
+E 117 97 ray
+E 117 48 ray
+E 117 115 ray
+E 117 29 ray
+N 118 -76.107 9.186 -65.935
+E 117 118 walk
+E 118 50 ray
+E 118 86 ray
+E 118 87 ray
+E 118 97 ray
+E 118 3 ray
+E 118 49 ray
+E 118 4 ray
+E 118 85 ray
+N 119 -76.905 9.186 -67.844
+E 118 119 walk
+E 119 68 ray
+E 119 103 ray
+E 119 101 ray
+E 119 87 ray
+E 119 97 ray
+E 119 49 ray
+E 119 50 ray
+E 119 31 ray
+N 120 -78.000 9.186 -69.943
+E 119 120 walk
+E 120 69 ray
+E 120 16 ray
+E 120 103 ray
+E 120 101 ray
+E 120 87 ray
+E 120 67 ray
+E 120 84 ray
+E 120 51 ray
+N 121 -79.982 9.186 -71.460
+E 120 121 walk
+E 121 70 ray
+E 121 69 ray
+E 121 16 ray
+E 121 103 ray
+E 121 101 ray
+E 121 68 ray
+E 121 32 ray
+E 121 52 ray
+N 122 -82.143 9.186 -71.910
+E 121 122 walk
+E 122 73 ray
+E 122 70 ray
+E 122 72 ray
+E 122 69 ray
+E 122 68 ray
+E 122 32 ray
+E 122 52 ray
+E 122 53 ray

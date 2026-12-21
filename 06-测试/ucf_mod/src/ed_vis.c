@@ -211,6 +211,14 @@ static int g_nmTileSpace;
 
 void bs_reset(void) { g_bNV = 0; g_bNI = 0; }
 
+/* 当前批还能不能再放 addv 个顶点 / addi 个索引。
+ * 一个实心块 = 24 顶点 / 72 索引，一条线 = 8 顶点 / 24 索引。
+ * 路点图超过一批时由 vis_draw 分块落成多个 Mesh；之前只建一个 Mesh，
+ * 到 MB_MAXV / MB_MAXI 就静默丢掉后面的点，日志里的 items 却还是全量。 */
+static int bs_room_for(int addv, int addi) {
+  return g_bNV + addv <= MB_MAXV && g_bNI + addi <= MB_MAXI;
+}
+
 static int bs_v(V3 p) {
   if (g_bNV >= MB_MAXV) return -1;
   g_bV[g_bNV] = p;
@@ -385,6 +393,15 @@ static int flush_mesh_to(const char* name, int slot, int items, P* list, int* co
 /* 可视化 5 层用的批（对象汇入 g_visObj，Ctrl+V 统一显隐） */
 static int vis_flush_mesh(const char* name, int slot, int items) {
   return flush_mesh_to(name, slot, items, g_visObj, &g_visObjN, 80);
+}
+
+/* 边方向箭头也按批上限分块。记录最后建成的那个箭头对象，供 edge_dir_sync 显隐。 */
+static void vis_flush_arrow(const char* name, int slot, int items, P* pgo, int* before) {
+  if (items <= 0) return;
+  if (vis_flush_mesh(name, slot, items) && g_visObjN > *before) {
+    *pgo = g_visObj[g_visObjN - 1];
+    *before = g_visObjN;
+  }
 }
 
 static void draw_vf(int kind, int slot, int wire, float sx, float sy, float sz) {
@@ -761,8 +778,11 @@ static void read_crouch(void) {
       if (!obj_is(c, g_crouchCls)) continue;
       if (!comp_pos(c, &p)) continue;
       {
-        /* 蹲守点：zoomPos 继承自 Bot_GuardPos，同一个字段 0x10（原生点实测都有 1 个） */
-        int vi = vf_add(p, K_CROUCH, k, nm[k]);
+        /* 蹲守点：zoomPos 继承自 Bot_GuardPos，同一个字段 0x10（原生点实测都有 1 个）。
+         * 名单只有 BL/GR 两张；team=2 的中立点仍在 SpareList_BL，可视化单独用 aux=2 标黄。 */
+        int team = *(int*)((char*)c + 0x0C);
+        int aux = (team == CROUCH_TEAM_NT) ? CROUCH_TEAM_NT : k;
+        int vi = vf_add(p, K_CROUCH, aux, aux == CROUCH_TEAM_NT ? "蹲守点中立" : nm[k]);
         if (vi >= 0) g_vf[vi].nyaw = (unsigned char)read_zoom(c, &p, g_vf[vi].yaw, DIR_MAXN);
       }
       g_cCrouch++;
@@ -2210,7 +2230,8 @@ static void vis_draw(void) {
   if (g_visNodes) {
     for (g = 0; g < 4; g++) {
       int c = 0, slot;
-      const char* name;
+      const char* name = (g == 3) ? "vis_nodes_link" : (g == 0 ? "vis_nodes" : (g == 1 ? "vis_nodes_tag" : "vis_nodes_blk"));
+      slot = (g == 3) ? 16 : (g == 0 ? 5 : (g == 1 ? 7 : 1));
       bs_reset();
       for (i = 0; i < g_vnN; i++) {
         V3 h;
@@ -2220,37 +2241,55 @@ static void vis_draw(void) {
         else grp = g_vnLink[i] ? 3 : 0;   /* 3 = 已接面网的路线 */
         if (!g_vn[i].walk && g_nedBlank && g_packName[0]) continue;  /* 空白底图：原生点不画，屏幕才是真空白 */
         if (grp != g) continue;
+        /* 一批最多放得下 833 个方块（20000 顶点上限）；满了先落一块网格再继续，
+         * 不能把后面的点（walk 新点正好排在数组末尾）静默丢掉。 */
+        if (!bs_room_for(24, 72)) {
+          if (c) vis_flush_mesh(name, slot, c);
+          bs_reset();
+          c = 0;
+        }
         h.x = 0.14f; h.y = 0.14f; h.z = 0.14f;
         bs_solid(g_vn[i].p, h);
         c++;
       }
-      if (!c) continue;
-      name = (g == 3) ? "vis_nodes_link" : (g == 0 ? "vis_nodes" : (g == 1 ? "vis_nodes_tag" : "vis_nodes_blk"));
-      slot = (g == 3) ? 16 : (g == 0 ? 5 : (g == 1 ? 7 : 1));
-      vis_flush_mesh(name, slot, c);
+      if (c) vis_flush_mesh(name, slot, c);
     }
     {
       int c1 = 0, c2 = 0;
+      /* 线：一条占 8 顶点 / 24 索引，一批最多 2500 条。满了就落一块，
+       * 接着画下一批；g_veN=4906 的图以前只画出前 2500 条。 */
       bs_reset();
       for (i = 0; i < g_veN; i++) {
         if (!(g_vnLink[g_ve[i].a] && g_vnLink[g_ve[i].b])) continue;
+        if (!bs_room_for(8, 24)) {
+          if (c1) vis_flush_mesh("vis_edges_link", 16, c1);
+          bs_reset();
+          c1 = 0;
+        }
         bs_line(g_vn[g_ve[i].a].p, g_vn[g_ve[i].b].p, 0.05f);
         c1++;
       }
-      vis_flush_mesh("vis_edges_link", 16, c1);
+      if (c1) vis_flush_mesh("vis_edges_link", 16, c1);
       bs_reset();
       for (i = 0; i < g_veN; i++) {
         if (g_vnLink[g_ve[i].a] && g_vnLink[g_ve[i].b]) continue;
+        if (!bs_room_for(8, 24)) {
+          if (c2) vis_flush_mesh("vis_edges", 10, c2);
+          bs_reset();
+          c2 = 0;
+        }
         bs_line(g_vn[g_ve[i].a].p, g_vn[g_ve[i].b].p, 0.05f);
         c2++;
       }
-      vis_flush_mesh("vis_edges", 10, c2);
+      if (c2) vis_flush_mesh("vis_edges", 10, c2);
     }
     /* 单向边箭头（橙，slot 7）：常显，不再只在 F2 菜单打开时显示。
-     * 双向边另画一层青色（slot 6），用一对反向箭头表示。 */
+     * 双向边另画一层青色（slot 6），用一对反向箭头表示。
+     * 一个箭头 = 两条线 = 最多 16 顶点 / 48 索引；双向的一对 = 32 顶点 / 96 索引。
+     * 同样分块，不然 4906 条边只有前 1250(单向)/625(双向) 条有箭头。 */
     g_edgeArrowGo = 0;
     {
-      int c = 0;
+      int c = 0, before = g_visObjN;
       bs_reset();
       for (i = 0; i < g_veN; i++) {
         V3 a, b;
@@ -2258,33 +2297,35 @@ static void vis_draw(void) {
         a = g_vn[g_ve[i].a].p;
         b = g_vn[g_ve[i].b].p;
         if (g_ve[i].dir == 2) { V3 t = a; a = b; b = t; }   /* dir=2：真正方向是 b->a */
+        if (!bs_room_for(16, 48)) {
+          vis_flush_arrow("vis_edge_dir", 7, c, &g_edgeArrowGo, &before);
+          bs_reset();
+          c = 0;
+        }
         edge_arrow(a, b);
         c++;
       }
-      if (c) {
-        int before = g_visObjN;
-        if (vis_flush_mesh("vis_edge_dir", 7, c) && g_visObjN > before)
-          g_edgeArrowGo = g_visObj[g_visObjN - 1];
-      }
+      vis_flush_arrow("vis_edge_dir", 7, c, &g_edgeArrowGo, &before);
     }
     g_edgeBiArrowGo = 0;
     {
-      int c = 0;
+      int c = 0, before = g_visObjN;
       bs_reset();
       for (i = 0; i < g_veN; i++) {
         V3 a, b;
         if (g_ve[i].dir) continue;                 /* 只画双向边 */
         a = g_vn[g_ve[i].a].p;
         b = g_vn[g_ve[i].b].p;
+        if (!bs_room_for(32, 96)) {
+          vis_flush_arrow("vis_edge_bi", 6, c, &g_edgeBiArrowGo, &before);
+          bs_reset();
+          c = 0;
+        }
         edge_arrow(a, b);
         edge_arrow(b, a);                          /* 两个相反箭头 = 双向 */
         c++;
       }
-      if (c) {
-        int before = g_visObjN;
-        if (vis_flush_mesh("vis_edge_bi", 6, c) && g_visObjN > before)
-          g_edgeBiArrowGo = g_visObj[g_visObjN - 1];
-      }
+      vis_flush_arrow("vis_edge_bi", 6, c, &g_edgeBiArrowGo, &before);
     }
     g_edgeArrowOn = -1;
     g_edgeBiArrowOn = -1;
@@ -2364,8 +2405,9 @@ static void vis_draw(void) {
     vis_flush_mesh("vis_tags", 7, g_tpN);
   }
   if (g_visCrouch) {
-    draw_vf_aux(K_CROUCH, 0, 11, 0.18f, 0.24f, 0.18f);   /* BL：蓝 */
-    draw_vf_aux(K_CROUCH, 1, 1,  0.18f, 0.24f, 0.18f);   /* GR：红 */
+    draw_vf_aux(K_CROUCH, 0, 1,  0.18f, 0.24f, 0.18f);   /* 潜伏者 BL：红 */
+    draw_vf_aux(K_CROUCH, 1, 11, 0.18f, 0.24f, 0.18f);   /* 保卫者 GR：蓝 */
+    draw_vf_aux(K_CROUCH, 2, 14, 0.18f, 0.24f, 0.18f);   /* 中立 Neutral：黄（仍在 SpareList_BL） */
   }
   if (g_visNano) {
     /* 绿框画 read_nano 枚举到的区（FindObjectsOfType，含已满、已退出

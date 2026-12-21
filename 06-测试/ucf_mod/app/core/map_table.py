@@ -34,6 +34,7 @@ _BUILTIN = [
     ("level9", "飓风危城", "Nano30_Storm"),
     ("level10", "新寂静村", "Nano_DawnVillage"),
     ("level12", "沙漠灰205", "Desert205"),
+    ("level13", "死亡隧道035", "KnifeDownTD035"),
 ]
 
 _cache = None

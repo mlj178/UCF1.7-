@@ -59,7 +59,7 @@ typedef struct {
 #define NMOVE 6    /* 贴地：a = 原坐标，b = 新坐标（会话级，不落盘） */
 #define NPOPADD 7  /* 删掉「本次会话里加的点」：a = 坐标，dir = g_drop 槽位 */
 #define NMOVEP 8   /* node move：a = 原坐标，b = 新坐标（落盘；keep 包改原生点靠它） */
-#define NAV_ED_MAX 8192   /* 2026-11-28：4096 装不下一张面图铺出来的点+边（4.6k）；翻倍留余量 */
+#define NAV_ED_MAX 65536  /* 2026-12-19：走图会持续把多段并进一张图，8192 在沙漠灰第二段就满。单条无向边只存一行；65536 给累积路线留足余量。 */
 #define NAV_MAXN 20000
 /* 删掉「本次会话里加的点」时从清单摘掉的条目：撤销要把它们原样补回去。
  * 条目顺序 = 原来的 node add + 相关边，补回清单后重套/落盘行为不变。 */
@@ -209,6 +209,7 @@ typedef struct {
   int parent;
   int prm;
   float yaw;    /* 朝向（度，0=北 90=东，与朝向工具同一套；YAW_NONE = 未知） */
+  int always;   /* 蹲守点：0=普通（遇敌结束），1=常驻（原生 Bot_CrouchPos.always=true） */
   P   go;
   P   comp;
   P   vis;
@@ -289,7 +290,20 @@ typedef struct {
 #define C_WHO   7
 #define C_DEL   8
 
-#define WP_BRUSH_N 11   /* 笔刷总数（0 普通 / 1-5 点位类 / 6-8 三种出生点 / 9-10 红蓝箱） */
+#define WP_BRUSH_N 13   /* 笔刷总数（0 普通 / 1-5 点位类，2=蹲守红球 / 6-8 三种出生点 / 9-10 红蓝箱 / 11=蹲守蓝球 / 12=蹲守黄球中立） */
+/* 蹲守点三个菜单项各带一种球色；颜色由选中的菜单项（笔刷）直接决定，不读玩家或人机的实时阵营：
+ *   红球 = 槽 1（CROUCH_BALL_RED），同时写 Bot_CrouchPos.team=0 进 SpareList_BL 给人机用；
+ *   蓝球 = 槽 11（CROUCH_BALL_BLUE），同时写 team=1 进 SpareList_GR；
+ *   黄球 = 槽 14（CROUCH_BALL_NEUTRAL），写原生 Team.Neutral=2；原生名单仍把它收进 SpareList_BL。 */
+#define WP_BRUSH_CROUCH_RED  2
+#define WP_BRUSH_CROUCH_BLUE 11
+#define WP_BRUSH_CROUCH_NEUTRAL 12
+#define CROUCH_BALL_RED  1
+#define CROUCH_BALL_BLUE 11
+#define CROUCH_BALL_NEUTRAL 14
+#define CROUCH_TEAM_BL 0
+#define CROUCH_TEAM_GR 1
+#define CROUCH_TEAM_NT 2
 /* 删除「点位」页最后一项"任意"：只扫点位型标记，不含守卫区（区域单独一页）。
  * 老的无类型删除（游戏内 Delete / delete_nearest()）仍是 0 = 任意含区域。 */
 #define MT_ANY_POINT (-2)
@@ -354,6 +368,7 @@ typedef struct {
   V3  b;         /* 跳链落点 / 整体移动的新中心（其它类型为 0） */
   int aid, parent, prm;   /* MK 快照 */
   float yaw;     /* 出生点朝向 */
+  int always;    /* 蹲守点：普通 0 / 常驻 1 */
   float jspeed, jacc;     /* 跳链参数（重建时带回去） */
   int jdir;
   int wasAdd;    /* 出生点：删掉的是「本次新增清单」里的点（1）/ 原生点（0） */
@@ -1034,7 +1049,11 @@ void toast_ok(const char* fmt, ...);
 void toast_bad(const char* fmt, ...);
 void toast_tick(void);
 int add_mk(int type, V3 p, int aid, int parent, int prm, P go, P comp, P vis);
-int make_crouch(V3 p, float yaw);
+int make_crouch(V3 p, float yaw, int team, int ball_slot, int always);   /* team 0/1/2 给名单；ball_slot 球色；always 常驻开关 */
+int crouch_ball_slot(int team);               /* 原生 team 0/1/2 → 红/蓝/黄球槽 */
+int crouch_team_of_brush(int brush);          /* 蹲守笔刷 → 原生 team 0/1/2 */
+const char* crouch_ball_name(int ball_slot);  /* 红球 / 蓝球 / 黄球 */
+const char* crouch_team_label(int team);      /* 红球（潜伏者）/ 蓝球（保卫者）/ 黄球（中立） */
 int vec3_arr_count(P arr);
 int vec3_arr_push(P comp, int off, const V3* p);
 int vec3_arr_remove(P comp, int off, const V3* p);
@@ -1268,7 +1287,7 @@ void editor_map_name(char* out, int cap);
 void menu_activate(void);
 int editor_menu_key(unsigned vk, int ext);
 void editor_on_key_plain(unsigned vk);
-int  editor_on_mouse(int btn);
+int  editor_on_mouse(int btn, int cx, int cy);
 void editor_menu_wheel(int delta);
 int editor_menu_is_open(void);
 void menu_tick(void);
@@ -1311,9 +1330,9 @@ extern char g_navSub[48];
 extern char g_mapDirName[160];
 extern char g_mkFp[64];
 extern int g_inited, g_initFail;
-extern int g_team;
 extern int g_n, g_areaCount, g_curArea;
 extern int g_nanoSafety;
+extern int g_crouchAlways;     /* 新建蹲守点的默认模式：0 普通 / 1 常驻，存 markers.txt 的 # crouch_always */
 extern P g_lastAstar;
 extern P g_goCls, g_camCls, g_colCls, g_boxCls, g_crouchCls, g_areaCls, g_posCls;
 extern P g_colType, g_boxType, g_crouchType, g_areaType, g_posType;
@@ -1403,6 +1422,8 @@ extern MKE g_mke[MKE_MAX];
 extern int g_mkeN;
 extern int g_mkeRedoN;
 extern const COL COL_CROUCH;
+extern const COL COL_CROUCH_BLUE;
+extern const COL COL_CROUCH_NEUTRAL;
 extern const COL COL_POS;
 extern const COL COL_WHITE;
 extern char g_ring[LOG_RING][128];

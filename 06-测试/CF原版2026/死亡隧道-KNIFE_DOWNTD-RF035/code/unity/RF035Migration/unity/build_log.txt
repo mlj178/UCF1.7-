@@ -1,0 +1,39 @@
+start project=D:\trae_project\ucf1.7-modifier\06-测试\CF原版2026\死亡隧道-KNIFE_DOWNTD-RF035\code\unity\RF035Migration\unity
+groups in binary=23
+temp shader=RF035/TempLit
+R12 inner pipe wall _02__pipe -> deep black-red enamel (0.045,0.010,0.012); outer walls remain white concrete
+render knife_downtd_02__pipe flags=0 trans=False verts=248 tris=124
+render knife_downtd_02__outer flags=0 trans=False verts=709 tris=440
+collision-only alpha_mask tris=273
+render knife_downtd_05 flags=0 trans=False verts=144 tris=72
+render knife_downtd_12 flags=0 trans=False verts=516 tris=276
+original RF035 icon texture embedded via lamp material detail slot: 212x346
+render lamp flags=0 trans=False verts=1992 tris=1008
+render knife_downtd_18 flags=0 trans=False verts=1488 tris=798
+render knife_downtd_14 flags=0 trans=False verts=656 tris=354
+render knife_downtd_01 flags=0 trans=False verts=101 tris=77
+render knife_downtd_04 flags=0 trans=False verts=288 tris=144
+render knife_downtd_11 flags=0 trans=False verts=4 tris=2
+render knife_downtd_09 flags=0 trans=False verts=4 tris=2
+render knife_downtd_06 flags=0 trans=False verts=1272 tris=656
+render knife_downtd_13 flags=16 trans=True verts=256 tris=184
+R9 material tint _17 -> warm grey concrete (1.06,0.93,1.04)
+render knife_downtd_17 flags=0 trans=False verts=998 tris=476
+render knife_downtd_20 flags=0 trans=False verts=508 tris=256
+render knife_downtd_07 flags=0 trans=False verts=8 tris=4
+render knife_downtd_10 flags=0 trans=False verts=4 tris=2
+render knife_downtd_08 flags=0 trans=False verts=4 tris=2
+render knife_downtd_15 flags=0 trans=False verts=4320 tris=2016
+render knife_downtd_19 flags=0 trans=False verts=105 tris=80
+R9 material tint _16 -> neutral concrete (1.05,0.93,1.03)
+render knife_downtd_16 flags=0 trans=False verts=22 tris=16
+render knife_downtd_21 flags=32 trans=True verts=88 tris=48
+render groups=22 totalVerts=13735 totalTris=7037 collisionVerts=14466 collisionTris=7262
+skybox assigned Front=02 Back=04 Left=03 Right=01 Up=UP Down=fallback (corrected BGRA blue textures)
+ellipsoid dome built Rx=190 Ry=155 Rz=190 centerY=95 texture=1024x512
+building -> D:\trae_project\ucf1.7-modifier\06-测试\CF原版2026\死亡隧道-KNIFE_DOWNTD-RF035\code\unity\RF035Migration\unity\Build\RF035Build.exe
+build result=Succeeded errors=0 size=57725564
+OUT level0 14092
+OUT sharedassets0.assets 1168148
+OUT sharedassets0.assets.resS 2440544
+DONE

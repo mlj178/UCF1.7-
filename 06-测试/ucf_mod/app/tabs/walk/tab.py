@@ -9,6 +9,7 @@ r"""「走图」页：手动走图采点（2026-12-08 落地）。
 
 
 import json
+import hashlib
 import os
 import shutil
 import subprocess
@@ -25,6 +26,18 @@ from ui.packs import write_nav_cmd
 from ui.util import _python, find_log, game_running
 
 WALK_TOOL = os.path.join(APP, "tools", "geo", "walkgraph.py")
+
+
+def _file_sha256(path):
+    """文件内容指纹；读不了返回空串。判断「现役包有没有变」必须看字节，不能看段文件名。"""
+    h = hashlib.sha256()
+    try:
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+        return h.hexdigest()
+    except OSError:
+        return ""
 
 
 class WalkTab:
@@ -303,7 +316,12 @@ class WalkTab:
             self._walk_make_worker_inner(folder, fp, graph, live, mapjson)
         except Exception as exc:            # noqa: BLE001
             msg = "安装线程异常：%s: %s" % (type(exc).__name__, exc)
-            self.after(0, lambda m=msg: self._walk_make_done(False, m))
+            self._walk_fail(msg)
+
+    def _walk_fail(self, msg):
+        r"""失败也落 walk_install.log，并把原始原因原样回到界面；不能只红一下就没痕迹。"""
+        self._walk_log_line("失败：" + " | ".join(str(msg).splitlines()))
+        self.after(0, lambda m=msg: self._walk_make_done(False, m))
 
     def _walk_make_worker_inner(self, folder, fp, graph, live, mapjson):
         ts = time.strftime("%Y%m%d-%H%M%S")
@@ -317,12 +335,20 @@ class WalkTab:
             os.makedirs(walkdir, exist_ok=True)
             os.makedirs(bakdir, exist_ok=True)
         except OSError as exc:
-            self.after(0, lambda m="建 walk_graph 目录失败：%s" % exc: self._walk_make_done(False, m))
+            self._walk_fail("建 walk_graph 目录失败：%s" % exc)
             return
         env = os.environ.copy()
         env["PYTHONIOENCODING"] = "utf-8"
+        # 上限以 walkgraph.EDIT_CAP 为准（与插件 src/ucf.h 的 NAV_ED_MAX 同步），
+        # 不在界面里写死数字；否则插件放宽了，控制台还会按旧上限把整包拒掉。
+        # 每次导出前清掉上次可能残留的临时包，避免子进程失败却误读旧文件。
+        try:
+            if os.path.exists(out):
+                os.remove(out)
+        except OSError:
+            pass
         cmd = [_python(), "-u", WALK_TOOL, "export", "--graph", graph,
-               "--fp", fp, "--out", out, "--cap", "8192"]
+               "--fp", fp, "--out", out]
         if os.path.isfile(mapjson):
             cmd += ["--map-json", mapjson]
         if os.path.isfile(live):
@@ -331,19 +357,19 @@ class WalkTab:
             cp = subprocess.run(cmd, cwd=APP, env=env, capture_output=True,
                                 encoding="utf-8", errors="replace")
         except OSError as exc:
-            self.after(0, lambda m="启动 walkgraph.py 失败：%s" % exc: self._walk_make_done(False, m))
+            self._walk_fail("启动 walkgraph.py 失败：%s" % exc)
             return
         if cp.returncode != 0 or not os.path.isfile(out):
             tail = (cp.stderr or cp.stdout or "").strip().splitlines()[-5:]
-            msg = "生成失败（exit %d）\n%s" % (cp.returncode, "\n".join(tail))
-            self.after(0, lambda m=msg: self._walk_make_done(False, m))
+            msg = ("生成失败（exit %d）\n%s" % (cp.returncode, "\n".join(tail))).rstrip()
+            self._walk_fail(msg)
             return
 
         try:
             with open(out, "r", encoding="utf-8", errors="replace") as f:
                 lines = f.read().splitlines()
         except OSError as exc:
-            self.after(0, lambda m="读不了生成包：%s" % exc: self._walk_make_done(False, m))
+            self._walk_fail("读不了生成包：%s" % exc)
             return
         mode = "grow"
         for ln in lines:
@@ -357,60 +383,70 @@ class WalkTab:
         live_backup = ""
         live_existed = os.path.isfile(live)
         made_existed = os.path.isfile(made)
-        last_seg = ""
+        # 2026-12-19：以前只比 .last_install.json 里的段路径，同一段再点一次就一口咬定
+        # 「现役包内容没变」，还会把原安装的备份和撤销记录覆盖成刚装完的自己。
+        # 现在按生成结果和现役包的实际字节判断：内容相同就不重写、不动撤销记录，
+        # 只发重载命令让游戏重载并重画；内容变了才走备份 / 覆盖 / 记撤销。
+        new_sha = _file_sha256(out)
+        old_live_sha = _file_sha256(live) if live_existed else ""
+        same_live = bool(live_existed and new_sha and new_sha == old_live_sha)
         try:
-            with open(os.path.join(walkdir, ".last_install.json"), "r", encoding="utf-8") as f:
-                last_seg = (json.load(f) or {}).get("seg") or ""
-        except (OSError, ValueError):
-            last_seg = ""
-        try:
-            if made_existed:
-                backup = os.path.join(bakdir, "walk_graph_%s.bak-%s.txt" % (fp, ts))
-                shutil.copy2(made, backup)
-            if live_existed:
-                live_backup = os.path.join(bakdir, "walk_graph_%s.live-bak-%s.txt" % (fp, ts))
-                shutil.copy2(live, live_backup)
-            for pref in ("walk_graph_%s.bak-" % fp, "walk_graph_%s.live-bak-" % fp):
-                olds = sorted(fn for fn in os.listdir(bakdir) if fn.startswith(pref))
-                for fn in olds[:-5]:
-                    try:
-                        os.remove(os.path.join(bakdir, fn))
-                    except OSError:
-                        pass
-            # 记下安装前的状态，「撤销上次安装」按它还原
-            with open(os.path.join(walkdir, ".last_install.json"), "w", encoding="utf-8") as f:
-                json.dump({"ts": ts, "seg": graph, "fp": fp, "folder": folder, "live": live,
-                           "live_existed": live_existed, "live_backup": live_backup,
-                           "made": made, "made_existed": made_existed,
-                           "made_backup": backup}, f, ensure_ascii=False)
-            os.replace(out, made)
-            shutil.copy2(made, live)
+            if same_live:
+                os.replace(out, made)       # 成品始终同步；现役 / 备份 / 撤销记录保持原样
+            else:
+                if made_existed:
+                    backup = os.path.join(bakdir, "walk_graph_%s.bak-%s.txt" % (fp, ts))
+                    shutil.copy2(made, backup)
+                if live_existed:
+                    live_backup = os.path.join(bakdir, "walk_graph_%s.live-bak-%s.txt" % (fp, ts))
+                    shutil.copy2(live, live_backup)
+                for pref in ("walk_graph_%s.bak-" % fp, "walk_graph_%s.live-bak-" % fp):
+                    olds = sorted(fn for fn in os.listdir(bakdir) if fn.startswith(pref))
+                    for fn in olds[:-5]:
+                        try:
+                            os.remove(os.path.join(bakdir, fn))
+                        except OSError:
+                            pass
+                # 记下安装前的状态，「撤销上次安装」按它还原
+                with open(os.path.join(walkdir, ".last_install.json"), "w", encoding="utf-8") as f:
+                    json.dump({"ts": ts, "seg": graph, "fp": fp, "folder": folder, "live": live,
+                               "live_existed": live_existed, "live_backup": live_backup,
+                               "made": made, "made_existed": made_existed,
+                               "made_backup": backup}, f, ensure_ascii=False)
+                os.replace(out, made)
+                shutil.copy2(made, live)
         except OSError as exc:
-            self.after(0, lambda m="安装 %s 失败：%s" % (os.path.basename(live), exc):
-                       self._walk_make_done(False, m))
+            self._walk_fail("安装 %s 失败：%s" % (os.path.basename(live), exc))
             return
         self.after(0, lambda: self.refresh_walk_segments())
         seq = 0
         log_off = self._walk_log_size()
-        self.after(0, lambda: self.wk_stat.configure(
-            text="现役点图已写入，等游戏认领重载命令…", text_color="#9aa0a6"))
+        waiting = ("生成结果与现役包内容相同，发重载命令让游戏重新载入并重画…" if same_live
+                   else "现役点图已写入，等游戏认领重载命令…")
+        self.after(0, lambda t=waiting: self.wk_stat.configure(text=t, text_color="#9aa0a6"))
         try:
             seq = write_nav_cmd("apply", folder, fp)
             reload_note = self._walk_wait_apply(seq, log_off)
         except OSError as exc:
             reload_note = "已安装，但重载命令写不进：%s（重进图即可）" % exc
-        self._walk_note_install(ts, graph, fp, nn, ne, seq, reload_note)
+        self._walk_note_install(ts, graph, fp, nn, ne, seq,
+                                reload_note + ("（内容相同，未重写现役包/未改撤销记录）" if same_live else ""))
         if mode == "grow":
             mode_note = "grow：原生点全禁用，只留这张新图"
         else:
             mode_note = "keep：原生点保留，新点叠加；没桥接原生点的话可能不连通"
-        backups = "、".join(x for x in (os.path.basename(backup), os.path.basename(live_backup)) if x)
-        msg = ("这一段：%s\n成品：walk_graph_%s.txt（%d 点 / %d 边行，%s）\n"
-               "现役：%s · %s\n%s\n备份：%s"
-               % (os.path.basename(graph), fp, nn, ne, mode, os.path.basename(live),
-                  reload_note, mode_note, backups or "（原来没有包，没备份）"))
-        if last_seg and last_seg == graph:
-            msg += "\n注意：这一段上次已经装过，现役包内容没变（游戏里看不出变化是正常的）"
+        if same_live:
+            msg = ("这一段：%s\n成品：walk_graph_%s.txt（%d 点 / %d 边行，%s）\n"
+                   "现役：%s · %s\n%s\n"
+                   "本次生成结果与现役包逐字节相同：没有重写现役包，也没有覆盖备份或「撤销上次安装」的记录。"
+                   % (os.path.basename(graph), fp, nn, ne, mode, os.path.basename(live),
+                      reload_note, mode_note))
+        else:
+            backups = "、".join(x for x in (os.path.basename(backup), os.path.basename(live_backup)) if x)
+            msg = ("这一段：%s\n成品：walk_graph_%s.txt（%d 点 / %d 边行，%s）\n"
+                   "现役：%s · %s\n%s\n备份：%s"
+                   % (os.path.basename(graph), fp, nn, ne, mode, os.path.basename(live),
+                      reload_note, mode_note, backups or "（原来没有包，没备份）"))
         self.after(0, lambda m=msg: self._walk_make_done(True, m))
 
     def walk_undo(self):

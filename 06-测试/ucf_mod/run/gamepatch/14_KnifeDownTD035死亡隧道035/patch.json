@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "id": "14_KnifeDownTD035死亡隧道035",
+  "no": 14,
+  "level": "level13",
+  "scene": "KnifeDownTD035",
+  "label": "死亡隧道035",
+  "kind": "game-body",
+  "switch": "map_knife035",
+  "default_enabled": false,
+  "inject": {
+    "game_mode": 2,
+    "game_mode_name": "Special",
+    "label": "死亡隧道035",
+    "position": "append"
+  },
+  "requires": {
+    "game": "UnityCrossFire 1.7.1",
+    "gameassembly_md5": "fab04426db6a014c0129ef2001530908"
+  },
+  "files": [
+    {
+      "path": "UnityCrossFire_Data/level13",
+      "bytes": 61980,
+      "sha256": "40532e48c3c92fe3b94a066cb12250805fd96416c06b5369328fdebf9247c8fd",
+      "role": "新增地图场景（独立第14条，RF035模板骨架改写，含碰撞载体/16出生点/天空/自有小地图/水体渲染槽）",
+      "orig": null,
+      "replaceable_sha256": [
+        "62ac502d317000e46fc34b4e662d0163f2ed7874486f9f3edc31feab886e8571",
+        "6ec526861958f6164f67e1504445022f80a11076ffae436395ed36df925c5994",
+        "f0f95cf021bf3086cc32b509a4d79d262f9f186d17e20fb82b367766f6b0cff6",
+        "a56c8532e8d63c79861eb7fc9863253aef6c1740ac85921589229bbc66f434f0",
+        "e43ef4903543f97aa27fc1007af2683c4337667ea3d0e4944176b8fadee0001e",
+        "ce1a3db997d142b70c21de04798a785b0e0a6c748b84667e72781186920455c8",
+        "fa54a27aa40f7121d7ffe1d75eedf5a6a09af19dc978b259605836261b8b92a7",
+        "d69b0d6bdb525a5366fa580d9b408e2a26a9d4b6cc8575e211cd3bb1d09d93a6"
+      ]
+    },
+    {
+      "path": "UnityCrossFire_Data/sharedassets13.assets",
+      "bytes": 1168148,
+      "sha256": "a1e0c55849395471ad7794629cc0395b528effaebb9adc0314804a169393c3f7",
+      "role": "新增地图资源（RF035网格、材质、贴图引用、URP兼容补丁、自有小地图）",
+      "orig": null,
+      "replaceable_sha256": [
+        "6df11d69b098e28d8d185d5458dae82d14eca069233face66d67c03f305a29de",
+        "895a70b0682f78d0ca1d121a470dd1c802c1922a5250fc9d1f7e073c740a41c1",
+        "fab6e3037d8adc0e1ec1f4be1c8b497ff0fd13f06e2fb5c0e9f6cce57586d06d",
+        "559c993a95c7caa99f0e9fed8fb1f79171fb8685949c64625302dfdb405783a4",
+        "0ad711f688dd4558d7868be92a436e90e435e6e205c16c399a2f20c3b16c09be"
+      ]
+    },
+    {
+      "path": "UnityCrossFire_Data/sharedassets13.assets.resS",
+      "bytes": 2440544,
+      "sha256": "2dae1813e472d694d3b75671a50c3f9f9cc70a540a0bbd7ce34df57790c05d02",
+      "role": "新增贴图流（RF035原始解码RGBA贴图等）",
+      "orig": null,
+      "replaceable_sha256": [
+        "9e0cfc2a62503a48029a0ac287f95b176f0e95c8bb52566c87c374dd58f4f352",
+        "145fcbf13d6dd2aad9a44c585999753aa35078bc138e28bc3e940e5632451805"
+      ]
+    },
+    {
+      "path": "UnityCrossFire_Data/globalgamemanagers",
+      "bytes": 1614608,
+      "sha256": "f20e9cc7ab4d387f18f47b14068f15dd51961bb33c571a36bebd897dd904f39c",
+      "role": "公共场景名册：在原始12条上按启用地图合成；RF035贡献 Special/KnifeDownTD035",
+      "orig": {
+        "bytes": 1614512,
+        "sha256": "755cee4074f5cc11385bc939fc74e04adcedc87078c98516bb9b961718e6cf6a"
+      },
+      "orig_file": "orig/UnityCrossFire_Data/globalgamemanagers",
+      "roster": {
+        "contribution": "Assets/Scenes/Special/KnifeDownTD035.unity",
+        "order": 206
+      }
+    }
+  ],
+  "registry": "不改 sharedassets0.assets；由 ucf_mod 插件在地图开关 map_knife035 打开、且经控制台启动时，把 KnifeDownTD035 / 死亡隧道035 追加到 Team=2 特殊战 MapAsset 列表末尾；规则全用原生。",
+  "notes": [
+    "原始 RF035 无任何人机路线；本包不生成路线、不自动加人机。",
+    "水体用 UCF 原生 resources.assets 的 Material GrimReaperWater001(Custom/Water) 直接挂载，不新增规则。",
+    "上重力区经用户确认原版无体感，本包按普通下落，不实现失重。",
+    "globalgamemanagers 为共享名册，由 deploy_mod.py 从 run/payload/roster_base 原始12条基线按启用地图合成，禁止单包覆盖别家贡献。"
+  ],
+  "updated_at": "2026-12-20 19:15:43"
+}

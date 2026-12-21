@@ -1,0 +1,39 @@
+# ucf_mod markers v1  crouch=27 nanopos=0 area=0 tag=0 entrance=0 escape=0 spawnadd=0 spawndel=0 redbox=0 bluebox=0 climb=0
+# crouch <team 0BL/1GR> <x> <y> <z> [yaw]        yaw = 朝向(度,0=北,90=东)，未知则省略
+# area <scale*10> <x> <y> <z> [aid]
+# nanopos <areaId> <x> <y> <z> <safety>   守卫点不再写 yaw（方向由 entrance 决定）
+# entrance <areaId> <x> <y> <z>   守卫区观察方向（并进每个守卫点的 zoomPos）
+# escape <areaId> <x> <y> <z>     守卫区被压时的逃跑落点
+# tag <tag> <x> <y> <z>
+# spawn <team 0BL/1GR/2中立> <x> <y> <z> <yaw>   / spawndel <team> <x> <y> <z>
+# redbox <x> <y> <z>    升级箱点位：红箱给幽灵方（62 s 掉），蓝箱给人类方（91 s 掉）
+# bluebox <x> <y> <z>
+# climb <x> <y> <z> <yaw> <width> <height> <depth> <step> <flags>
+# nano_safety 3   新建守卫点的默认安全等级（0~3，菜单里选）
+crouch 1 24.472 3.276 66.851 295.6
+crouch 1 25.080 3.253 67.189 294.9
+crouch 1 23.762 3.337 66.924 291.1
+crouch 1 23.762 3.337 67.448 284.9
+crouch 1 23.762 3.360 67.940 278.7
+crouch 1 -58.312 7.836 -50.814 261.8
+crouch 1 -58.036 7.836 -51.119 264.6
+crouch 1 -57.622 7.836 -52.141 276.0
+crouch 1 -60.111 7.836 -53.811 18.9
+crouch 1 -59.613 7.836 -53.271 28.2
+crouch 1 60.930 13.730 -15.370 238.0
+crouch 1 61.260 13.730 -16.280 243.0
+crouch 1 61.360 13.730 -17.030 249.0
+crouch 1 61.030 13.730 -18.370 262.0
+crouch 1 61.010 13.730 -20.980 272.0
+crouch 1 60.666 13.727 -20.093 280.1
+crouch 1 61.045 13.727 -22.142 301.7
+crouch 1 61.436 13.727 -23.366 313.5
+crouch 1 62.720 13.727 -24.567 314.8
+crouch 1 63.695 13.727 -22.346 260.4
+crouch 1 64.724 13.727 -21.225 231.8
+crouch 1 63.977 13.727 -23.369 239.3
+crouch 1 62.265 13.727 -24.427 258.1
+crouch 1 61.367 13.727 -26.611 287.5
+crouch 0 70.310 13.167 -10.903 134.4
+crouch 1 69.037 13.862 -14.305 133.0
+crouch 1 57.823 13.727 -18.000 273.3

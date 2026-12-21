@@ -748,10 +748,12 @@ static void nav_tick(void) {
     nlog("scene astar=%p (notify editor)", a);
     if (!ucf_user_mode()) { void editor_gc_probe(void); editor_gc_probe(); }   /* gc_probe 调试开关 */
     { void editor_on_scene(void*); editor_on_scene((void*)a); }
+    { void rf035_on_scene(void*); rf035_on_scene((void*)a); }   /* RF035：换图清点光源状态，下一次 tick 按材质认图重建 */
     { void nano4t_patch(void); nano4t_patch(); }   /* 2026-12-01 多人生化：补 Terminator 控制器 */
     if (!ucf_user_mode()) navfix_diag_graphs();
   }
   { void editor_tick(void); editor_tick(); }
+  { void rf035_tick(void); rf035_tick(); }   /* RF035：在本图主线程创建/清理 68 点光源，其他地图只做一次材质扫描 */
   if (!ucf_user_mode()) { void navfix_hires_kick(void); navfix_hires_kick(); }   /* 采样定时器没起来就再补一次 */
 }
 
@@ -953,9 +955,9 @@ static LRESULT CALLBACK NavProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
   }
   if ((msg == WM_LBUTTONDOWN || msg == WM_RBUTTONDOWN) && !ucf_user_mode()) {
     int editor_menu_is_open(void);
-    int editor_on_mouse(int);
+    int editor_on_mouse(int, int, int);
     int open = editor_menu_is_open();
-    int hit = editor_on_mouse(msg == WM_LBUTTONDOWN ? 1 : 2);
+    int hit = editor_on_mouse(msg == WM_LBUTTONDOWN ? 1 : 2, (int)(short)LOWORD(l), (int)(short)HIWORD(l));
     /* 菜单 / 寻路测试点选时吞掉，避免开火或右键瞄准被游戏接走 */
     if (open || hit) return 0;
   }

@@ -1180,29 +1180,36 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
         return env, note
 
     def enabled_map_patch_missing(self):
-        r"""地图开关 map_mexico205 已打开时，检查部署包在游戏目录里是否齐全且为最新版。"""
+        r"""任一地图开关打开时，用部署器的同一份计划核对游戏目录是否齐全且为当前版本。
+
+        2026-12-20：旧写法拿 RF205 的静态 patch.json 逐文件比哈希。加入 RF035 后
+        globalgamemanagers 由多张地图共同合成（12/13/14 条都可能是合法版本），
+        旧检查会把正确的 14 条名册误报为过期并拦住启动。现在直接调用
+        deploy_mod.build_plan + classify_item：启用中的普通文件必须“一致”，
+        合并名册必须等于当前启用集合算出的目标哈希，缺失或旧版本都会准确报出。
+        """
         try:
             feats = self.cfg.get("features") or {}
-            if not feats.get("map_mexico205"):
+            if not any(feats.get(k) for k in ("map_mexico205", "map_knife035")):
                 return []
-            root = os.path.dirname(HERE)
-            pp = os.path.join(root, "run", "gamepatch", "13_Desert205沙漠灰205", "patch.json")
-            with open(pp, "r", encoding="utf-8") as f:
-                doc = json.load(f)
+            from tabs.deploy import deploy_mod
             game_dir = os.path.dirname(GAME_EXE)
             miss = []
-            for e in doc.get("files") or []:
-                rel = str(e.get("path") or "").replace("/", os.sep)
-                dst = os.path.join(game_dir, rel)
-                if not os.path.isfile(dst):
-                    miss.append(os.path.basename(rel))
+            for s in deploy_mod.build_plan(game_dir):
+                if s.get("kind") not in ("gamepatch", "roster") or not s.get("enabled", True):
                     continue
-                h = hashlib.sha256()
-                with open(dst, "rb") as fh:
-                    for chunk in iter(lambda: fh.read(1 << 20), b""):
-                        h.update(chunk)
-                if h.hexdigest() != str(e.get("sha256") or "").lower():
-                    miss.append(os.path.basename(rel) + "（版本过期）")
+                st = deploy_mod.classify_item(game_dir, s)
+                if st == "一致":
+                    continue
+                name = os.path.basename(s["rel"])
+                if st in ("新增", "缺失"):
+                    miss.append(name + "（缺失）")
+                elif st == "原版":
+                    miss.append(name + "（版本过期）")
+                elif st == "冲突":
+                    miss.append(name + "（版本冲突：既不是当前合成结果，也不是任何已知名册/补丁版本）")
+                else:
+                    miss.append(name + "（状态：" + st + "）")
             return miss
         except Exception:                 # noqa: BLE001
             return []

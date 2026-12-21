@@ -18,6 +18,11 @@ static int g_mapMexico205 = 0;  /* cfg: features.map_mexico205 */
 static char gScene205[128] = "Desert205";
 static char gLabel205[256] = "沙漠灰205";
 static int gGameMode205 = 0;
+/* RF035 死亡隧道：独立开关，只追加到特殊战 MapAsset（GM=2），不写任何模式规则 */
+static int g_mapKnife035 = 0;
+static char gScene035[128] = "KnifeDownTD035";
+static char gLabel035[256] = "死亡隧道035";
+static int gGameMode035 = 2;
 
 extern volatile LONG g_appQuit;
 extern HWND navfix_hwnd(void);
@@ -71,9 +76,13 @@ static P find_image(const char* name) {
   return 0;
 }
 
+extern P rf035_icon_sprite(void);
+extern P mexico205_icon_sprite(void);
+
 static int inject_one(P ma, const char* scene, const char* label) {
   P arr, klass, elem, na, sScene, sLabel;
   P hna = 0, hs = 0, hl = 0;
+  P customIcon = 0;
   int n, i;
   char* data;
   if (!p_live(ma)) return 0;
@@ -115,6 +124,25 @@ static int inject_one(P ma, const char* scene, const char* label) {
   memcpy((char*)na + 0x10 + n*0x1C, data, 0x1C);
   *(P*)((char*)na + 0x10 + n*0x1C) = sScene;
   *(P*)((char*)na + 0x10 + n*0x1C + 4) = sLabel;
+  /* RF035 专属：用原版竖井内景竖图创建独立 Sprite，写进 MapAsset.Map.mapIcon(+0x8)。
+   * 其他地图保持模板图标；创建失败 customIcon=0，同样回退模板图标。 */
+  if (strcmp(scene, "Desert205") == 0) {
+    customIcon = mexico205_icon_sprite();
+    if (customIcon) {
+      *(P*)((char*)na + 0x10 + n*0x1C + 8) = customIcon;
+      logf_("map_mexico205: custom original titled LobbyMap12 Sprite %p injected", customIcon);
+    } else {
+      logf_("map_mexico205: custom titled icon unavailable; template icon kept");
+    }
+  } else if (strcmp(scene, "KnifeDownTD035") == 0) {
+    customIcon = rf035_icon_sprite();
+    if (customIcon) {
+      *(P*)((char*)na + 0x10 + n*0x1C + 8) = customIcon;
+      logf_("map_knife035: custom original mapIcon Sprite %p injected", customIcon);
+    } else {
+      logf_("map_knife035: custom mapIcon unavailable; template icon kept");
+    }
+  }
   p_wbarrier(ma, (char*)ma + 0x14, na);
   *(P*)((char*)ma + 0x14) = na;
 
@@ -168,62 +196,21 @@ static void refresh_map_dropdown(P inst, P ma) {
         ma, dd, dropdown_option_count(dd), *(int*)((char*)dd + 0xC4));
 }
 
-/* ---- 2026-12-19：沙漠灰205 自动补人机客户端 --------------------------------
- * 游戏直进地图时 UI_GameRoom.players 只有玩家自己（probe: bots=0），所以新的
- * level12 即使有 PointGraph 也没人机。这里在大厅阶段调用原生
- * UI_GameRoom.GenerateBotClient（RVA 0xB25B80），由它按现有流程交替加两队 ClientData，
- * 随后 GameManager.AddPlayers 进图照常创建 Bot。数量 cfg auto_bots205（默认8，0关）。
- * 已有 >1 个 ClientData（游戏自己/之前已生成）时只记日志不重复添加。 */
-static int g_bots205Done = 0;
-static void try_auto_bots205(P inst) {
-  if (g_bots205Done || !g_mapMexico205) return;
-  int want = cfg_int("auto_bots205", 8);
-  if (want < 0) want = 0;
-  if (want > 15) want = 15;
-  if (want == 0) { g_bots205Done = 1; logf_("bots205: disabled by auto_bots205=0"); return; }
-  P dd = *(P*)((char*)inst + 0x3C);
-  if (!p_live(dd)) {
-    logf_("bots205: waiting: botCountDropDown=%p not live yet", dd);
-    return;
-  }
-  P list = 0, f = 0;
-  P klass = *(P*)inst;
-  if (klass && p_class_get_field_from_name) f = p_class_get_field_from_name(klass, "players");
-  if (f && p_field_static_get_value) p_field_static_get_value(f, &list);
-  if (!f && klass) {                       /* 兜底：UI_GameRoom.players 是首个静态字段，static_fields 在 class+0x5C */
-    P sf = *(P*)((char*)klass + 0x5C);
-    if (sf) list = *(P*)sf;
-  }
-  if (!list || !*(P*)((char*)list + 8)) {
-    logf_("bots205: waiting: players=%p field=%p", list, f);
-    return;
-  }
-  int before = *(int*)((char*)list + 0xC);
-  int oldVal = *(int*)((char*)dd + 0xC4);
-  logf_("bots205: before clients=%d dropdown=%d want=%d", before, oldVal, want);
-  if (before > 1) {
-    g_bots205Done = 1;
-    logf_("bots205: %d clients already exist, skip adding", before);
-    return;
-  }
-  *(int*)((char*)dd + 0xC4) = want;
-  typedef void (*gen_bot_fn)(P, void*);
-  gen_bot_fn fn = (gen_bot_fn)((char*)GA + 0x00B25B80u);
-  fn(inst, 0);
-  /* 游戏自己的开局流程稍后还会调一次 GenerateBotClient；把下拉值还原成旧值(0)，
-   * 让那一次加 0 个，最终就是这里生成的 want 个，避免重复两倍 16 只。 */
-  *(int*)((char*)dd + 0xC4) = oldVal;
-  int after = *(int*)((char*)list + 0xC);
-  logf_("bots205: GenerateBotClient done: clients %d -> %d (auto_bots205=%d), dropdown restored to %d", before, after, want, oldVal);
-  g_bots205Done = 1;
-}
+/* ---- 2026-12-20：删除沙漠灰205 的插件自动补人机 -----------------------------
+ * 旧实现（2026-12-19）在大厅预先调一次 GenerateBotClient，按 auto_bots205=8 加 8 个
+ * ClientData，并误把大厅阶段 probe: bots=0 当成进图后不会有人机。实机日志证明游戏自身
+ * 的开局流程仍按房间页面设置生成：玩家在页面设总数 16（含玩家）时原生生成 15 只，
+ * 插件预加的 8 只叠上去变成 23 只；更早会话插件同样预加 8 只时进图实际为 16 只，
+ * 说明原生部分一直另有生成。沙漠灰205 的人数
+ * 语义与运输船相同，全部交给原生 UI_GameRoom / GameManager 处理，插件不再写下拉值、
+ * 不再调 GenerateBotClient。旧配置键 auto_bots205 只提示已忽略，0 或删除均可。 */
 
 /* runs on the game's main thread (posted from the inject worker) */
 void plugin_tick(void) {
   P inst = 0;
   if (InterlockedCompareExchange(&g_appQuit, 0, 0)) return;
   if (!g_field) return;
-  if (!g_hiddenMap && !g_mapMexico205) return;   /* 两个地图开关都关 = 不注入 */
+  if (!g_hiddenMap && !g_mapMexico205 && !g_mapKnife035) return;   /* 三个地图开关都关 = 不注入 */
   p_field_static_get_value(g_field, &inst);
   if (!p_live(inst)) return;
   {
@@ -248,10 +235,16 @@ void plugin_tick(void) {
             refresh_map_dropdown(inst, ma);
           }
         }
+        if (g_mapKnife035 && gGameMode035 >= 0 && gm == gGameMode035) {
+          int r = inject_one(ma, gScene035, gLabel035);
+          if (r) {
+            logf_("injected map_knife035 into MapAsset %p (mode=%d) -> %d entries", ma, gm, r);
+            refresh_map_dropdown(inst, ma);
+          }
+        }
       }
     }
   }
-  try_auto_bots205(inst);
 }
 
 static DWORD WINAPI worker(LPVOID x) {
@@ -338,11 +331,21 @@ BOOL APIENTRY DllMain(HMODULE h, DWORD reason, LPVOID reserved) {
     cfg_str("map_mexico205_scene", "Desert205", gScene205, sizeof(gScene205));
     cfg_str("map_mexico205_label", "沙漠灰205", gLabel205, sizeof(gLabel205));
     gGameMode205 = cfg_int("map_mexico205_game_mode", 0);
+  g_mapKnife035 = cfg_bool("map_knife035", 0);
+  cfg_str("map_knife035_scene", "KnifeDownTD035", gScene035, sizeof(gScene035));
+  cfg_str("map_knife035_label", "死亡隧道035", gLabel035, sizeof(gLabel035));
+  gGameMode035 = cfg_int("map_knife035_game_mode", 2);
     logf_("config: scene=%s label=%s game_mode=%d hidden_map=%d",
           gScene, gLabel, gGameMode, g_hiddenMap);
     logf_("config: map_mexico205=%d scene=%s label=%s game_mode=%d",
           g_mapMexico205, gScene205, gLabel205, gGameMode205);
-    logf_("config: auto_bots205=%d", cfg_int("auto_bots205", 8));
+    logf_("config: map_knife035=%d scene=%s label=%s game_mode=%d",
+          g_mapKnife035, gScene035, gLabel035, gGameMode035);
+    {
+      int legacyAuto = cfg_int("auto_bots205", 0);
+      if (legacyAuto != 0)
+        logf_("config: auto_bots205=%d ignored (native room total count is authoritative; use 0/remove)", legacyAuto);
+    }
 
     if (!cfg_bool("enabled", 1)) {
       logf_("master switch OFF (enabled=false) - loaded but idle, nothing will run");

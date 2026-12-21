@@ -1,0 +1,86 @@
+﻿* text=auto
+
+# Unity files
+*.meta -text merge=unityyamlmerge diff
+*.unity -text merge=unityyamlmerge diff
+*.asset -text merge=unityyamlmerge diff
+*.prefab -text merge=unityyamlmerge diff
+*.mat -text merge=unityyamlmerge diff
+*.anim -text merge=unityyamlmerge diff
+*.controller -text merge=unityyamlmerge diff
+*.overrideController -text merge=unityyamlmerge diff
+*.physicMaterial -text merge=unityyamlmerge diff
+*.physicsMaterial2D -text merge=unityyamlmerge diff
+*.playable -text merge=unityyamlmerge diff
+*.mask -text merge=unityyamlmerge diff
+*.brush -text merge=unityyamlmerge diff
+*.flare -text merge=unityyamlmerge diff
+*.fontsettings -text merge=unityyamlmerge diff
+*.guiskin -text merge=unityyamlmerge diff
+*.giparams -text merge=unityyamlmerge diff
+*.renderTexture -text merge=unityyamlmerge diff
+*.spriteatlas -text merge=unityyamlmerge diff
+*.terrainlayer -text merge=unityyamlmerge diff
+*.mixer -text merge=unityyamlmerge diff
+*.shadervariants -text merge=unityyamlmerge diff
+# Image formats
+*.psd -filter -diff -merge -text
+*.jpg -filter -diff -merge -text
+*.png -filter -diff -merge -text
+*.gif -filter -diff -merge -text
+*.bmp -filter -diff -merge -text
+*.tga -filter -diff -merge -text
+*.tiff -filter -diff -merge -text
+*.tif -filter -diff -merge -text
+*.iff -filter -diff -merge -text
+*.pict -filter -diff -merge -text
+*.dds -filter -diff -merge -text
+*.xcf -filter -diff -merge -text
+# Audio formats
+*.mp3 -filter -diff -merge -text
+*.ogg -filter -diff -merge -text
+*.wav -filter -diff -merge -text
+*.aiff -filter -diff -merge -text
+*.aif -filter -diff -merge -text
+*.mod -filter -diff -merge -text
+*.it -filter -diff -merge -text
+*.s3m -filter -diff -merge -text
+*.xm -filter -diff -merge -text
+# Video formats
+*.mov -filter -diff -merge -text
+*.avi -filter -diff -merge -text
+*.asf -filter -diff -merge -text
+*.mpg -filter -diff -merge -text
+*.mpeg -filter -diff -merge -text
+*.mp4 -filter -diff -merge -text
+# 3D formats
+*.fbx -filter -diff -merge -text
+*.obj -filter -diff -merge -text
+*.max -filter -diff -merge -text
+*.blend -filter -diff -merge -text
+*.dae -filter -diff -merge -text
+*.mb -filter -diff -merge -text
+*.ma -filter -diff -merge -text
+*.3ds -filter -diff -merge -text
+*.dfx -filter -diff -merge -text
+*.c4d -filter -diff -merge -text
+*.lwo -filter -diff -merge -text
+*.lwo2 -filter -diff -merge -text
+*.abc -filter -diff -merge -text
+*.3dm -filter -diff -merge -text
+# Build
+*.dll -filter -diff -merge -text
+*.pdb -filter -diff -merge -text
+*.mdb -filter -diff -merge -text
+# Packaging
+*.zip -filter -diff -merge -text
+*.7z -filter -diff -merge -text
+*.gz -filter -diff -merge -text
+*.rar -filter -diff -merge -text
+*.tar -filter -diff -merge -text
+# Collapse Unity-generated files on GitHub
+*.asset linguist-generated
+*.mat linguist-generated
+*.meta linguist-generated
+*.prefab linguist-generated
+*.unity linguist-generated

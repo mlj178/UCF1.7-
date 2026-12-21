@@ -130,7 +130,9 @@ static void bs_dash_box(V3 c, V3 h, float dash, float gap, float w) {
 static float ghost_size(int brush) {
   switch (brush) {
     case 1: return 0.60f;   /* 跳跃点：起点/落点框，比 0.28 的标记框大一圈才看得见 */
-    case 2: return 0.50f;   /* 蹲守点（标记 0.24） */
+    case WP_BRUSH_CROUCH_RED:
+    case WP_BRUSH_CROUCH_BLUE:
+    case WP_BRUSH_CROUCH_NEUTRAL: return 0.50f;   /* 蹲守点红球 / 蓝球 / 黄球（标记 0.24） */
     case 3: return 0.66f;   /* 守卫点（标记 0.32） */
     case 4: return 3.00f;   /* 守卫区：游戏里就是 3 m 的 BoxCollider */
     case 5: return 3.00f;   /* 标签区：make_tag 半径 3.0 m */
@@ -141,7 +143,9 @@ static float ghost_size(int brush) {
 static int ghost_slot(int brush) {
   switch (brush) {
     case 1: return 4;       /* 跳跃 = 青 */
-    case 2: return 1;       /* 蹲守 = 琥珀 */
+    case WP_BRUSH_CROUCH_RED: return CROUCH_BALL_RED;     /* 菜单选红球项 → 预览框红 */
+    case WP_BRUSH_CROUCH_BLUE: return CROUCH_BALL_BLUE;   /* 菜单选蓝球项 → 预览框蓝 */
+    case WP_BRUSH_CROUCH_NEUTRAL: return CROUCH_BALL_NEUTRAL;   /* 菜单选黄球项 → 预览框黄 */
     case 3: return 2;       /* 守卫点 */
     case 4: return 3;       /* 守卫区 */
     case 5: return 6;       /* 标签区 */
@@ -152,6 +156,8 @@ static int ghost_slot(int brush) {
   }
 }
 static int ghost_mesh_key(int brush) {
+  if (brush == WP_BRUSH_CROUCH_BLUE || brush == WP_BRUSH_CROUCH_NEUTRAL)
+    return WP_BRUSH_CROUCH_RED;   /* 红 / 蓝 / 黄蹲守点共用同一个虚线框网格 */
   if (brush < 0 || brush > 5) return 0;
   return brush == 5 ? 4 : brush;   /* 标签区复用守卫区那个 3 m 框 */
 }
@@ -900,7 +906,8 @@ void ghost_tick(void) {
   if (line && ok) ghost_arrow_tick(arrowMode, from, p);
   else ghost_arrow_hide();
   /* 蹲守点 / 守卫点的朝向预览：放之前先看见「人机会朝哪看」（= 相机朝向） */
-  if ((g_wpArm || preview) && brush == 2 && ok)
+  if ((g_wpArm || preview) && (brush == WP_BRUSH_CROUCH_RED || brush == WP_BRUSH_CROUCH_BLUE ||
+                               brush == WP_BRUSH_CROUCH_NEUTRAL))
     ghost_dir_arrow_tick(p, cam_dir_yaw());
   else ghost_dir_arrow_hide();
 
@@ -1202,11 +1209,17 @@ void wp_place(void) {
       g_nedHasA = 0;                            /* 下一次点击重新设起点 */
       break;
     }
-    case 2: {
+    case WP_BRUSH_CROUCH_RED:        /* 菜单选红球项：球红色，team=0 进 SpareList_BL */
+    case WP_BRUSH_CROUCH_BLUE:       /* 菜单选蓝球项：球蓝色，team=1 进 SpareList_GR */
+    case WP_BRUSH_CROUCH_NEUTRAL: {  /* 菜单选黄球项：球黄色，team=2 Neutral；原生名单收进 SpareList_BL */
       float yw = cam_dir_yaw();       /* 朝向 = 相机朝向（放之前虚线框已经画给你看） */
-      if (make_crouch(p, yw))
-        toast_ok("蹲守点已放 (%.1f %.1f %.1f) 朝向 %s", p.x, p.y, p.z, yaw_zh(yw));
-      else toast_bad("蹲守点没放上（看游戏日志）");
+      int ct = crouch_team_of_brush(g_wpBrush);       /* 只决定写入原生组件的 team */
+      int ball = crouch_ball_slot(ct);                /* 球色跟着当前选中的菜单笔刷走 */
+      const char* label = crouch_team_label(ct);
+      const char* mode = g_crouchAlways ? "常驻" : "普通";
+      if (make_crouch(p, yw, ct, ball, g_crouchAlways))
+        toast_ok("蹲守点 %s 已放 (%.1f %.1f %.1f) 朝向 %s · %s", label, p.x, p.y, p.z, yaw_zh(yw), mode);
+      else toast_bad("蹲守点 %s 没放上（看游戏日志）", label);
       break;
     }
     case 3: {
@@ -1259,7 +1272,8 @@ void wp_place(void) {
   /* 2026-11-25：蹲守 / 守卫 / 标签 / 出生点只记在内存里，Ctrl+S 才写文件。
    * 路点 / 跳链由 nav_push 自己 mark（g_dirtyNav），这里只管 marker 这边。 */
   mke_note_add(n0);           /* 标记也能撤销了（蹲守 / 守卫 / 标签 / 出生点） */
-  if (g_wpBrush == 2 || g_wpBrush == 3 || g_wpBrush == 4 || g_wpBrush == 5 ||
+  if (g_wpBrush == WP_BRUSH_CROUCH_RED || g_wpBrush == WP_BRUSH_CROUCH_BLUE || g_wpBrush == WP_BRUSH_CROUCH_NEUTRAL ||
+      g_wpBrush == 3 || g_wpBrush == 4 || g_wpBrush == 5 ||
       g_wpBrush == 9 || g_wpBrush == 10)
     editor_dirty_mk();
   overlay_refresh();

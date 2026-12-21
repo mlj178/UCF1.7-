@@ -302,6 +302,7 @@ void mke_note_add(int first) {
     e.type = mk->type;
     e.p = mk->p; e.aid = mk->aid; e.parent = mk->parent; e.prm = mk->prm;
     e.yaw = mk->yaw;                    /* 蹲守点 / 守卫点：撤销重建时朝向要一起回来 */
+    e.always = mk->always;              /* 蹲守点：普通 / 常驻也要一起回来 */
     mke_push(&e);
   }
 }
@@ -309,9 +310,10 @@ void mke_note_del(const MK* mk, const NAVED* jump) {
   MKE e;
   if (g_mkeMute || !mk) return;
   memset(&e, 0, sizeof e);
-  e.kind = MKE_DEL;
-  e.type = mk->type;
-  e.p = mk->p; e.aid = mk->aid; e.parent = mk->parent; e.prm = mk->prm;
+    e.kind = MKE_DEL;
+    e.type = mk->type;
+    e.p = mk->p; e.aid = mk->aid; e.parent = mk->parent; e.prm = mk->prm;
+    e.always = mk->always;
   if (mk->type == MT_JUMP && jump) {    /* 删跳链时清单里的 jump add 被摘掉了 */
     e.b = jump->b;
     e.jspeed = jump->jspeed; e.jacc = jump->jacc; e.jdir = jump->jdir;
@@ -413,12 +415,10 @@ static int mk_find(int type, const V3* p) {
 }
 /* 重建一个被删掉的标记。返回 1 = 建回来了。 */
 static int mk_recreate(const MKE* e) {
-  int savedTeam = g_team, ok = 0;
+  int ok = 0;
   switch (e->type) {
     case MT_CROUCH:
-      g_team = e->prm ? 1 : 0;
-      ok = make_crouch(e->p, e->yaw);
-      g_team = savedTeam;
+      ok = make_crouch(e->p, e->yaw, e->prm, crouch_ball_slot(e->prm), e->always);
       break;
     case MT_TAG:
       make_tag(e->p, e->prm, 3.0f);
@@ -472,6 +472,7 @@ static int mk_recreate(const MKE* e) {
 }
 void mke_desc(const MKE* e, char* out, int cap) {
   const char* what = "";
+  char whatbuf[96];
   if (!out || cap <= 0) return;
   if (!e) { snprintf(out, (size_t)cap, "（没有可撤销的标记编辑）"); return; }
   if (e->kind == MKE_MOVE) {
@@ -480,7 +481,10 @@ void mke_desc(const MKE* e, char* out, int cap) {
     return;
   }
   switch (e->type) {
-    case MT_CROUCH:   what = "蹲守点"; break;
+    case MT_CROUCH:
+      what = (e->prm == CROUCH_TEAM_GR) ? "蹲守点 蓝球（保卫者）"
+           : (e->prm == CROUCH_TEAM_NT) ? "蹲守点 黄球（中立）" : "蹲守点 红球（潜伏者）";
+      break;
     case MT_NANOPOS:  what = "守卫点"; break;
     case MT_AREA:     what = "守卫区"; break;
     case MT_JUMP:     what = "跳链"; break;
@@ -493,6 +497,10 @@ void mke_desc(const MKE* e, char* out, int cap) {
     case MT_REDBOX:   what = "红箱点位"; break;
     case MT_BLUEBOX:  what = "蓝箱点位"; break;
     default:          what = "标记"; break;
+  }
+  if (e->type == MT_CROUCH && e->always) {
+    snprintf(whatbuf, sizeof whatbuf, "%s·常驻", what);
+    what = whatbuf;
   }
   snprintf(out, (size_t)cap, "%s %s (%.1f %.1f %.1f)",
            e->kind == MKE_ADD ? "加" : "删", what, e->p.x, e->p.y, e->p.z);

@@ -47,12 +47,15 @@ if str(_CORE) not in sys.path:
     sys.path.insert(0, str(_CORE))
 import gamepatch as GP  # noqa: E402
 import ucf_paths as P  # noqa: E402
+import roster_compose as RC  # noqa: E402
 
 PAYLOAD = PROJ / "run" / "payload"
 LOADER_HISTORY = PAYLOAD / "loader_history.json"
 GAMEPATCH = PROJ / "run" / "gamepatch"
+ROSTER_BASE = PAYLOAD / "roster_base" / "globalgamemanagers"
 # 2026-12-05：安装版运行时状态写 HOME（%LOCALAPPDATA%），安装目录只读。
 RUNTIME = Path(P.RUNTIME)
+ROSTER_CACHE = RUNTIME / "roster_composed"
 MANIFEST_DIR = RUNTIME / "deploy"
 BACKUP_ROOT = Path(P.DEPLOY_BACKUP)
 RUNTIME_CFG = RUNTIME / "ucf_mod.json"
@@ -213,10 +216,24 @@ def build_plan(game, include_disabled=False):
         orig_sha256=None, allow_missing=True))
 
     # 2) 游戏本体补丁（run\gamepatch\<包>\patch.json）
+    #    共享 globalgamemanagers 不再由各包各打一份；带 roster 标记的条目统一收集，
+    #    从原始 12 条基线按当前启用地图合成一个名册（低耦合，可各自装卸）。
+    roster_active = []
+    roster_all = []
     for pack in GP.load_packs(GAMEPATCH):
         pack_id = pack.get("id") or Path(pack["_dir"]).name
         enabled = include_disabled or pack_enabled(pack, cfg)
         for entry in pack.get("files") or []:
+            rinfo = entry.get("roster") if isinstance(entry, dict) else None
+            if isinstance(rinfo, dict):
+                scene = str(rinfo.get("contribution") or "").strip()
+                if not scene:
+                    raise ValueError(f"地图包 {pack_id} 的 roster 缺 contribution")
+                item = (int(rinfo.get("order", 1000)), scene)
+                roster_all.append(item)
+                if enabled:
+                    roster_active.append(item)
+                continue
             src = GP.check_source(pack, entry)       # 源缺失 / 哈希不对 -> 抛异常
             orig = GP.orig_of(entry)
             orig_sha = str(orig.get("sha256") or "").lower() or None
@@ -239,6 +256,26 @@ def build_plan(game, include_disabled=False):
                 orig_sha256=orig_sha, orig_file=orig_rel, pack=pack_id,
                 enabled=enabled, allow_missing=(orig_sha is None),
                 replaceable_sha256=(entry.get("replaceable_sha256") or [])))
+    if roster_all:
+        if not ROSTER_BASE.is_file():
+            raise FileNotFoundError(f"公共名册缺原始基线：{ROSTER_BASE}")
+        orig_bytes = ROSTER_BASE.read_bytes()
+        orig_sha = RC.sha_bytes(orig_bytes)
+        desired = RC.compose_contributions(orig_bytes, roster_active)
+        want_sha = RC.sha_bytes(desired)
+        ROSTER_CACHE.mkdir(parents=True, exist_ok=True)
+        cached = ROSTER_CACHE / ("globalgamemanagers-" + want_sha[:16] + ".bin")
+        if (not cached.is_file()) or cached.read_bytes() != desired:
+            tmp = cached.with_suffix(".tmp")
+            tmp.write_bytes(desired)
+            os.replace(tmp, cached)
+        known = RC.all_known_hashes(orig_bytes, roster_all)
+        steps.append(_item(
+            "roster", cached, game, "UnityCrossFire_Data/globalgamemanagers",
+            "公共场景名册：12 条原版 + %d 条启用地图贡献" % len(roster_active),
+            "roster", sha256=want_sha, bytes_=len(desired),
+            orig_sha256=orig_sha, pack="roster-compose", enabled=True,
+            allow_missing=True, replaceable_sha256=sorted(known.keys())))
     return steps
 
 
@@ -626,6 +663,17 @@ def run_uninstall(game, dry_run=False):
             kept.append(item["rel"])
             say(WARN, f"保留 {display_rel(item['rel'])}：没有备份也没有包内原件")
 
+    # 公共名册完全卸载后回到原始 12 条基线，不能留下依赖其他补丁备份的半套名册。
+    roster_items = [it for it in (data.get("items") or []) if it.get("kind") == "roster"]
+    if not dry_run and roster_items and ROSTER_BASE.is_file():
+        base_bytes = ROSTER_BASE.read_bytes()
+        dst = game / "UnityCrossFire_Data" / "globalgamemanagers"
+        if (not dst.is_file()) or sha256_file(dst) != RC.sha_bytes(base_bytes):
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(base_bytes)
+            say(OK, "还原 UnityCrossFire_Data/globalgamemanagers ← 原始 12 条名册基线")
+            if "UnityCrossFire_Data/globalgamemanagers" not in removed:
+                removed.append("UnityCrossFire_Data/globalgamemanagers")
     if not dry_run:
         mpath.unlink(missing_ok=True)
         print(f"\n完成：还原 {len(restored)}，删除 {len(removed)}"
@@ -633,6 +681,96 @@ def run_uninstall(game, dry_run=False):
         if kept:
             for p in kept:
                 print(f"  {WARN} 未处理（哈希被改过或没有原件）：{p}")
+    return 0 if not kept else 1
+
+
+def run_uninstall_pack(game, selector, dry_run=False):
+    r"""只卸载一个地图补丁包，并按剩余启用地图重新合成公共名册。"""
+    game = Path(game)
+    data, mpath = load_manifest(game)
+    if not data:
+        print(f"{BAD} 没有部署清单，无法安全卸载：{mpath}")
+        return 2
+    cfg = runtime_cfg()
+    packs = GP.load_packs(GAMEPATCH)
+    matched = []
+    for pack in packs:
+        pid = pack.get("id") or Path(pack["_dir"]).name
+        if selector == pid or selector == str(pack.get("switch") or "") or pid.startswith(selector):
+            matched.append(pack)
+    if len(matched) != 1:
+        print(f"{BAD} 找不到唯一匹配的补丁包：{selector}（匹配 {len(matched)} 个）")
+        return 2
+    pack = matched[0]
+    pack_id = pack.get("id") or Path(pack["_dir"]).name
+    items = data.get("items") or []
+    selected = [it for it in items if it.get("pack") == pack_id]
+    if not selected:
+        print(f"{BAD} 部署清单里没有已安装的 {pack_id}")
+        return 2
+    print(f"\n按包卸载：{pack_id}（只移除本包贡献，其他地图保留）")
+    removed, restored, kept = [], [], []
+    for it in selected:
+        dst = game / Path(it["rel"])
+        if not dst.is_file():
+            continue
+        got = sha256_file(dst)
+        if got != str(it.get("sha256") or "").lower():
+            kept.append(it["rel"]); continue
+        if dry_run:
+            say("(干跑)", f"处理 {it['rel']}")
+            continue
+        if it.get("orig_sha256"):
+            backup_dir = Path(data["backup_dir"]) if data.get("backup_dir") else None
+            bp = (backup_dir / Path(it["rel"])) if backup_dir else None
+            if bp and bp.is_file():
+                shutil.copy2(bp, dst); restored.append(it["rel"]); say(OK, f"还原 {it['rel']} ← 备份")
+            else:
+                kept.append(it["rel"])
+        else:
+            dst.unlink(); removed.append(it["rel"]); say(OK, f"删除 {it['rel']}（本包新增文件）")
+    # 剩余已安装且启用的地图贡献
+    remaining_packs = {it.get("pack") for it in items if it.get("pack") and it.get("pack") != pack_id and it.get("kind") != "roster"}
+    contrib = []
+    for pk in packs:
+        pid = pk.get("id") or Path(pk["_dir"]).name
+        if pid not in remaining_packs:
+            continue
+        for e in pk.get("files") or []:
+            ri = e.get("roster") if isinstance(e, dict) else None
+            if isinstance(ri, dict) and pack_enabled(pk, cfg):
+                contrib.append((int(ri.get("order", 1000)), str(ri.get("contribution") or "")))
+    orig = ROSTER_BASE.read_bytes()
+    desired = RC.compose_contributions(orig, contrib)
+    dst = game / "UnityCrossFire_Data" / "globalgamemanagers"
+    old_sha = sha256_file(dst) if dst.is_file() else ""
+    new_sha = RC.sha_bytes(desired)
+    if dry_run:
+        say("(干跑)", f"公共名册改为 12+{len(contrib)} 条，sha256={new_sha[:16]}…")
+    else:
+        if old_sha != new_sha:
+            bdir = BACKUP_ROOT / game_id(game) / (time.strftime("%Y%m%d_%H%M%S") + "_uninstall_pack")
+            bdir.mkdir(parents=True, exist_ok=True)
+            if dst.is_file():
+                shutil.copy2(dst, bdir / "globalgamemanagers")
+            dst.write_bytes(desired)
+            say(OK, f"公共名册重新合成为 12+{len(contrib)} 条（不含 {pack_id}）")
+        # 关闭被卸载地图的开关，避免下次部署又装回来；其他地图开关不动
+        sw = str(pack.get("switch") or "")
+        if sw:
+            cfg.setdefault("features", {})[sw] = False
+            RUNTIME_CFG.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            say(OK, f"已关闭开关 features.{sw}")
+        new_items = []
+        for it in items:
+            if it.get("pack") == pack_id:
+                continue
+            if it.get("kind") == "roster":
+                it = dict(it); it["sha256"] = new_sha; it["bytes"] = len(desired)
+            new_items.append(it)
+        data["items"] = new_items; data["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        mpath.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"完成：还原 {len(restored)}，删除 {len(removed)}" + (f"，保留 {len(kept)}" if kept else ""))
     return 0 if not kept else 1
 
 
@@ -677,6 +815,7 @@ def main(argv=None):
     ap.add_argument("--repair", action="store_true", help="哈希相同也强制重拷")
     ap.add_argument("--verify", action="store_true", help="只校验")
     ap.add_argument("--uninstall", action="store_true", help="按部署清单卸载")
+    ap.add_argument("--uninstall-pack", default="", help="只卸载指定地图补丁 id 或开关，并按剩余启用地图重合成名册")
     ap.add_argument("--all-packs", action="store_true", help="连未启用的地图补丁一起铺")
     ap.add_argument("--yes", action="store_true", help="不询问，直接执行")
     ap.add_argument("--allow-cjk", action="store_true", help="允许中文路径")
@@ -718,6 +857,8 @@ def main(argv=None):
 
     print_plan(game, steps)
 
+    if args.uninstall_pack:
+        return run_uninstall_pack(game, args.uninstall_pack, dry_run=args.dry_run)
     if args.uninstall:
         return run_uninstall(game, dry_run=args.dry_run)
     if args.verify:

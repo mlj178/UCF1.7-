@@ -37,7 +37,6 @@ static const COL COL_NMLINK = { 0.20f, 1.00f, 0.35f, 1.0f };  /* green: point <-
 
 static const COL COL_PINK   = { 1.00f, 0.35f, 0.70f, 1.0f };
 
-static const COL COL_GOLD   = { 1.00f, 0.85f, 0.20f, 1.0f };
 
 static const COL COL_GRAY   = { 0.70f, 0.70f, 0.70f, 1.0f };
 
@@ -207,7 +206,7 @@ static const COL* col_of(int slot) {
     case 11: return &COL_AREA;
     case 12: return &COL_CROUCH;
     case 13: return &COL_GRAY;
-    case 14: return &COL_GOLD;
+    case 14: return &COL_CROUCH_NEUTRAL;   /* 蹲守点黄球（中立）；补给箱 / 出生点图层也共用金色槽 */
     case 15: return &COL_NAVM;
     case 16: return &COL_LINKED;
     default: return &COL_WHITE;

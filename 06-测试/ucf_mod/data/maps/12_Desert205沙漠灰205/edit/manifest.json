@@ -5,9 +5,9 @@
   "label": "沙漠灰205",
   "fp": "n0-0000000000000205",
   "created": "2026-12-19 16:10:33",
-  "updated": "2026-12-19 17:15:26",
+  "updated": "2026-12-20 10:20:19",
   "source": "console-grow",
   "grow": true,
   "keep": false,
-  "note": "grow 草稿：从 RF205 迁移后的碰撞网格离线生成 1418 点 / 4572 边；16 个出生点来自源 DAT GameStartPoint，均在主连通分量内"
+  "note": "2.0m 正交四邻域人机点图：3266 点 / 6044 边，全部为2m横纵边（无对角斜边，3D最长2.327m）；16个源出生点全在主连通分量。由 RF205 generate_routes.py --spacing 2.0 --max-edge 2.5 生成；旧1607点图备份于 edit/_backup/nav-regen-20261220-1020。"
 }

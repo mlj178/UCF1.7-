@@ -1,24 +1,24 @@
 {
   "format": "ucf-navgraph",
   "version": 1,
-  "generated": "2026-12-19 17:15:26",
-  "plugin": "RF205 route generator + console grow draft",
+  "generated": "2026-12-20 10:20:19",
+  "plugin": "RF205 route generator (2.0m orthogonal, no diagonals)",
   "map": {
     "name": "level12_Desert205",
     "label": "沙漠灰205",
     "level": "level12",
     "scene": "Desert205",
     "source": "new-map",
-    "origin": "new-map-generated-collision",
-    "node_count": 1418,
-    "edge_count": 4572,
+    "origin": "new-map-generated-collision-orthogonal-2m",
+    "node_count": 3266,
+    "edge_count": 6044,
     "fingerprint": "n0-0000000000000205",
     "native_only": false,
-    "note": "RF205 沙漠灰205 人机路线：从迁移后的真实碰撞网格采样生成 UCF grow 点图（1418 点 / 4572 边）；16 个出生点原样来自源 DAT GameStartPoint，全部在同一连通分量。"
+    "note": "2.0 m 正交四邻域人机点图（3266 点 / 6044 边，水平边长恒 2.0 m，3D 最长 2.327 m）；2026-12-20 按运输船 2 m 原生网格重建，替代 3 m 八邻域旧图。"
   },
   "counts": {
-    "nodes": 1418,
-    "edges": 4572,
+    "nodes": 3266,
+    "edges": 6044,
     "features": 0
   },
   "nodes": [],

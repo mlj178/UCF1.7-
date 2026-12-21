@@ -261,9 +261,14 @@ static unsigned dir_sig(void) {
 /* 建立/刷新方向层的渲染对象（每个点只有一个，不存在批量上限问题） */
 static void dir_draw(void) {
   P mat;
-  int slot = 1;                    /* 方向层只剩蹲守点：红色 */
-  if (g_dirSrc == 1 && g_dirIdx >= 0) slot = (g_mk[g_dirIdx].type == MT_CROUCH) ? 1 : 2;
-  else if (g_dirSrc == 2 && g_dirIdx >= 0) slot = (g_vf[g_dirIdx].kind == K_CROUCH) ? 1 : 2;
+  int slot = CROUCH_BALL_RED;      /* 方向层只剩蹲守点：红 / 蓝 / 黄三个菜单项各用自己的球色槽 */
+  if (g_dirSrc == 1 && g_dirIdx >= 0 && g_dirIdx < g_n) {
+    const MK* m = &g_mk[g_dirIdx];
+    slot = (m->type == MT_CROUCH) ? crouch_ball_slot(m->prm) : 2;
+  } else if (g_dirSrc == 2 && g_dirIdx >= 0 && g_dirIdx < g_vfN) {
+    const VF* v = &g_vf[g_dirIdx];
+    slot = (v->kind == K_CROUCH) ? crouch_ball_slot(v->aux) : 2;
+  }
   if (g_dirGo && !uobj_live(g_dirGo)) { g_dirGo = 0; g_dirMf = g_dirMr = 0; }
   if (g_dirMesh && !uobj_live(g_dirMesh)) g_dirMesh = 0;
   {
@@ -356,14 +361,21 @@ void dir_tick(void) {
   dir_draw();
   {
     char s[128];
-    const char* what = "蹲守点";
+    char what[32];
+    int team = CROUCH_TEAM_BL;
+    const COL* lcol;
+    if (g_dirSrc == 1 && g_dirIdx >= 0 && g_dirIdx < g_n) team = g_mk[g_dirIdx].prm;
+    else if (g_dirSrc == 2 && g_dirIdx >= 0 && g_dirIdx < g_vfN) team = g_vf[g_dirIdx].aux;
+    snprintf(what, sizeof what, "蹲守点 %s", crouch_ball_name(crouch_ball_slot(team)));
+    lcol = (team == CROUCH_TEAM_GR) ? &COL_CROUCH_BLUE
+         : (team == CROUCH_TEAM_NT) ? &COL_CROUCH_NEUTRAL : &COL_CROUCH;   /* 蓝项蓝字 / 红项红字 / 黄项金字 */
     if (unknown)
       snprintf(s, sizeof s, "%s · 朝向未知（读不到 zoomPos）", what);
     else if (g_dirYawN > 1)
       snprintf(s, sizeof s, "%s · 朝向 %s %.0f° · %d 个方向", what, yaw_zh(g_dirYawArr[0]), g_dirYawArr[0], g_dirYawN);
     else
       snprintf(s, sizeof s, "%s · 朝向 %s %.0f°", what, yaw_zh(g_dirYawArr[0]), g_dirYawArr[0]);
-    dir_label_set(s, &COL_CROUCH);
+    dir_label_set(s, lcol);
   }
 }
 

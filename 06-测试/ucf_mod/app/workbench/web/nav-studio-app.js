@@ -30,7 +30,7 @@ window.addEventListener('unhandledrejection', function (e) {
 var COLORS = {
   node_walk: '#9fb0c7', node_block: '#64748b', edge: '#5d7fa3',
   spawn_gr: '#4f8cff', spawn_bl: '#ff5c5c', spawn_neutral: '#8a97a8', supply: '#f59e0b',
-  crouch_bl: '#f5b942', crouch_gr: '#e07b39', jump: '#38d9f5',
+  crouch_bl: '#ff5c5c', crouch_gr: '#4f8cff', crouch_neutral: '#ffd933', jump: '#38d9f5',
   nano_area: '#a78bfa', nano_pos: '#c4b5fd', guard_area: '#7c6bd4', guard: '#8d7fd6',
   tag_region: '#f97316', route: '#3ecf8e', zone: '#a78bfa'
 };
@@ -62,7 +62,7 @@ var LEGACY_LAYERS = { guard_area: 1, guard: 1 };
  *   Bot.Awake(0x10B2CEF0)：IsNanoMode 才加 NanoGuard，否则 CrabStep；gameMode==6 才有 BA_PickUpUpgradeBox
  *   MapManager.GetSpawnPoint(0x10AEB6E0)：team0=SP_BL、team1=SP_GR、其他=SP_Netural */
 var MODE_LAYERS = {
-  '团队模式': ['spawn_bl', 'spawn_gr', 'spawn_neutral', 'crouch_bl', 'crouch_gr', 'jump', 'tag_region'],
+  '团队模式': ['spawn_bl', 'spawn_gr', 'spawn_neutral', 'crouch_bl', 'crouch_gr', 'crouch_neutral', 'jump', 'tag_region'],
   '个人竞技': ['spawn_neutral', 'spawn_bl', 'spawn_gr', 'jump', 'tag_region'],
   '特殊战': ['spawn_bl', 'spawn_gr', 'spawn_neutral', 'jump', 'tag_region'],
   '生化模式': ['spawn_bl', 'spawn_gr', 'nano_area', 'nano_pos', 'jump', 'supply', 'tag_region'],
@@ -71,7 +71,7 @@ var MODE_LAYERS = {
   '终结者模式': ['spawn_bl', 'spawn_gr', 'nano_area', 'nano_pos', 'jump', 'supply', 'tag_region']
 };
 var MODE_NOTES = {
-  '团队模式': '蹲守 BL/GR、双方出生点生效',
+  '团队模式': '蹲守 BL/GR（含中立点）、双方出生点生效',
   '个人竞技': '主要用中立出生点，蹲守不生效',
   '特殊战': '出生点 + 跳跃链路为主，蹲守/守卫区不生效',
   '生化模式': '守卫区/守卫点 + 补给箱生效，蹲守不生效',
@@ -466,12 +466,12 @@ function featKey(f) {
     if (f.aux === 2) return 'spawn_neutral';
     return 'supply';
   }
-  if (f.kind === 'crouch') return f.aux === 0 ? 'crouch_bl' : 'crouch_gr';
+  if (f.kind === 'crouch') return f.aux === 0 ? 'crouch_bl' : (f.aux === 2 ? 'crouch_neutral' : 'crouch_gr');
   return f.kind;
 }
 function featLabel(f) {
   if (f.kind === 'spawn') return SPAWN_LABEL[f.aux] || '出生点';
-  if (f.kind === 'crouch') return f.aux === 0 ? '蹲守 BL' : '蹲守 GR';
+  if (f.kind === 'crouch') return f.aux === 0 ? '蹲守 BL' : (f.aux === 2 ? '蹲守 中立' : '蹲守 GR');
   if (f.kind === 'guard') return '旧守卫点（游戏未使用）';
   if (f.kind === 'guard_area') return '旧守卫区（游戏未使用）';
   return f.name || KIND_LABEL[f.kind] || '';
@@ -504,6 +504,7 @@ function layerDefs() {
     { group: '人机行为点（B 层）', letter: 'C', items: [
       { key: 'crouch_bl', name: '蹲守点 · 幽灵', sub: 'Bot_CrouchPos team=0', color: COLORS.crouch_bl, count: auxCount('crouch', 0), cls: 'Bot_CrouchPos' },
       { key: 'crouch_gr', name: '蹲守点 · 保卫', sub: 'Bot_CrouchPos team=1', color: COLORS.crouch_gr, count: auxCount('crouch', 1), cls: 'Bot_CrouchPos' },
+      { key: 'crouch_neutral', name: '蹲守点 · 中立', sub: 'Bot_CrouchPos team=2 · 与 BL 同名单', color: COLORS.crouch_neutral, count: auxCount('crouch', 2), cls: 'Bot_CrouchPos' },
       { key: 'jump', name: '跳跃链接端点', sub: 'Bot_JumpLink · links[]', color: COLORS.jump, count: (k.jump || 0), cls: 'Bot_JumpLink' }
     ] },
     { group: '区域类（C 层）', letter: 'D', items: [
@@ -1686,7 +1687,7 @@ function layerDetailHtml() {
   else if (it.key === 'spawn_bl') note = 'SP_BL（Team.BlackList / 幽灵）出生点；团队、特殊战、生化类模式使用。';
   else if (it.key === 'spawn_gr') note = 'SP_GR（Team.GlobalRisk / 保卫）出生点；团队、特殊战、生化类模式使用。';
   else if (it.key === 'spawn_neutral') note = 'SP_Netural（中立）出生点；个人竞技主要用它，团队/生化缺 BL/GR 时也会回退借用。';
-  else if (it.key.indexOf('crouch') === 0) note = 'Bot_CrouchPos 静态表，GoCrouchPos 随机取；只有团队模式会给人机加这个 Action。team=0 是幽灵，team=1 是保卫。';
+  else if (it.key.indexOf('crouch') === 0) note = 'Bot_CrouchPos 静态表，GoCrouchPos 随机取；只有团队模式会给人机加这个 Action。team=0 是幽灵，team=1 是保卫，team=2 是中立；中立和幽灵同在 SpareList_BL，不会进 GR 候选池。';
 
   return '' +
     '<div class="dhead"><div class="ddot" style="--c:' + it.color + '"></div>' +
@@ -1763,10 +1764,10 @@ function renderStats() {
 }
 
 function renderLegend() {
-  var keys = ['node_walk', 'node_block', 'spawn_bl', 'spawn_gr', 'spawn_neutral', 'crouch_bl', 'crouch_gr',
+  var keys = ['node_walk', 'node_block', 'spawn_bl', 'spawn_gr', 'spawn_neutral', 'crouch_bl', 'crouch_gr', 'crouch_neutral',
     'jump', 'nano_area', 'nano_pos', 'guard_area', 'guard', 'supply'];
   var names = { node_walk: '可走', node_block: '不可走', spawn_bl: '幽灵出生', spawn_gr: '保卫出生',
-    spawn_neutral: '中立出生', crouch_bl: '蹲守BL', crouch_gr: '蹲守GR', jump: '跳跃',
+    spawn_neutral: '中立出生', crouch_bl: '蹲守BL', crouch_gr: '蹲守GR', crouch_neutral: '蹲守中立', jump: '跳跃',
     nano_area: '守卫区', nano_pos: '守卫点', guard_area: '旧守卫区*', guard: '旧守卫点*', supply: '补给' };
   $('legend').innerHTML = keys.map(function (k) {
     var allowed = modeAllows(k);

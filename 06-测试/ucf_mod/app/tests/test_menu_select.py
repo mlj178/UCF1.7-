@@ -79,7 +79,7 @@ def main():
         check(('"%s"' % label) in items(ed, "MAIN_ITEMS"), "主菜单有「%s」" % label)
     check(count_items(items(ed, "POINT_ITEMS")) == 5, "点图 5 项（4 + 返回）")
     check(count_items(items(ed, "ROUTE_ITEMS")) == 6, "路线 6 项（5 + 返回）")
-    check(count_items(items(ed, "MARKS_ITEMS")) == 10, "标记 10 项（9 + 返回）")
+    check(count_items(items(ed, "MARKS_ITEMS")) == 12, "标记 12 项（11 + 返回，含中立蹲守点）")
     check(count_items(items(ed, "GUARD_ITEMS")) == 10, "守卫区 10 项（9 + 返回）")
     check(count_items(items(ed, "NAV_ITEMS")) == 6, "可走面 6 项（5 + 返回）")
     check(count_items(items(ed, "EDIT_ITEMS")) == 5, "编辑 5 项（4 + 返回）")

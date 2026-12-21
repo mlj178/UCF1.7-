@@ -85,15 +85,21 @@ static const WMI ROUTE_ITEMS[] = {
 };
 
 static const WMI MARKS_ITEMS[] = {
-  { "蹲守点", "5 放置 · 朝向 = 相机", OP_MARK, 2 },
+  /* 蹲守点三个独立条目：球色直接跟所选菜单项走（蓝球项排第一并默认选中，红球第二，黄球中立第三）。
+   * 蓝球写 team=1（保卫者，SpareList_GR）；红球写 team=0（潜伏者 / 幽灵，SpareList_BL）；
+   * 黄球写原生 team=2（Neutral），原生 AddToSpareList 仍把它收进 SpareList_BL。
+   * 列表共 12 行：前 9 项有数字键 1-9；删除标记、梯子没有数字键，用 8/2 或滚轮选。 */
+  { "蹲守点 蓝球（保卫者）", "5 放 · 朝向=相机", OP_MARK, WP_BRUSH_CROUCH_BLUE },
+  { "蹲守点 红球（潜伏者）", "5 放 · 朝向=相机", OP_MARK, WP_BRUSH_CROUCH_RED },
+  { "蹲守点 黄球（中立）", "5 放 · 朝向=相机", OP_MARK, WP_BRUSH_CROUCH_NEUTRAL },
   { "出生点 BL", "5 放置", OP_MARK, 6 },
   { "出生点 GR", "5 放置", OP_MARK, 7 },
   { "出生点 中立", "5 放置", OP_MARK, 8 },
   { "红色升级箱", "5 放置", OP_MARK, 9 },
   { "蓝色升级箱", "5 放置", OP_MARK, 10 },
-  { "梯子", "5 进入 · 新建/调/删", OP_NAV, PG_CLIMB },
   { "蹲守朝向", "按类型选", OP_NAV, PG_CROUCHDIR },
   { "删除标记", "按类型选", OP_NAV, PG_DELMARK },
+  { "梯子", "8/2 选中 · 5 进入建/调/删", OP_NAV, PG_CLIMB },
   { "返回", "", OP_BACK, 0 }
 };
 
@@ -183,7 +189,7 @@ static const WMP PAGES[PG_COUNT] = {
   { MAIN_ITEMS, NITEMS(MAIN_ITEMS), "选中一项，按 5 进入；0 关闭菜单。数字键只移动选中项，不会改数据。" },
   { POINT_ITEMS, NITEMS(POINT_ITEMS), "点图只管点：放点、移点、贴地、删点。连边、接面网、跳链在「路线」页。" },
   { ROUTE_ITEMS, NITEMS(ROUTE_ITEMS), "路线只管线：双向、单向、接面网、跳链、删线。点、移动、贴地在「点图」页。" },
-  { MARKS_ITEMS, NITEMS(MARKS_ITEMS), "蹲守点、出生点、升级箱、梯子都属于标记；标签只删不建。" },
+  { MARKS_ITEMS, NITEMS(MARKS_ITEMS), "蹲守点三个独立条目，球色跟菜单项走：1 蓝球（保卫者，GR）默认选中，2 红球（潜伏者，BL），3 黄球（中立，team=2，与 BL 同名单）；选中后按 5 连续放置。选中任一种蹲守点后按 ← 选普通、→ 选常驻，只影响之后新放的点，每个点分别记住。列表共 12 行：前 9 项按 1-9 直选；删除标记和梯子用 8/2（↑↓ / 滚轮）选中，0 返回。" },
   { GUARD_ITEMS, NITEMS(GUARD_ITEMS), "守卫区连同守卫点、入口、逃跑点在这一页处理。" },
   { NAV_ITEMS, NITEMS(NAV_ITEMS), "补块：5 定第一角、再按 5 落块；按住左键拖也行。←/→ 转 15°（Shift 1°），Ctrl+←/→ 改格距。朝向自动对齐附近补块或面网边。地形起伏大时落块会自动加密格距；加密后还贴不上会拒绝，不落悬空块。落块后画面上出现一圈青色实线网格：那是已经落盘、还没进面网的块，要重进图才生效（当场生效暂时关闭）；面网里真正能走的只有绿色线框。Ctrl+S 只负责落盘。挖面按半径：直接从 navmesh.bin 里删三角形，不碰补块，删完立刻写回文件（写前备份），撤销一步能还原；A* 要重进图才认。" },
   { EDIT_ITEMS, NITEMS(EDIT_ITEMS), "保存是唯一入口，点图 + 标记一起写；不保存就退房间，改动丢弃。" },
@@ -250,6 +256,27 @@ static int menu_birth_count(void) {
   return n;
 }
 
+/* 我们放的蹲守点按原生 team 计数：蓝球=1 GR，红球=0 BL，黄球=2 中立。 */
+static int menu_crouch_team_count(int team) {
+  int i, n = 0;
+  for (i = 0; i < g_n; i++)
+    if (g_mk[i].type == MT_CROUCH && g_mk[i].prm == team) n++;
+  return n;
+}
+static int menu_crouch_always_count(void) {
+  int i, n = 0;
+  for (i = 0; i < g_n; i++)
+    if (g_mk[i].type == MT_CROUCH && g_mk[i].always) n++;
+  return n;
+}
+/* 三个蹲守球色笔刷共用同一套放置逻辑；普通 / 常驻由 g_crouchAlways 单独决定。 */
+static int is_crouch_brush(int b) {
+  return b == WP_BRUSH_CROUCH_RED || b == WP_BRUSH_CROUCH_BLUE || b == WP_BRUSH_CROUCH_NEUTRAL;
+}
+static int is_crouch_item(const WMI* it) {
+  return it && it->op == OP_MARK && is_crouch_brush(it->arg);
+}
+
 static void menu_map_name(char* out, int cap) {
   out[0] = 0;
   editor_map_name(out, cap);
@@ -266,12 +293,65 @@ static int menu_count(void) {
   return PAGES[g_wpMenuSub].count;
 }
 
+/* 置笔刷（只改状态 + 日志；刷新由调用者做）。
+ * 2026-12-20：连续放置中改选另一项也要立刻调用它，否则高亮换了、g_wpBrush 还是旧颜色。 */
+static void brush_assign(int b) {
+  if (b < 0 || b >= WP_BRUSH_N) b = 0;
+  if (g_wpBrush == b && g_wpBrushName[0]) return;
+  g_wpBrush = b;
+  strncpy(g_wpBrushName, brush_name(b), sizeof g_wpBrushName - 1);
+  g_wpBrushName[sizeof g_wpBrushName - 1] = 0;
+  elog("wpmenu: brush=%s", g_wpBrushName);
+}
+
+/* 菜单文本行高（px）。2026-12-20 实机 1920x1171 截图量到每行 18 px（标题 356、首条 392、次条 410…），
+ * 第一行盒顶 = 0.5*H - 230 = 355.5。只用来把鼠标点击落成菜单行。 */
+#define MENU_LINE_H 18.0f
+#define MENU_RECT_X 14.0f
+#define MENU_RECT_Y 30.0f
+#define MENU_RECT_W 560.0f
+#define MENU_RECT_H 400.0f
+/* 鼠标客户端坐标 → 菜单文本行号（0 标题、1 分隔线、2 起是条目）；不在菜单内返回 -1。
+ * 返回值只管“点到哪一行”，真正选中哪一项仍走 menu_select → menu_confirm 同一套逻辑。 */
+static int menu_line_at_click(int cx, int cy, float* outDy) {
+  HWND hwnd = navfix_hwnd();
+  RECT rc;
+  float cw, ch, ux, uy, dx, dy, top;
+  int sw, sh, line;
+  if (outDy) *outDy = -1.0f;
+  if (!hwnd || !g_wpMenuOpen || !g_menu) return -1;
+  if (!GetClientRect(hwnd, &rc)) return -1;
+  cw = (float)(rc.right - rc.left); ch = (float)(rc.bottom - rc.top);
+  if (cw < 8.0f || ch < 8.0f) return -1;
+  sw = ((screen_dim_t)RVA(R_SCREEN_W))(0); sh = ((screen_dim_t)RVA(R_SCREEN_H))(0);
+  if (sw <= 0 || sh <= 0) { sw = (int)cw; sh = (int)ch; }
+  /* lParam 客户端坐标（左上原点）→ Unity 屏幕坐标（左下原点）；窗口缩放时按比例换算到 Screen 像素 */
+  ux = (float)cx * (float)sw / cw;
+  uy = (float)(ch - (float)cy - (float)rc.top) * (float)sh / ch;
+  top = 0.5f * (float)sh + MENU_RECT_Y + 0.5f * MENU_RECT_H;   /* 左列 RectTransform：anchor/pivot y=0.5, y=+30, h=400 */
+  dx = ux - MENU_RECT_X;
+  dy = top - uy;
+  if (outDy) *outDy = dy;
+  if (dx < 0.0f || dx > MENU_RECT_W || dy < 0.0f) return -1;
+  line = (int)(dy / MENU_LINE_H);
+  return line;
+}
+
 static void menu_select(int i) {
   int n = menu_count();
   if (!n) return;
   if (i < 0) i = 0;
   if (i >= n) i = n - 1;
   *menu_sel_ptr() = i;
+  /* 连续放置中也跟着菜单选中的项走：高亮红球那行 -> 下一颗就是红球（不用先按 0 退出再进）。 */
+  if (g_wpArm && g_wpMenuSub == PG_MARKS) {
+    const WMI* it = &PAGES[g_wpMenuSub].items[i];
+    if (it->op == OP_MARK) brush_assign(it->arg);
+    else {
+      g_wpArm = 0;
+      elog("wpmenu: 连续放置中选到非放置项 -> 结束放置");
+    }
+  }
   if (g_wpMenuSub == PG_GUARD && g_areaMoveAid >= 0 && i != G_MOVE) {
     g_areaMoveAid = -1;
     elog("wpmenu: 离开「整体移动」项，取消待移动");
@@ -316,7 +396,14 @@ static void menu_title(char* out, int cap) {
       else if (g_wpArm) s = "路线：跳跃链";
       else s = "路线 › 选动作";
       break;
-    case PG_MARKS: s = g_wpArm ? "标记：连续放置中" : "标记 › 选动作"; break;
+    case PG_MARKS:
+      if (g_wpArm && is_crouch_brush(g_wpBrush)) {
+        snprintf(out, (size_t)cap, "标记：蹲守点 %s·%s 连续放置中",
+                 crouch_team_label(crouch_team_of_brush(g_wpBrush)), g_crouchAlways ? "常驻" : "普通");
+        return;
+      }
+      s = g_wpArm ? "标记：连续放置中" : "标记 › 选动作";
+      break;
     case PG_GUARD: s = "守卫区 › 选动作"; break;
     case PG_NAV:
       if (nmrect_state() == 1) s = "可走面 › 画补块（等第一个角）";
@@ -422,6 +509,9 @@ static void menu_hint(int page, int i, char* out, int cap) {
     }
   } else if (page == PG_POINT && i == 1) {
     snprintf(out, (size_t)cap, "%s", nav_move_active() ? "移动中 · 8/2/4/6" : "5 选中 · 8/2/4/6 平移");
+  } else if (page == PG_MARKS && i >= 0 && i < PAGES[PG_MARKS].count &&
+             is_crouch_item(&PAGES[PG_MARKS].items[i])) {
+    snprintf(out, (size_t)cap, "5 放 · 当前%s · ←普通 →常驻", g_crouchAlways ? "常驻" : "普通");
   } else if (page == PG_GUARD && i == 1) {
     snprintf(out, (size_t)cap, "安全 %d · ←/→ · 5 放", g_nanoSafety);
   } else if (page == PG_NAV) {
@@ -476,8 +566,11 @@ static void menu_summary(int page, char* out, int cap) {
                menu_edge_count(), nav_nodelink_vis_count(), menu_jump_count());
       break;
     case PG_MARKS:
-      snprintf(out, (size_t)cap, "蹲守 %d · 出生 %d · 箱 %d · 标签 %d · 梯子 %d",
-               mt_count(MT_CROUCH), menu_birth_count(), menu_redblue_count(), mt_count(MT_TAG), g_climbN);
+      snprintf(out, (size_t)cap, "蹲守 %d（蓝球 %d / 红球 %d / 黄球 %d · 常驻 %d）· 出生 %d · 箱 %d · 标签 %d · 梯子 %d",
+               mt_count(MT_CROUCH), menu_crouch_team_count(CROUCH_TEAM_GR),
+               menu_crouch_team_count(CROUCH_TEAM_BL), menu_crouch_team_count(CROUCH_TEAM_NT),
+               menu_crouch_always_count(),
+               menu_birth_count(), menu_redblue_count(), mt_count(MT_TAG), g_climbN);
       break;
     case PG_GUARD:
       snprintf(out, (size_t)cap, "守卫区 %d 个 · %s", mt_count(MT_AREA), areas);
@@ -510,16 +603,18 @@ static void menu_summary(int page, char* out, int cap) {
     case PG_CROUCHDIR:
       if (g_dirSrc == 1 && g_dirIdx >= 0 && g_dirIdx < g_n) {
         const MK* m = &g_mk[g_dirIdx];
+        const char* ct = crouch_ball_name(crouch_ball_slot(m->prm));
         if (m->type != MT_CROUCH) {
           snprintf(out, (size_t)cap, "准星：守卫点（方向来自入口）");
         } else if (m->yaw > YAW_NONE + 1.0f) {
-          snprintf(out, (size_t)cap, "当前：蹲守点 #%d · 朝向 %s %.0f°",
-                   g_dirIdx, yaw_zh(m->yaw), m->yaw);
+          snprintf(out, (size_t)cap, "当前：蹲守点 %s #%d · 朝向 %s %.0f°",
+                   ct, g_dirIdx, yaw_zh(m->yaw), m->yaw);
         } else {
-          snprintf(out, (size_t)cap, "当前：蹲守点 #%d · 朝向未知", g_dirIdx);
+          snprintf(out, (size_t)cap, "当前：蹲守点 %s #%d · 朝向未知", ct, g_dirIdx);
         }
       } else if (g_dirSrc == 2) {
-        snprintf(out, (size_t)cap, "准星：原生蹲守点（只读）");
+        snprintf(out, (size_t)cap, "准星：原生蹲守点 %s（只读）",
+                 crouch_ball_name(crouch_ball_slot((g_dirIdx >= 0 && g_dirIdx < g_vfN) ? g_vf[g_dirIdx].aux : 0)));
       } else {
         snprintf(out, (size_t)cap, "准星对着你放的蹲守点");
       }
@@ -529,8 +624,11 @@ static void menu_summary(int page, char* out, int cap) {
                menu_edge_count(), nav_nodelink_vis_count());
       break;
     case PG_DELMARK:
-      snprintf(out, (size_t)cap, "蹲守 %d · 出生 %d · 箱 %d · 标签 %d",
-               mt_count(MT_CROUCH), menu_birth_count(), menu_redblue_count(), mt_count(MT_TAG));
+      snprintf(out, (size_t)cap, "蹲守 %d（蓝球 %d / 红球 %d / 黄球 %d · 常驻 %d）· 出生 %d · 箱 %d · 标签 %d",
+               mt_count(MT_CROUCH), menu_crouch_team_count(CROUCH_TEAM_GR),
+               menu_crouch_team_count(CROUCH_TEAM_BL), menu_crouch_team_count(CROUCH_TEAM_NT),
+               menu_crouch_always_count(),
+               menu_birth_count(), menu_redblue_count(), mt_count(MT_TAG));
       break;
     case PG_CLIMB: {
       CLIMB* c = climb_sel_get();
@@ -678,12 +776,17 @@ void menu_refresh(void) {
   n = PAGES[g_wpMenuSub].count;
   for (i = 0; i < n; i++) {
     int on = (i == menu_sel());
-    int key = (i == n - 1) ? 0 : i + 1;
+    char keybuf[8];
     char left[512], right[320];
+    /* 数字键只有 1-9：前 9 项标 1..9，最后一项返回标 0；夹在中间的无数字键项（标记页
+     * 加入中立蹲点后的删除标记、梯子）标「-」，用 8/2 / ↑↓ / 滚轮选中。 */
+    if (i == n - 1) snprintf(keybuf, sizeof keybuf, "0");
+    else if (i < 9) snprintf(keybuf, sizeof keybuf, "%d", i + 1);
+    else snprintf(keybuf, sizeof keybuf, "-");
     menu_label(g_wpMenuSub, i, lab, sizeof lab);
     menu_hint(g_wpMenuSub, i, hint, sizeof hint);
-    snprintf(left, sizeof left, "%s%s%d  %s%s",
-             on ? MENU_HI_ON : "", on ? "> " : "  ", key, lab, on ? MENU_HI_OFF : "");
+    snprintf(left, sizeof left, "%s%s%-2s %s%s",
+             on ? MENU_HI_ON : "", on ? "> " : "  ", keybuf, lab, on ? MENU_HI_OFF : "");
     snprintf(right, sizeof right, "%s%s%s",
              on ? MENU_HI_ON : "", hint, on ? MENU_HI_OFF : "");
     add_pair(s, s2, sizeof s, sizeof s2, &off, &off2, left, right);
@@ -701,7 +804,7 @@ void menu_refresh(void) {
     add_block_dim(s, s2, sizeof s, sizeof s2, &off, &off2, hintline);
   }
 
-  snprintf(foot, sizeof foot, "%s小键盘 5 / Enter 执行 · 0 返回 · 8/2 选择 · F2 关%s",
+  snprintf(foot, sizeof foot, "%s小键盘 5 / Enter 执行 · 0 返回 · 1-9 直选 · 8/2 选择 · F2 关%s",
            MENU_DIM_ON, MENU_DIM_OFF);
   add_pair(s, s2, sizeof s, sizeof s2, &off, &off2, foot, "");
 
@@ -1153,7 +1256,14 @@ static void menu_move(int delta) {
 int brush_from_name(const char* name) {
   if (!name) return 0;
   if (!strcmp(name, "jump")) return 1;
-  if (!strcmp(name, "crouch")) return 2;
+  /* 蹲守点笔刷按球色命名：crouch_red / crouch_blue；老配置里的 crouch / crouch_bl / crouch_gr 继续认 */
+  if (!strcmp(name, "crouch_red") || !strcmp(name, "crouchred") || !strcmp(name, "crouch_bl") ||
+      !strcmp(name, "crouchbl") || !strcmp(name, "crouch")) return WP_BRUSH_CROUCH_RED;
+  if (!strcmp(name, "crouch_blue") || !strcmp(name, "crouchblue") || !strcmp(name, "crouch_gr") ||
+      !strcmp(name, "crouchgr")) return WP_BRUSH_CROUCH_BLUE;
+  if (!strcmp(name, "crouch_neutral") || !strcmp(name, "crouchneutral") ||
+      !strcmp(name, "crouch_nt") || !strcmp(name, "crouchnt") ||
+      !strcmp(name, "crouch_yellow") || !strcmp(name, "crouchyellow")) return WP_BRUSH_CROUCH_NEUTRAL;
   if (!strcmp(name, "guard")) return 3;
   if (!strcmp(name, "area")) return 4;
   if (!strcmp(name, "tag")) return 5;
@@ -1167,18 +1277,14 @@ int brush_from_name(const char* name) {
 }
 
 static const char* brush_name(int b) {
-  static const char* n[WP_BRUSH_N] = { "normal", "jump", "crouch", "guard", "area", "tag",
+  static const char* n[WP_BRUSH_N] = { "normal", "jump", "crouch_red", "guard", "area", "tag",
                                        "spawn_bl", "spawn_gr", "spawn_nt",
-                                       "redbox", "bluebox" };
+                                       "redbox", "bluebox", "crouch_blue", "crouch_neutral" };
   return (b >= 0 && b < WP_BRUSH_N) ? n[b] : "normal";
 }
 
 void set_brush(int b) {
-  if (b < 0 || b >= WP_BRUSH_N) b = 0;
-  g_wpBrush = b;
-  strncpy(g_wpBrushName, brush_name(b), sizeof g_wpBrushName - 1);
-  g_wpBrushName[sizeof g_wpBrushName - 1] = 0;
-  elog("wpmenu: brush=%s", g_wpBrushName);
+  brush_assign(b);
   menu_refresh();
 }
 
@@ -1224,6 +1330,24 @@ int editor_menu_key(unsigned vk, int ext) {
       toast_bad("Delete 只在删除页生效");
     menu_refresh();
     return 1;
+  }
+
+  /* 标记页：选中任一蹲守项时，← 选普通、→ 选常驻。只改之后新放点的默认值，
+   * 已放的点各自保留原模式；连续放置中也能直接切，不中断当前笔刷。 */
+  if (g_wpMenuSub == PG_MARKS && (vk == VK_LEFT || vk == VK_RIGHT)) {
+    int i = menu_sel();
+    if (i >= 0 && i < PAGES[PG_MARKS].count && is_crouch_item(&PAGES[PG_MARKS].items[i])) {
+      int want = (vk == VK_RIGHT) ? 1 : 0;
+      if (g_crouchAlways != want) {
+        g_crouchAlways = want;
+        editor_dirty_mk();
+        elog("wpmenu: 新建蹲守点模式 -> %s（always=%d）", want ? "常驻" : "普通", want);
+      }
+      toast_ok("新建蹲守点：%s（%s）", want ? "常驻" : "普通",
+               want ? "有敌人也不因遇敌结束蹲守" : "有敌人目标时结束蹲守");
+      menu_refresh();
+      return 1;
+    }
   }
 
   if (g_wpMenuSub == PG_CROUCHDIR && (vk == VK_LEFT || vk == VK_RIGHT)) {
@@ -1283,11 +1407,32 @@ int editor_menu_key(unsigned vk, int ext) {
 
 void editor_on_key_plain(unsigned vk) { (void)editor_menu_key(vk, 0); }
 
-int editor_on_mouse(int btn) {
+int editor_on_mouse(int btn, int cx, int cy) {
   if (ucf_user_mode()) return 0;
   if (g_wpMenuOpen) {
     if (nmrect_mouse(btn)) return 1;
-    if (btn == 1) menu_confirm();
+    if (btn == 1) {
+      float dy = -1.0f;
+      int line = menu_line_at_click(cx, cy, &dy);
+      if (line >= 2) {
+        int row = line - 2;
+        int n = menu_count();
+        if (row >= 0 && row < n) {
+          int wasArm = g_wpArm, prev = menu_sel();
+          const WMI* it = &PAGES[g_wpMenuSub].items[row];
+          /* 连续放置中点到另一项蹲守笔刷：只切球色/笔刷，不把这次点击当成放点 */
+          int switch_only = (wasArm && row != prev && g_wpMenuSub == PG_MARKS && it->op == OP_MARK);
+          elog("wpmenu: click line=%d dy=%.1f -> row=%d %s%s", line, dy, row, it->label,
+               switch_only ? "（切笔刷）" : "");
+          menu_select(row);
+          if (!switch_only) menu_confirm();
+          menu_refresh();
+          return 1;
+        }
+      }
+      if (line >= 0) elog("wpmenu: click at (%d,%d) line=%d dy=%.1f（不在条目行）", cx, cy, line, dy);
+      menu_confirm();
+    }
     else if (btn == 2) menu_back();
     return 1;
   }

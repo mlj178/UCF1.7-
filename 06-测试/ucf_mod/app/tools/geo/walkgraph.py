@@ -6,7 +6,7 @@ r"""walkgraph.py - 手动走图采点（walk_graph.txt）的离线统计 / 导�
         N <id> <x> <y> <z>        y = 地面高度（米）
         E <a> <b> <walk|ray>      无向边，a < b
 输出  stats    节点 / 边 / 连通块 / 分层 / bbox
-      export   点图包（node add / edge add，可自动按 map.json 校准 Y_FIX，可合并现有包，8192 行上限）
+      export   点图包（node add / edge add，可自动按 map.json 校准 Y_FIX，可合并并压缩现有包，编辑行上限与插件 NAV_ED_MAX 同步）
       json     给三维查看器
 
 跑法：
@@ -24,8 +24,9 @@ import sys
 Y_FIX = 1.48
 #: 节点判重半径，和插件 nav_find 的吸附半径一致
 NODE_GAP = 0.35
-#: 点图包编辑行上限（src/ucf.h NAV_ED_MAX）
-EDIT_CAP = 8192
+#: 点图包编辑行上限（src/ucf.h NAV_ED_MAX）。2026-12-19：8192 只够沙漠灰第一段，
+#: 第二段累计到 8214 条就整体拒绝。插件和导出器一起放宽到 65536，测试核对两边一致。
+EDIT_CAP = 65536
 KINDS = ("walk", "ray")
 
 
@@ -255,28 +256,46 @@ def _ekey(a, b):
 
 
 def read_pack(path):
-    r"""读现有 grow 包：保留原行，取出 node add 坐标和已有边，数编辑行。"""
+    r"""读现有包并压成规范形式：头 / grow / keep / 其他指令原样保留，node add 去重，
+    无向 edge add 每对只留一行。
+
+    插件对 `edge add A B` 会同时建 A<->B 两个方向；旧版 walkgraph 每对又写了一来一回
+    两行，反向那行每次都被插件判重（日志「edge add 是重复行」）。原样保留这些重复行，
+    每装一段，文件就白涨一倍边行，最后把固定上限撑爆。这里去掉的只是对插件完全等价的
+    重复行，节点顺序、第一条边、其他命令都不变。"""
     lines = []
     nodes = []
     edges = set()
+    seen_nodes = set()
     edits = 0
     with open(path, "r", encoding="utf-8", errors="replace") as f:
         for line in f:
             s = line.rstrip("\n\r")
-            lines.append(s)
             t = s.strip()
             if t.startswith("node add "):
                 p = _pack_node(t)
                 if p is not None:
+                    key = _pkey(p)
+                    if key in seen_nodes:
+                        continue
+                    seen_nodes.add(key)
                     nodes.append(p)
+                lines.append(s)
                 edits += 1
             elif t.startswith("edge add "):
                 e = _pack_edge(t)
                 if e is not None:
-                    edges.add(_ekey(e[0], e[1]))
+                    key = _ekey(e[0], e[1])
+                    if key in edges:
+                        continue
+                    edges.add(key)
+                lines.append(s)
                 edits += 1
             elif t.startswith("jump add "):
+                lines.append(s)
                 edits += 1
+            else:
+                lines.append(s)
     return lines, nodes, edges, edits
 
 
@@ -377,8 +396,9 @@ def build_pack(g, fp="auto", merge_path="", cap=EDIT_CAP, y_fix=Y_FIX):
         if key in existing_edges or key in new_edge_set:
             continue
         new_edge_set.add(key)
+        # 一条无向边只写一行：插件对 edge add 默认 dir=0，会同时连双向。
+        # 旧版把 A->B / B->A 都写出来，后一行必是重复行，还会随每次安装累积。
         new_edges.append("edge add %.3f %.3f %.3f %.3f %.3f %.3f" % (qa + qb))
-        new_edges.append("edge add %.3f %.3f %.3f %.3f %.3f %.3f" % (qb + qa))
 
     total = edits + len(new_nodes) + len(new_edges)
     if total > cap:
@@ -435,7 +455,7 @@ def cmd_export(args):
         os.makedirs(d, exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(r["lines"]) + "\n")
-    print("新增节点 %d · 新增边行 %d · 包内编辑 %d / %d"
+    print("新增节点 %d · 新增无向边行 %d · 包内编辑 %d / %d"
           % (r["new_nodes"], r["new_edges"], r["edits"], args.cap))
     print("写出 %s（%d 行，%.1f KB）"
           % (out, len(r["lines"]), os.path.getsize(out) / 1024.0))

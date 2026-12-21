@@ -921,6 +921,7 @@ int nav_save(void) {
 static void nav_edit_load(const char* path) {
   FILE* f = fopen(path, "r");
   char line[256];
+  int overflow = 0;
   g_nedN = 0;
   g_redoN = 0;
   g_cjN = 0;                 /* 换图 / 重载清单：节点指针全变了，蹲跳表作废重登记 */
@@ -1019,11 +1020,15 @@ static void nav_edit_load(const char* path) {
       continue;
     }
     if (g_nedN < NAV_ED_MAX) g_ned[g_nedN++] = e;
+    else overflow++;
   }
   fclose(f);
   if (g_nedKeep) g_nedBlank = 0;   /* keep 与 blank 互斥：残留的 blank/grow 行不能把它降级 */
   elog("naved: loaded %d edits from %s%s%s", g_nedN, path,
        g_nedBlank ? " (blank base)" : "", g_nedKeep ? " [keep native]" : "");
+  if (overflow)
+    elog("naved: WARNING 编辑清单超出容量 %d，后 %d 条没有载入（导出包与插件上限需同步）",
+         NAV_ED_MAX, overflow);
 }
 /* 按 dir 只改一个方向（0 双向 / 1 A->B / 2 B->A）。
  * 返回值：有没有真的改到连接。 */

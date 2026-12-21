@@ -82,6 +82,7 @@ int add_mk(int type, V3 p, int aid, int parent, int prm, P go, P comp, P vis) {
   m = &g_mk[g_n];
   m->type = type; m->p = p; m->aid = aid; m->parent = parent; m->prm = prm;
   m->yaw = YAW_NONE;      /* 有朝向的类型由 make_* 自己填（蹲守点 / 守卫点） */
+  m->always = 0;          /* 蹲守点由 make_crouch 按菜单选择填；其他类型保持 0 */
   m->go = go; m->comp = comp; m->vis = vis;
   g_n++;
   /* 新点的球也要按当前两个开关摆好：Ctrl+V 关着时建点不能在场景里冒出一个球。
@@ -152,25 +153,60 @@ int read_zoom(P comp, const V3* p, float* out, int cap) {
   return k;
 }
 
-int make_crouch(V3 p, float yaw) {
+/* 原生 Team：0=BL（潜伏者 / 幽灵）、1=GR（保卫者）、2=Neutral（中立）。
+ * 球色是编辑器可视化：红 / 蓝 / 黄；中立写原生 team=2，不另造阵营。 */
+int crouch_ball_slot(int team) {
+  if (team == CROUCH_TEAM_GR) return CROUCH_BALL_BLUE;
+  if (team == CROUCH_TEAM_NT) return CROUCH_BALL_NEUTRAL;
+  return CROUCH_BALL_RED;
+}
+int crouch_team_of_brush(int brush) {
+  if (brush == WP_BRUSH_CROUCH_BLUE) return CROUCH_TEAM_GR;
+  if (brush == WP_BRUSH_CROUCH_NEUTRAL) return CROUCH_TEAM_NT;
+  return CROUCH_TEAM_BL;
+}
+const char* crouch_ball_name(int ball_slot) {
+  if (ball_slot == CROUCH_BALL_BLUE) return "蓝球";
+  if (ball_slot == CROUCH_BALL_NEUTRAL) return "黄球";
+  return "红球";
+}
+const char* crouch_team_label(int team) {
+  if (team == CROUCH_TEAM_GR) return "蓝球（保卫者）";
+  if (team == CROUCH_TEAM_NT) return "黄球（中立）";
+  return "红球（潜伏者）";
+}
+
+int make_crouch(V3 p, float yaw, int team, int ball_slot, int always) {
   P go, comp;
+  if (team < CROUCH_TEAM_BL || team > CROUCH_TEAM_NT) team = CROUCH_TEAM_BL;   /* 只接受原生 0/1/2 */
+  if (ball_slot != CROUCH_BALL_RED && ball_slot != CROUCH_BALL_BLUE && ball_slot != CROUCH_BALL_NEUTRAL)
+    ball_slot = CROUCH_BALL_RED;   /* 球色只认红 / 蓝 / 黄三档 */
+  always = always ? 1 : 0;
   go = new_go("UCF_CrouchPos");
   if (!go) return 0;
   UCF_SET_ACTIVE(go, 0, 0);
   comp = ((addcomp_t)RVA(R_ADDCOMP))(go, g_crouchType, 0);
   if (!comp) { elog("crouch: AddComponent failed"); return 0; }
-  *(int*)((char*)comp + 0x0C) = g_team;
+  /* team 要在激活对象（触发 Awake → AddToSpareList）之前写：Awake 按它收进
+   * SpareList_BL（0）或 SpareList_GR（1），写晚了人机两边都抽不到。 */
+  *(int*)((char*)comp + 0x0C) = team;
+  *(unsigned char*)((char*)comp + 0x21) = (unsigned char)always;   /* 原生 Bot_CrouchPos.always：普通 0 / 常驻 1 */
   ((set_pos_t)RVA(R_SET_POS))(get_tr(go), p, 0);
   UCF_SET_ACTIVE(go, 1, 0);
-  if (!add_mk(1, p, -1, -1, g_team, go, comp, spawn_vis(p, 0.24f, 1))) return 0;
+  /* 标记球颜色用调用方传来的球色槽：菜单选红球就红（槽 1），选蓝球就蓝（槽 11）。
+   * team 只写给游戏名单，不参与这里选色。 */
+  if (!add_mk(1, p, -1, -1, team, go, comp, spawn_vis(p, 0.24f, ball_slot))) return 0;
   g_mk[g_n - 1].yaw = yaw;
+  g_mk[g_n - 1].always = always;
   /* 2026-11-27：以前这里不写 zoomPos（null）→ 人机在这个点蹲下后「朝哪架枪」是未定义的。
    * 现在按放置时的相机朝向写一个世界目标点（见文件顶部 zoomPos 说明）。 */
   if (yaw > YAW_NONE + 1.0f && write_zoom(comp, &p, yaw))
     elog("crouch: 朝向 %.0f°（%s）→ zoomPos = p + %.0f m", yaw, yaw_zh(yaw), DIR_RANGE);
   else
     elog("crouch: 朝向未知（不写 zoomPos，人机朝向未定义）");
-  elog("crouch #%d at %.2f %.2f %.2f team=%d type=%s", g_n, p.x, p.y, p.z, g_team,
+  elog("crouch #%d at %.2f %.2f %.2f team=%d(%s) ball=%s(slot %d) always=%d(%s) type=%s", g_n, p.x, p.y, p.z, team,
+       team == CROUCH_TEAM_GR ? "GR" : (team == CROUCH_TEAM_NT ? "NT" : "BL"),
+       crouch_ball_name(ball_slot), ball_slot, always, always ? "常驻" : "普通",
        comp ? type_name(*(P*)comp) : "?");
   overlay_refresh();
   return 1;
@@ -2023,7 +2059,7 @@ int save_file(void) {
   for (i = 0; i < CLIMB_MAX; i++) if (g_climb[i].refGo) c10++;
   fprintf(f, "# ucf_mod markers v1  crouch=%d nanopos=%d area=%d tag=%d entrance=%d escape=%d spawnadd=%d spawndel=%d redbox=%d bluebox=%d climb=%d\n",
           c1, c2, c3, c5, c6, c7, sa, sd, c8, c9, c10);
-  fprintf(f, "# crouch <team> <x> <y> <z> [yaw]        yaw = 朝向(度,0=北,90=东)，未知则省略\n");
+  fprintf(f, "# crouch <team 0BL/1GR/2中立> <x> <y> <z> [yaw] [always]   yaw 未知省略；always 省略=0普通，1=常驻\n");
   fprintf(f, "# area <scale*10> <x> <y> <z> [aid]\n");
   fprintf(f, "# nanopos <areaId> <x> <y> <z> <safety>   守卫点不再写 yaw（方向由 entrance 决定）\n");
   fprintf(f, "# entrance <areaId> <x> <y> <z>   守卫区观察方向（并进每个守卫点的 zoomPos）\n");
@@ -2034,14 +2070,20 @@ int save_file(void) {
   fprintf(f, "# bluebox <x> <y> <z>\n");
   fprintf(f, "# climb <x> <y> <z> <yaw> <width> <height> <depth> <step> <flags>\n");
   fprintf(f, "# nano_safety %d   新建守卫点的默认安全等级（0~3，菜单里选）\n", g_nanoSafety);
+  fprintf(f, "# crouch_always %d   新建蹲守点的默认模式（0普通/1常驻，选中蹲守项按 ←/→ 选）\n", g_crouchAlways ? 1 : 0);
   for (i = 0; i < g_n; i++) {
     MK* m = &g_mk[i];
     if (m->type == 1) {
-      /* 第 5 列 = 朝向（度，0=北）。未知就不写，保持老格式（旧版插件照样能读） */
-      if (m->yaw > YAW_NONE + 1.0f)
+      /* 第 5 列 = 朝向（度，0=北）；第 6 列可选 always（1=常驻，普通省略）。
+       * 普通点保持老格式，旧版插件照样能读；常驻且朝向未知时用 YAW_NONE 占位。 */
+      if (m->always) {
+        float yaw = (m->yaw > YAW_NONE + 1.0f) ? m->yaw : YAW_NONE;
+        fprintf(f, "crouch %d %.3f %.3f %.3f %.1f 1\n", m->prm, m->p.x, m->p.y, m->p.z, yaw);
+      } else if (m->yaw > YAW_NONE + 1.0f) {
         fprintf(f, "crouch %d %.3f %.3f %.3f %.1f\n", m->prm, m->p.x, m->p.y, m->p.z, m->yaw);
-      else
+      } else {
         fprintf(f, "crouch %d %.3f %.3f %.3f\n", m->prm, m->p.x, m->p.y, m->p.z);
+      }
     }
     /* 2026-11-25：area 行补上 aid。以前靠「建的顺序」推 aid，删过区再进图，
      * nanopos 的 areaId 就对不上了（点位静默丢失）。旧文件只有 4 列，照样能读。 */
@@ -2139,9 +2181,13 @@ int load_file(void) {
   while (fgets(line, sizeof(line), f)) {
     float x, y, z, yaw = YAW_NONE;      /* yaw：crouch / nanopos 的可选朝向列 */
     float cw, ch, cd, cstep;
-    int a, b, cflags;
+    int a, b, cflags, al = 0;
     if (sscanf(line, "# nano_safety %d", &a) == 1) {
       g_nanoSafety = (a >= 0 && a <= 3) ? a : 3;
+      continue;
+    }
+    if (sscanf(line, "# crouch_always %d", &a) == 1) {
+      g_crouchAlways = a ? 1 : 0;
       continue;
     }
     if (line[0] == '#' || line[0] == '\n' || line[0] == '\r') continue;
@@ -2172,13 +2218,11 @@ int load_file(void) {
     } else if (sscanf(line, "bluebox %f %f %f", &x, &y, &z) == 3) {
       V3 p; p.x = x; p.y = y; p.z = z;
       if (make_box(1, p)) made++;
-    } else if (sscanf(line, "crouch %d %f %f %f %f", &a, &x, &y, &z, &yaw) >= 4) {
+    } else if (sscanf(line, "crouch %d %f %f %f %f %d", &a, &x, &y, &z, &yaw, &al) >= 4) {
       V3 p; p.x = x; p.y = y; p.z = z;
-      /* 文件里的队伍列要生效：make_crouch 用的是 g_team，临时切过去再还原 */
-      int savedTeam = g_team;
-      g_team = a ? 1 : 0;
-      if (make_crouch(p, yaw)) made++;
-      g_team = savedTeam;
+      /* 存档存原生 team：0=BL（红球）/ 1=GR（蓝球）/ 2=Neutral（黄球）；
+       * 第 6 列 always 省略或 0 = 普通，1 = 常驻；老文件 0/1 与无 always 原义不变。 */
+      if (make_crouch(p, yaw, a, crouch_ball_slot(a), al ? 1 : 0)) made++;
     } else if (sscanf(line, "tag %d %f %f %f", &a, &x, &y, &z) == 4) {
       V3 p; p.x = x; p.y = y; p.z = z;
       make_tag(p, a, 3.0f);

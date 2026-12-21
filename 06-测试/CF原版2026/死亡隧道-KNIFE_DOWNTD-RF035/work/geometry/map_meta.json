@@ -1,0 +1,2843 @@
+{
+  "source": {
+    "RF035.REZ": {
+      "bytes": 2981834,
+      "sha256": "4695b927e3dcd65c8ca8589f18e18392ac07fa43773f303f86002442dae4a8bc"
+    },
+    "KNIFE_DOWNTD.DAT": {
+      "bytes": 2981588,
+      "md5": "765af2950889e635a16463ac1d18c49b",
+      "sha256": "3ab6eecf06642dd230ae17e55fde68394c36570d5242d37502077fd97edc16b6"
+    }
+  },
+  "dat_version": 85,
+  "header_offsets": [
+    249311,
+    292696,
+    292700,
+    404390,
+    404398,
+    404406
+  ],
+  "render_pos": 404406,
+  "object_block": {
+    "start": 249311,
+    "end": 292696,
+    "count": 95,
+    "extra": 542
+  },
+  "raw_bounds_normal15": {
+    "min": [
+      -2648.123291015625,
+      -10000.0,
+      -2741.3759765625
+    ],
+    "max": [
+      2700.123779296875,
+      9880.0,
+      2689.376708984375
+    ],
+    "size": [
+      5348.2470703125,
+      19880.0,
+      5430.752685546875
+    ]
+  },
+  "unity_bounds": {
+    "min": [
+      -26.741235,
+      0.0,
+      -27.153763
+    ],
+    "max": [
+      26.741235,
+      198.8,
+      27.153763
+    ],
+    "size": [
+      53.48247,
+      198.8,
+      54.307526
+    ]
+  },
+  "scale": 0.01,
+  "raw_center_x": 26.000244140625,
+  "raw_min_y": -10000.0,
+  "raw_center_z": -25.9996337890625,
+  "node_counts": [
+    {
+      "index": 0,
+      "name": "RenderNode 1",
+      "vertices": 296,
+      "triangles": 152,
+      "sections": 5
+    },
+    {
+      "index": 1,
+      "name": "RenderNode 2",
+      "vertices": 148,
+      "triangles": 76,
+      "sections": 2
+    },
+    {
+      "index": 2,
+      "name": "RenderNode 3",
+      "vertices": 1104,
+      "triangles": 612,
+      "sections": 19
+    },
+    {
+      "index": 3,
+      "name": "RenderNode 4",
+      "vertices": 3308,
+      "triangles": 1820,
+      "sections": 23
+    },
+    {
+      "index": 4,
+      "name": "RenderNode 5",
+      "vertices": 3533,
+      "triangles": 1947,
+      "sections": 23
+    },
+    {
+      "index": 5,
+      "name": "RenderNode 6",
+      "vertices": 3336,
+      "triangles": 1592,
+      "sections": 6
+    },
+    {
+      "index": 6,
+      "name": "RenderNode 7",
+      "vertices": 148,
+      "triangles": 76,
+      "sections": 4
+    },
+    {
+      "index": 7,
+      "name": "RenderNode 8",
+      "vertices": 3336,
+      "triangles": 1592,
+      "sections": 6
+    },
+    {
+      "index": 8,
+      "name": "RenderNode 9",
+      "vertices": 628,
+      "triangles": 348,
+      "sections": 12
+    },
+    {
+      "index": 9,
+      "name": "RenderNode 10",
+      "vertices": 313,
+      "triangles": 163,
+      "sections": 12
+    },
+    {
+      "index": 10,
+      "name": "RenderNode 11",
+      "vertices": 1846,
+      "triangles": 949,
+      "sections": 15
+    },
+    {
+      "index": 11,
+      "name": "RenderNode 12",
+      "vertices": 2057,
+      "triangles": 1063,
+      "sections": 17
+    },
+    {
+      "index": 12,
+      "name": "RenderNode 13",
+      "vertices": 295,
+      "triangles": 153,
+      "sections": 11
+    },
+    {
+      "index": 13,
+      "name": "RenderNode 14",
+      "vertices": 1892,
+      "triangles": 975,
+      "sections": 16
+    },
+    {
+      "index": 14,
+      "name": "RenderNode 15",
+      "vertices": 2061,
+      "triangles": 1061,
+      "sections": 16
+    },
+    {
+      "index": 15,
+      "name": "WorldModel0 #1",
+      "vertices": 88,
+      "triangles": 48,
+      "sections": 1
+    },
+    {
+      "index": 16,
+      "name": "CNullObject0 #1",
+      "vertices": 54,
+      "triangles": 24,
+      "sections": 2
+    },
+    {
+      "index": 17,
+      "name": "Sky1100.DemoSkyWorldModel0 #1",
+      "vertices": 25,
+      "triangles": 12,
+      "sections": 6
+    },
+    {
+      "index": 18,
+      "name": "CSubGravityZone13 #1",
+      "vertices": 30,
+      "triangles": 12,
+      "sections": 1
+    }
+  ],
+  "spawns": [
+    {
+      "index": 0,
+      "name": "GameStartPoint0",
+      "position": [
+        7.901674,
+        184.41,
+        9.458756
+      ],
+      "raw_position": [
+        816.1676635742188,
+        8441.0,
+        919.8759765625
+      ],
+      "raw_yaw_rad": -2.879793882369995,
+      "unity_yaw_deg": -165.0,
+      "side": "pos_z"
+    },
+    {
+      "index": 1,
+      "name": "GameStartPoint1",
+      "position": [
+        -3.461335,
+        184.41,
+        -11.270159
+      ],
+      "raw_position": [
+        -320.13330078125,
+        8441.0,
+        -1153.0155029296875
+      ],
+      "raw_yaw_rad": 0.0,
+      "unity_yaw_deg": 0.0,
+      "side": "neg_z"
+    },
+    {
+      "index": 2,
+      "name": "GameStartPoint2",
+      "position": [
+        6.094607,
+        184.41,
+        10.088356
+      ],
+      "raw_position": [
+        635.4609375,
+        8441.0,
+        982.8359375
+      ],
+      "raw_yaw_rad": -2.8797929286956787,
+      "unity_yaw_deg": -165.0,
+      "side": "pos_z"
+    },
+    {
+      "index": 3,
+      "name": "GameStartPoint3",
+      "position": [
+        1.388331,
+        184.41,
+        -12.088105
+      ],
+      "raw_position": [
+        164.8332977294922,
+        8441.0,
+        -1234.8101806640625
+      ],
+      "raw_yaw_rad": -9.999999974752427e-07,
+      "unity_yaw_deg": -0.0001,
+      "side": "neg_z"
+    },
+    {
+      "index": 4,
+      "name": "GameStartPoint4",
+      "position": [
+        -7.587213,
+        184.41,
+        9.117207
+      ],
+      "raw_position": [
+        -732.7210693359375,
+        8441.0,
+        885.7210693359375
+      ],
+      "raw_yaw_rad": 3.141592025756836,
+      "unity_yaw_deg": 180.0,
+      "side": "pos_z"
+    },
+    {
+      "index": 5,
+      "name": "GameStartPoint5",
+      "position": [
+        3.83086,
+        184.41,
+        -11.510502
+      ],
+      "raw_position": [
+        409.08624267578125,
+        8441.0,
+        -1177.0498046875
+      ],
+      "raw_yaw_rad": 0.0,
+      "unity_yaw_deg": 0.0,
+      "side": "neg_z"
+    },
+    {
+      "index": 6,
+      "name": "GameStartPoint6",
+      "position": [
+        -1.165814,
+        184.41,
+        11.810511
+      ],
+      "raw_position": [
+        -90.58113861083984,
+        8441.0,
+        1155.051513671875
+      ],
+      "raw_yaw_rad": 3.141592025756836,
+      "unity_yaw_deg": 180.0,
+      "side": "pos_z"
+    },
+    {
+      "index": 7,
+      "name": "GameStartPoint7",
+      "position": [
+        -1.107245,
+        184.41,
+        -12.009448
+      ],
+      "raw_position": [
+        -84.72427368164062,
+        8441.0,
+        -1226.9444580078125
+      ],
+      "raw_yaw_rad": 0.0,
+      "unity_yaw_deg": 0.0,
+      "side": "neg_z"
+    },
+    {
+      "index": 8,
+      "name": "GameStartPoint8",
+      "position": [
+        -3.621275,
+        184.41,
+        10.950664
+      ],
+      "raw_position": [
+        -336.1272277832031,
+        8441.0,
+        1069.0667724609375
+      ],
+      "raw_yaw_rad": 3.141592025756836,
+      "unity_yaw_deg": 180.0,
+      "side": "pos_z"
+    },
+    {
+      "index": 9,
+      "name": "GameStartPoint9",
+      "position": [
+        7.552833,
+        184.41,
+        -9.387498
+      ],
+      "raw_position": [
+        781.2835083007812,
+        8441.0,
+        -964.7493896484375
+      ],
+      "raw_yaw_rad": -0.26180100440979004,
+      "unity_yaw_deg": -15.0001,
+      "side": "neg_z"
+    },
+    {
+      "index": 10,
+      "name": "GameStartPoint10",
+      "position": [
+        -5.691908,
+        184.41,
+        9.989486
+      ],
+      "raw_position": [
+        -543.1905517578125,
+        8441.0,
+        972.948974609375
+      ],
+      "raw_yaw_rad": -3.1415929794311523,
+      "unity_yaw_deg": -180.0,
+      "side": "pos_z"
+    },
+    {
+      "index": 11,
+      "name": "GameStartPoint11",
+      "position": [
+        -7.631317,
+        184.41,
+        -9.318303
+      ],
+      "raw_position": [
+        -737.1314697265625,
+        8441.0,
+        -957.8299560546875
+      ],
+      "raw_yaw_rad": 0.0,
+      "unity_yaw_deg": 0.0,
+      "side": "neg_z"
+    },
+    {
+      "index": 12,
+      "name": "GameStartPoint12",
+      "position": [
+        1.378811,
+        184.41,
+        11.8005
+      ],
+      "raw_position": [
+        163.8813934326172,
+        8441.0,
+        1154.0504150390625
+      ],
+      "raw_yaw_rad": -3.0368731021881104,
+      "unity_yaw_deg": -174.0,
+      "side": "pos_z"
+    },
+    {
+      "index": 13,
+      "name": "GameStartPoint13",
+      "position": [
+        5.824271,
+        184.41,
+        -10.398859
+      ],
+      "raw_position": [
+        608.4273071289062,
+        8441.0,
+        -1065.885498046875
+      ],
+      "raw_yaw_rad": 0.0,
+      "unity_yaw_deg": 0.0,
+      "side": "neg_z"
+    },
+    {
+      "index": 14,
+      "name": "GameStartPoint14",
+      "position": [
+        3.984685,
+        184.41,
+        10.998549
+      ],
+      "raw_position": [
+        424.46875,
+        8441.0,
+        1073.855224609375
+      ],
+      "raw_yaw_rad": 3.1415929794311523,
+      "unity_yaw_deg": 180.0,
+      "side": "pos_z"
+    },
+    {
+      "index": 15,
+      "name": "GameStartPoint15",
+      "position": [
+        -5.50261,
+        184.41,
+        -10.178636
+      ],
+      "raw_position": [
+        -524.2608032226562,
+        8441.0,
+        -1043.86328125
+      ],
+      "raw_yaw_rad": 0.26179900765419006,
+      "unity_yaw_deg": 15.0,
+      "side": "neg_z"
+    }
+  ],
+  "lights": [
+    {
+      "name": "Light26",
+      "position": [
+        -10.440002,
+        15.02,
+        12.459996
+      ],
+      "raw_position": [
+        -1018.0,
+        -8498.0,
+        1220.0
+      ],
+      "color": [
+        234.0,
+        53.0,
+        38.0
+      ],
+      "radius": 1200.0,
+      "brightness": 0.5,
+      "size": 5.0
+    },
+    {
+      "name": "Light24",
+      "position": [
+        -16.140002,
+        15.02,
+        2.779996
+      ],
+      "raw_position": [
+        -1588.0,
+        -8498.0,
+        252.0
+      ],
+      "color": [
+        234.0,
+        53.0,
+        38.0
+      ],
+      "radius": 1200.0,
+      "brightness": 0.5,
+      "size": 5.0
+    },
+    {
+      "name": "Light22",
+      "position": [
+        -13.870002,
+        15.02,
+        -7.960004
+      ],
+      "raw_position": [
+        -1361.0,
+        -8498.0,
+        -822.0
+      ],
+      "color": [
+        234.0,
+        53.0,
+        38.0
+      ],
+      "radius": 1200.0,
+      "brightness": 0.5,
+      "size": 5.0
+    },
+    {
+      "name": "Light20",
+      "position": [
+        -5.490002,
+        15.02,
+        -14.990004
+      ],
+      "raw_position": [
+        -523.0,
+        -8498.0,
+        -1525.0
+      ],
+      "color": [
+        234.0,
+        53.0,
+        38.0
+      ],
+      "radius": 1200.0,
+      "brightness": 0.5,
+      "size": 5.0
+    },
+    {
+      "name": "Light18",
+      "position": [
+        5.409998,
+        15.02,
+        -14.800004
+      ],
+      "raw_position": [
+        567.0,
+        -8498.0,
+        -1506.0
+      ],
+      "color": [
+        234.0,
+        53.0,
+        38.0
+      ],
+      "radius": 1200.0,
+      "brightness": 0.5,
+      "size": 5.0
+    },
+    {
+      "name": "Light16",
+      "position": [
+        14.029998,
+        15.02,
+        -8.040004
+      ],
+      "raw_position": [
+        1429.0,
+        -8498.0,
+        -830.0
+      ],
+      "color": [
+        234.0,
+        53.0,
+        38.0
+      ],
+      "radius": 1200.0,
+      "brightness": 0.5,
+      "size": 5.0
+    },
+    {
+      "name": "Light14",
+      "position": [
+        15.969998,
+        15.02,
+        2.769996
+      ],
+      "raw_position": [
+        1623.0,
+        -8498.0,
+        251.0
+      ],
+      "color": [
+        234.0,
+        53.0,
+        38.0
+      ],
+      "radius": 1200.0,
+      "brightness": 0.5,
+      "size": 5.0
+    },
+    {
+      "name": "Light1",
+      "position": [
+        -0.040002,
+        15.02,
+        16.519996
+      ],
+      "raw_position": [
+        22.0,
+        -8498.0,
+        1626.0
+      ],
+      "color": [
+        234.0,
+        53.0,
+        38.0
+      ],
+      "radius": 1200.0,
+      "brightness": 0.5,
+      "size": 5.0
+    },
+    {
+      "name": "Light07",
+      "position": [
+        0.009998,
+        18.21,
+        0.019996
+      ],
+      "raw_position": [
+        27.0,
+        -8179.0,
+        -24.0
+      ],
+      "color": [
+        66.0,
+        208.0,
+        255.0
+      ],
+      "radius": 1200.0,
+      "brightness": 1.2000000476837158,
+      "size": 5.0
+    },
+    {
+      "name": "Light3",
+      "position": [
+        11.559998,
+        14.746973,
+        11.099996
+      ],
+      "raw_position": [
+        1182.0,
+        -8525.302734375,
+        1084.0
+      ],
+      "color": [
+        255.0,
+        47.0,
+        52.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light71",
+      "position": [
+        5.579998,
+        14.746973,
+        15.339996
+      ],
+      "raw_position": [
+        584.0,
+        -8525.302734375,
+        1508.0
+      ],
+      "color": [
+        255.0,
+        47.0,
+        52.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light72",
+      "position": [
+        15.239998,
+        14.746973,
+        5.059996
+      ],
+      "raw_position": [
+        1550.0,
+        -8525.302734375,
+        480.0
+      ],
+      "color": [
+        255.0,
+        47.0,
+        52.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light73",
+      "position": [
+        15.159998,
+        14.746973,
+        -5.320004
+      ],
+      "raw_position": [
+        1542.0,
+        -8525.302734375,
+        -558.0
+      ],
+      "color": [
+        255.0,
+        47.0,
+        52.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light74",
+      "position": [
+        11.059998,
+        14.746973,
+        -11.500004
+      ],
+      "raw_position": [
+        1132.0,
+        -8525.302734375,
+        -1176.0
+      ],
+      "color": [
+        255.0,
+        47.0,
+        52.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light75",
+      "position": [
+        5.519998,
+        14.746973,
+        -15.280004
+      ],
+      "raw_position": [
+        578.0,
+        -8525.302734375,
+        -1554.0
+      ],
+      "color": [
+        255.0,
+        47.0,
+        52.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light76",
+      "position": [
+        -5.560002,
+        14.746973,
+        -15.280004
+      ],
+      "raw_position": [
+        -530.0,
+        -8525.302734375,
+        -1554.0
+      ],
+      "color": [
+        255.0,
+        47.0,
+        52.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light77",
+      "position": [
+        -11.540002,
+        14.746973,
+        -11.000004
+      ],
+      "raw_position": [
+        -1128.0,
+        -8525.302734375,
+        -1126.0
+      ],
+      "color": [
+        255.0,
+        47.0,
+        52.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light78",
+      "position": [
+        -15.220002,
+        14.746973,
+        -4.980004
+      ],
+      "raw_position": [
+        -1496.0,
+        -8525.302734375,
+        -524.0
+      ],
+      "color": [
+        255.0,
+        47.0,
+        52.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light79",
+      "position": [
+        -15.020002,
+        14.746973,
+        5.359996
+      ],
+      "raw_position": [
+        -1476.0,
+        -8525.302734375,
+        510.0
+      ],
+      "color": [
+        255.0,
+        47.0,
+        52.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light80",
+      "position": [
+        -11.460002,
+        14.746973,
+        11.239996
+      ],
+      "raw_position": [
+        -1120.0,
+        -8525.302734375,
+        1098.0
+      ],
+      "color": [
+        255.0,
+        47.0,
+        52.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light81",
+      "position": [
+        -5.580002,
+        14.746973,
+        15.259996
+      ],
+      "raw_position": [
+        -532.0,
+        -8525.302734375,
+        1500.0
+      ],
+      "color": [
+        255.0,
+        47.0,
+        52.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light12",
+      "position": [
+        10.619998,
+        15.02,
+        12.339996
+      ],
+      "raw_position": [
+        1088.0,
+        -8498.0,
+        1208.0
+      ],
+      "color": [
+        234.0,
+        53.0,
+        38.0
+      ],
+      "radius": 1200.0,
+      "brightness": 0.5,
+      "size": 5.0
+    },
+    {
+      "name": "Light4",
+      "position": [
+        0.159998,
+        18.96,
+        -20.320004
+      ],
+      "raw_position": [
+        42.0,
+        -8104.0,
+        -2058.0
+      ],
+      "color": [
+        102.0,
+        240.0,
+        255.0
+      ],
+      "radius": 600.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light27",
+      "position": [
+        19.779998,
+        18.96,
+        0.099996
+      ],
+      "raw_position": [
+        2004.0,
+        -8104.0,
+        -16.0
+      ],
+      "color": [
+        102.0,
+        240.0,
+        255.0
+      ],
+      "radius": 600.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light28",
+      "position": [
+        0.059998,
+        18.96,
+        20.119996
+      ],
+      "raw_position": [
+        32.0,
+        -8104.0,
+        1986.0
+      ],
+      "color": [
+        102.0,
+        240.0,
+        255.0
+      ],
+      "radius": 600.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light29",
+      "position": [
+        -19.880002,
+        18.96,
+        0.099996
+      ],
+      "raw_position": [
+        -1962.0,
+        -8104.0,
+        -16.0
+      ],
+      "color": [
+        102.0,
+        240.0,
+        255.0
+      ],
+      "radius": 600.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light02",
+      "position": [
+        -0.140002,
+        172.16,
+        0.019996
+      ],
+      "raw_position": [
+        12.0,
+        7216.0,
+        -24.0
+      ],
+      "color": [
+        255.0,
+        218.0,
+        176.0
+      ],
+      "radius": 1800.0,
+      "brightness": 0.5,
+      "size": 5.0
+    },
+    {
+      "name": "Light01",
+      "position": [
+        -0.070002,
+        177.04,
+        0.019996
+      ],
+      "raw_position": [
+        19.0,
+        7704.0,
+        -24.0
+      ],
+      "color": [
+        255.0,
+        218.0,
+        176.0
+      ],
+      "radius": 1800.0,
+      "brightness": 0.5,
+      "size": 5.0
+    },
+    {
+      "name": "Light00",
+      "position": [
+        -0.140002,
+        186.85,
+        0.019996
+      ],
+      "raw_position": [
+        12.0,
+        8685.0,
+        -24.0
+      ],
+      "color": [
+        255.0,
+        218.0,
+        176.0
+      ],
+      "radius": 1800.0,
+      "brightness": 0.5,
+      "size": 5.0
+    },
+    {
+      "name": "Light06",
+      "position": [
+        0.099998,
+        159.26,
+        0.019996
+      ],
+      "raw_position": [
+        36.0,
+        5926.0,
+        -24.0
+      ],
+      "color": [
+        153.0,
+        159.0,
+        142.0
+      ],
+      "radius": 8000.0,
+      "brightness": 0.20000000298023224,
+      "size": 5.0
+    },
+    {
+      "name": "Light2",
+      "position": [
+        -4.374062,
+        186.739707,
+        16.316849
+      ],
+      "raw_position": [
+        -411.40594482421875,
+        8673.970703125,
+        1605.685302734375
+      ],
+      "color": [
+        47.0,
+        250.0,
+        255.0
+      ],
+      "radius": 100.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light03",
+      "position": [
+        -2.334062,
+        185.779707,
+        16.316849
+      ],
+      "raw_position": [
+        -207.40594482421875,
+        8577.970703125,
+        1605.685302734375
+      ],
+      "color": [
+        47.0,
+        250.0,
+        255.0
+      ],
+      "radius": 450.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light04",
+      "position": [
+        2.305938,
+        185.619707,
+        16.316849
+      ],
+      "raw_position": [
+        256.59405517578125,
+        8561.970703125,
+        1605.685302734375
+      ],
+      "color": [
+        47.0,
+        250.0,
+        255.0
+      ],
+      "radius": 450.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light05",
+      "position": [
+        4.365938,
+        186.739707,
+        16.336849
+      ],
+      "raw_position": [
+        462.59405517578125,
+        8673.970703125,
+        1607.685302734375
+      ],
+      "color": [
+        47.0,
+        250.0,
+        255.0
+      ],
+      "radius": 100.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light08",
+      "position": [
+        -4.354062,
+        186.739707,
+        -16.303151
+      ],
+      "raw_position": [
+        -409.40594482421875,
+        8673.970703125,
+        -1656.314697265625
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 100.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light09",
+      "position": [
+        -2.314062,
+        185.779707,
+        -16.303151
+      ],
+      "raw_position": [
+        -205.40594482421875,
+        8577.970703125,
+        -1656.314697265625
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 450.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light10",
+      "position": [
+        2.325938,
+        185.619707,
+        -16.303151
+      ],
+      "raw_position": [
+        258.59405517578125,
+        8561.970703125,
+        -1656.314697265625
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 450.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light11",
+      "position": [
+        4.385938,
+        186.739707,
+        -16.283151
+      ],
+      "raw_position": [
+        464.59405517578125,
+        8673.970703125,
+        -1654.314697265625
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 100.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light13",
+      "position": [
+        -16.554063,
+        187.139707,
+        0.036849
+      ],
+      "raw_position": [
+        -1629.406005859375,
+        8713.970703125,
+        -22.314697265625
+      ],
+      "color": [
+        45.0,
+        250.0,
+        255.0
+      ],
+      "radius": 100.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light15",
+      "position": [
+        -16.540002,
+        185.44,
+        0.036849
+      ],
+      "raw_position": [
+        -1628.0,
+        8544.0,
+        -22.314697265625
+      ],
+      "color": [
+        45.0,
+        250.0,
+        255.0
+      ],
+      "radius": 450.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light17",
+      "position": [
+        16.525938,
+        187.139707,
+        -0.003151
+      ],
+      "raw_position": [
+        1678.593994140625,
+        8713.970703125,
+        -26.314697265625
+      ],
+      "color": [
+        255.0,
+        17.0,
+        29.0
+      ],
+      "radius": 100.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light19",
+      "position": [
+        16.539998,
+        185.44,
+        -0.003151
+      ],
+      "raw_position": [
+        1680.0,
+        8544.0,
+        -26.314697265625
+      ],
+      "color": [
+        255.0,
+        17.0,
+        29.0
+      ],
+      "radius": 450.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light0",
+      "position": [
+        -0.020002,
+        154.0,
+        6.139996
+      ],
+      "raw_position": [
+        24.0,
+        5400.0,
+        588.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light21",
+      "position": [
+        -0.020002,
+        154.0,
+        -6.080004
+      ],
+      "raw_position": [
+        24.0,
+        5400.0,
+        -634.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light23",
+      "position": [
+        -6.140002,
+        154.0,
+        -0.020004
+      ],
+      "raw_position": [
+        -588.0,
+        5400.0,
+        -28.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light25",
+      "position": [
+        6.079998,
+        154.0,
+        0.039996
+      ],
+      "raw_position": [
+        634.0,
+        5400.0,
+        -22.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light31",
+      "position": [
+        -0.020002,
+        134.16,
+        6.139996
+      ],
+      "raw_position": [
+        24.0,
+        3416.0,
+        588.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light32",
+      "position": [
+        -0.020002,
+        134.16,
+        -6.080004
+      ],
+      "raw_position": [
+        24.0,
+        3416.0,
+        -634.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light33",
+      "position": [
+        -6.140002,
+        134.16,
+        -0.020004
+      ],
+      "raw_position": [
+        -588.0,
+        3416.0,
+        -28.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light34",
+      "position": [
+        6.079998,
+        134.16,
+        0.039996
+      ],
+      "raw_position": [
+        634.0,
+        3416.0,
+        -22.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light39",
+      "position": [
+        -0.020002,
+        114.0,
+        6.139996
+      ],
+      "raw_position": [
+        24.0,
+        1400.0,
+        588.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light40",
+      "position": [
+        -0.020002,
+        114.0,
+        -6.080004
+      ],
+      "raw_position": [
+        24.0,
+        1400.0,
+        -634.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light41",
+      "position": [
+        -6.140002,
+        114.0,
+        -0.020004
+      ],
+      "raw_position": [
+        -588.0,
+        1400.0,
+        -28.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light42",
+      "position": [
+        6.079998,
+        114.0,
+        0.039996
+      ],
+      "raw_position": [
+        634.0,
+        1400.0,
+        -22.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light47",
+      "position": [
+        -0.020002,
+        94.16,
+        6.139996
+      ],
+      "raw_position": [
+        24.0,
+        -584.0,
+        588.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light48",
+      "position": [
+        -0.020002,
+        94.16,
+        -6.080004
+      ],
+      "raw_position": [
+        24.0,
+        -584.0,
+        -634.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light49",
+      "position": [
+        -6.140002,
+        94.16,
+        -0.020004
+      ],
+      "raw_position": [
+        -588.0,
+        -584.0,
+        -28.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light50",
+      "position": [
+        6.079998,
+        94.16,
+        0.039996
+      ],
+      "raw_position": [
+        634.0,
+        -584.0,
+        -22.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light55",
+      "position": [
+        -0.020002,
+        74.0,
+        6.139996
+      ],
+      "raw_position": [
+        24.0,
+        -2600.0,
+        588.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light56",
+      "position": [
+        -0.020002,
+        74.0,
+        -6.080004
+      ],
+      "raw_position": [
+        24.0,
+        -2600.0,
+        -634.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light57",
+      "position": [
+        -6.140002,
+        74.0,
+        -0.020004
+      ],
+      "raw_position": [
+        -588.0,
+        -2600.0,
+        -28.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light58",
+      "position": [
+        6.079998,
+        74.0,
+        0.039996
+      ],
+      "raw_position": [
+        634.0,
+        -2600.0,
+        -22.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light63",
+      "position": [
+        -0.020002,
+        54.16,
+        6.139996
+      ],
+      "raw_position": [
+        24.0,
+        -4584.0,
+        588.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light64",
+      "position": [
+        -0.020002,
+        54.16,
+        -6.080004
+      ],
+      "raw_position": [
+        24.0,
+        -4584.0,
+        -634.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light65",
+      "position": [
+        -6.140002,
+        54.16,
+        -0.020004
+      ],
+      "raw_position": [
+        -588.0,
+        -4584.0,
+        -28.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light66",
+      "position": [
+        6.079998,
+        54.16,
+        0.039996
+      ],
+      "raw_position": [
+        634.0,
+        -4584.0,
+        -22.0
+      ],
+      "color": [
+        255.0,
+        17.0,
+        23.0
+      ],
+      "radius": 300.0,
+      "brightness": 1.0,
+      "size": 5.0
+    },
+    {
+      "name": "Light101",
+      "position": [
+        0.099998,
+        25.42,
+        0.019996
+      ],
+      "raw_position": [
+        36.0,
+        -7458.0,
+        -24.0
+      ],
+      "color": [
+        255.0,
+        91.0,
+        96.0
+      ],
+      "radius": 5000.0,
+      "brightness": 0.5,
+      "size": 5.0
+    },
+    {
+      "name": "Light100",
+      "position": [
+        -0.140002,
+        188.86,
+        0.019996
+      ],
+      "raw_position": [
+        12.0,
+        8886.0,
+        -24.0
+      ],
+      "color": [
+        255.0,
+        214.0,
+        176.0
+      ],
+      "radius": 5000.0,
+      "brightness": 0.30000001192092896,
+      "size": 5.0
+    }
+  ],
+  "static_sun": [
+    {
+      "name": "StaticSunLight0",
+      "position": [
+        13.069998,
+        207.6,
+        10.979996
+      ],
+      "raw_position": [
+        1333.0,
+        10760.0,
+        1072.0
+      ],
+      "raw_rotation": [
+        1.4014990329742432,
+        0.5235990285873413,
+        0.0,
+        0.0
+      ],
+      "color": [
+        205.0,
+        203.0,
+        156.0
+      ],
+      "brightness": 1.2000000476837158
+    }
+  ],
+  "water_polygrid": {
+    "position": [
+      0.419998,
+      13.177578,
+      0.129996
+    ],
+    "raw_position": [
+      68.0,
+      -8682.2421875,
+      -13.0
+    ],
+    "dims": [
+      1483.9998,
+      10.0,
+      1460.5
+    ],
+    "color1": [
+      255.0,
+      255.0,
+      255.0
+    ],
+    "color2": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "alpha": 0.949999988079071,
+    "type": "WATER",
+    "fresnel": 1,
+    "backface_cull": 1,
+    "surface_type": 1073741824,
+    "base_reflection": 0.0949999988079071,
+    "volume_i_o_r": 4.0,
+    "num_polies_x": 1092616192,
+    "num_polies_y": 1106247680,
+    "env_map": "map5\\gost_EN.DTX",
+    "sprite_surface": "Sprites\\shootdecal.spr",
+    "source_bounds_unity": {
+      "center": [
+        0.419998,
+        13.177578,
+        0.129996
+      ],
+      "size": [
+        14.84,
+        0.1,
+        14.605
+      ]
+    }
+  },
+  "water_modifier": {
+    "position": [
+      -4.420002,
+      14.06,
+      -6.442767
+    ],
+    "raw_position": [
+      -416.0,
+      -8594.0,
+      -670.2763671875
+    ],
+    "dims": [
+      161.8337,
+      56.0,
+      148.2242
+    ],
+    "accel_amount": 25.0,
+    "start_enabled": 1
+  },
+  "gravity_zone": {
+    "name": "CSubGravityZone13",
+    "position": [
+      -2e-06,
+      172.08,
+      -0.320004
+    ],
+    "raw_position": [
+      26.0,
+      7208.0,
+      -58.0
+    ],
+    "gravity": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "accelation": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "water": 0,
+    "zone_priority": -10.0,
+    "decision": "user confirmed no felt gravity effect in original; normal falling; do not implement custom physics"
+  },
+  "sky_faces": {
+    "nclear_up.dtx": {
+      "normal_raw": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "triangles": 2
+    },
+    "nclearsky01.dtx": {
+      "normal_raw": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "triangles": 2
+    },
+    "nclearsky04.dtx": {
+      "normal_raw": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "triangles": 2
+    },
+    "nclearsky03.dtx": {
+      "normal_raw": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "triangles": 2
+    },
+    "nclearsky02.dtx": {
+      "normal_raw": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "triangles": 2
+    },
+    "": {
+      "normal_raw": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "triangles": 2
+    }
+  },
+  "object_classes": {
+    "Light": 68,
+    "WorldModel": 1,
+    "CNullObject": 1,
+    "StaticSunLight": 1,
+    "WorldEndPoint": 2,
+    "DemoSkyWorldModel": 1,
+    "PolyGrid": 1,
+    "PolyGridModifier": 1,
+    "GameStartPoint": 16,
+    "DefaultCamera": 2,
+    "CSubGravityZone": 1
+  },
+  "groups": [
+    {
+      "name": "knife_downtd_02",
+      "texture": "Textures/knife_downtd_02.png",
+      "flags": 0,
+      "vertices": 957,
+      "triangles": 564
+    },
+    {
+      "name": "alpha_mask",
+      "texture": "",
+      "flags": 8,
+      "vertices": 819,
+      "triangles": 273
+    },
+    {
+      "name": "knife_downtd_05",
+      "texture": "Textures/knife_downtd_05.png",
+      "flags": 0,
+      "vertices": 144,
+      "triangles": 72
+    },
+    {
+      "name": "knife_downtd_12",
+      "texture": "Textures/knife_downtd_12.png",
+      "flags": 0,
+      "vertices": 516,
+      "triangles": 276
+    },
+    {
+      "name": "lamp",
+      "texture": "Textures/lamp.png",
+      "flags": 0,
+      "vertices": 1992,
+      "triangles": 1008
+    },
+    {
+      "name": "knife_downtd_18",
+      "texture": "Textures/knife_downtd_18.png",
+      "flags": 0,
+      "vertices": 1488,
+      "triangles": 798
+    },
+    {
+      "name": "knife_downtd_14",
+      "texture": "Textures/knife_downtd_14.png",
+      "flags": 0,
+      "vertices": 656,
+      "triangles": 354
+    },
+    {
+      "name": "knife_downtd_01",
+      "texture": "Textures/knife_downtd_01.png",
+      "flags": 0,
+      "vertices": 101,
+      "triangles": 77
+    },
+    {
+      "name": "knife_downtd_04",
+      "texture": "Textures/knife_downtd_04.png",
+      "flags": 0,
+      "vertices": 288,
+      "triangles": 144
+    },
+    {
+      "name": "knife_downtd_11",
+      "texture": "Textures/knife_downtd_11.png",
+      "flags": 0,
+      "vertices": 4,
+      "triangles": 2
+    },
+    {
+      "name": "knife_downtd_09",
+      "texture": "Textures/knife_downtd_09.png",
+      "flags": 0,
+      "vertices": 4,
+      "triangles": 2
+    },
+    {
+      "name": "knife_downtd_06",
+      "texture": "Textures/knife_downtd_06.png",
+      "flags": 0,
+      "vertices": 1272,
+      "triangles": 656
+    },
+    {
+      "name": "knife_downtd_13",
+      "texture": "Textures/knife_downtd_13.png",
+      "flags": 16,
+      "vertices": 256,
+      "triangles": 184
+    },
+    {
+      "name": "knife_downtd_17",
+      "texture": "Textures/knife_downtd_17.png",
+      "flags": 0,
+      "vertices": 998,
+      "triangles": 476
+    },
+    {
+      "name": "knife_downtd_20",
+      "texture": "Textures/knife_downtd_20.png",
+      "flags": 0,
+      "vertices": 508,
+      "triangles": 256
+    },
+    {
+      "name": "knife_downtd_07",
+      "texture": "Textures/knife_downtd_07.png",
+      "flags": 0,
+      "vertices": 8,
+      "triangles": 4
+    },
+    {
+      "name": "knife_downtd_10",
+      "texture": "Textures/knife_downtd_10.png",
+      "flags": 0,
+      "vertices": 4,
+      "triangles": 2
+    },
+    {
+      "name": "knife_downtd_08",
+      "texture": "Textures/knife_downtd_08.png",
+      "flags": 0,
+      "vertices": 4,
+      "triangles": 2
+    },
+    {
+      "name": "knife_downtd_15",
+      "texture": "Textures/knife_downtd_15.png",
+      "flags": 0,
+      "vertices": 4320,
+      "triangles": 2016
+    },
+    {
+      "name": "knife_downtd_19",
+      "texture": "Textures/knife_downtd_19.png",
+      "flags": 0,
+      "vertices": 105,
+      "triangles": 80
+    },
+    {
+      "name": "knife_downtd_16",
+      "texture": "Textures/knife_downtd_16.png",
+      "flags": 0,
+      "vertices": 22,
+      "triangles": 16
+    },
+    {
+      "name": "knife_downtd_21",
+      "texture": "Textures/knife_downtd_21.png",
+      "flags": 32,
+      "vertices": 88,
+      "triangles": 48
+    }
+  ],
+  "textures": [
+    {
+      "key": "knife_downtd_01",
+      "dat_ref": "map15/knife_downtd/knife_downtd_01.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_01.DTX",
+      "raw_bytes": 43684,
+      "raw_md5": "839598e9ce43dbb7f93dcc439fb2e762",
+      "sha256_raw": "e94d97b5a66694b7610ff61c9e24bcc094fafd080dac78f38ba57c9548a95af8",
+      "wrapper": "plain",
+      "decoded_bytes": 43684,
+      "version": -5,
+      "width": 256,
+      "height": 256,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_01.png",
+      "png_sha256": "51ec058f1de30875b7dacf049f9dfafa914127ccd144e34f0da9cf79c47c646c"
+    },
+    {
+      "key": "knife_downtd_02",
+      "dat_ref": "map15/knife_downtd/knife_downtd_02.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_02.DTX",
+      "raw_bytes": 43684,
+      "raw_md5": "31c053749ba038dffbebb7b33027b80a",
+      "sha256_raw": "69a293fb8214222c4c8144cfc933bb863b6bb5576c2a602fb35d330b1693f6b1",
+      "wrapper": "plain",
+      "decoded_bytes": 43684,
+      "version": -5,
+      "width": 256,
+      "height": 256,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_02.png",
+      "png_sha256": "9a8552ff02254951cf02dab5b50c88894b3d61cc36df6d0d17698ebf4afdc773"
+    },
+    {
+      "key": "knife_downtd_04",
+      "dat_ref": "map15/knife_downtd/knife_downtd_04.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_04.DTX",
+      "raw_bytes": 11044,
+      "raw_md5": "9076b83c04be3c3d4f19f176b57f5c52",
+      "sha256_raw": "9d885f61ab1351066e48fd4debc535947b09ab315aaf20ecad6d0a8815f7c4ed",
+      "wrapper": "plain",
+      "decoded_bytes": 11044,
+      "version": -5,
+      "width": 128,
+      "height": 128,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_04.png",
+      "png_sha256": "74f03745787333b8f8817e8726997e198b80ad87805fb2c2250acc7161cab0a4"
+    },
+    {
+      "key": "knife_downtd_05",
+      "dat_ref": "map15/knife_downtd/knife_downtd_05.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_05.DTX",
+      "raw_bytes": 21924,
+      "raw_md5": "e5d0f75cbb1a1cc4942315619c42d3cf",
+      "sha256_raw": "2eb067d6abebcaed2fd0ef7770b4e6d64530412db82ad0820a39a5bdccfcb67a",
+      "wrapper": "plain",
+      "decoded_bytes": 21924,
+      "version": -5,
+      "width": 256,
+      "height": 128,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_05.png",
+      "png_sha256": "7ad862c99f3d427ce99efd288904581b006f594bf87c86bfc42b62449fe035e8"
+    },
+    {
+      "key": "knife_downtd_06",
+      "dat_ref": "map15/knife_downtd/knife_downtd_06.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_06.DTX",
+      "raw_bytes": 5604,
+      "raw_md5": "b04a628c051c0e92109c8d975a3b62ce",
+      "sha256_raw": "5885d6d9608883f98124de6d40e6def11a5e6999bda330a69b786da8febae765",
+      "wrapper": "plain",
+      "decoded_bytes": 5604,
+      "version": -5,
+      "width": 64,
+      "height": 128,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_06.png",
+      "png_sha256": "e8fc9532f68a001260c28b420cc5e58aa9c690b4bb2b4886b817b7490c02abcf"
+    },
+    {
+      "key": "knife_downtd_07",
+      "dat_ref": "map15/knife_downtd/knife_downtd_07.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_07.DTX",
+      "raw_bytes": 43684,
+      "raw_md5": "586b38142f708641508ed3e60b815b1c",
+      "sha256_raw": "0ef4b4ee8e4de741c74bc5806dc988219b431f347ba5bbee005709a8e09e5df2",
+      "wrapper": "plain",
+      "decoded_bytes": 43684,
+      "version": -5,
+      "width": 256,
+      "height": 256,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_07.png",
+      "png_sha256": "d9b0b33bbbdec97e666ac09056988247bed3f7411c4d6234d65ef57f82f58056"
+    },
+    {
+      "key": "knife_downtd_08",
+      "dat_ref": "map15/knife_downtd/knife_downtd_08.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_08.DTX",
+      "raw_bytes": 43684,
+      "raw_md5": "f76297877bada1936940c356130b391a",
+      "sha256_raw": "ba23d9b0f4c0595ec22561b2f9ccb75fb3c52bab46021d1e071238947def95ff",
+      "wrapper": "plain",
+      "decoded_bytes": 43684,
+      "version": -5,
+      "width": 256,
+      "height": 256,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_08.png",
+      "png_sha256": "75edbe4482e1e797f7e21c781bee8f6caa47d03e12c6d00241c1338ca55ed352"
+    },
+    {
+      "key": "knife_downtd_09",
+      "dat_ref": "map15/knife_downtd/knife_downtd_09.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_09.DTX",
+      "raw_bytes": 43684,
+      "raw_md5": "cece210e418bcf4bf521028408d8bc79",
+      "sha256_raw": "632a2fecc519c9f23eb73513ea03eb50394e94f21899926b0e428e5ab6e89a62",
+      "wrapper": "plain",
+      "decoded_bytes": 43684,
+      "version": -5,
+      "width": 256,
+      "height": 256,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_09.png",
+      "png_sha256": "0467d321216cb423986f62059ce14bd82f56d11699e9e6cc994a345b7967457f"
+    },
+    {
+      "key": "knife_downtd_10",
+      "dat_ref": "map15/knife_downtd/knife_downtd_10.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_10.DTX",
+      "raw_bytes": 43684,
+      "raw_md5": "b208612b6b3be0334e6a530284fe276f",
+      "sha256_raw": "650d7dd0156d74257b7f333c11661c6da08f4d7e3e6468beb0ea068595b4e589",
+      "wrapper": "plain",
+      "decoded_bytes": 43684,
+      "version": -5,
+      "width": 256,
+      "height": 256,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_10.png",
+      "png_sha256": "1c4df6750855a8bee840020c432d09232b8b065d16aa51659cc5d203f609d774"
+    },
+    {
+      "key": "knife_downtd_11",
+      "dat_ref": "map15/knife_downtd/knife_downtd_11.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_11.DTX",
+      "raw_bytes": 43684,
+      "raw_md5": "2dd1c90edbd2560a20dac48c0db26476",
+      "sha256_raw": "54e7cb798bf7fb3d7b6452679770091c14790b7c5f526ee20e13e091250e1c88",
+      "wrapper": "plain",
+      "decoded_bytes": 43684,
+      "version": -5,
+      "width": 256,
+      "height": 256,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_11.png",
+      "png_sha256": "58377b88bddff53009c4cafd561ece8f29a082dd910930115f062619639e8ea7"
+    },
+    {
+      "key": "knife_downtd_12",
+      "dat_ref": "map15/knife_downtd/knife_downtd_12.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_12.DTX",
+      "raw_bytes": 11044,
+      "raw_md5": "18cd4f2194a6829ffba2fc517f5eedbd",
+      "sha256_raw": "4b0db5f0094adfd00b626ba21f13cb4436d6f647bf4980d91f1350b9cd264609",
+      "wrapper": "plain",
+      "decoded_bytes": 11044,
+      "version": -5,
+      "width": 64,
+      "height": 256,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_12.png",
+      "png_sha256": "6718bfecfec68740730458bd8b2cce6e1855b6d450ade1fa81fc8fcce426259a"
+    },
+    {
+      "key": "knife_downtd_13",
+      "dat_ref": "map15/knife_downtd/knife_downtd_13.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_13.DTX",
+      "raw_bytes": 65700,
+      "raw_md5": "0e15d3516865ce82669cbe7158c13c05",
+      "sha256_raw": "4e1c5bd21d80770a0eca2054bee2de620b8f71b42990198d8c307960d9172310",
+      "wrapper": "plain",
+      "decoded_bytes": 65700,
+      "version": -5,
+      "width": 256,
+      "height": 256,
+      "bpp": 5,
+      "flags": 8,
+      "mipmaps": 1,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 56738,
+      "png": "work/textures/png/Final/knife_downtd_13.png",
+      "png_sha256": "89c02673bc91acf997fafce6ea7ad6235d81e4d250044896215d4ce30b6373cd"
+    },
+    {
+      "key": "knife_downtd_14",
+      "dat_ref": "map15/knife_downtd/knife_downtd_14.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_14.DTX",
+      "raw_bytes": 2884,
+      "raw_md5": "7a6f91c852f4a235358102b13b94700c",
+      "sha256_raw": "f9557f5f8893821efa7ce2613a8a92d32404acd583dcd09e4f0286898efda7aa",
+      "wrapper": "plain",
+      "decoded_bytes": 2884,
+      "version": -5,
+      "width": 64,
+      "height": 64,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_14.png",
+      "png_sha256": "084f3ab8ee23dcd8fdc64da332f3a15becd0fdc5c0d9a9cb111a30c39d45b13b"
+    },
+    {
+      "key": "knife_downtd_15",
+      "dat_ref": "map15/knife_downtd/knife_downtd_15.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_15.DTX",
+      "raw_bytes": 11044,
+      "raw_md5": "a0c636d979879d4f71509f1d1b01f62d",
+      "sha256_raw": "37bc5f9abe36df8a16edcc92b4d2a502120be9601a72fe9d90bae12719562ee0",
+      "wrapper": "plain",
+      "decoded_bytes": 11044,
+      "version": -5,
+      "width": 128,
+      "height": 128,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_15.png",
+      "png_sha256": "01001df9077dd3345b1a1c0e5701d0477d2902d35b1d547506185563761ddfd4"
+    },
+    {
+      "key": "knife_downtd_16",
+      "dat_ref": "map15/knife_downtd/knife_downtd_16.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_16.DTX",
+      "raw_bytes": 43684,
+      "raw_md5": "d7365a306cbff7404ed8cf101747465b",
+      "sha256_raw": "a833669b05a8cf1880f0cf1d32a170d79ba5dbf34cf265e8a90a852ac0e772eb",
+      "wrapper": "plain",
+      "decoded_bytes": 43684,
+      "version": -5,
+      "width": 256,
+      "height": 256,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_16.png",
+      "png_sha256": "1a3cba4db040b5374298478d30541415fe156946ee78c64f6e35177f5e5b68fa"
+    },
+    {
+      "key": "knife_downtd_17",
+      "dat_ref": "map15/knife_downtd/knife_downtd_17.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_17.DTX",
+      "raw_bytes": 43684,
+      "raw_md5": "684c393c960d392777b078a85150e8db",
+      "sha256_raw": "db0f4392388f37c7a3b6df9db49d98cee77b4fc688c8e4bf7ec3d7997e6158ca",
+      "wrapper": "plain",
+      "decoded_bytes": 43684,
+      "version": -5,
+      "width": 256,
+      "height": 256,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_17.png",
+      "png_sha256": "90b4b0a6dac9f47ccd434e8d1f5d234b97e50fbb261eb7ab9ee6be508f974ca7"
+    },
+    {
+      "key": "knife_downtd_18",
+      "dat_ref": "map15/knife_downtd/knife_downtd_18.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_18.DTX",
+      "raw_bytes": 2884,
+      "raw_md5": "cf5eabec08da27a9d702f93f895f99ab",
+      "sha256_raw": "a8543c6c34808c8e758c9f19a8a32641d4762be3b722df62288b96d68f443bfe",
+      "wrapper": "plain",
+      "decoded_bytes": 2884,
+      "version": -5,
+      "width": 64,
+      "height": 64,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_18.png",
+      "png_sha256": "6b53f2d93a3588e19ce0458bbfefdd5f2515ba76df416cb8cd7a814ce5828145"
+    },
+    {
+      "key": "knife_downtd_19",
+      "dat_ref": "map15/knife_downtd/knife_downtd_19.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_19.DTX",
+      "raw_bytes": 43684,
+      "raw_md5": "7cb66d55961516ead4fcc5db5a859350",
+      "sha256_raw": "d2071922d3a5517bab6d4e9aae2efc6800e750cb0f8e2670b37e7f1725e2c4d1",
+      "wrapper": "plain",
+      "decoded_bytes": 43684,
+      "version": -5,
+      "width": 256,
+      "height": 256,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_19.png",
+      "png_sha256": "3c8e9d78fc8431053e925be7e131eddadac38a2fd5e07c278fdf3f8f18c94f49"
+    },
+    {
+      "key": "knife_downtd_20",
+      "dat_ref": "map15/knife_downtd/knife_downtd_20.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_20.DTX",
+      "raw_bytes": 43684,
+      "raw_md5": "26c97cad37939631eb2114f393062fe0",
+      "sha256_raw": "9e153df4974c66ef43ed4430d6106ea176c6f059ee2f0c01957447691d69acc5",
+      "wrapper": "plain",
+      "decoded_bytes": 43684,
+      "version": -5,
+      "width": 256,
+      "height": 256,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/knife_downtd_20.png",
+      "png_sha256": "86d0dd9b398fd1d3165c56e8d8b73256455e0beb01ff12bc139fc8483013f1da"
+    },
+    {
+      "key": "knife_downtd_21",
+      "dat_ref": "map15/knife_downtd/knife_downtd_21.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/KNIFE_DOWNTD_21.DTX",
+      "raw_bytes": 174244,
+      "raw_md5": "9b83797a0d4698798934019bce95dd5c",
+      "sha256_raw": "32162f85a1133a7b0a182709d2505536b63a8a80ed12aadadfff3722559f977d",
+      "wrapper": "plain",
+      "decoded_bytes": 174244,
+      "version": -5,
+      "width": 256,
+      "height": 512,
+      "bpp": 6,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 0,
+      "alpha_max": 187,
+      "pixels_not_alpha255": 131072,
+      "png": "work/textures/png/Final/knife_downtd_21.png",
+      "png_sha256": "8048f89be64703450db5be01b33cc3454453aaae577b72b1c1086425e77746a7"
+    },
+    {
+      "key": "lamp",
+      "dat_ref": "map15/knife_downtd/lamp.dtx",
+      "archive": "rf044.rez",
+      "entry": "MAP15/KNIFE_DOWNTD/LAMP.DTX",
+      "raw_bytes": 11044,
+      "raw_md5": "c6ebdac36f083d321491745a938a4d97",
+      "sha256_raw": "6eebf6b9a7800a940bafbd448bb90992bedd6fca46754345b970454276257da3",
+      "wrapper": "plain",
+      "decoded_bytes": 11044,
+      "version": -5,
+      "width": 128,
+      "height": 128,
+      "bpp": 4,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/lamp.png",
+      "png_sha256": "65616c3bcfe868250102cd6c636b9d843efcfd73247cd43a9c9e2c97f15ffcca"
+    },
+    {
+      "key": "alpha",
+      "dat_ref": "map2/alpha.dtx",
+      "archive": "rf008.rez",
+      "entry": "MAP2/ALPHA.DTX",
+      "raw_bytes": 64,
+      "raw_md5": "445c8582ac249c235963e75097726b1a",
+      "sha256_raw": "c0e13fa43c5857df60847e407b7faf56390459368be91f0b955b9b3c2c44d1a8",
+      "wrapper": "lzma",
+      "decoded_bytes": 420,
+      "version": -5,
+      "width": 16,
+      "height": 16,
+      "bpp": 6,
+      "flags": 8,
+      "mipmaps": 1,
+      "alpha_min": 0,
+      "alpha_max": 0,
+      "pixels_not_alpha255": 256,
+      "png": "work/textures/png/Final/alpha.png",
+      "png_sha256": "1827d7f083780363ba4bb221f77058a261673389757b256921e08f010b55285d"
+    },
+    {
+      "key": "nclear_up",
+      "dat_ref": "texfx/sky/nclear_up.dtx",
+      "archive": "rf020.rez",
+      "entry": "TEXFX/SKY/NCLEAR_UP.DTX",
+      "raw_bytes": 377500,
+      "raw_md5": "d6a84bd607e94479e688c65ff3c2cd09",
+      "sha256_raw": "2f14bec56e41f1f0b4c9dde659245101211b7946831f067542d25615840ed5a2",
+      "wrapper": "lzma",
+      "decoded_bytes": 1392804,
+      "version": -5,
+      "width": 512,
+      "height": 512,
+      "bpp": 3,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/nclear_up.png",
+      "png_sha256": "706d465c149c4d2de788dcf0f4acf815ec0a56fc382e0cf9d66c08e95285fdf3"
+    },
+    {
+      "key": "nclearsky01",
+      "dat_ref": "texfx/sky/nclearsky01.dtx",
+      "archive": "rf020.rez",
+      "entry": "TEXFX/SKY/NCLEARSKY01.DTX",
+      "raw_bytes": 478533,
+      "raw_md5": "15b767d2dd45c4eb2c79a0709a50af4a",
+      "sha256_raw": "2f7bbf3f6ec12380c69945043ba8622bbc849a7bdec41aa4e1834cc54cb01105",
+      "wrapper": "lzma",
+      "decoded_bytes": 1392804,
+      "version": -5,
+      "width": 512,
+      "height": 512,
+      "bpp": 3,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/nclearsky01.png",
+      "png_sha256": "0e230bac1cd0c48d16891a50ef251bb02822c92524203a019416bd9938238bbc"
+    },
+    {
+      "key": "nclearsky02",
+      "dat_ref": "texfx/sky/nclearsky02.dtx",
+      "archive": "rf020.rez",
+      "entry": "TEXFX/SKY/NCLEARSKY02.DTX",
+      "raw_bytes": 501140,
+      "raw_md5": "7e87351487e53782915105d469814b20",
+      "sha256_raw": "f2b39ce4e819b1c80a404e1a554daf57c18c2d9f26216f90071246990fb1e4d4",
+      "wrapper": "lzma",
+      "decoded_bytes": 1392804,
+      "version": -5,
+      "width": 512,
+      "height": 512,
+      "bpp": 3,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/nclearsky02.png",
+      "png_sha256": "cd94d558f6d27352a0bdc8e1a7e178bbb2a20e42a6b18066cc7c72d3db615215"
+    },
+    {
+      "key": "nclearsky03",
+      "dat_ref": "texfx/sky/nclearsky03.dtx",
+      "archive": "rf020.rez",
+      "entry": "TEXFX/SKY/NCLEARSKY03.DTX",
+      "raw_bytes": 509132,
+      "raw_md5": "690bd135487041335c50d80dfcadc271",
+      "sha256_raw": "2a27359dbab078f3a9a4194cde307a5165fec2e1fa5640662a0b261a580ee3ff",
+      "wrapper": "lzma",
+      "decoded_bytes": 1392804,
+      "version": -5,
+      "width": 512,
+      "height": 512,
+      "bpp": 3,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/nclearsky03.png",
+      "png_sha256": "bf1a59720922fd1e8fdb7a20a47508902b8bce36beddebf7a5a68bb59c5b2ad0"
+    },
+    {
+      "key": "nclearsky04",
+      "dat_ref": "texfx/sky/nclearsky04.dtx",
+      "archive": "rf020.rez",
+      "entry": "TEXFX/SKY/NCLEARSKY04.DTX",
+      "raw_bytes": 453882,
+      "raw_md5": "714e37e99523bd0a7134381a8f338e3e",
+      "sha256_raw": "240ca1f0ff822f8f83d77483dc46108524dd659523afc74aec0c347c7708ba8b",
+      "wrapper": "lzma",
+      "decoded_bytes": 1392804,
+      "version": -5,
+      "width": 512,
+      "height": 512,
+      "bpp": 3,
+      "flags": 8,
+      "mipmaps": 4,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "pixels_not_alpha255": 0,
+      "png": "work/textures/png/Final/nclearsky04.png",
+      "png_sha256": "749993657c956f6dbdb4b88c5bb0ce776f0f66629f317acbdf3fd9c54d0d2a35"
+    }
+  ]
+}
