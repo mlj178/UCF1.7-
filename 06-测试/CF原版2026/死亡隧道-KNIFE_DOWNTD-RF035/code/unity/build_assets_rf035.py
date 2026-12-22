@@ -12,10 +12,14 @@ URP_LIT=(1,4153); SKYBOX=(2,86); ZERO={'m_FileID':0,'m_PathID':0}
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('--src-assets',type=Path,required=True); ap.add_argument('--src-ress',type=Path,required=True); ap.add_argument('--out-assets',type=Path,required=True); ap.add_argument('--out-ress',type=Path,required=True); ap.add_argument('--map-json',type=Path,required=True); a=ap.parse_args()
     src=a.src_assets.read_bytes(); data=bytearray(src)
-    for old,new,label in ((OLD_EXT0,NEW_EXT0,'external[0]'),(OLD_EXT1,NEW_EXT1,'external[1]')):
-        if len(old)!=len(new): raise RuntimeError(label+' length mismatch')
-        if data.count(old)!=1: raise RuntimeError(label+' expected 1 occurrence got %d'%data.count(old))
-        data=bytearray(data.replace(old,new,1))
+    # R16 source uses one external only: [0] Library/unity default resources. Redirect it to UCF resources.assets (fileID 1).
+    if data.count(OLD_EXT0)==1 and data.count(OLD_EXT1)==0:
+        data=bytearray(data.replace(OLD_EXT0,NEW_EXT0,1))
+    elif data.count(OLD_EXT1)==1:
+        padded=b'Resources/../resources.assets//'
+        if len(OLD_EXT1)!=len(padded): raise RuntimeError('default resources path length mismatch')
+        data=bytearray(data.replace(OLD_EXT1,padded,1))
+    else: raise RuntimeError('unexpected externals layout builtin=%d default=%d'%(data.count(OLD_EXT0),data.count(OLD_EXT1)))
     env=UnityPy.load(str(a.src_assets)); sf=next(v for v in env.files.values() if hasattr(v,'objects'))
     mats={}; meshes={}; texs={}; patched_mats=0; patched_shaders=0; patched_pre=0
     for pid,o in sf.objects.items():
@@ -23,8 +27,8 @@ def main():
         if data[start:start+len(raw)]!=raw: raise RuntimeError('raw mismatch at %d %s'%(start,tn))
         if tn=='Material':
             t=o.read_typetree(); nm=t.get('m_Name',''); mats[nm]=pid
-            if nm.startswith('MAT_') or nm=='RF035_MINIMAP_MAT' or nm=='RF035_SKYDOME_MAT': target=URP_LIT
-            elif nm=='RF035_SKYBOX': target=SKYBOX
+            # R16: tunnel materials keep Unity-compiled RF035/TempLit (unlit, texture * original vertex baked color). Only UCF-native helper materials are redirected.
+            if nm in ('RF035_MINIMAP_MAT','RF035_SKYDOME_MAT'): target=URP_LIT
             else: target=None
             if target is not None:
                 sh=t.get('m_Shader',{}); old=struct.pack('<iq',int(sh.get('m_FileID',0)),int(sh.get('m_PathID',0)))
@@ -46,7 +50,7 @@ def main():
             try: texs[o.peek_name() or '']=pid
             except Exception: pass
     # R12: original material per texture, except _02 split into inner pipe wall + outer walls (22 visible + placeholder + minimap + dome + skybox = 26).
-    if patched_mats!=26: raise RuntimeError('expected 26 materials patched got %d'%patched_mats)
+    if patched_mats!=2: raise RuntimeError('expected 2 native helper materials patched got %d'%patched_mats)
     if 'RF035_SKYBOX' not in mats or 'RF035_MINIMAP_MAT' not in mats or 'RF035_SKYDOME_MAT' not in mats or 'MAT_knife_downtd_21' not in mats: raise RuntimeError('expected materials missing')
     oldp=b'sharedassets0.assets.resS'; newp=b'sharedassets13.assets.resS'; idx=0; fixed=0
     while True:
@@ -65,10 +69,12 @@ def main():
         tn=o.type.name
         if tn=='Material':
             t=o.read_typetree(); nm=t.get('m_Name',''); mats2[nm]=pid; sh=t.get('m_Shader',{}); shp=(sh.get('m_FileID'),sh.get('m_PathID'))
-            if nm.startswith('MAT_') or nm=='RF035_MINIMAP_MAT' or nm=='RF035_SKYDOME_MAT':
+            if nm in ('RF035_MINIMAP_MAT','RF035_SKYDOME_MAT'):
                 if shp!=URP_LIT: bad.append((nm,shp))
             elif nm=='RF035_SKYBOX':
-                if shp!=SKYBOX: bad.append((nm,shp))
+                if shp[0]!=0: bad.append((nm,'expected local compiled skybox',shp))
+            elif nm.startswith('MAT_knife_downtd_') or nm in ('MAT_lamp','MAT_RF035_WATER_PLACEHOLDER'):
+                if shp[0]!=0: bad.append((nm,'expected local compiled RF035/TempLit',shp))
         elif tn=='Mesh': meshes2[o.read_typetree().get('m_Name','')]=pid
         elif tn=='Texture2D':
             try: texs2[o.peek_name() or '']=pid

@@ -17,14 +17,14 @@ public class RF035Build
     static string ProjectRoot;
     static void L(string s) { Log.AppendLine(s); Debug.Log("[RF035BUILD] " + s); try { File.WriteAllText(Path.Combine(ProjectRoot,"build_log.txt"), Log.ToString()); } catch (Exception) {} }
 
-    class MatData { public string name; public string texture; public byte flags; public Vector3[] verts; public Vector2[] uvs; public int[] tris; }
+    class MatData { public string name; public string texture; public byte flags; public Vector3[] verts; public Vector2[] uvs; public Vector2[] lmuvs; public Vector3[] normals; public Color32[] colors; public int[] tris; }
 
     static MatData[] ReadMeshBinary(string path)
     {
         using (var br = new BinaryReader(File.OpenRead(path)))
         {
             string magic = Encoding.ASCII.GetString(br.ReadBytes(4));
-            if (magic != "RFM1") throw new Exception("bad mesh binary magic: " + magic);
+            if (magic != "RFM3") throw new Exception("bad mesh binary magic: " + magic + " (R19 needs RFM3 original normals/colors/lightmap UVs)");
             int count = (int)br.ReadUInt32();
             var list = new List<MatData>();
             for (int mi = 0; mi < count; mi++)
@@ -33,8 +33,13 @@ public class RF035Build
                 int nlen = br.ReadUInt16(); m.name = Encoding.UTF8.GetString(br.ReadBytes(nlen));
                 int tlen = br.ReadUInt16(); m.texture = Encoding.UTF8.GetString(br.ReadBytes(tlen));
                 m.flags = br.ReadByte();
-                int vc = (int)br.ReadUInt32(); m.verts = new Vector3[vc]; m.uvs = new Vector2[vc];
-                for (int i = 0; i < vc; i++) { float x=br.ReadSingle(), y=br.ReadSingle(), z=br.ReadSingle(), u=br.ReadSingle(), v=br.ReadSingle(); m.verts[i]=new Vector3(x,y,z); m.uvs[i]=new Vector2(u,v); }
+                int vc = (int)br.ReadUInt32(); m.verts = new Vector3[vc]; m.uvs = new Vector2[vc]; m.lmuvs = new Vector2[vc]; m.normals = new Vector3[vc]; m.colors = new Color32[vc];
+                for (int i = 0; i < vc; i++) {
+                    float x=br.ReadSingle(), y=br.ReadSingle(), z=br.ReadSingle(), u=br.ReadSingle(), v=br.ReadSingle();
+                    float nx=br.ReadSingle(), ny=br.ReadSingle(), nz=br.ReadSingle();
+                    byte r=br.ReadByte(), g=br.ReadByte(), b=br.ReadByte(), a=br.ReadByte(); float lmu=br.ReadSingle(), lmv=br.ReadSingle();
+                    m.verts[i]=new Vector3(x,y,z); m.uvs[i]=new Vector2(u,v); m.lmuvs[i]=new Vector2(lmu,lmv); m.normals[i]=new Vector3(nx,ny,nz); m.colors[i]=new Color32(r,g,b,a);
+                }
                 int tc = (int)br.ReadUInt32(); m.tris = new int[tc*3];
                 for (int i = 0; i < tc*3; i++) m.tris[i] = (int)br.ReadUInt32();
                 list.Add(m);
@@ -79,7 +84,7 @@ public class RF035Build
         {
             ProjectRoot = Path.GetDirectoryName(Application.dataPath);
             L("start project=" + ProjectRoot);
-            string inputBin = Path.Combine(Application.dataPath, "RF035Input/rf035_mesh.bin");
+            string inputBin = Path.Combine(Application.dataPath, "RF035Input/rf035_mesh_r19.bin");
             if (!File.Exists(inputBin)) throw new Exception("missing mesh binary " + inputBin);
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             // Keep the original portrait icon 212x346 (no NPOT power-of-two stretch, no mip, uncompressed RGBA).
@@ -108,12 +113,13 @@ public class RF035Build
                 {
                     string safe=SafeName(m.name);
                     Mesh mesh=new Mesh(); mesh.name="GRP_"+safe; mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
-                    mesh.vertices=m.verts; mesh.uv=m.uvs; mesh.triangles=m.tris; mesh.RecalculateNormals(); mesh.RecalculateBounds();
+                    mesh.vertices=m.verts; mesh.uv=m.uvs; mesh.uv2=m.lmuvs; mesh.triangles=m.tris; mesh.normals=m.normals; mesh.colors32=m.colors; mesh.RecalculateBounds();
                     AssetDatabase.CreateAsset(mesh, GenDir+"/Meshes/MESH_"+safe+".asset");
                     Texture2D tex=null;
                     if(!string.IsNullOrEmpty(m.texture)) { tex=AssetDatabase.LoadAssetAtPath<Texture2D>(InputDir+"/"+m.texture); if(tex==null) throw new Exception("missing texture "+m.texture); }
                     Material mat=new Material(shader); mat.name=m.name;
                     if(tex!=null){ mat.SetTexture("_BaseMap",tex); mat.SetTexture("_MainTex",tex); }
+                    Texture2D lightAtlas=Tex("rf035_lightanim_atlas.png"); if(lightAtlas==null) throw new Exception("original LightAnim atlas missing"); mat.SetTexture("_LightMap",lightAtlas);
                     if(m.name=="lamp" && tex!=null){
                         // R12: per original bottom/pipe references the sconce lamps are always-on RED, not proximity-reactive or warm-gold.
                         mat.SetTexture("_EmissionMap",tex); mat.SetColor("_EmissionColor",new Color(1.0f,0.10f,0.065f,1f)*2.6f); mat.EnableKeyword("_EMISSION");
@@ -124,10 +130,9 @@ public class RF035Build
                     // R9: original DAT really assigns _16/_17 (green-painted/mossy variants) to the bottom shaft surfaces.
                     // Source pixels stay untouched in work/textures; the original engine's baked lighting made them read as grey concrete.
                     // Apply a per-material channel balance only to those two green-dominant diffuse materials so they render as neutral warm concrete.
-                    if(m.name=="knife_downtd_16") { c=new Color(1.05f,0.93f,1.03f,1f); L("R9 material tint _16 -> neutral concrete (1.05,0.93,1.03)"); }
-                    if(m.name=="knife_downtd_17") { c=new Color(1.06f,0.93f,1.04f,1f); L("R9 material tint _17 -> warm grey concrete (1.06,0.93,1.04)"); }
+                    // R20: original lightmaps carry the warm/red lighting; keep original diffuse colors untouched.
                     // R12: only the inner pipe wall (radius~6.91m, separate mesh/material) is deep black-red so outer walls stay bright warm concrete.
-                    if(m.name=="knife_downtd_02__pipe") { c=new Color(0.045f,0.010f,0.012f,1f); L("R12 inner pipe wall _02__pipe -> deep black-red enamel (0.045,0.010,0.012); outer walls remain white concrete"); }
+                    // R20: no artificial darkening; inner pipe darkness comes from its original lightmap.
                     mat.SetColor("_BaseColor",c); mat.SetColor("_Color",c); mat.SetFloat("_Cull",2f); mat.SetFloat("_Smoothness",trans?0.2f:0.05f); mat.SetFloat("_Metallic",0f); mat.SetFloat("_Glossiness",trans?0.2f:0.05f);
                     if(trans)
                     {
@@ -143,7 +148,7 @@ public class RF035Build
                     go.AddComponent<MeshFilter>().sharedMesh=mesh;
                     MeshRenderer mr=go.AddComponent<MeshRenderer>(); mr.sharedMaterial=mat;
                     totalVerts+=m.verts.Length; totalTris+=m.tris.Length/3; renderGroups++;
-                    L("render "+m.name+" flags="+m.flags+" trans="+trans+" verts="+m.verts.Length+" tris="+(m.tris.Length/3));
+                    L("render "+m.name+" flags="+m.flags+" trans="+trans+" verts="+m.verts.Length+" tris="+(m.tris.Length/3)+" source_normals=yes source_colors=yes");
                 }
                 else L("collision-only "+m.name+" tris="+(m.tris.Length/3));
                 if((m.flags & 32)==0)
@@ -158,7 +163,9 @@ public class RF035Build
             GameObject cgo=new GameObject("COL_RF035"); cgo.transform.SetParent(mapRoot.transform,false); MeshCollider mc=cgo.AddComponent<MeshCollider>(); mc.sharedMesh=cm; mc.convex=false;
             // Water renderer mesh. Final scene references UCF native resources.assets Material GrimReaperWater001 (Custom/Water).
             Mesh water=MakeWaterMesh(null); AssetDatabase.CreateAsset(water, GenDir+"/Meshes/MESH_RF035_WATER.asset");
-            Material wmat=new Material(shader); wmat.name="MAT_RF035_WATER_PLACEHOLDER"; wmat.SetFloat("_Surface",0f); wmat.SetFloat("_SrcBlend",1f); wmat.SetFloat("_DstBlend",0f); wmat.SetFloat("_ZWrite",1f); wmat.SetFloat("_Cull",2f); wmat.SetColor("_BaseColor",Color.white);
+            Shader waterShader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/RF035OriginalWater.shader"); if(waterShader==null) throw new Exception("RF035 original water shader missing");
+            Texture2D envMap=Tex("gost_en.png"); if(envMap==null) throw new Exception("original GOST_EN texture missing");
+            Material wmat=new Material(waterShader); wmat.name="MAT_RF035_WATER_PLACEHOLDER"; wmat.SetTexture("_EnvMap",envMap); wmat.SetFloat("_Alpha",0.95f); wmat.SetFloat("_BaseReflection",0.095f); wmat.SetFloat("_VolumeIOR",4.0f); wmat.SetFloat("_Fresnel",1.0f); L("original PolyGrid water material: GOST_EN + alpha .95 + BaseReflection .095 + IOR4 + Fresnel1");
             AssetDatabase.CreateAsset(wmat, GenDir+"/Materials/MAT_RF035_WATER_PLACEHOLDER.mat");
             GameObject wgo=new GameObject("WATER_RF035_PREVIEW"); wgo.transform.SetParent(mapRoot.transform,false); wgo.AddComponent<MeshFilter>().sharedMesh=water; MeshRenderer wmr=wgo.AddComponent<MeshRenderer>(); wmr.sharedMaterial=wmat;
             // Own minimap texture embedded by reference from a material/quad.
@@ -187,7 +194,8 @@ public class RF035Build
                 for(int i=0;i<stacks;i++) for(int j=0;j<slices;j++){ int a=i*(slices+1)+j,b=a+slices+1,c2=a+1,d=b+1; addTri(a,b,c2); addTri(c2,b,d); }
                 Mesh dome=new Mesh(); dome.name="RF035_SKYDOME"; dome.vertices=dv.ToArray(); dome.uv=duv.ToArray(); dome.triangles=dt.ToArray(); dome.RecalculateNormals(); dome.RecalculateBounds();
                 AssetDatabase.CreateAsset(dome,GenDir+"/Meshes/MESH_RF035_SKYDOME.asset");
-                Material domeMat=new Material(shader); domeMat.name="RF035_SKYDOME_MAT"; domeMat.SetTexture("_BaseMap",skyTex); domeMat.SetTexture("_MainTex",skyTex); domeMat.SetTexture("_EmissionMap",skyTex); domeMat.SetColor("_EmissionColor",new Color(1f,1f,1f,1f)); domeMat.EnableKeyword("_EMISSION"); domeMat.SetColor("_BaseColor",Color.white); domeMat.SetColor("_Color",Color.white); domeMat.SetFloat("_Cull",0f); domeMat.SetFloat("_Smoothness",0f); domeMat.SetFloat("_Metallic",0f);
+                Shader domeShader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/RF035Dome.shader"); if(domeShader==null) throw new Exception("RF035 dome shader missing");
+                Material domeMat=new Material(domeShader); domeMat.name="RF035_SKYDOME_MAT"; domeMat.SetTexture("_BaseMap",skyTex); domeMat.SetTexture("_MainTex",skyTex); domeMat.SetTexture("_EmissionMap",skyTex); domeMat.SetColor("_EmissionColor",new Color(1f,1f,1f,1f)); domeMat.EnableKeyword("_EMISSION"); domeMat.SetColor("_BaseColor",Color.white); domeMat.SetColor("_Color",Color.white); domeMat.SetFloat("_Cull",0f); domeMat.SetFloat("_Smoothness",0f); domeMat.SetFloat("_Metallic",0f);
                 AssetDatabase.CreateAsset(domeMat,GenDir+"/Materials/RF035_SKYDOME_MAT.mat");
                 GameObject domeGo=new GameObject("RF035_SKYDOME_PREVIEW"); domeGo.transform.SetParent(mapRoot.transform,false); domeGo.AddComponent<MeshFilter>().sharedMesh=dome; MeshRenderer domeMr=domeGo.AddComponent<MeshRenderer>(); domeMr.sharedMaterial=domeMat; domeMr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; domeMr.receiveShadows=false;
                 L("ellipsoid dome built Rx=190 Ry=155 Rz=190 centerY=95 texture="+skyTex.width+"x"+skyTex.height);

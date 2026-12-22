@@ -6,7 +6,7 @@
  *    实测R4半径3m的短灯默认10m扩散成过曝红斑，压回局部亮度（未改源位置/颜色）。
  *    颜色取源 LightColor，强度=源BrightScale*reach*1.6。全部主线程在 nav_tick 调用。
  * 2) 为 MapAsset 注入提供原版标题图 rf192.rez: UI/MapIcon/LobbyMap61.BIN（203x75「死亡隧道」）
- *    的 Sprite；像素直接嵌在 rf035_icon_rgba.h，大厅即创建，不依赖材质/场景。
+ *    的 Sprite；原始 BGRA 解码为 RGBA 后按 Unity 底向上行序嵌在 rf035_icon_rgba.h，大厅即创建。
  * 失败时只写 ucf_mod.log 并保持原版行为，不崩溃、不改别的地图。
  */
 #include "ucf.h"

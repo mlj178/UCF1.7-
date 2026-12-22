@@ -46,7 +46,7 @@ def main():
             groups.append((key,meshes[mn],pid))
     # R12: original materials, only _02 split into inner pipe wall + outer walls => 22 visible material groups.
     if len(groups)!=22: raise RuntimeError('expected 22 material groups (_02 pipe/outer split only) got %d'%len(groups))
-    collision_pid=meshes.get('MESH_RF035_COLLISION'); water_pid=meshes.get('MESH_RF035_WATER'); sky_pid=mats.get('RF035_SKYBOX'); minimap_pid=texs.get('RF035_MINIMAP'); dome_mesh_pid=meshes.get('MESH_RF035_SKYDOME'); dome_mat_pid=mats.get('RF035_SKYDOME_MAT')
+    collision_pid=meshes.get('MESH_RF035_COLLISION'); water_pid=meshes.get('MESH_RF035_WATER'); water_mat_pid=mats.get('MAT_RF035_WATER_PLACEHOLDER'); sky_pid=mats.get('RF035_SKYBOX'); minimap_pid=texs.get('RF035_MINIMAP'); dome_mesh_pid=meshes.get('MESH_RF035_SKYDOME'); dome_mat_pid=mats.get('RF035_SKYDOME_MAT')
     for nm,val in [('collision mesh',collision_pid),('water mesh',water_pid),('skybox material',sky_pid),('minimap texture',minimap_pid),('dome mesh',dome_mesh_pid),('dome material',dome_mat_pid)]:
         if val is None: raise RuntimeError('missing '+nm)
     print('groups',len(groups),'collision',collision_pid,'water mesh',water_pid,'skybox',sky_pid,'minimap',minimap_pid)
@@ -110,7 +110,8 @@ def main():
     if not water_r['mf'] or not water_r['mr'] or not water_r['tr']: raise RuntimeError('water carrier incomplete')
     t=objs[water_r['mf']].read_typetree(); t['m_Mesh']={'m_FileID':NEW_FILE_ID,'m_PathID':water_pid}; write(objs[water_r['mf']],t)
     t=objs[water_r['mr']].read_typetree(); old=t.get('m_Materials',[]) or [{}]
-    t['m_Materials']=[{'m_FileID':RESOURCES_FILE_ID,'m_PathID':WATER_MATERIAL_PID} for _ in old]; t['m_Enabled']=True
+    if water_mat_pid is None: raise RuntimeError('missing original water material')
+    t['m_Materials']=[{'m_FileID':NEW_FILE_ID,'m_PathID':water_mat_pid} for _ in old]; t['m_Enabled']=True
     for k,v in [('m_CastShadows',0),('m_ReceiveShadows',True)]:
         if k in t: t[k]=v
     write(objs[water_r['mr']],t); place_world_identity(water_r); print('water carrier go',go_name.get(water_r['go'],''),'material external resources pid',WATER_MATERIAL_PID)
@@ -189,7 +190,7 @@ def main():
     if len(out)!=len(orig): raise RuntimeError('scene size changed')
     # 9 read-back static verification
     env2=UnityPy.load(str(args.out_scene)); sf2=next(v for v in env2.files.values() if hasattr(v,'objects')); objs2=sf2.objects
-    expected_group_mats={pid for _,_,pid in groups}|{dome_mat_pid}; expected_group_meshes={pid for _,pid,_ in groups}|{dome_mesh_pid}
+    expected_group_mats={pid for _,_,pid in groups}|{dome_mat_pid,water_mat_pid}; expected_group_meshes={pid for _,pid,_ in groups}|{dome_mesh_pid}
     seen_render=[]; enabled_colliders=[]; box=0; water_refs=0; bad=[]
     for pid,o in objs2.items():
         if o.type.name=='MeshRenderer':
@@ -204,7 +205,7 @@ def main():
     local_seen={p for f,p in seen_render if f==NEW_FILE_ID}
     if local_seen!=expected_group_mats: bad.append(('render materials mismatch',sorted(expected_group_mats-local_seen),sorted(local_seen-expected_group_mats)))
     external_water=[(f,p) for f,p in seen_render if f!=NEW_FILE_ID]
-    if external_water!=[(RESOURCES_FILE_ID,WATER_MATERIAL_PID)]: bad.append(('water ref',external_water))
+    if external_water!=[]: bad.append(('unexpected external render refs',external_water))
     if len(seen_render)!=len(groups)+2: bad.append(('enabled renderer count',len(seen_render)))
     if enabled_colliders!=[(NEW_FILE_ID,collision_pid,go_name.get(carrier['go'],''))]: bad.append(('enabled colliders',enabled_colliders))
     # verify each local mesh renderer mesh is expected

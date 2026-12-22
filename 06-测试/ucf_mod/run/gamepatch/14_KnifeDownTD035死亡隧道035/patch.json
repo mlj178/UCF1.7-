@@ -22,7 +22,7 @@
     {
       "path": "UnityCrossFire_Data/level13",
       "bytes": 61980,
-      "sha256": "40532e48c3c92fe3b94a066cb12250805fd96416c06b5369328fdebf9247c8fd",
+      "sha256": "3ef2fd55217fe7228fd08255da402ddff4520f8987825d5e4780dea920e5e0d9",
       "role": "新增地图场景（独立第14条，RF035模板骨架改写，含碰撞载体/16出生点/天空/自有小地图/水体渲染槽）",
       "orig": null,
       "replaceable_sha256": [
@@ -38,8 +38,8 @@
     },
     {
       "path": "UnityCrossFire_Data/sharedassets13.assets",
-      "bytes": 1168148,
-      "sha256": "a1e0c55849395471ad7794629cc0395b528effaebb9adc0314804a169393c3f7",
+      "bytes": 1830228,
+      "sha256": "24ac8e2abcaa017f16472b8ddf02b1434e121a7645a2f49505094290bdc5cf09",
       "role": "新增地图资源（RF035网格、材质、贴图引用、URP兼容补丁、自有小地图）",
       "orig": null,
       "replaceable_sha256": [
@@ -52,13 +52,14 @@
     },
     {
       "path": "UnityCrossFire_Data/sharedassets13.assets.resS",
-      "bytes": 2440544,
-      "sha256": "2dae1813e472d694d3b75671a50c3f9f9cc70a540a0bbd7ce34df57790c05d02",
+      "bytes": 3662320,
+      "sha256": "a7852f302a504a4c0295b2e9b3bb88bf2f7dae6eea4f5705ac3b40f3b8945563",
       "role": "新增贴图流（RF035原始解码RGBA贴图等）",
       "orig": null,
       "replaceable_sha256": [
         "9e0cfc2a62503a48029a0ac287f95b176f0e95c8bb52566c87c374dd58f4f352",
-        "145fcbf13d6dd2aad9a44c585999753aa35078bc138e28bc3e940e5632451805"
+        "145fcbf13d6dd2aad9a44c585999753aa35078bc138e28bc3e940e5632451805",
+        "2dae1813e472d694d3b75671a50c3f9f9cc70a540a0bbd7ce34df57790c05d02"
       ]
     },
     {
@@ -84,5 +85,5 @@
     "上重力区经用户确认原版无体感，本包按普通下落，不实现失重。",
     "globalgamemanagers 为共享名册，由 deploy_mod.py 从 run/payload/roster_base 原始12条基线按启用地图合成，禁止单包覆盖别家贡献。"
   ],
-  "updated_at": "2026-12-20 19:15:43"
+  "updated_at": "2026-12-21 22:07:59"
 }

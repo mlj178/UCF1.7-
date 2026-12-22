@@ -4,6 +4,7 @@
 #include <stdarg.h>
 #include "cfg.h"
 #include "ucf_api.h"
+#include "original_loading_pages.h"
 
 
 static HMODULE GA;
@@ -78,11 +79,13 @@ static P find_image(const char* name) {
 
 extern P rf035_icon_sprite(void);
 extern P mexico205_icon_sprite(void);
+extern P storm_icon_sprite(void);
 
 static int inject_one(P ma, const char* scene, const char* label) {
   P arr, klass, elem, na, sScene, sLabel;
   P hna = 0, hs = 0, hl = 0;
   P customIcon = 0;
+  P entry, loadingBL = 0, loadingGR = 0;
   int n, i;
   char* data;
   if (!p_live(ma)) return 0;
@@ -122,25 +125,54 @@ static int inject_one(P ma, const char* scene, const char* label) {
 
   memcpy((char*)na + 0x10, data, n*0x1C);
   memcpy((char*)na + 0x10 + n*0x1C, data, 0x1C);
-  *(P*)((char*)na + 0x10 + n*0x1C) = sScene;
-  *(P*)((char*)na + 0x10 + n*0x1C + 4) = sLabel;
-  /* RF035 专属：用原版竖井内景竖图创建独立 Sprite，写进 MapAsset.Map.mapIcon(+0x8)。
-   * 其他地图保持模板图标；创建失败 customIcon=0，同样回退模板图标。 */
-  if (strcmp(scene, "Desert205") == 0) {
+  entry = (P)((char*)na + 0x10 + n*0x1C);
+  *(P*)((char*)entry) = sScene;
+  *(P*)((char*)entry + 4) = sLabel;
+  /* 每个新增/隐藏地图的 MapAsset.Map：先复制模板槽位，再按地图覆盖原版标题 Sprite
+   * mapIcon(+0x8)。Desert205 与 KnifeDownTD035 另覆盖 CF 原版双阵营加载页
+   * loadingTex_BL(+0xC)/loadingTex_GR(+0x10)。每项仅在创建成功后写入，失败时
+   * 该字段保留模板引用。Nano30_Storm 在 CF(2) 没有专属加载页，只替换图标。 */
+  if (strcmp(scene, "Nano30_Storm") == 0) {
+    customIcon = storm_icon_sprite();
+    if (customIcon) {
+      *(P*)((char*)entry + 8) = customIcon;
+      logf_("map_hidden_storm: custom original titled LobbyMap438 Sprite %p injected", customIcon);
+    } else {
+      logf_("map_hidden_storm: custom titled icon unavailable; template icon kept");
+    }
+  } else if (strcmp(scene, "Desert205") == 0) {
     customIcon = mexico205_icon_sprite();
     if (customIcon) {
-      *(P*)((char*)na + 0x10 + n*0x1C + 8) = customIcon;
+      *(P*)((char*)entry + 8) = customIcon;
       logf_("map_mexico205: custom original titled LobbyMap12 Sprite %p injected", customIcon);
     } else {
       logf_("map_mexico205: custom titled icon unavailable; template icon kept");
     }
+    loadingBL = original_loading_page(ORIGINAL_LOADING_MEXICO205_BL);
+    loadingGR = original_loading_page(ORIGINAL_LOADING_MEXICO205_GR);
+    if (loadingBL && loadingGR) {
+      *(P*)((char*)entry + 0x0C) = loadingBL;
+      *(P*)((char*)entry + 0x10) = loadingGR;
+      logf_("map_mexico205: original CF loading pages injected loadingTex_BL=%p loadingTex_GR=%p", loadingBL, loadingGR);
+    } else {
+      logf_("map_mexico205: original loading pages unavailable BL=%p GR=%p; template loading textures kept", loadingBL, loadingGR);
+    }
   } else if (strcmp(scene, "KnifeDownTD035") == 0) {
     customIcon = rf035_icon_sprite();
     if (customIcon) {
-      *(P*)((char*)na + 0x10 + n*0x1C + 8) = customIcon;
+      *(P*)((char*)entry + 8) = customIcon;
       logf_("map_knife035: custom original mapIcon Sprite %p injected", customIcon);
     } else {
       logf_("map_knife035: custom mapIcon unavailable; template icon kept");
+    }
+    loadingBL = original_loading_page(ORIGINAL_LOADING_RF035_BL);
+    loadingGR = original_loading_page(ORIGINAL_LOADING_RF035_GR);
+    if (loadingBL && loadingGR) {
+      *(P*)((char*)entry + 0x0C) = loadingBL;
+      *(P*)((char*)entry + 0x10) = loadingGR;
+      logf_("map_knife035: original CF loading pages injected loadingTex_BL=%p loadingTex_GR=%p", loadingBL, loadingGR);
+    } else {
+      logf_("map_knife035: original loading pages unavailable BL=%p GR=%p; template loading textures kept", loadingBL, loadingGR);
     }
   }
   p_wbarrier(ma, (char*)ma + 0x14, na);

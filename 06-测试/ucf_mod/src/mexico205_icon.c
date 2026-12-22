@@ -1,6 +1,6 @@
 /* mexico205_icon.c - original titled UI/MapIcon card for Desert205 injection.
- * Source: base CF(2) rez/rf192.rez entry UI/MapIcon/LobbyMap12.BIN (203x75 RGBA, caption 沙漠-灰 / 沙漠灰).
- * Pixels embedded bottom-up, converted to Unity Sprite in lobby without depending on scene assets.
+ * Source: base CF(2) rez/rf192.rez entry UI/MapIcon/LobbyMap12.BIN (203x75, stored BGRA).
+ * Header RGB values are decoded RGBA in bottom-up row order, converted to a Unity Sprite in lobby.
  * Failure returns 0; plugin.c then keeps the template icon. RF035 icon stays in rf035_fx.c. */
 #include "ucf.h"
 #include "mexico205_icon_rgba.h"

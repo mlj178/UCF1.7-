@@ -1,0 +1,712 @@
+{
+  "format": "LightAnim_BASE / shader 2",
+  "codec": "control byte c: bit7 repeat ((c&127)+1) RGB triples; else literal (c+1) RGB triples",
+  "pages": 44,
+  "total_payload_bytes": 696522,
+  "records": [
+    {
+      "node": 1,
+      "section": 0,
+      "width": 256,
+      "height": 256,
+      "bytes": 22840,
+      "triangles": 35,
+      "mean_rgb": [
+        5.3,
+        0.76,
+        0.82
+      ],
+      "min": 0,
+      "max": 212,
+      "png": "pages/rn01_s00.png"
+    },
+    {
+      "node": 1,
+      "section": 1,
+      "width": 32,
+      "height": 256,
+      "bytes": 5089,
+      "triangles": 5,
+      "mean_rgb": [
+        8.47,
+        2.22,
+        2.15
+      ],
+      "min": 0,
+      "max": 208,
+      "png": "pages/rn01_s01.png"
+    },
+    {
+      "node": 2,
+      "section": 0,
+      "width": 256,
+      "height": 256,
+      "bytes": 58413,
+      "triangles": 38,
+      "mean_rgb": [
+        20.41,
+        15.22,
+        13.24
+      ],
+      "min": 0,
+      "max": 236,
+      "png": "pages/rn02_s00.png"
+    },
+    {
+      "node": 3,
+      "section": 0,
+      "width": 256,
+      "height": 64,
+      "bytes": 31808,
+      "triangles": 209,
+      "mean_rgb": [
+        86.22,
+        80.14,
+        73.02
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn03_s00.png"
+    },
+    {
+      "node": 3,
+      "section": 1,
+      "width": 256,
+      "height": 64,
+      "bytes": 4538,
+      "triangles": 64,
+      "mean_rgb": [
+        10.77,
+        10.02,
+        9.1
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn03_s01.png"
+    },
+    {
+      "node": 4,
+      "section": 0,
+      "width": 256,
+      "height": 64,
+      "bytes": 27884,
+      "triangles": 127,
+      "mean_rgb": [
+        71.3,
+        70.87,
+        64.8
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn04_s00.png"
+    },
+    {
+      "node": 4,
+      "section": 1,
+      "width": 256,
+      "height": 32,
+      "bytes": 18601,
+      "triangles": 66,
+      "mean_rgb": [
+        129.05,
+        123.45,
+        110.73
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn04_s01.png"
+    },
+    {
+      "node": 4,
+      "section": 2,
+      "width": 256,
+      "height": 32,
+      "bytes": 16334,
+      "triangles": 122,
+      "mean_rgb": [
+        107.58,
+        100.61,
+        91.49
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn04_s02.png"
+    },
+    {
+      "node": 4,
+      "section": 3,
+      "width": 256,
+      "height": 32,
+      "bytes": 13388,
+      "triangles": 129,
+      "mean_rgb": [
+        76.72,
+        74.47,
+        69.07
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn04_s03.png"
+    },
+    {
+      "node": 4,
+      "section": 4,
+      "width": 256,
+      "height": 32,
+      "bytes": 13484,
+      "triangles": 186,
+      "mean_rgb": [
+        67.97,
+        66.15,
+        61.4
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn04_s04.png"
+    },
+    {
+      "node": 4,
+      "section": 5,
+      "width": 256,
+      "height": 32,
+      "bytes": 13142,
+      "triangles": 184,
+      "mean_rgb": [
+        75.41,
+        71.98,
+        65.02
+      ],
+      "min": 0,
+      "max": 228,
+      "png": "pages/rn04_s05.png"
+    },
+    {
+      "node": 5,
+      "section": 0,
+      "width": 256,
+      "height": 64,
+      "bytes": 26139,
+      "triangles": 133,
+      "mean_rgb": [
+        70.97,
+        63.97,
+        59.13
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn05_s00.png"
+    },
+    {
+      "node": 5,
+      "section": 1,
+      "width": 256,
+      "height": 64,
+      "bytes": 32895,
+      "triangles": 181,
+      "mean_rgb": [
+        108.08,
+        95.09,
+        84.77
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn05_s01.png"
+    },
+    {
+      "node": 5,
+      "section": 2,
+      "width": 256,
+      "height": 32,
+      "bytes": 13356,
+      "triangles": 105,
+      "mean_rgb": [
+        92.88,
+        84.8,
+        77.02
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn05_s02.png"
+    },
+    {
+      "node": 5,
+      "section": 3,
+      "width": 256,
+      "height": 32,
+      "bytes": 13622,
+      "triangles": 166,
+      "mean_rgb": [
+        68.82,
+        62.19,
+        57.27
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn05_s03.png"
+    },
+    {
+      "node": 5,
+      "section": 4,
+      "width": 256,
+      "height": 32,
+      "bytes": 13677,
+      "triangles": 183,
+      "mean_rgb": [
+        66.38,
+        59.44,
+        54.93
+      ],
+      "min": 0,
+      "max": 175,
+      "png": "pages/rn05_s04.png"
+    },
+    {
+      "node": 5,
+      "section": 5,
+      "width": 256,
+      "height": 32,
+      "bytes": 5869,
+      "triangles": 96,
+      "mean_rgb": [
+        40.34,
+        36.87,
+        33.13
+      ],
+      "min": 0,
+      "max": 188,
+      "png": "pages/rn05_s05.png"
+    },
+    {
+      "node": 6,
+      "section": 0,
+      "width": 64,
+      "height": 256,
+      "bytes": 11360,
+      "triangles": 4,
+      "mean_rgb": [
+        11.65,
+        7.77,
+        6.77
+      ],
+      "min": 0,
+      "max": 208,
+      "png": "pages/rn06_s00.png"
+    },
+    {
+      "node": 6,
+      "section": 1,
+      "width": 256,
+      "height": 16,
+      "bytes": 7393,
+      "triangles": 300,
+      "mean_rgb": [
+        80.26,
+        17.66,
+        17.27
+      ],
+      "min": 0,
+      "max": 251,
+      "png": "pages/rn06_s01.png"
+    },
+    {
+      "node": 6,
+      "section": 2,
+      "width": 256,
+      "height": 16,
+      "bytes": 5964,
+      "triangles": 276,
+      "mean_rgb": [
+        46.29,
+        5.25,
+        6.0
+      ],
+      "min": 0,
+      "max": 207,
+      "png": "pages/rn06_s02.png"
+    },
+    {
+      "node": 7,
+      "section": 0,
+      "width": 128,
+      "height": 256,
+      "bytes": 15917,
+      "triangles": 26,
+      "mean_rgb": [
+        26.01,
+        7.85,
+        8.38
+      ],
+      "min": 0,
+      "max": 214,
+      "png": "pages/rn07_s00.png"
+    },
+    {
+      "node": 7,
+      "section": 1,
+      "width": 64,
+      "height": 128,
+      "bytes": 4833,
+      "triangles": 8,
+      "mean_rgb": [
+        33.71,
+        10.38,
+        11.07
+      ],
+      "min": 0,
+      "max": 224,
+      "png": "pages/rn07_s01.png"
+    },
+    {
+      "node": 7,
+      "section": 2,
+      "width": 32,
+      "height": 128,
+      "bytes": 2965,
+      "triangles": 4,
+      "mean_rgb": [
+        32.87,
+        10.09,
+        10.77
+      ],
+      "min": 0,
+      "max": 211,
+      "png": "pages/rn07_s02.png"
+    },
+    {
+      "node": 8,
+      "section": 0,
+      "width": 64,
+      "height": 256,
+      "bytes": 8494,
+      "triangles": 154,
+      "mean_rgb": [
+        18.73,
+        3.51,
+        3.9
+      ],
+      "min": 0,
+      "max": 213,
+      "png": "pages/rn08_s00.png"
+    },
+    {
+      "node": 8,
+      "section": 1,
+      "width": 256,
+      "height": 16,
+      "bytes": 6504,
+      "triangles": 306,
+      "mean_rgb": [
+        70.72,
+        5.29,
+        6.94
+      ],
+      "min": 0,
+      "max": 213,
+      "png": "pages/rn08_s01.png"
+    },
+    {
+      "node": 8,
+      "section": 2,
+      "width": 128,
+      "height": 16,
+      "bytes": 1574,
+      "triangles": 120,
+      "mean_rgb": [
+        14.75,
+        1.88,
+        2.2
+      ],
+      "min": 0,
+      "max": 208,
+      "png": "pages/rn08_s02.png"
+    },
+    {
+      "node": 9,
+      "section": 0,
+      "width": 256,
+      "height": 64,
+      "bytes": 25165,
+      "triangles": 151,
+      "mean_rgb": [
+        57.74,
+        43.36,
+        45.99
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn09_s00.png"
+    },
+    {
+      "node": 10,
+      "section": 0,
+      "width": 128,
+      "height": 64,
+      "bytes": 12824,
+      "triangles": 70,
+      "mean_rgb": [
+        70.12,
+        55.81,
+        60.04
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn10_s00.png"
+    },
+    {
+      "node": 11,
+      "section": 0,
+      "width": 256,
+      "height": 64,
+      "bytes": 34918,
+      "triangles": 130,
+      "mean_rgb": [
+        86.09,
+        55.27,
+        56.72
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn11_s00.png"
+    },
+    {
+      "node": 11,
+      "section": 1,
+      "width": 256,
+      "height": 32,
+      "bytes": 17052,
+      "triangles": 168,
+      "mean_rgb": [
+        68.92,
+        53.42,
+        54.5
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn11_s01.png"
+    },
+    {
+      "node": 11,
+      "section": 2,
+      "width": 256,
+      "height": 16,
+      "bytes": 6284,
+      "triangles": 122,
+      "mean_rgb": [
+        43.18,
+        30.38,
+        30.73
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn11_s02.png"
+    },
+    {
+      "node": 12,
+      "section": 0,
+      "width": 256,
+      "height": 64,
+      "bytes": 33589,
+      "triangles": 105,
+      "mean_rgb": [
+        88.63,
+        58.37,
+        61.09
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn12_s00.png"
+    },
+    {
+      "node": 12,
+      "section": 1,
+      "width": 256,
+      "height": 32,
+      "bytes": 17302,
+      "triangles": 114,
+      "mean_rgb": [
+        75.48,
+        56.66,
+        58.42
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn12_s01.png"
+    },
+    {
+      "node": 12,
+      "section": 2,
+      "width": 256,
+      "height": 32,
+      "bytes": 15507,
+      "triangles": 181,
+      "mean_rgb": [
+        63.9,
+        50.41,
+        51.55
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn12_s02.png"
+    },
+    {
+      "node": 12,
+      "section": 3,
+      "width": 128,
+      "height": 16,
+      "bytes": 2567,
+      "triangles": 76,
+      "mean_rgb": [
+        41.19,
+        26.1,
+        26.36
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn12_s03.png"
+    },
+    {
+      "node": 13,
+      "section": 0,
+      "width": 128,
+      "height": 64,
+      "bytes": 10501,
+      "triangles": 65,
+      "mean_rgb": [
+        51.6,
+        35.61,
+        36.73
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn13_s00.png"
+    },
+    {
+      "node": 14,
+      "section": 0,
+      "width": 256,
+      "height": 64,
+      "bytes": 35285,
+      "triangles": 133,
+      "mean_rgb": [
+        87.38,
+        57.45,
+        59.06
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn14_s00.png"
+    },
+    {
+      "node": 14,
+      "section": 1,
+      "width": 256,
+      "height": 32,
+      "bytes": 16498,
+      "triangles": 157,
+      "mean_rgb": [
+        70.43,
+        50.52,
+        51.3
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn14_s01.png"
+    },
+    {
+      "node": 14,
+      "section": 2,
+      "width": 256,
+      "height": 16,
+      "bytes": 6414,
+      "triangles": 121,
+      "mean_rgb": [
+        63.17,
+        42.8,
+        43.14
+      ],
+      "min": 0,
+      "max": 193,
+      "png": "pages/rn14_s02.png"
+    },
+    {
+      "node": 14,
+      "section": 3,
+      "width": 128,
+      "height": 16,
+      "bytes": 1384,
+      "triangles": 22,
+      "mean_rgb": [
+        12.03,
+        9.96,
+        10.0
+      ],
+      "min": 0,
+      "max": 105,
+      "png": "pages/rn14_s03.png"
+    },
+    {
+      "node": 15,
+      "section": 0,
+      "width": 256,
+      "height": 64,
+      "bytes": 34332,
+      "triangles": 126,
+      "mean_rgb": [
+        88.57,
+        55.48,
+        56.82
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn15_s00.png"
+    },
+    {
+      "node": 15,
+      "section": 1,
+      "width": 256,
+      "height": 32,
+      "bytes": 15872,
+      "triangles": 91,
+      "mean_rgb": [
+        72.9,
+        52.22,
+        53.05
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn15_s01.png"
+    },
+    {
+      "node": 15,
+      "section": 2,
+      "width": 256,
+      "height": 32,
+      "bytes": 14136,
+      "triangles": 240,
+      "mean_rgb": [
+        57.56,
+        43.34,
+        44.07
+      ],
+      "min": 0,
+      "max": 255,
+      "png": "pages/rn15_s02.png"
+    },
+    {
+      "node": 15,
+      "section": 3,
+      "width": 128,
+      "height": 16,
+      "bytes": 809,
+      "triangles": 18,
+      "mean_rgb": [
+        10.87,
+        7.19,
+        7.16
+      ],
+      "min": 0,
+      "max": 148,
+      "png": "pages/rn15_s03.png"
+    }
+  ]
+}

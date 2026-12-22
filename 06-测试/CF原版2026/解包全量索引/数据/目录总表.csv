@@ -1,0 +1,463 @@
+﻿顶层目录,类别,文件数,字节,主要扩展,来源层,来源归档或路径,内部主要目录,角色说明
+BGM,音频库,11,17663144,.ogg:7;.mp3:4,rez(松散),rez\BGM,(根目录):11,背景音乐（11 个 .ogg/.mp3，16.8 MB）
+Butes,规则与配置,94,96256,.ltc:73;.dat:21,rez(松散),rez\Butes,(根目录):94,"松散地图/模式配置（94 个 1,024 字节文件：73 LTC + 21 DAT）"
+Camera,配置与路径,6,85251,.dat:6,rez(松散),rez\Camera,(根目录):6,开场相机数据（6 个 DAT）
+FMODStudio,音频库,40,1298410974,.bank:40,rez(松散),rez\FMODStudio,Weapons:26;Etc:4;Voice:4;AI:3,"FMOD Studio 音频库（40 个 .bank，约 1.21 GiB；Weapons 下 26 个为 1,024 字节占位）"
+FONTS,UI与主题,8,65740560,.ttf:8,rez(松散),rez\FONTS,(根目录):8,字体（8 个 TTF）
+InGameUI,特效与材质,2,53520,.fx:1;.fxo:1,rez(松散),rez\InGameUI,Shader:2,UI Shader（UIShader FX/FXO）
+LOBBYNOTICE,UI与主题,65,23686463,.png:63;.cft:2,rez,rez:LOBBYNOTICE.REZ,LobbyNotice:65,大厅公告/活动弹窗图（LobbyNotice/**，63 个 BIN 已转 PNG）+ 2 个 CFT
+NationMsz,UI与主题,5,2697024,.msz:5,rez(松散),rez\NationMsz,(根目录):5,国家/地区消息（5 个 .msz）
+RB001,规则与配置,1352,45807059,.ltc:958;.dat:394,rez,rez:RB001.REZ,rez:1352,地图/模式规则与配置库（rez/Butes/：958 LTC + 394 DAT，含 _DZ/_AN/_CW/_ENVSOUND/shadowmap 等）
+rez,UI与主题,2,2048,.txt:2,rez(松散),rez\rez,UI:2,"占位 UI 脚本（rez/UI/Scripts/GameIn.txt、GameIn_Ex.txt，各 1,024 字节零填充）"
+rf001,世界包,1,13410102,.dat:1,rez,rez:rf001.rez,(根目录):1,世界包，含 1 个世界：ceyhan
+rf002,特效与材质,81,14000,.ltb:79;.fxo:2,rez,rez:rf002.rez,RS:81,渲染风格定义（RS/：79 个 LTB + 2 个 FXO）
+rf003,世界包,1,18267122,.dat:1,rez,rez:rf003.rez,(根目录):1,世界包，含 1 个世界：Eagleeyes
+RF004,公共材质包,93,3854008,.spr:91;.fcf:1;.fxf:1,rez,rez:RF004.REZ,SPRITES:91;ClientFX:2,公共材质/贴图包：被 33 个世界渲染段引用 46 个不同文件
+RF005,公共材质包,27259,329337285,.dtx:19624;.ltb:5728;.spr:1905;.ifl:2,rez,rez:RF005.REZ,FX:27259,公共材质/贴图包：被 1 个世界渲染段引用 2 个不同文件
+rf005_1,占位包,1,1,.dat:1,rez,rez:rf005_1.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf005_2,占位包,1,1,.dat:1,rez,rez:rf005_2.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf006,世界包,1,7652717,.dat:1,rez,rez:rf006.rez,(根目录):1,世界包，含 1 个世界：Lab
+rf007,公共材质包,595,41849172,.dtx:595,rez,rez:rf007.rez,MAP1:595,公共材质/贴图包：被 29 个世界渲染段引用 430 个不同文件
+rf008,公共材质包,776,39590556,.dtx:743;.ltb:15;.lta:9;.spr:7;.ifl:2,rez,rez:rf008.rez,MAP2:776,公共材质/贴图包：被 378 个世界渲染段引用 406 个不同文件
+rf009,公共材质包,1106,78544128,.dtx:1106,rez,rez:rf009.rez,MAP3:1106,公共材质/贴图包：被 27 个世界渲染段引用 646 个不同文件
+rf010,公共材质包,748,57027904,.dtx:748,rez,rez:rf010.rez,MAP4:748,公共材质/贴图包：被 22 个世界渲染段引用 355 个不同文件
+rf011,公共材质包,326,20639296,.dtx:326,rez,rez:rf011.rez,MAP5:326,公共材质/贴图包：被 22 个世界渲染段引用 315 个不同文件
+rf012,公共材质包,883,58354844,.dtx:883,rez,rez:rf012.rez,MAP6:883,公共材质/贴图包：被 44 个世界渲染段引用 499 个不同文件
+rf013,公共材质包,760,49475912,.dtx:760,rez,rez:rf013.rez,MAP7:760,公共材质/贴图包：被 31 个世界渲染段引用 409 个不同文件
+rf014,世界包,1,13052103,.dat:1,rez,rez:rf014.rez,(根目录):1,世界包，含 1 个世界：Mexico
+rf015,世界包,1,7439617,.dat:1,rez,rez:rf015.rez,(根目录):1,世界包，含 1 个世界：MexicoDeath
+RF016,大型共享资源包,22180,2409362646,.ltb:22068;.dtx:87;.cfg:18;.lta:6;.nut:1,"rez,rez2,rez3,rez4",rez:RF016.REZ; rez2:RF016.REZ; rez3:RF016.REZ; rez4:RF016.REZ,Models:22180,"模型库（Models/PLAYERVIEW、CHARACTER、WEAPONS、SOCKETITEM 等；LTB 22,068 个）；来自 rez~rez4 合并"
+rf017,大型共享资源包,38639,12094560437,.dtx:17135;.png:15431;.cfg:5219;.tga:780;.dds:73;.log:1,"rez,rez2,rez3,rez4,rez5,rez6,rez7",rez:rf017.rez; rez2:RF017.REZ; rez3:RF017.REZ; rez4:RF017.REZ; rez5:RF017.REZ; rez6:RF017.REZ; rez7:RF017.REZ,ModelTextures:38639,"模型贴图库（ModelTextures：NormalMap/SpecularMap/AlphaMap/EnvCubeMap 等与 Shader CFG；来自 rez~rez7 合并；基础层 RF017 的 4,344 个条目数据在 rf017_1..13.rez 分片）"
+rf018,大型共享资源包,7737,775592531,.wav:7736;.sfk:1,"rez,rez2,rez3,rez4",rez:rf018.rez; rez2:RF018.REZ; rez3:RF018.REZ; rez4:RF018.REZ,SND:7737,"旧式共享音频库（SND/WEAPON、SND/Wave、SND/SND2 等；7,736 WAV + 1 SFK；来自 rez~rez4 合并）"
+rf019,大型共享资源包,36330,564218140,.dtx:32786;.png:3508;.txt:34;.tga:2,"rez,rez2,rez3,rez4",rez:rf019.rez; rez2:RF019.REZ; rez3:RF019.REZ; rez4:RF019.REZ,TEX:36330,通用/UI/加载贴图库（TEX/UI/LOADING、AIMode、GAMEGUIDE、WEAPONICON、AMMOICON、MINIMAP 等；来自 rez~rez4 合并）
+rf020,公共材质包,1210,120567756,.dtx:1202;.spr:8,rez,rez:rf020.rez,TEXFX:1210,公共材质/贴图包：被 365 个世界渲染段引用 970 个不同文件
+rf021,占位包,1,1,.dat:1,rez,rez:rf021.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf022,世界包,1,10365580,.dat:1,rez,rez:rf022.rez,(根目录):1,世界包，含 1 个世界：TRANSPORTSHIP
+rf023,世界包,1,2313294,.dat:1,rez,rez:rf023.rez,(根目录):1,世界包，含 1 个世界：Nuclear
+rf024,公共材质包,1187,77327108,.dtx:1187,rez,rez:rf024.rez,MAP8:1187,公共材质/贴图包：被 31 个世界渲染段引用 764 个不同文件
+rf025,世界包,1,11977052,.dat:1,rez,rez:rf025.rez,(根目录):1,世界包，含 1 个世界：WOLFSPIDER
+rf026,世界包,1,12401125,.dat:1,rez,rez:rf026.rez,(根目录):1,世界包，含 1 个世界：RiverSide
+rf027,占位包,1,1,.dat:1,rez,rez:rf027.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf028,世界包,1,17841391,.dat:1,rez,rez:rf028.rez,(根目录):1,世界包，含 1 个世界：GHOST2
+rf029,公共材质包,1433,126275412,.dtx:1433,rez,rez:rf029.rez,MAP11:1433,公共材质/贴图包：被 20 个世界渲染段引用 1035 个不同文件
+rf030,特效与材质,1309,13719017,.dtx:1087;.spr:97;.ltb:97;.ifl:2;.fire:2;.hero:2,rez,rez:rf030.rez,FX2:1308;(根目录):1,特效资源库 FX2（FX2/：DTX 1087、SPR 97、LTB 97 等；8 个特殊扩展名文件被改名）
+rf031,公共材质包,824,10642448,.dtx:760;.ltb:33;.spr:31,rez,rez:rf031.rez,FX_MAP:824,公共材质/贴图包：被 5 个世界渲染段引用 3 个不同文件
+rf032,公共材质包,469,15146175,.dtx:394;.ltb:51;.spr:24,rez,rez:rf032.rez,FX_MAP2:469,公共材质/贴图包：被 1 个世界渲染段引用 2 个不同文件
+rf033,占位包,1,1,.dat:1,rez,rez:rf033.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF034,世界包,1,6926263,.dat:1,rez,rez:RF034.REZ,(根目录):1,世界包，含 1 个世界：Cebu_City
+RF035,世界包,1,2981588,.dat:1,rez,rez:RF035.REZ,(根目录):1,世界包，含 1 个世界：KNIFE_DOWNTD
+RF036,世界包,1,10651803,.dat:1,rez,rez:RF036.REZ,(根目录):1,世界包，含 1 个世界：Factory
+rf037,UI与主题,938,1175297,.dtx:938,rez,rez:rf037.rez,CLANMARK:938,战队图标（CLANMARK/：938 个 DTX）
+RF038,世界包,2,3750398,.dat:1;.nav:1,rez,rez:RF038.REZ,(根目录):2,世界包，含 1 个世界：TD_Flea_Market
+rf039,世界包,2,2733193,.dat:1;.nav:1,rez,rez:rf039.rez,(根目录):2,世界包，含 1 个世界：christmas
+rf040,公共材质包,465,27306276,.dtx:465,rez,rez:rf040.rez,MAP13:465,公共材质/贴图包：被 8 个世界渲染段引用 379 个不同文件
+rf041,公共材质包,707,46494132,.dtx:707,rez,rez:rf041.rez,MAP14:707,公共材质/贴图包：被 7 个世界渲染段引用 236 个不同文件
+rf042,占位包,1,1,.dat:1,rez,rez:rf042.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf043,世界包,1,9700412,.dat:1,rez,rez:rf043.rez,(根目录):1,世界包，含 1 个世界：CARGOSHIP_ESCAPE
+rf044,公共材质包,1167,96441308,.dtx:1167,rez,rez:rf044.rez,MAP15:1167,公共材质/贴图包：被 21 个世界渲染段引用 867 个不同文件
+rf045,世界包,1,11791212,.dat:1,rez,rez:rf045.rez,(根目录):1,世界包，含 1 个世界：Ghost3
+rf046,公共材质包,868,78821680,.dtx:868,rez,rez:rf046.rez,MAP9:868,公共材质/贴图包：被 19 个世界渲染段引用 511 个不同文件
+rf047,世界包,1,2837867,.dat:1,rez,rez:rf047.rez,(根目录):1,世界包，含 1 个世界：Dryworld
+rf048,世界包,1,4199452,.dat:1,rez,rez:rf048.rez,(根目录):1,世界包，含 1 个世界：Temple
+RF049,公共材质包,1591,166207836,.dtx:1591,rez,rez:RF049.REZ,MAP49:1591,公共材质/贴图包：被 38 个世界渲染段引用 1517 个不同文件
+rf050,公共材质包,428,37225968,.dtx:428,rez,rez:rf050.rez,MAP50:428,公共材质/贴图包：被 13 个世界渲染段引用 334 个不同文件
+rf051,世界包,1,14493052,.dat:1,rez,rez:rf051.rez,(根目录):1,世界包，含 1 个世界：NCeyhan2
+rf052,占位包,1,1,.dat:1,rez,rez:rf052.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf053,世界包,1,3051330,.dat:1,rez,rez:rf053.rez,(根目录):1,世界包，含 1 个世界：ARENA
+rf054,世界包,1,11716807,.dat:1,rez,rez:rf054.rez,(根目录):1,世界包，含 1 个世界：COLOMBIA_ESCAPE
+rf055,占位包,1,1,.dat:1,rez,rez:rf055.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf056,世界包,1,7348886,.dat:1,rez,rez:rf056.rez,(根目录):1,世界包，含 1 个世界：Nano_Mall
+RF057,占位包,1,1,.dat:1,rez,rez:RF057.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf058,占位包,1,1,.dat:1,rez,rez:rf058.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF059,世界包,1,16982089,.dat:1,rez,rez:RF059.REZ,(根目录):1,世界包，含 1 个世界：GHOSTNANOLAB
+rf060,公共材质包,778,57719848,.dtx:778,rez,rez:rf060.rez,MAP10:778,公共材质/贴图包：被 13 个世界渲染段引用 415 个不同文件
+rf061,占位包,1,1,.dat:1,rez,rez:rf061.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf062,世界包,1,10098498,.dat:1,rez,rez:rf062.rez,(根目录):1,世界包，含 1 个世界：Christmas_TeamMatch
+rf063,占位包,1,1,.dat:1,rez,rez:rf063.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf064,公共材质包,1758,110190664,.dtx:1758,rez,rez:rf064.rez,MAP16:1758,公共材质/贴图包：被 24 个世界渲染段引用 1536 个不同文件
+rf065,世界包,1,11872446,.dat:1,rez,rez:rf065.rez,(根目录):1,世界包，含 1 个世界：CH_Spring
+rf066,公共材质包,1347,89883628,.dtx:1347,rez,rez:rf066.rez,MAP40:1347,公共材质/贴图包：被 35 个世界渲染段引用 1112 个不同文件
+rf067,占位包,1,1,.dat:1,rez,rez:rf067.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf068,占位包,1,1,.dat:1,rez,rez:rf068.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf069,占位包,1,1,.dat:1,rez,rez:rf069.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf070,世界包,1,13118658,.dat:1,rez,rez:rf070.rez,(根目录):1,世界包，含 1 个世界：LostCities
+rf071,世界包,1,11952818,.dat:1,rez,rez:rf071.rez,(根目录):1,世界包，含 1 个世界：leapfrogTM
+RF072,公共材质包,1424,73099465,.dtx:1424,rez,rez:RF072.REZ,MAP30:1424,公共材质/贴图包：被 32 个世界渲染段引用 1229 个不同文件
+RF073,特效与材质,217,1530832,.pp:131;.fxo:67;.png:19,rez,rez:RF073.REZ,Material:217,后处理预设与材质（Material/PostProcess：131 PP、67 FXO、19 PNG）
+RF074,公共材质包,1345,95378116,.dtx:1345,rez,rez:RF074.REZ,MAP17:1345,公共材质/贴图包：被 16 个世界渲染段引用 859 个不同文件
+RF075,世界包,1,3404253,.dat:1,rez,rez:RF075.REZ,(根目录):1,世界包，含 1 个世界：glassprison_knife
+RF076,占位包,1,1,.dat:1,rez,rez:RF076.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF077,世界包,2,14246816,.dat:1;.nav:1,rez,rez:RF077.REZ,(根目录):2,世界包，含 1 个世界：blackwidow_bot
+RF078,占位包,1,1,.dat:1,rez,rez:RF078.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF079,世界包,1,10983085,.dat:1,rez,rez:RF079.REZ,(根目录):1,世界包，含 1 个世界：nano_cement
+RF080,公共材质包,3840,276577856,.dtx:3840,rez,rez:RF080.REZ,map41:3840,公共材质/贴图包：被 31 个世界渲染段引用 3644 个不同文件
+RF081,占位包,1,1,.dat:1,rez,rez:RF081.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF082,世界包,1,14361249,.dat:1,rez,rez:RF082.REZ,(根目录):1,世界包，含 1 个世界：Museum_TD
+RF083,占位包,1,1,.dat:1,rez,rez:RF083.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF084,世界包,1,17866223,.dat:1,rez,rez:RF084.REZ,(根目录):1,世界包，含 1 个世界：Coin_DM_Yang
+RF085,世界包,2,3293993,.dat:1;.nav:1,rez,rez:RF085.REZ,(根目录):2,世界包，含 1 个世界：OldTown_EscapeTM
+RF086,公共材质包,916,32455113,.dtx:916,rez,rez:RF086.REZ,map42:916,公共材质/贴图包：被 21 个世界渲染段引用 911 个不同文件
+RF087,占位包,1,1,.dat:1,rez,rez:RF087.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF088,世界包,1,2135171,.dat:1,rez,rez:RF088.REZ,(根目录):1,世界包，含 1 个世界：kremlin_td
+RF089,世界包,1,2064786,.dat:1,rez,rez:RF089.REZ,(根目录):1,世界包，含 1 个世界：MexicoTD_UP
+RF090,占位包,1,1,.dat:1,rez,rez:RF090.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF091,世界包,3,3027074,.apf:1;.dat:1;.nav:1,rez,rez:RF091.REZ,(根目录):3,世界包，含 1 个世界：museum_bot_td
+RF092,世界包,3,1256629,.apf:1;.dat:1;.nav:1,rez,rez:RF092.REZ,(根目录):3,世界包，含 1 个世界：cebucity_aibot_td
+RF093,占位包,1,1,.dat:1,rez,rez:RF093.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF094,世界包,1,1686058,.dat:1,rez,rez:RF094.REZ,(根目录):1,世界包，含 1 个世界：NANO4_NavalBase
+RF095,公共材质包,2723,136569621,.dtx:2722;.ifl:1,rez,rez:RF095.REZ,Map31:2723,公共材质/贴图包：被 42 个世界渲染段引用 2657 个不同文件
+RF096,其他特殊包,1,523152,.aaa:1,rez,rez:RF096.REZ,(根目录):1,"单文件 TEMP.AAA（523,152 字节），用途未确认"
+RF097,世界包,1,17049942,.dat:1,rez,rez:RF097.REZ,(根目录):1,世界包，含 1 个世界：Merida
+RF098,占位包,1,1,.dat:1,rez,rez:RF098.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF099,世界包,1,9926387,.dat:1,rez,rez:RF099.REZ,(根目录):1,世界包，含 1 个世界：AztecTM
+RF100,规则与配置,510,2540396,.cft:509;.h:1,rez,rez:RF100.REZ,Table:510,客户端数据表库（Table/：509 CFT + 1 H；含 MAP.CFT、LoadingScreen*、MINIMAPEXTRA、AutoMatch* 等）
+rf101,公共材质包,978,52184968,.dtx:978,rez,rez:rf101.rez,MAP12:978,公共材质/贴图包：被 14 个世界渲染段引用 335 个不同文件
+rf102,世界包,2,8497400,.dat:1;.nav:1,rez,rez:rf102.rez,(根目录):2,世界包，含 1 个世界：Dust2
+rf103,世界包,1,15407220,.dat:1,rez,rez:rf103.rez,(根目录):1,世界包，含 1 个世界：CROSSROAD
+rf104,世界包,2,2111615,.nav:1;.dat:1,rez,rez:rf104.rez,(根目录):2,世界包，含 1 个世界：SatelliteTM_UP
+RF105,世界包,1,9256204,.dat:1,rez,rez:RF105.REZ,(根目录):1,世界包，含 1 个世界：tutorial
+rf106,世界包,1,15746303,.dat:1,rez,rez:rf106.rez,(根目录):1,世界包，含 1 个世界：BlackWidow
+rf107,世界包,1,7995145,.dat:1,rez,rez:rf107.rez,(根目录):1,世界包，含 1 个世界：NANODUST
+rf108,世界包,1,7899876,.dat:1,rez,rez:rf108.rez,(根目录):1,世界包，含 1 个世界：BANLIEUE13
+rf109,占位包,1,1,.dat:1,rez,rez:rf109.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf110,世界包,1,6095022,.dat:1,rez,rez:rf110.rez,(根目录):1,世界包，含 1 个世界：FORTRESS
+rf111,占位包,1,1,.dat:1,rez,rez:rf111.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf112,占位包,1,1,.dat:1,rez,rez:rf112.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf113,世界包,1,5975401,.dat:1,rez,rez:rf113.rez,(根目录):1,世界包，含 1 个世界：SNIPERTD
+rf114,世界包,1,5104290,.dat:1,rez,rez:rf114.rez,(根目录):1,世界包，含 1 个世界：arenaV2
+rf115,世界包,1,1754898,.dat:1,rez,rez:rf115.rez,(根目录):1,世界包，含 1 个世界：ESCAPE1
+rf116,世界包,1,9717689,.dat:1,rez,rez:rf116.rez,(根目录):1,世界包，含 1 个世界：MUSEUM_TE
+RF117,世界包,2,1356635,.dat:1;.nav:1,rez,rez:RF117.REZ,(根目录):2,世界包，含 1 个世界：AI_ATTACK
+RF118,世界包,3,22420750,.dat:1;.nav:1;.ref:1,rez,rez:RF118.REZ,(根目录):3,世界包，含 1 个世界：AI_CATCH
+RF119,占位包,1,1,.dat:1,rez,rez:RF119.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF120,世界包,3,17660777,.dat:1;.nav:1;.ref:1,rez,rez:RF120.REZ,(根目录):3,世界包，含 1 个世界：AI_Attack_Venezia
+RF121,世界包,3,27689143,.dat:1;.nav:1;.ref:1,rez,rez:RF121.REZ,(根目录):3,世界包，含 1 个世界：AI_CATCH2
+RF122,世界包,1,14187705,.dat:1,rez,rez:RF122.REZ,(根目录):1,世界包，含 1 个世界：SatelliteTM
+RF123,世界包,1,15847316,.dat:1,rez,rez:RF123.REZ,(根目录):1,世界包，含 1 个世界：Gravity_B
+RF124,世界包,1,1695249,.dat:1,rez,rez:RF124.REZ,(根目录):1,世界包，含 1 个世界：Cebu_city_UP
+RF125,世界包,1,2519948,.dat:1,rez,rez:RF125.REZ,(根目录):1,世界包，含 1 个世界：TM_Surround
+RF126,占位包,1,1,.dat:1,rez,rez:RF126.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF127,世界包,1,2145419,.dat:1,rez,rez:RF127.REZ,(根目录):1,世界包，含 1 个世界：Jump_M
+RF128,世界包,1,1162368,.dat:1,rez,rez:RF128.REZ,(根目录):1,世界包，含 1 个世界：Nano_kitchen
+RF129,世界包,2,1618220,.dat:1;.nav:1,rez,rez:RF129.REZ,(根目录):2,世界包，含 1 个世界：GuessMe
+RF130,世界包,1,15058286,.dat:1,rez,rez:RF130.REZ,(根目录):1,世界包，含 1 个世界：Nano4Mansion
+RF131,世界包,1,5448334,.dat:1,rez,rez:RF131.REZ,(根目录):1,世界包，含 1 个世界：NANO4DARKVILLAGE
+RF132,世界包,1,14887353,.dat:1,rez,rez:RF132.REZ,(根目录):1,世界包，含 1 个世界：AnkaraTM
+RF133,世界包,1,10730897,.dat:1,rez,rez:RF133.REZ,(根目录):1,世界包，含 1 个世界：BStreet
+RF134,世界包,1,7429853,.dat:1,rez,rez:RF134.REZ,(根目录):1,世界包，含 1 个世界：MARKETTD
+RF135,世界包,5,17797895,.dat:1;.nav:1;.nav2:1;.nav3:1;.ref:1,rez,rez:RF135.REZ,(根目录):5,世界包，含 1 个世界：AI_CHICAGO
+RF136,占位包,1,1,.dat:1,rez,rez:RF136.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF137,世界包,1,26403103,.dat:1,rez,rez:RF137.REZ,(根目录):1,世界包，含 1 个世界：Ghost_building
+RF138,世界包,1,2690975,.dat:1,rez,rez:RF138.REZ,(根目录):1,世界包，含 1 个世界：Jump2
+RF139,占位包,1,1,.dat:1,rez,rez:RF139.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF140,世界包,1,18252941,.dat:1,rez,rez:RF140.REZ,(根目录):1,世界包，含 1 个世界：NanoPark
+RF141,世界包,1,13289578,.dat:1,rez,rez:RF141.REZ,(根目录):1,世界包，含 1 个世界：NanoResort
+RF142,世界包,4,18659933,.dat:1;.nav:1;.nav2:1;.nav3:1,rez,rez:RF142.REZ,(根目录):4,世界包，含 1 个世界：AI_Theater
+RF143,占位包,1,1,.dat:1,rez,rez:RF143.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF144,占位包,1,1,.dat:1,rez,rez:RF144.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF145,占位包,1,1,.dat:1,rez,rez:RF145.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF146,占位包,1,1,.dat:1,rez,rez:RF146.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF147,世界包,4,19532364,.dat:1;.nav:1;.nav2:1;.nav3:1,rez,rez:RF147.REZ,(根目录):4,世界包，含 1 个世界：AI_ZumaTop
+RF148,世界包,1,8662492,.dat:1,rez,rez:RF148.REZ,(根目录):1,世界包，含 1 个世界：GrimReaperKM
+RF149,世界包,1,3014734,.dat:1,rez,rez:RF149.REZ,(根目录):1,世界包，含 1 个世界：GB_UP
+RF150,公共材质包,463,39322780,.dtx:463,rez,rez:RF150.REZ,Map48:463,公共材质/贴图包：被 8 个世界渲染段引用 460 个不同文件
+RF151,世界包,2,17830090,.dat:1;.nav:1,rez,rez:RF151.REZ,(根目录):2,世界包，含 1 个世界：NANGPA_LA
+RF152,规则与配置,589,13857752,.enc:589,rez,rez:RF152.REZ,Script:589,客户端 Squirrel 脚本（Script/**/*.nut.ENC，589 个；含 Script/AIBot 32 个、Script/Mode 142 个等）
+RF153,世界包,1,13257996,.dat:1,rez,rez:RF153.REZ,(根目录):1,世界包，含 1 个世界：SIN_DM
+RF154,世界包,1,9125146,.dat:1,rez,rez:RF154.REZ,(根目录):1,世界包，含 1 个世界：TD_CQB
+RF155,世界包,1,7072390,.dat:1,rez,rez:RF155.REZ,(根目录):1,世界包，含 1 个世界：REDEYEKM
+RF156,世界包,1,17711977,.dat:1,rez,rez:RF156.REZ,(根目录):1,世界包，含 1 个世界：LostCastle
+RF157,世界包,3,21795089,.dat:1;.nav:1;.nav2:1,rez,rez:RF157.REZ,(根目录):3,世界包，含 1 个世界：AI_CITY
+RF158,占位包,1,1,.dat:1,rez,rez:RF158.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF159,世界包,2,19062798,.dat:1;.nav:1,rez,rez:RF159.REZ,(根目录):2,世界包，含 1 个世界：WAVE_ONEWAY
+RF160,占位包,1,1,.dat:1,rez,rez:RF160.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF161,世界包,1,8987326,.dat:1,rez,rez:RF161.REZ,(根目录):1,世界包，含 1 个世界：Nano_Tower
+RF162,占位包,1,1,.dat:1,rez,rez:RF162.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF163,占位包,1,1,.dat:1,rez,rez:RF163.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF164,世界包,1,13336013,.dat:1,rez,rez:RF164.REZ,(根目录):1,世界包，含 1 个世界：DOR_SNIPER
+RF165,占位包,1,1,.dat:1,rez,rez:RF165.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF166,世界包,1,12813554,.dat:1,rez,rez:RF166.REZ,(根目录):1,世界包，含 1 个世界：NY_TM
+RF167,世界包,1,6693235,.dat:1,rez,rez:RF167.REZ,(根目录):1,世界包，含 1 个世界：ToyCastleTD
+RF168,世界包,1,22042968,.dat:1,rez,rez:RF168.REZ,(根目录):1,世界包，含 1 个世界：AI_RACING
+RF169,占位包,1,1,.dat:1,rez,rez:RF169.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF170,世界包,1,10689888,.dat:1,rez,rez:RF170.REZ,(根目录):1,世界包，含 1 个世界：Western
+RF171,配置与路径,42,717147,.dat:42,rez,rez:RF171.REZ,Camera:42,过场/开场相机数据（Camera/*_CAM.DAT，42 个）
+RF172,占位包,1,1,.dat:1,rez,rez:RF172.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF173,占位包,1,1,.dat:1,rez,rez:RF173.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF174,世界包,1,9345437,.dat:1,rez,rez:RF174.REZ,(根目录):1,世界包，含 1 个世界：floodedarea
+RF175,世界包,1,11882190,.dat:1,rez,rez:RF175.REZ,(根目录):1,世界包，含 1 个世界：Soccer_Knife
+RF176,世界包,1,18516454,.dat:1,rez,rez:RF176.REZ,(根目录):1,世界包，含 1 个世界：DesertFort
+RF177,世界包,1,14006584,.dat:1,rez,rez:RF177.REZ,(根目录):1,世界包，含 1 个世界：NANO6ISLAND
+RF178,占位包,1,1,.dat:1,rez,rez:RF178.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF179,世界包,2,19681161,.dat:1;.nav:1,rez,rez:RF179.REZ,(根目录):2,世界包，含 1 个世界：AI_ARENA
+RF180,世界包,1,11046313,.dat:1,rez,rez:RF180.REZ,(根目录):1,世界包，含 1 个世界：SuperSoldier
+RF181,世界包,1,10552532,.dat:1,rez,rez:RF181.REZ,(根目录):1,世界包，含 1 个世界：TwistNeck
+RF182,占位包,1,1,.dat:1,rez,rez:RF182.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF183,占位包,1,1,.dat:1,rez,rez:RF183.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF184,配置与路径,5,52425,.dat:5,rez,rez:RF184.REZ,MovePath:5,开场/镜头移动路径数据（MovePath/*.DAT，5 个）
+RF185,占位包,1,1,.dat:1,rez,rez:RF185.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf186,占位包,1,1,.dat:1,rez,rez:rf186.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf187,世界包,2,9596304,.dat:1;.nav:1,rez,rez:rf187.rez,(根目录):2,世界包，含 1 个世界：TRANSPORTSHIP_REN
+rf188,世界包,2,3153088,.nav:1;.dat:1,rez,rez:rf188.rez,(根目录):2,世界包，含 1 个世界：Dust2_ren
+rf189,世界包,1,5179306,.dat:1,rez,rez:rf189.rez,(根目录):1,世界包，含 1 个世界：Egypt_ren
+rf190,世界包,1,19294911,.dat:1,rez,rez:rf190.rez,(根目录):1,世界包，含 1 个世界：BlackWidow_ren
+rf191,世界包,1,13709832,.dat:1,rez,rez:rf191.rez,(根目录):1,世界包，含 1 个世界：Aquarium_TD
+rf192,大型共享资源包,79816,4242131034,.png:79457;.tga:303;.txt:25;.ifx:12;.js:6;.css:5,"rez,rez2,rez3,rez4,rez6",rez:rf192.rez; rez2:RF192.REZ; rez3:RF192.REZ; rez4:RF192.REZ; rez6:RF192.REZ,UI:79816,"UI 图元/地图图标/加载界面资源（UI/**；来自 rez、rez2、rez3、rez4、rez6 合并；79,457 个 .BIN 已被转为 PNG）"
+rf193,世界包,3,16739354,.dat:1;.nav:1;.nav2:1,rez,rez:rf193.rez,(根目录):3,世界包，含 1 个世界：AI2_LASTSPOT_NEW
+rf194,占位包,1,1,.dat:1,rez,rez:rf194.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf195,世界包,1,12357792,.dat:1,rez,rez:rf195.rez,(根目录):1,世界包，含 1 个世界：Supersoilder_City
+rf196,占位包,1,1,.dat:1,rez,rez:rf196.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf197,占位包,1,1,.dat:1,rez,rez:rf197.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf198,占位包,1,1,.dat:1,rez,rez:rf198.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf199,世界包,1,8926079,.dat:1,rez,rez:rf199.rez,(根目录):1,世界包，含 1 个世界：GrenadeKnife
+rf200,占位包,1,1,.dat:1,rez,rez:rf200.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf201,占位包,1,1,.dat:1,rez,rez:rf201.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+rf202,占位包,1,1,.dat:1,rez,rez:rf202.rez,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF204,世界包,3,8027269,.apf:1;.dat:1;.nav:1,rez,rez:RF204.REZ,(根目录):3,世界包，含 1 个世界：TRANSPORTSHIP_REN_AIBOT_TD
+RF205,世界包,3,7632914,.apf:1;.dat:1;.nav:1,rez,rez:RF205.REZ,(根目录):3,世界包，含 1 个世界：MEXICO_AIBOT_TD
+RF206,世界包,3,9789465,.apf:1;.dat:1;.nav:1,rez,rez:RF206.REZ,(根目录):3,世界包，含 1 个世界：STABLE_AIBOT_TD
+RF207,世界包,1,14695524,.dat:1,rez,rez:RF207.REZ,(根目录):1,世界包，含 1 个世界：Gladiator_KM
+RF208,世界包,1,13109335,.dat:1,rez,rez:RF208.REZ,(根目录):1,世界包，含 1 个世界：ChinaTown_TM
+RF209,世界包,1,14715100,.dat:1,rez,rez:RF209.REZ,(根目录):1,世界包，含 1 个世界：blackwidow_UP_Opt
+RF210,世界包,3,16796120,.dat:1;.nav:1;.nav2:1,rez,rez:RF210.REZ,(根目录):3,世界包，含 1 个世界：AI2_SHIPYARD
+RF211,世界包,1,10800046,.dat:1,rez,rez:RF211.REZ,(根目录):1,世界包，含 1 个世界：TD_Cityhall
+RF212,占位包,1,1,.dat:1,rez,rez:RF212.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF213,世界包,1,8777800,.dat:1,rez,rez:RF213.REZ,(根目录):1,世界包，含 1 个世界：KillZone_Knife
+RF214,世界包,1,12602909,.dat:1,rez,rez:RF214.REZ,(根目录):1,世界包，含 1 个世界：Sheep_Farm
+RF215,世界包,3,21109733,.dat:1;.nav:1;.nav2:1,rez,rez:RF215.REZ,(根目录):3,世界包，含 1 个世界：AI2_LASTSPOT_NEW_hard
+RF216,世界包,1,13036948,.dat:1,rez,rez:RF216.REZ,(根目录):1,世界包，含 1 个世界：Ankara_Ren
+RF217,世界包,2,5331727,.dat:1;.nav:1,rez,rez:RF217.REZ,(根目录):2,世界包，含 1 个世界：EGYPT_REN_AIBOT_TD
+RF218,世界包,1,11232665,.dat:1,rez,rez:RF218.REZ,(根目录):1,世界包，含 1 个世界：Nano_garden
+RF219,世界包,1,8183134,.dat:1,rez,rez:RF219.REZ,(根目录):1,世界包，含 1 个世界：Storehouse
+RF220,占位包,1,1,.dat:1,rez,rez:RF220.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF221,世界包,3,13843558,.apf:1;.dat:1;.nav:1,rez,rez:RF221.REZ,(根目录):3,世界包，含 1 个世界：Aquarium_TD_AIBot_TDM
+RF222,世界包,1,9911159,.dat:1,rez,rez:RF222.REZ,(根目录):1,世界包，含 1 个世界：KINGS
+RF223,占位包,1,1,.dat:1,rez,rez:RF223.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF224,占位包,1,1,.dat:1,rez,rez:RF224.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF225,世界包,5,14738910,.dat:1;.nav:1;.nav2:1;.nav3:1;.nav4:1,rez,rez:RF225.REZ,(根目录):5,世界包，含 1 个世界：AI2_BattleShip
+RF226,世界包,1,7374572,.dat:1,rez,rez:RF226.REZ,(根目录):1,世界包，含 1 个世界：MexicoDeathVS
+RF227,占位包,1,1,.dat:1,rez,rez:RF227.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF228,占位包,1,1,.dat:1,rez,rez:RF228.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF229,世界包,1,10351678,.dat:1,rez,rez:RF229.REZ,(根目录):1,世界包，含 1 个世界：HyperDM
+RF230,占位包,1,1,.dat:1,rez,rez:RF230.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF231,占位包,1,1,.dat:1,rez,rez:RF231.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF232,世界包,1,3986244,.dat:1,rez,rez:RF232.REZ,(根目录):1,世界包，含 1 个世界：IceCave_KM
+RF233,占位包,1,1,.dat:1,rez,rez:RF233.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF234,占位包,1,1,.dat:1,rez,rez:RF234.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF235,世界包,2,15247877,.dat:1;.nav:1,rez,rez:RF235.REZ,(根目录):2,世界包，含 1 个世界：BlackWidow_ren_bot
+RF236,世界包,2,7616131,.dat:1;.nav:1,rez,rez:RF236.REZ,(根目录):2,世界包，含 1 个世界：Dust2_bot
+RF237,世界包,2,11632360,.dat:1;.nav:1,rez,rez:RF237.REZ,(根目录):2,世界包，含 1 个世界：Christmas_bot
+RF238,世界包,4,3386244,.dat:1;.nav:1;.nav2:1;.nav3:1,rez,rez:RF238.REZ,(根目录):4,世界包，含 1 个世界：AI3_tower
+RF239,世界包,1,17697296,.dat:1,rez,rez:RF239.REZ,(根目录):1,世界包，含 1 个世界：GoldenInca
+RF240,世界包,3,7997184,.dat:1;.nav:1;.nav2:1,rez,rez:RF240.REZ,(根目录):3,世界包，含 1 个世界：AI3_FatalCanyon
+RF241,世界包,1,3462997,.dat:1,rez,rez:RF241.REZ,(根目录):1,世界包，含 1 个世界：Battle_DropZone
+RF242,世界包,1,2531311,.dat:1,rez,rez:RF242.REZ,(根目录):1,世界包，含 1 个世界：Battle_Occupation
+RF243,世界包,1,1762308,.dat:1,rez,rez:RF243.REZ,(根目录):1,世界包，含 1 个世界：BossBattle
+RF244,世界包,1,2608901,.dat:1,rez,rez:RF244.REZ,(根目录):1,世界包，含 1 个世界：Ghost_20F
+RF245,世界包,1,2625349,.dat:1,rez,rez:RF245.REZ,(根目录):1,世界包，含 1 个世界：Blackwidow_TM_SS
+RF246,世界包,1,2747443,.dat:1,rez,rez:RF246.REZ,(根目录):1,世界包，含 1 个世界：NY_TM_SS
+RF247,世界包,1,136708022,.dat:1,rez,rez:RF247.REZ,(根目录):1,世界包，含 1 个世界：BattleRoyal_TD
+RF248,公共材质包,521,18573742,.dtx:521,rez,rez:RF248.REZ,map47:521,公共材质/贴图包：被 3 个世界渲染段引用 516 个不同文件
+RF249,占位包,1,1,.dat:1,rez,rez:RF249.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF250,世界包,1,2028191,.dat:1,rez,rez:RF250.REZ,(根目录):1,世界包，含 1 个世界：Nano4_DownTime
+RF251,世界包,2,269948,.dat:1;.nav:1,rez,rez:RF251.REZ,(根目录):2,世界包，含 1 个世界：Aim_mod
+RF252,世界包,1,2737263,.dat:1,rez,rez:RF252.REZ,(根目录):1,世界包，含 1 个世界：Triplepoint_DM
+RF253,世界包,1,94904518,.dat:1,rez,rez:RF253.REZ,(根目录):1,世界包，含 1 个世界：BattleRoyal_SkyIsland
+RF254,世界包,1,1882682,.dat:1,rez,rez:RF254.REZ,(根目录):1,世界包，含 1 个世界：Soccer_Knife_RU
+RF255,世界包,5,4446888,.dat:1;.nav:1;.nav2:1;.nav3:1;.ref:1,rez,rez:RF255.REZ,(根目录):5,世界包，含 1 个世界：AI3_RE_crater
+RF256,世界包,1,1787406,.dat:1,rez,rez:RF256.REZ,(根目录):1,世界包，含 1 个世界：Transportship_ten
+RF257,世界包,2,1633019,.dat:1;.nav:1,rez,rez:RF257.REZ,(根目录):2,世界包，含 1 个世界：GuessMe2
+RF258,世界包,1,3253037,.dat:1,rez,rez:RF258.REZ,(根目录):1,世界包，含 1 个世界：Nano30_CubeJump
+RF259,世界包,1,10713290,.dat:1,rez,rez:RF259.REZ,(根目录):1,世界包，含 1 个世界：Miniroyal_1
+RF260,世界包,1,2159173,.dat:1,rez,rez:RF260.REZ,(根目录):1,世界包，含 1 个世界：Tower_KB
+RF261,世界包,1,2277237,.dat:1,rez,rez:RF261.REZ,(根目录):1,世界包，含 1 个世界：EscapeTM_BreakOut
+RF262,特效与材质,2,4535,.fx:1;.fxo:1,rez,rez:RF262.REZ,InGameUI:2,UI Shader（InGameUI/Shader/UIShader.FX/FXO）
+RF263,世界包,1,1545326,.dat:1,rez,rez:RF263.REZ,(根目录):1,世界包，含 1 个世界：Transportship_ren_remake
+RF264,世界包,1,1558532,.dat:1,rez,rez:RF264.REZ,(根目录):1,世界包，含 1 个世界：Market_TDM_remake
+RF265,世界包,2,4938410,.dat:1;.nav:1,rez,rez:RF265.REZ,(根目录):2,世界包，含 1 个世界：AI1_BossWar
+RF266,公共材质包,4742,325614196,.dtx:2802;.ltb:829;.ltc:814;.png:278;.ugc:10;.txt:4,rez,rez:RF266.REZ,UCC:4742,公共材质/贴图包：被 5 个世界渲染段引用 504 个不同文件
+RF267,世界包,1,248665,.dat:1,rez,rez:RF267.REZ,(根目录):1,世界包，含 1 个世界：UCC_NewWorld
+RF268,世界包,1,947424,.dat:1,rez,rez:RF268.REZ,(根目录):1,世界包，含 1 个世界：HarborTD
+RF269,占位包,1,1,.dat:1,rez,rez:RF269.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF270,世界包,1,2166032,.dat:1,rez,rez:RF270.REZ,(根目录):1,世界包，含 1 个世界：SatelliteTM_UP_remake
+RF271,世界包,1,2481942,.dat:1,rez,rez:RF271.REZ,(根目录):1,世界包，含 1 个世界：Subship_Nuclear_Ren
+RF272,世界包,1,2393623,.dat:1,rez,rez:RF272.REZ,(根目录):1,世界包，含 1 个世界：Nano_DawnVillage
+RF273,世界包,1,5600360,.dat:1,rez,rez:RF273.REZ,(根目录):1,世界包，含 1 个世界：DbD
+RF274,世界包,1,4157980,.dat:1,rez,rez:RF274.REZ,(根目录):1,世界包，含 1 个世界：Jump3
+RF275,世界包,7,5689484,.dat:1;.nav:1;.nav2:1;.nav3:1;.nav4:1;.nav5:1,rez,rez:RF275.REZ,(根目录):7,世界包，含 1 个世界：AI1_PreCrater
+RF276,世界包,1,1192898,.dat:1,rez,rez:RF276.REZ,(根目录):1,世界包，含 1 个世界：Egypt_remake_Sniper
+RF277,世界包,1,1074905,.dat:1,rez,rez:RF277.REZ,(根目录):1,世界包，含 1 个世界：Prison_remake_Sniper
+RF278,世界包,1,3036976,.dat:1,rez,rez:RF278.REZ,(根目录):1,世界包，含 1 个世界：NightMarket_TM
+RF279,世界包,1,2947477,.dat:1,rez,rez:RF279.REZ,(根目录):1,世界包，含 1 个世界：Lost_Cities_Renewal
+RF280,占位包,1,1,.dat:1,rez,rez:RF280.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF281,世界包,1,41777045,.dat:1,rez,rez:RF281.REZ,(根目录):1,世界包，含 1 个世界：Nano30Escape_KingsValley
+RF282,世界包,2,2584342,.dat:1;.nav:1,rez,rez:RF282.REZ,(根目录):2,世界包，含 1 个世界：Elite_BL_Camp
+RF283,世界包,4,6171909,.dat:2;.nav:2,rez,rez:RF283.REZ,(根目录):4,世界包，含 2 个世界：Unknown_Area_1 / Unknown_Area_2
+RF284,UI与主题,635,213138179,.png:548;.dtx:87,rez,rez:RF284.REZ,IMPOUI:635,准星/瞄准镜/后视镜等 UI 图（IMPOUI/：548 PNG + 87 DTX）
+RF285,世界包,1,4012966,.dat:1,rez,rez:RF285.REZ,(根目录):1,世界包，含 1 个世界：ucc_singletower
+RF286,世界包,1,2696276,.dat:1,rez,rez:RF286.REZ,(根目录):1,世界包，含 1 个世界：TD_Quarry
+RF287,世界包,1,3707036,.dat:1,rez,rez:RF287.REZ,(根目录):1,世界包，含 1 个世界：Suzhou_TM_Ren
+RF288,世界包,1,7715838,.dat:1,rez,rez:RF288.REZ,(根目录):1,世界包，含 1 个世界：UCC_Area
+RF290,世界包,3,6118990,.dat:1;.nav:1;.nav2:1,rez,rez:RF290.REZ,(根目录):3,世界包，含 1 个世界：AI1_VoidRift
+RF291,世界包,1,3747758,.dat:1,rez,rez:RF291.REZ,(根目录):1,世界包，含 1 个世界：Nano30_Resort
+RF292,世界包,1,2844765,.dat:1,rez,rez:RF292.REZ,(根目录):1,世界包，含 1 个世界：Knife_SkyTemple
+RF293,占位包,1,1,.dat:1,rez,rez:RF293.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF294,世界包,2,3301243,.dat:1;.nav:1,rez,rez:RF294.REZ,(根目录):2,世界包，含 1 个世界：AIBossTower
+RF295,世界包,1,21956764,.dat:1,rez,rez:RF295.REZ,(根目录):1,世界包，含 1 个世界：Nano30Escape_NightCity
+RF296,占位包,1,1,.dat:1,rez,rez:RF296.REZ,(根目录):1,占位包，仅含 1.DAT（1 字节），无实际资源
+RF297,世界包,5,11049955,.dat:2;.nav:2;.nav2:1,rez,rez:RF297.REZ,(根目录):5,世界包，含 2 个世界：Evilmansion_stage1 / Evilmansion_stage2
+RF298,世界包,8,8364416,.dat:4;.nav:4,rez,rez:RF298.REZ,(根目录):8,世界包，含 4 个世界：AI1_Abyss_Bossround / AI1_Abyss_BrokenStation / AI1_Abyss_FatalCnyon / AI1_Abyss_Valkyrie
+RF299,世界包,1,4785486,.dat:1,rez,rez:RF299.REZ,(根目录):1,世界包，含 1 个世界：Jump4
+RF300,世界包,1,2685924,.dat:1,rez,rez:RF300.REZ,(根目录):1,世界包，含 1 个世界：Street_TD
+RF301,世界包,1,3028084,.dat:1,rez,rez:RF301.REZ,(根目录):1,世界包，含 1 个世界：Assault_sniper
+RF302,世界包,1,3100850,.dat:1,rez,rez:RF302.REZ,(根目录):1,世界包，含 1 个世界：Nano4_Ruins
+RF303,世界包,1,2839281,.dat:1,rez,rez:RF303.REZ,(根目录):1,世界包，含 1 个世界：CFS_AnkaraTM
+RF304,世界包,1,3230080,.dat:1,rez,rez:RF304.REZ,(根目录):1,世界包，含 1 个世界：CFS_BlackWidow
+RF305,世界包,1,2914359,.dat:1,rez,rez:RF305.REZ,(根目录):1,世界包，含 1 个世界：CFS_NCeyhan2
+RF306,世界包,1,2319915,.dat:1,rez,rez:RF306.REZ,(根目录):1,世界包，含 1 个世界：CFS_Nuclear
+RF307,世界包,1,2957244,.dat:1,rez,rez:RF307.REZ,(根目录):1,世界包，含 1 个世界：CFS_SatelliteTM
+RF308,世界包,1,2678845,.dat:1,rez,rez:RF308.REZ,(根目录):1,世界包，含 1 个世界：TM_Rush
+RF309,世界包,6,8890307,.dat:3;.nav:3,rez,rez:RF309.REZ,(根目录):6,世界包，含 3 个世界：AI1_Arcadia01 / AI1_Arcadia02 / AI1_Arcadia03
+RF310,世界包,1,2480961,.dat:1,rez,rez:RF310.REZ,(根目录):1,世界包，含 1 个世界：Search
+RF311,世界包,1,39878196,.dat:1,rez,rez:RF311.REZ,(根目录):1,世界包，含 1 个世界：Nano30Escape_UnderCity
+RF312,世界包,3,4291454,.dat:1;.nav:1;.nav2:1,rez,rez:RF312.REZ,(根目录):3,世界包，含 1 个世界：Pentagon
+RF313,世界包,1,16871281,.dat:1,rez,rez:RF313.REZ,(根目录):1,世界包，含 1 个世界：Nano30_Void
+RF314,世界包,1,21336956,.dat:1,rez,rez:RF314.REZ,(根目录):1,世界包，含 1 个世界：GuessMe3
+RF315,世界包,8,19504143,.dat:4;.nav:4,rez,rez:RF315.REZ,(根目录):8,世界包，含 4 个世界：AI_EvilDen01 / AI_EvilDen02 / AI_EvilDen03 / AI_EvilDen04
+RF316,世界包,1,3293446,.dat:1,rez,rez:RF316.REZ,(根目录):1,世界包，含 1 个世界：TM_Support
+RF317,世界包,1,2896814,.dat:1,rez,rez:RF317.REZ,(根目录):1,世界包，含 1 个世界：CFS_Ankara_Winner_Q9
+RF318,世界包,1,10975921,.dat:1,rez,rez:RF318.REZ,(根目录):1,世界包，含 1 个世界：Nano30Escape_treasure_island
+RF319,世界包,1,1368487,.dat:1,rez,rez:RF319.REZ,(根目录):1,世界包，含 1 个世界：ShootingCenter_EM
+RF320,世界包,1,3649703,.dat:1,rez,rez:RF320.REZ,(根目录):1,世界包，含 1 个世界：Skybuilding
+RF321,世界包,4,194832,.dat:1;.apf:1;.nav:1;.nav2:1,rez,rez:RF321.REZ,(根目录):4,世界包，含 1 个世界：AimMaster
+RF322,世界包,1,3171914,.dat:1,rez,rez:RF322.REZ,(根目录):1,世界包，含 1 个世界：FarmDM
+RF323,世界包,1,3896725,.dat:1,rez,rez:RF323.REZ,(根目录):1,世界包，含 1 个世界：TD_Cruise
+RF324,世界包,6,13577493,.dat:3;.nav:3,rez,rez:RF324.REZ,(根目录):6,世界包，含 3 个世界：AI1_MetalRage_01 / AI1_MetalRage_02 / AI1_MetalRage_boss
+RF325,世界包,10,22343619,.dat:10,rez,rez:RF325.REZ,(根目录):10,世界包，含 10 个世界：superrush_10stage / superrush_1stage / superrush_2stage / superrush_3stage / superrush_4stage / superrush_5stage / superrush_6stage / superrush_7stage / superrush_8stage / superrush_9stage
+RF326,世界包,1,6263910,.dat:1,rez,rez:RF326.REZ,(根目录):1,世界包，含 1 个世界：TM_Santorini
+RF327,世界包,1,4222193,.dat:1,rez,rez:RF327.REZ,(根目录):1,世界包，含 1 个世界：TM_Station
+RF328,世界包,1,3283006,.dat:1,rez,rez:RF328.REZ,(根目录):1,世界包，含 1 个世界：TM_TS
+RF329,世界包,1,6500886,.dat:1,rez,rez:RF329.REZ,(根目录):1,世界包，含 1 个世界：nano30_storm
+RF330,世界包,1,11731311,.dat:1,rez,rez:RF330.REZ,(根目录):1,世界包，含 1 个世界：Nano30Escape_Desktop
+RF331,世界包,1,4402942,.dat:1,rez,rez:RF331.REZ,(根目录):1,世界包，含 1 个世界：TD_Rock_Cave
+RF332,世界包,2,81813636,.dat:1;.nav:1,rez,rez:RF332.REZ,(根目录):2,世界包，含 1 个世界：AI4_RedZone
+RF333,世界包,1,2800728,.dat:1,rez,rez:RF333.REZ,(根目录):1,世界包，含 1 个世界：CFS_NCeyhan2_Winner_AG
+RF334,世界包,1,4584216,.dat:1,rez,rez:RF334.REZ,(根目录):1,世界包，含 1 个世界：Eagleeyes2
+RF335,世界包,8,13511066,.nav:4;.dat:4,rez,rez:RF335.REZ,(根目录):8,世界包，含 4 个世界：AI_Elite_S4_Arena / AI_Elite_S4_Battleship / AI_Elite_S4_Dystopia / AI_Elite_S4_Pentagon
+RF336,世界包,1,9952837,.dat:1,rez,rez:RF336.REZ,(根目录):1,世界包，含 1 个世界：Nano30Escape_Skyroad
+RF337,世界包,3,9903282,.dat:1;.apf:1;.nav:1,rez,rez:RF337.REZ,(根目录):3,世界包，含 1 个世界：fort
+RF338,世界包,1,3549531,.dat:1,rez,rez:RF338.REZ,(根目录):1,世界包，含 1 个世界：Hiddencave_KM
+RF339,世界包,12,21841508,.dat:12,rez,rez:RF339.REZ,(根目录):12,世界包，含 12 个世界：block_rush_10stage / block_rush_11stage / block_rush_12stage / block_rush_1stage / block_rush_2stage / block_rush_3stage / block_rush_4stage / block_rush_5stage / block_rush_6stage / block_rush_7stage / block_rush_8stage / block_rush_9stage
+RF340,世界包,2,154709714,.dat:1;.nav:1,rez,rez:RF340.REZ,(根目录):2,世界包，含 1 个世界：AI4_RedZoneCA
+RF341,世界包,1,20363301,.dat:1,rez,rez:RF341.REZ,(根目录):1,世界包，含 1 个世界：Nano_Colony
+RF342,世界包,2,5889983,.dat:1;.nav:1,rez,rez:RF342.REZ,(根目录):2,世界包，含 1 个世界：Park_TM
+RF343,世界包,1,6142304,.dat:1,rez,rez:RF343.REZ,(根目录):1,世界包，含 1 个世界：Armoury_TM
+RF344,世界包,2,131867947,.dat:1;.nav:1,rez,rez:RF344.REZ,(根目录):2,世界包，含 1 个世界：AI_NewWorld_01
+RF345,世界包,2,100165144,.dat:1;.nav:1,rez,rez:RF345.REZ,(根目录):2,世界包，含 1 个世界：AI_NewWorld_02
+RF346,世界包,2,138700702,.dat:1;.nav:1,rez,rez:RF346.REZ,(根目录):2,世界包，含 1 个世界：AI_NewWorld_03
+RF347,世界包,1,33648018,.dat:1,rez,rez:RF347.REZ,(根目录):1,世界包，含 1 个世界：Nano30Escape_LucidDream
+RF348,世界包,1,6631605,.dat:1,rez,rez:RF348.REZ,(根目录):1,世界包，含 1 个世界：NCeyhan2_TM
+RF349,世界包,16,89491365,.dat:16,rez,rez:RF349.REZ,(根目录):16,世界包，含 16 个世界：Arcade_AssassinNano / Arcade_DeathMatch1 / Arcade_DeathMatch2 / Arcade_DeathMatch3 / Arcade_Doughnuts / Arcade_JumpRevolutions / Arcade_LastHero / Arcade_Maze / Arcade_Nano / Arcade_Occupy / Arcade_RandomSurvival / Arcade_ShootingArrow / Arcade_SpecialWeapon1 / Arcade_SpecialWeapon2 / Arcade_SpecialWeapon3 / Arcade_TrainEscape
+RF350,世界包,2,159451014,.dat:1;.nav:1,rez,rez:RF350.REZ,(根目录):2,世界包，含 1 个世界：AI4_Forbiddenzone
+RF351,世界包,1,134900299,.dat:1,rez,rez:RF351.REZ,(根目录):1,世界包，含 1 个世界：jump_cheerup
+RF352,世界包,1,5128369,.dat:1,rez,rez:RF352.REZ,(根目录):1,世界包，含 1 个世界：SatelliteTM2_Renewal
+RF353,世界包,1,8211601,.dat:1,rez,rez:RF353.REZ,(根目录):1,世界包，含 1 个世界：Nano_Craft_Castle
+RF354,世界包,1,35111860,.dat:1,rez,rez:RF354.REZ,(根目录):1,世界包，含 1 个世界：MexicoTM2_Renewal
+RF355,世界包,9,547927316,.dat:5;.nav:4,rez,rez:RF355.REZ,(根目录):9,世界包，含 5 个世界：AI4_GZ_BongSin / AI4_GZ_Colosseum / AI4_GZ_Forbiddenzone / AI4_GZ_RedZoneCA / AI4_GZ_Village
+RF356,世界包,1,34850364,.dat:1,rez,rez:RF356.REZ,(根目录):1,世界包，含 1 个世界：Inferno_TM2_Renewal
+RF357,世界包,1,47888342,.dat:1,rez,rez:RF357.REZ,(根目录):1,世界包，含 1 个世界：Sky_Block
+RF358,世界包,1,12638019,.dat:1,rez,rez:RF358.REZ,(根目录):1,世界包，含 1 个世界：Nano_craft_Eternalcity
+RF359,世界包,1,22509293,.dat:1,rez,rez:RF359.REZ,(根目录):1,世界包，含 1 个世界：AnkaraTM2_Renewal
+RF360,世界包,1,4686706,.dat:1,rez,rez:RF360.REZ,(根目录):1,世界包，含 1 个世界：Nano30_CH_Spring
+RF361,世界包,1,8793000,.dat:1,rez,rez:RF361.REZ,(根目录):1,世界包，含 1 个世界：Nano30_Twilight_Mansion
+RF362,世界包,1,13233138,.dat:1,rez,rez:RF362.REZ,(根目录):1,世界包，含 1 个世界：Nano30_Void2
+RF363,公共材质包,308,11087877,.dtx:308,rez,rez:RF363.REZ,map43:308,公共材质/贴图包：被 2 个世界渲染段引用 302 个不同文件
+RF364,世界包,1,14724148,.dat:1,rez,rez:RF364.REZ,(根目录):1,世界包，含 1 个世界：343_84191_NA30TERMINATOR
+RF365,世界包,1,6684610,.dat:1,rez,rez:RF365.REZ,(根目录):1,世界包，含 1 个世界：341_86069_NA30TERMINATOR
+RF366,世界包,1,6811530,.dat:1,rez,rez:RF366.REZ,(根目录):1,世界包，含 1 个世界：Nano30_CrossZone
+RF367,世界包,1,8723044,.dat:1,rez,rez:RF367.REZ,(根目录):1,世界包，含 1 个世界：Nano30_Museum13
+RF368,UI与主题,1794,82283304,.png:1543;.dtx:179;.tga:72,rez,rez:RF368.REZ,Theme:1794,"经典主题（Theme/Classic/**；1,543 个 BIN 已转 PNG，另有 179 DTX + 72 TGA）"
+RF369,世界包,1,2718123,.dat:1,rez,rez:RF369.REZ,(根目录):1,世界包，含 1 个世界：WolfSpider_Classic
+RF370,世界包,1,2441256,.dat:1,rez,rez:RF370.REZ,(根目录):1,世界包，含 1 个世界：NCeyhan2_Classic
+RF371,世界包,1,1717819,.dat:1,rez,rez:RF371.REZ,(根目录):1,世界包，含 1 个世界：Nano_UnderWorld_Classic
+RF372,世界包,1,3152996,.dat:1,rez,rez:RF372.REZ,(根目录):1,世界包，含 1 个世界：Blackwidow_Classic
+RF373,世界包,1,3456540,.dat:1,rez,rez:RF373.REZ,(根目录):1,世界包，含 1 个世界：Eagleeyes_Classic
+RF374,世界包,3,1498160,.apf:1;.dat:1;.nav:1,rez,rez:RF374.REZ,(根目录):3,世界包，含 1 个世界：MEXICO_AIBOT_TD_Classic
+RF375,世界包,1,5274131,.dat:1,rez,rez:RF375.REZ,(根目录):1,世界包，含 1 个世界：AnkaraTM_Classic
+RF376,世界包,1,3034339,.dat:1,rez,rez:RF376.REZ,(根目录):1,世界包，含 1 个世界：crossroad_Classic
+RF377,世界包,3,1876049,.dat:1;.apf:1;.nav:1,rez,rez:RF377.REZ,(根目录):3,世界包，含 1 个世界：TRANSPORTSHIP_AIBOT_TD_Classic
+RF378,世界包,1,2283563,.dat:1,rez,rez:RF378.REZ,(根目录):1,世界包，含 1 个世界：FACTORY_Classic
+RF379,世界包,1,2083521,.dat:1,rez,rez:RF379.REZ,(根目录):1,世界包，含 1 个世界：ForbiddenTD_Classic
+RF380,世界包,1,2949692,.dat:1,rez,rez:RF380.REZ,(根目录):1,世界包，含 1 个世界：Submarine_Classic
+RF381,世界包,1,1618194,.dat:1,rez,rez:RF381.REZ,(根目录):1,世界包，含 1 个世界：Dust2_Classic
+RF382,世界包,1,2664893,.dat:1,rez,rez:RF382.REZ,(根目录):1,世界包，含 1 个世界：CHRISTMAS_Classic
+RF383,世界包,1,2172242,.dat:1,rez,rez:RF383.REZ,(根目录):1,世界包，含 1 个世界：LeapFrogTM_Classic
+RF384,世界包,1,1540094,.dat:1,rez,rez:RF384.REZ,(根目录):1,世界包，含 1 个世界：Lab_Classic
+RF385,世界包,1,2392906,.dat:1,rez,rez:RF385.REZ,(根目录):1,世界包，含 1 个世界：UNDERLAB02_Classic
+RF386,世界包,1,5175906,.dat:1,rez,rez:RF386.REZ,(根目录):1,世界包，含 1 个世界：Ghost_building_Classic
+RF387,世界包,1,2704592,.dat:1,rez,rez:RF387.REZ,(根目录):1,世界包，含 1 个世界：COLOMBIA_Classic
+RF388,世界包,1,1179234,.dat:1,rez,rez:RF388.REZ,(根目录):1,世界包，含 1 个世界：ALASKA_Classic
+RF389,世界包,1,685181,.dat:1,rez,rez:RF389.REZ,(根目录):1,世界包，含 1 个世界：ARENA_Classic
+RF390,世界包,1,1020142,.dat:1,rez,rez:RF390.REZ,(根目录):1,世界包，含 1 个世界：SNIPERTD_Classic
+RF391,世界包,1,2232403,.dat:1,rez,rez:RF391.REZ,(根目录):1,世界包，含 1 个世界：NCeyhanNM_Classic
+RF392,世界包,1,1441731,.dat:1,rez,rez:RF392.REZ,(根目录):1,世界包，含 1 个世界：ESTATE_Classic
+RF393,世界包,1,1554557,.dat:1,rez,rez:RF393.REZ,(根目录):1,世界包，含 1 个世界：NANODUST_Classic
+RF394,世界包,1,2536204,.dat:1,rez,rez:RF394.REZ,(根目录):1,世界包，含 1 个世界：NANOROOFGHOST_Classic
+RF395,世界包,1,2424396,.dat:1,rez,rez:RF395.REZ,(根目录):1,世界包，含 1 个世界：LOSTCITIES_Classic
+RF396,世界包,1,2875207,.dat:1,rez,rez:RF396.REZ,(根目录):1,世界包，含 1 个世界：NanoResort_Classic
+RF397,世界包,9,39146683,.dat:9,rez,rez:RF397.REZ,(根目录):9,世界包，含 9 个世界：Blackwidow_Ren_Retakemod / CFS_Ankara_Winner_Q9_Retakemod / Christmas_Retakemod / Dust2_Ren_Retakemod / Eagleeyes2_Retakemod / Inferno_TM2_Renewal_Retakemod / NCeyhan2_TM_Retakemod / Nuclear_Retakemod / SatelliteTM2_Renewal_Retakemod
+RF398,世界包,1,2665905,.dat:1,rez,rez:RF398.REZ,(根目录):1,世界包，含 1 个世界：CH_Spring_Classic
+RF399,世界包,1,1754898,.dat:1,rez,rez:RF399.REZ,(根目录):1,世界包，含 1 个世界：ESCAPE1_Classic
+RF400,世界包,1,1470749,.dat:1,rez,rez:RF400.REZ,(根目录):1,世界包，含 1 个世界：CARGOSHIP_ESCAPE_Classic
+RF401,音频库,14,1209520790,.bank:14,rez,rez:RF401.REZ,FMODStudio:14,FMOD Studio 音频库副本（FMODStudio/：14 个 .BANK，约 1.21 GB；与松散 FMODStudio 并存）
+RF402,世界包,3,1265535,.apf:1;.dat:1;.nav:1,rez,rez:RF402.REZ,(根目录):3,世界包，含 1 个世界：CebuCity_AIBot_TD_Classic
+RF403,世界包,1,480909,.dat:1,rez,rez:RF403.REZ,(根目录):1,世界包，含 1 个世界：Dryworld_Classic
+RF404,世界包,1,686109,.dat:1,rez,rez:RF404.REZ,(根目录):1,世界包，含 1 个世界：KNIFE_DOWNTD_Classic
+RF405,世界包,1,3782897,.dat:1,rez,rez:RF405.REZ,(根目录):1,世界包，含 1 个世界：GHOST2_Classic
+RF406,世界包,1,3297015,.dat:1,rez,rez:RF406.REZ,(根目录):1,世界包，含 1 个世界：NANO4MANSION_Classic
+RF407,世界包,1,8271061,.dat:1,rez,rez:RF407.REZ,(根目录):1,世界包，含 1 个世界：Nano30_Merida
+RF408,世界包,1,8481972,.dat:1,rez,rez:RF408.REZ,(根目录):1,世界包，含 1 个世界：Nano30_Merida_Festival
+RF409,世界包,3,1885856,.apf:1;.dat:1;.nav:1,rez,rez:RF409.REZ,(根目录):3,世界包，含 1 个世界：TRANSPORTSHIP_REN_RM_AIBOT_TD
+RF410,世界包,1,2161896,.dat:1,rez,rez:RF410.REZ,(根目录):1,世界包，含 1 个世界：Nuclear_Classic
+RF411,世界包,1,2955989,.dat:1,rez,rez:RF411.REZ,(根目录):1,世界包，含 1 个世界：SatelliteTM_Classic
+RF412,世界包,1,1239139,.dat:1,rez,rez:RF412.REZ,(根目录):1,世界包，含 1 个世界：NANO4DARKVILLAGE_Classic
+RF413,世界包,1,34250925,.dat:1,rez,rez:RF413.REZ,(根目录):1,世界包，含 1 个世界：MassBrawl
+RF414,世界包,1,14467116,.dat:1,rez,rez:RF414.REZ,(根目录):1,世界包，含 1 个世界：TM_MidLine
+RF415,世界包,2,13329382,.dat:1;.nav:1,rez,rez:RF415.REZ,(根目录):2,世界包，含 1 个世界：ForestTD
+RF416,世界包,1,5963755,.dat:1,rez,rez:RF416.REZ,(根目录):1,世界包，含 1 个世界：SatelliteTM3_Renewal
+RF417,规则与配置,45,87960,.cft:45,rez,rez:RF417.REZ,Table_UGC:45,UGC 资产表（Table_UGC/：45 个 CFT）
+RF418,规则与配置,3,3431,.enc:3,rez,rez:RF418.REZ,Script_UGC:3,UGC 脚本（Script_UGC/：3 个 .nut.ENC）
+RF419,世界包,1,10199582,.dat:1,rez,rez:RF419.REZ,(根目录):1,世界包，含 1 个世界：Nano30_LunarBase
+RF420,世界包,1,5814128,.dat:1,rez,rez:RF420.REZ,(根目录):1,世界包，含 1 个世界：NANO30_Blackwidow
+RF421,世界包,1,4851165,.dat:1,rez,rez:RF421.REZ,(根目录):1,世界包，含 1 个世界：Blackwidow_Renewal_portal
+RF422,世界包,1,7378041,.dat:1,rez,rez:RF422.REZ,(根目录):1,世界包，含 1 个世界：Inferno_TM2_Renewal_portal
+RF423,世界包,1,4734589,.dat:1,rez,rez:RF423.REZ,(根目录):1,世界包，含 1 个世界：Gravity_B_Renewal_TD
+RF424,世界包,1,13778505,.dat:1,rez,rez:RF424.REZ,(根目录):1,世界包，含 1 个世界：AxeHustle
+RF425,世界包,3,907698,.dat:1;.apf:1;.nav:1,rez,rez:RF425.REZ,(根目录):3,世界包，含 1 个世界：Temple_AIBOT_TD_Classic
+RF426,世界包,1,6947072,.dat:1,rez,rez:RF426.REZ,(根目录):1,世界包，含 1 个世界：Nano30_Old_Shanghai
+RF427,世界包,2,17114559,.dat:1;.nav:1,rez,rez:RF427.REZ,(根目录):2,世界包，含 1 个世界：GuessMe4
+RF428,世界包,2,6169841,.dat:1;.nav:1,rez,rez:RF428.REZ,(根目录):2,世界包，含 1 个世界：Blackwidow_Ren2
+RF429,世界包,2,5652145,.dat:1;.nav:1,rez,rez:RF429.REZ,(根目录):2,世界包，含 1 个世界：Dust2_Ren2
+RF430,特效与材质,249,2523659,.dtx:217;.spr:28;.ltb:4,rez,rez:RF430.REZ,FX3:249,休闲模式特效资源（FX3/：DTX 217、SPR 28、LTB 4）
+RF431,世界包,2,4639747,.dat:1;.nav:1,rez,rez:RF431.REZ,(根目录):2,世界包，含 1 个世界：Nangpa_La_Classic
+RF432,世界包,2,4243713,.dat:1;.nav:1,rez,rez:RF432.REZ,(根目录):2,世界包，含 1 个世界：WAVE_ONEWAY_Classic
+RF433,世界包,1,3583313,.dat:1,rez,rez:RF433.REZ,(根目录):1,世界包，含 1 个世界：MERIDA_Classic
+RF434,世界包,1,3803007,.dat:1,rez,rez:RF434.REZ,(根目录):1,世界包，含 1 个世界：DesertFort_Classic
+RF435,世界包,1,3135320,.dat:1,rez,rez:RF435.REZ,(根目录):1,世界包，含 1 个世界：NANO6ISLAND_Classic
+RF436,世界包,1,3099750,.dat:1,rez,rez:RF436.REZ,(根目录):1,世界包，含 1 个世界：Spain_Classic
+RF437,世界包,1,2907700,.dat:1,rez,rez:RF437.REZ,(根目录):1,世界包，含 1 个世界：Mine_Classic
+RF438,世界包,1,2693839,.dat:1,rez,rez:RF438.REZ,(根目录):1,世界包，含 1 个世界：Ceyhan_Classic
+RF439,世界包,1,13396043,.dat:1,rez,rez:RF439.REZ,(根目录):1,世界包，含 1 个世界：Nano30_AmusePark
+RF440,世界包,1,8906260,.dat:1,rez,rez:RF440.REZ,(根目录):1,世界包，含 1 个世界：Nano30_Estate_Renewal
+RF441,世界包,1,4420986,.dat:1,rez,rez:RF441.REZ,(根目录):1,世界包，含 1 个世界：AnkaraTM2_Renewal_RTM
+RF442,世界包,1,7321753,.dat:1,rez,rez:RF442.REZ,(根目录):1,世界包，含 1 个世界：Inferno_TM2_Renewal_RTM
+RF443,世界包,1,6686150,.dat:1,rez,rez:RF443.REZ,(根目录):1,世界包，含 1 个世界：NCeyhan2_TM_Renewal_RTM
+RF444,世界包,1,7491170,.dat:1,rez,rez:RF444.REZ,(根目录):1,世界包，含 1 个世界：Inferno_TM3_Renewal
+RF445,世界包,1,8664749,.dat:1,rez,rez:RF445.REZ,(根目录):1,世界包，含 1 个世界：Nano30_Estate_Renewal_Destroy
+RF446,世界包,1,26742136,.dat:1,rez,rez:RF446.REZ,(根目录):1,世界包，含 1 个世界：Ceyhan_TM2_Renewal
+Shader,特效与材质,27,6710724,.fxo:25;.fx:2,rez(松散),rez\Shader,(根目录):15;d3d11:12,客户端 Shader（25 FXO + 2 FX）
+Snd2,音频库,11858,775411785,.wav:11650;.fsb:104;.fev:85;.mp3:12;.ogg:6;.fdp:1,rez(松散),rez\Snd2,SubjectAlpha:305;Nymphs:285;BlackMamba:278;Ultimatum:278,"松散音频库（11,858 个文件：11,650 WAV、104 FSB、85 FEV、12 MP3、6 OGG 等）"
+TCUI,UI与主题,7,706776,.png:7,rez(松散),rez\TCUI,(根目录):7,7 个 PNG 界面图
+UI,UI与主题,4810,22847848,.txt:3241;.bin:1561;.bak:7;(无扩展名):1,rez(松散),rez\UI,Scripts:4810,"界面布局脚本（UI/Scripts/：3,241 TXT、1,561 BIN 等）"
+Worlds,规则与配置,5,1180,.lta:4;.dat:1,rez(松散),rez\Worlds,(根目录):5,"AI_Arcadia 相关 LTA/DAT 小文件（5 个，合计 1,180 字节）"
+(root),根目录文件,10,3741586,.dll:3;.fxd:2;.lto:2;.lta:1;.fnt:1;.ini:1,rez(松散),rez\*,,从 CF(2)\rez 松散根目录解出的 10 个文件（CRes.dll、SRes.dll、audiere.dll、ClientFx.fxd、ClientFx_d.fxd、GOOLIM12.fnt、Object.lto、Object_x64.lto、bf000.lta、tutorial.ini），不属于 REZ 归档

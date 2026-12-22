@@ -1,0 +1,82 @@
+{
+  "generated_by": "code/package/gen_original_loading_pages.py",
+  "source": "D:\\Program Files\\CF(2)\\rez\\rf019.rez",
+  "pages": [
+    {
+      "key": "rf035_loading_sewer_gr",
+      "map": "RF035",
+      "map_name": "死亡隧道",
+      "faction": "GR",
+      "entry": "TEX/UI/LOADING/LOADINGSEWER_GR.DTX",
+      "archive": "rez/rf019.rez",
+      "dtx_bytes": 146147,
+      "dtx_sha256": "9c9803503b5f3bed77a7709b7b085acc9fee44ea0e4c710a507bcc57befe0309",
+      "dtx_format": "LZMA-wrapped DTX v-5, DXT1/bpp4, flags8, 1 mip",
+      "decoded_canvas": [
+        1024,
+        1024
+      ],
+      "used_crop": [
+        0,
+        0,
+        800,
+        600
+      ],
+      "crop_rect": [
+        0,
+        0,
+        800,
+        600
+      ],
+      "alpha_extrema": [
+        255,
+        255
+      ],
+      "preview": "work/reference/rez_loading/LOADINGSEWER_GR.png",
+      "preview_sha256": "a028c86969beb1258b4474038ba7dc7eb767edaf162d04d48064d4e049145d87",
+      "raw_copy": "work/extracted/rez_loading/LOADINGSEWER_GR.DTX",
+      "c_header": "06-测试/ucf_mod/src/rf035_loading_sewer_gr_rgb.h",
+      "header_sha256": "1d7ea1f8e2731f6cf3201571fa45aad5e8f631570cdbfe1d9285b2c74506416a",
+      "embedded_rgb_bytes": 1440000,
+      "unity_pixel_order": "bottom-up RGB; plugin fills alpha 1.0 (255)"
+    },
+    {
+      "key": "rf035_loading_sewer_bl",
+      "map": "RF035",
+      "map_name": "死亡隧道",
+      "faction": "BL",
+      "entry": "TEX/UI/LOADING/LOADINGSEWER_BL.DTX",
+      "archive": "rez/rf019.rez",
+      "dtx_bytes": 147054,
+      "dtx_sha256": "e50730fe11bd574e2847dfe6059eb9fe20fd0e5aef4e08aafd3ac49ea145e00a",
+      "dtx_format": "LZMA-wrapped DTX v-5, DXT1/bpp4, flags8, 1 mip",
+      "decoded_canvas": [
+        1024,
+        1024
+      ],
+      "used_crop": [
+        0,
+        0,
+        800,
+        600
+      ],
+      "crop_rect": [
+        0,
+        0,
+        800,
+        600
+      ],
+      "alpha_extrema": [
+        255,
+        255
+      ],
+      "preview": "work/reference/rez_loading/LOADINGSEWER_BL.png",
+      "preview_sha256": "a226b2d212828f52a892784ae8eb33d5bc8202ca51a33c4c7cb6186b5d869c7f",
+      "raw_copy": "work/extracted/rez_loading/LOADINGSEWER_BL.DTX",
+      "c_header": "06-测试/ucf_mod/src/rf035_loading_sewer_bl_rgb.h",
+      "header_sha256": "700cb5410e415466c7932321c3fca8107eb90d71ae5fa29caf409fe46bf49b04",
+      "embedded_rgb_bytes": 1440000,
+      "unity_pixel_order": "bottom-up RGB; plugin fills alpha 1.0 (255)"
+    }
+  ]
+}
