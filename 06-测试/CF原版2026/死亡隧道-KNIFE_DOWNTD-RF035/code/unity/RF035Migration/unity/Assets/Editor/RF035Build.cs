@@ -48,6 +48,26 @@ public class RF035Build
         }
     }
 
+    // R27：碰撞单独来自原版 DAT 的 PhysicsBSP/WorldModel0，不再从渲染组 mesh.bin 合并。
+    // rf035_collision.bin = 'RFCOL1' + u32 三角数 + 每个三角 9 个 float32（三个顶点，已换算到 Unity 坐标）。
+    static void ReadCollisionBinary(string path, List<Vector3> verts, List<int> tris)
+    {
+        using (var br = new BinaryReader(File.OpenRead(path)))
+        {
+            string magic = Encoding.ASCII.GetString(br.ReadBytes(6));
+            if (magic != "RFCOL1") throw new Exception("bad collision binary magic: " + magic);
+            int count = (int)br.ReadUInt32();
+            verts.Clear(); tris.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                int b = verts.Count;
+                for (int k = 0; k < 3; k++) verts.Add(new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle()));
+                tris.Add(b); tris.Add(b + 1); tris.Add(b + 2);
+            }
+            if (br.BaseStream.Position != br.BaseStream.Length) throw new Exception("collision binary trailing bytes");
+        }
+    }
+
     static string SafeName(string s)
     {
         var sb = new StringBuilder();
@@ -103,7 +123,6 @@ public class RF035Build
             if (shader == null) throw new Exception("RF035 temp shader missing");
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             GameObject mapRoot = new GameObject("RF035MapRoot");
-            var collV = new List<Vector3>(); var collT = new List<int>();
             int totalVerts=0,totalTris=0,renderGroups=0;
             foreach (MatData m in mats)
             {
@@ -151,13 +170,16 @@ public class RF035Build
                     L("render "+m.name+" flags="+m.flags+" trans="+trans+" verts="+m.verts.Length+" tris="+(m.tris.Length/3)+" source_normals=yes source_colors=yes");
                 }
                 else L("collision-only "+m.name+" tris="+(m.tris.Length/3));
-                if((m.flags & 32)==0)
-                {
-                    int baseIndex=collV.Count; collV.AddRange(m.verts); for(int i=0;i<m.tris.Length;i++) collT.Add(baseIndex+m.tris[i]);
-                }
             }
-            L("render groups="+renderGroups+" totalVerts="+totalVerts+" totalTris="+totalTris+" collisionVerts="+collV.Count+" collisionTris="+(collT.Count/3));
-            if(collT.Count/3 != 7262) throw new Exception("unexpected collision triangle count "+collT.Count/3);
+            L("render groups="+renderGroups+" totalVerts="+totalVerts+" totalTris="+totalTris);
+            // R27：碰撞独立读原版物理导出。只收原版 SOLID 表面：PhysicsBSP 的漏斗/圆筒 alpha 代理、
+            // 其余实体结构，以及 WorldModel0 半透明 _21 外壳；NONEXISTENT 的装饰灯/肋环不再误挡人。
+            string collisionBin = Path.Combine(Application.dataPath, "RF035Input/rf035_collision.bin");
+            if (!File.Exists(collisionBin)) throw new Exception("missing collision binary " + collisionBin);
+            var collV = new List<Vector3>(); var collT = new List<int>();
+            ReadCollisionBinary(collisionBin, collV, collT);
+            L("physics collision source=rf035_collision.bin (original PhysicsBSP SOLID + WorldModel0/_21) collisionVerts="+collV.Count+" collisionTris="+(collT.Count/3));
+            if(collT.Count/3 != 3278) throw new Exception("unexpected collision triangle count "+collT.Count/3);
             Mesh cm=new Mesh(); cm.name="RF035_COLLISION"; cm.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32; cm.SetVertices(collV); cm.SetTriangles(collT,0); cm.RecalculateNormals(); cm.RecalculateBounds();
             AssetDatabase.CreateAsset(cm, GenDir+"/Meshes/MESH_RF035_COLLISION.asset");
             GameObject cgo=new GameObject("COL_RF035"); cgo.transform.SetParent(mapRoot.transform,false); MeshCollider mc=cgo.AddComponent<MeshCollider>(); mc.sharedMesh=cm; mc.convex=false;
@@ -194,8 +216,9 @@ public class RF035Build
                 for(int i=0;i<stacks;i++) for(int j=0;j<slices;j++){ int a=i*(slices+1)+j,b=a+slices+1,c2=a+1,d=b+1; addTri(a,b,c2); addTri(c2,b,d); }
                 Mesh dome=new Mesh(); dome.name="RF035_SKYDOME"; dome.vertices=dv.ToArray(); dome.uv=duv.ToArray(); dome.triangles=dt.ToArray(); dome.RecalculateNormals(); dome.RecalculateBounds();
                 AssetDatabase.CreateAsset(dome,GenDir+"/Meshes/MESH_RF035_SKYDOME.asset");
-                Shader domeShader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/RF035Dome.shader"); if(domeShader==null) throw new Exception("RF035 dome shader missing");
-                Material domeMat=new Material(domeShader); domeMat.name="RF035_SKYDOME_MAT"; domeMat.SetTexture("_BaseMap",skyTex); domeMat.SetTexture("_MainTex",skyTex); domeMat.SetTexture("_EmissionMap",skyTex); domeMat.SetColor("_EmissionColor",new Color(1f,1f,1f,1f)); domeMat.EnableKeyword("_EMISSION"); domeMat.SetColor("_BaseColor",Color.white); domeMat.SetColor("_Color",Color.white); domeMat.SetFloat("_Cull",0f); domeMat.SetFloat("_Smoothness",0f); domeMat.SetFloat("_Metallic",0f);
+                // R28: 穹顶与隧道共用已经过实机验证、会随包内嵌的 RF035/TempLit。
+                // 不再使用 URP/Lit 外链或 RF035Dome：精简 UCF 包里两者都会让天空整片洋红。
+                Material domeMat=new Material(shader); domeMat.name="RF035_SKYDOME_MAT"; domeMat.SetTexture("_BaseMap",skyTex); domeMat.SetTexture("_LightMap",null); domeMat.SetColor("_BaseColor",Color.white); domeMat.SetFloat("_Cull",0f); domeMat.SetFloat("_SrcBlend",1f); domeMat.SetFloat("_DstBlend",0f); domeMat.SetFloat("_ZWrite",1f); domeMat.EnableKeyword("_EMISSION");
                 AssetDatabase.CreateAsset(domeMat,GenDir+"/Materials/RF035_SKYDOME_MAT.mat");
                 GameObject domeGo=new GameObject("RF035_SKYDOME_PREVIEW"); domeGo.transform.SetParent(mapRoot.transform,false); domeGo.AddComponent<MeshFilter>().sharedMesh=dome; MeshRenderer domeMr=domeGo.AddComponent<MeshRenderer>(); domeMr.sharedMaterial=domeMat; domeMr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off; domeMr.receiveShadows=false;
                 L("ellipsoid dome built Rx=190 Ry=155 Rz=190 centerY=95 texture="+skyTex.width+"x"+skyTex.height);

@@ -1040,6 +1040,14 @@ void vis_rebuild(void);
 void vis_scene_reset(void);
 void vis_toggle(void);
 void vis_toggle_nodes(void);
+/* ---- RF035 死亡隧道：碗口径向加速道 + 竖井向下加速带（rf035_belt.c）----
+ * 复刻生化酒店 LockVelocityArea 的原生速度锁实现：运行期在隧道里生成不可见触发盒，
+ * 由游戏自己的 OnTriggerStay -> PlayerVelocity.SetMapDash 推人。可视化只在 Ctrl+V 开时画。 */
+void rf035_belt_scene_reset(void);
+void rf035_belt_tick(int map_active);
+int  rf035_belt_active(void);
+void rf035_belt_draw_vis(void);
+int  vis_flush_tunnel_belt(int slot, int items);
 unsigned long long pt_hash(const V3* p, unsigned int seed);
 P mk_text_ui(P canvasTr, const char* name, float ax, float ay, float px, float py,
                     float x, float y, float w, float h, int fs);

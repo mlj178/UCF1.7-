@@ -38,8 +38,8 @@
     },
     {
       "path": "UnityCrossFire_Data/sharedassets13.assets",
-      "bytes": 1830228,
-      "sha256": "24ac8e2abcaa017f16472b8ddf02b1434e121a7645a2f49505094290bdc5cf09",
+      "bytes": 1497744,
+      "sha256": "3a17f7620b5a982ec0a7b613ab11ec2a08ff714524e5d2ee624994aba3daf87e",
       "role": "新增地图资源（RF035网格、材质、贴图引用、URP兼容补丁、自有小地图）",
       "orig": null,
       "replaceable_sha256": [
@@ -47,7 +47,9 @@
         "895a70b0682f78d0ca1d121a470dd1c802c1922a5250fc9d1f7e073c740a41c1",
         "fab6e3037d8adc0e1ec1f4be1c8b497ff0fd13f06e2fb5c0e9f6cce57586d06d",
         "559c993a95c7caa99f0e9fed8fb1f79171fb8685949c64625302dfdb405783a4",
-        "0ad711f688dd4558d7868be92a436e90e435e6e205c16c399a2f20c3b16c09be"
+        "0ad711f688dd4558d7868be92a436e90e435e6e205c16c399a2f20c3b16c09be",
+        "24ac8e2abcaa017f16472b8ddf02b1434e121a7645a2f49505094290bdc5cf09",
+        "f15f324c3f3ce05b7a430e2788e51ea421e137d33099b5e6bac8891e973c10c9"
       ]
     },
     {
@@ -85,5 +87,5 @@
     "上重力区经用户确认原版无体感，本包按普通下落，不实现失重。",
     "globalgamemanagers 为共享名册，由 deploy_mod.py 从 run/payload/roster_base 原始12条基线按启用地图合成，禁止单包覆盖别家贡献。"
   ],
-  "updated_at": "2026-12-21 22:07:59"
+  "updated_at": "2026-12-25 21:21:01"
 }

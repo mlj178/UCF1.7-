@@ -129,9 +129,10 @@ static int inject_one(P ma, const char* scene, const char* label) {
   *(P*)((char*)entry) = sScene;
   *(P*)((char*)entry + 4) = sLabel;
   /* 每个新增/隐藏地图的 MapAsset.Map：先复制模板槽位，再按地图覆盖原版标题 Sprite
-   * mapIcon(+0x8)。Desert205 与 KnifeDownTD035 另覆盖 CF 原版双阵营加载页
+   * mapIcon(+0x8)。Desert205、KnifeDownTD035 覆盖 CF 原版双阵营加载页，
+   * Nano30_Storm 覆盖本工程手绘的双阵营加载页，三者都写
    * loadingTex_BL(+0xC)/loadingTex_GR(+0x10)。每项仅在创建成功后写入，失败时
-   * 该字段保留模板引用。Nano30_Storm 在 CF(2) 没有专属加载页，只替换图标。 */
+   * 该字段保留模板引用。 */
   if (strcmp(scene, "Nano30_Storm") == 0) {
     customIcon = storm_icon_sprite();
     if (customIcon) {
@@ -139,6 +140,15 @@ static int inject_one(P ma, const char* scene, const char* label) {
       logf_("map_hidden_storm: custom original titled LobbyMap438 Sprite %p injected", customIcon);
     } else {
       logf_("map_hidden_storm: custom titled icon unavailable; template icon kept");
+    }
+    loadingBL = original_loading_page(ORIGINAL_LOADING_STORM_BL);
+    loadingGR = original_loading_page(ORIGINAL_LOADING_STORM_GR);
+    if (loadingBL && loadingGR) {
+      *(P*)((char*)entry + 0x0C) = loadingBL;
+      *(P*)((char*)entry + 0x10) = loadingGR;
+      logf_("map_hidden_storm: custom loading pages injected loadingTex_BL=%p loadingTex_GR=%p", loadingBL, loadingGR);
+    } else {
+      logf_("map_hidden_storm: custom loading pages unavailable BL=%p GR=%p; template loading textures kept", loadingBL, loadingGR);
     }
   } else if (strcmp(scene, "Desert205") == 0) {
     customIcon = mexico205_icon_sprite();

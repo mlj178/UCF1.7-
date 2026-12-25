@@ -742,11 +742,40 @@ static int nav_is_desert205(void) {
   return x > 60.0f && x < 61.8f && y > 15.8f && y < 16.7f && z > -16.4f && z < -15.1f;
 }
 
+/* 2026-12-25：死亡隧道035（level13）同样是 0 原生点图，地图数据登记的运行期指纹是
+ * n0-…0350（不是普通公式对空图算出的 n0-…0000）。native 只有 NavMeshGraph，编辑时
+ * 插件现场补的 PointGraph 是 0 点；不先认图的话 nav_zero_grow_ready 会去找不存在的
+ * …0000.txt，grow 草稿永远不加载，加点落到借槽位分支（0 个点可借）被拒。
+ * 按 MapManager.SP_BL 的入口层出生点认图：本图 8 个潜伏者出生点 x∈[-8,8]、
+ * z∈[-13,12]、y≈184.41 m，别的地图出生层没有这个高度。扫整个数组，出生点标记
+ * 新增的点排在前面、或套用标记后数组被换掉，都仍能找到原生入口点。 */
+static int nav_is_knife035(void) {
+  P mm = 0, arr;
+  int n, i;
+  if (!g_mmInstField || !x_field_static_get_value) return 0;
+  x_field_static_get_value(g_mmInstField, &mm);
+  if (!mm || !mem_ok(mm, 0x18)) return 0;
+  arr = *(P*)((char*)mm + 0x10);              /* SP_BL */
+  if (!arr || !mem_ok(arr, 0x10)) return 0;
+  n = *(int*)((char*)arr + 0xC);
+  if (n < 1 || n > 256) return 0;
+  for (i = 0; i < n; i++) {
+    char* e = (char*)arr + 0x10 + i * 16;     /* 16 B：Vector3 position + 朝向 */
+    float x, y, z;
+    if (!mem_ok(e, 16)) break;
+    x = *(float*)e; y = *(float*)(e + 4); z = *(float*)(e + 8);
+    if (x > -16.0f && x < 16.0f && y > 184.0f && y < 184.8f &&
+        z > -16.0f && z < 16.0f) return 1;
+  }
+  return 0;
+}
+
 static void nav_fp(char* out, int cap) {
   P g = navfix_point_graph();
   unsigned long long xr = 0;
   int i, n = nav_count(g);
   if (nav_is_desert205()) { snprintf(out, (size_t)cap, "n0-0000000000000205"); return; }
+  if (nav_is_knife035()) { snprintf(out, (size_t)cap, "n0-0000000000000350"); return; }
   /* grow 把原生数组换出去了：指纹仍然按原数组算，否则保存一次就变成 n68-…。 */
   if (g_growSwapped && g_growArr) {
     n = g_growArrN;

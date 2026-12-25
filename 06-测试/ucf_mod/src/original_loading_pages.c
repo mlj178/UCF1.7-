@@ -17,6 +17,8 @@
 #include "rf035_loading_sewer_bl_rgb.h"
 #include "mexico205_loading_dust2_gr_rgb.h"
 #include "mexico205_loading_dust2_bl_rgb.h"
+#include "storm_loading_gr_rgb.h"
+#include "storm_loading_bl_rgb.h"
 
 typedef P (*olp_texctor_t)(P,int,int,int,int,void*);
 typedef void (*olp_setpixels_t)(P,P,void*);
@@ -27,7 +29,9 @@ static const OlpPage g_olpPages[ORIGINAL_LOADING_PAGE_COUNT] = {
   { RF035_LOADING_SEWER_GR_W, RF035_LOADING_SEWER_GR_H, g_rf035_loading_sewer_gr_rgb, "CF(2) LOADINGSEWER_GR for KnifeDownTD035" },
   { RF035_LOADING_SEWER_BL_W, RF035_LOADING_SEWER_BL_H, g_rf035_loading_sewer_bl_rgb, "CF(2) LOADINGSEWER_BL for KnifeDownTD035" },
   { MEXICO205_LOADING_DUST2_GR_W, MEXICO205_LOADING_DUST2_GR_H, g_mexico205_loading_dust2_gr_rgb, "CF(2) LOADINGDUST2_GR for Desert205" },
-  { MEXICO205_LOADING_DUST2_BL_W, MEXICO205_LOADING_DUST2_BL_H, g_mexico205_loading_dust2_bl_rgb, "CF(2) LOADINGDUST2_BL for Desert205" }
+  { MEXICO205_LOADING_DUST2_BL_W, MEXICO205_LOADING_DUST2_BL_H, g_mexico205_loading_dust2_bl_rgb, "CF(2) LOADINGDUST2_BL for Desert205" },
+  { STORM_LOADING_GR_W, STORM_LOADING_GR_H, g_storm_loading_gr_rgb, "storm loading GR for Nano30_Storm" },
+  { STORM_LOADING_BL_W, STORM_LOADING_BL_H, g_storm_loading_bl_rgb, "storm loading BL for Nano30_Storm" }
 };
 
 static P g_olpTex[ORIGINAL_LOADING_PAGE_COUNT];

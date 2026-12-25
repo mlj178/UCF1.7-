@@ -25,13 +25,14 @@ render knife_downtd_15 flags=0 trans=False verts=6048 tris=2016 source_normals=y
 render knife_downtd_19 flags=0 trans=False verts=240 tris=80 source_normals=yes source_colors=yes
 render knife_downtd_16 flags=0 trans=False verts=48 tris=16 source_normals=yes source_colors=yes
 render knife_downtd_21 flags=32 trans=True verts=144 tris=48 source_normals=yes source_colors=yes
-render groups=22 totalVerts=21111 totalTris=7037 collisionVerts=21786 collisionTris=7262
+render groups=22 totalVerts=21111 totalTris=7037
+physics collision source=rf035_collision.bin (original PhysicsBSP SOLID + WorldModel0/_21) collisionVerts=9834 collisionTris=3278
 original PolyGrid water material: GOST_EN + alpha .95 + BaseReflection .095 + IOR4 + Fresnel1
 skybox assigned Front=02 Back=04 Left=03 Right=01 Up=UP Down=fallback (corrected BGRA blue textures)
 ellipsoid dome built Rx=190 Ry=155 Rz=190 centerY=95 texture=1024x512
 building -> D:\trae_project\ucf1.7-modifier\06-测试\CF原版2026\死亡隧道-KNIFE_DOWNTD-RF035\code\unity\RF035Migration\unity\Build\RF035Build.exe
-build result=Succeeded errors=0 size=59613380
+build result=Succeeded errors=0 size=59278724
 OUT level0 14092
-OUT sharedassets0.assets 1834124
+OUT sharedassets0.assets 1499468
 OUT sharedassets0.assets.resS 3662320
 DONE

@@ -17,13 +17,16 @@
 .fxo,96,6843925,RF073:67;Shader:25;rf002:2,InGameUI/Shader/UIShader.fxo | rf002/RS/EffectsFile/RenderStyleEffect_RigidMesh.FXO | rf002/RS/RenderStyleEffect_RigidMesh.FXO,编译后的 Shader
 .nav,91,3461269,RF298:4;RF315:4;RF335:4,RF038/TD_Flea_Market.NAV | rf039/Christmas.NAV | RF077/blackwidow_bot.NAV,机器人导航网格
 .fev,85,91178,Snd2:85,Snd2/AI2_Monster.fev | Snd2/AIArena/AI_BossArena.fev | Snd2/AI_Character/AI2_Monster.fev,FMOD 事件库
+.nav_wall,78,2759788,RF298:4;RF315:4;RF335:4,RF038/TD_Flea_Market.nav_wall | rf039/Christmas.nav_wall | RF077/blackwidow_bot.nav_wall,导航墙（归档扩展名字段为空）
 .dds,74,39857056,rf017:73;rf192:1,rf017/ModelTextures/AlphaMap/Black_Shader03.DDS | rf017/ModelTextures/CHARACTER/Urd/ShaderWorkshop-Texture/EnvCubeMap/Gold_map08.DDS | rf017/ModelTextures/EnvCubeMap/AltLobbyCube.DDS,DDS 贴图/环境立方图
+.config,55,1687241,RF266:55,RF266/UCC/Menu/AI/UCC_Menu_AIBuffSetObject.config | RF266/UCC/Menu/AI/UCC_Menu_AIRuleObject.config | RF266/UCC/Menu/AI/UCC_Menu_AISkillSetObject.config,其他资源文件
 .bank,54,2507931764,FMODStudio:40;RF401:14,FMODStudio/AI/AI_BGM.bank | FMODStudio/AI/AI_Map.bank | FMODStudio/AI/AI_MONSTER.bank,FMOD Studio 音频库
 .lta,21,1045343,rf008:9;RF016:6;Worlds:4,bf000.lta | rf008/MAP2/AI/AI_Break/AI2_signal.LTA | rf008/MAP2/AI/AI_Break/AI2_signal1.LTA,LithTech 文本/辅助数据
 .mp3,16,23856853,Snd2:12;BGM:4,BGM/bgm_track1_loop.mp3 | BGM/bgm_track2_loop.mp3 | BGM/bgm_track3_loop.mp3,音乐
 .nav2,16,609146,RF135:1;RF142:1;RF147:1,RF135/AI_CHICAGO.OBJ.NAV2 | RF142/AI_THEATER.OBJ.NAV2 | RF147/AI_ZUMATOP.OBJ.NAV2,第二代机器人导航网格
 .ogg,13,12909835,BGM:7;Snd2:6,BGM/bgm_track1_loop_New.ogg | BGM/bgm_track2_loop_New.ogg | BGM/bgm_track5_loop.ogg,音乐/音频
 .apf,13,100487,RF091:1;RF092:1;RF204:1,RF091/museum_bot_td.APF | RF092/cebucity_aibot_td.APF | RF204/TRANSPORTSHIP_REN_AIBOT_TD.APF,AI/机器人路径辅助数据
+.nav2_wall,13,1650337,RF142:1;RF147:1;RF157:1,RF142/AI_THEATER.OBJ.NAV2_WALL | RF147/AI_ZUMATOP.OBJ.NAV2_WALL | RF157/AI_CITY.OBJ.NAV2_WALL,其他资源文件
 .ifx,12,43355,rf192:12,rf192/UI/UI_BattleRecord/BattleRecordGraph/fx_circleflare.IFX | rf192/UI/UI_BattleRecord/fx_tabbtnlight.IFX | rf192/UI/UI_BattleRecord/fx_tabbtnline.IFX,UI/界面效果配置
 .ugc,10,3032663,RF266:10,RF266/UCC/ModelAssets/UCC_FreeModeMap/freemodemap_1/freemodemap_1.UGC | RF266/UCC/ModelAssets/UCC_FreeModeMap/freemodemap_2/freemodemap_2.UGC | RF266/UCC/ModelAssets/UCC_FreeModeMap/freemodemap_3/freemodemap_3.UGC,UGC 地图/模板文件
 .ttf,8,65740560,FONTS:8,FONTS/default.TTF | FONTS/default_kor.TTF | FONTS/FZLantingHei.TTF,字体
@@ -33,16 +36,19 @@
 .js,6,121488,rf192:6,rf192/UI/MediaSystem/jquery-latest.min.JS | rf192/UI/MediaSystem/jquery.animateNumber.min.JS | rf192/UI/MediaSystem/MediaSystem.JS,UI 脚本（JS）
 .msz,5,2697024,NationMsz:5,NationMsz/CHINA_MSG_DEFIND.msz | NationMsz/CHINA_MSG_DEFINE.msz | NationMsz/CHINA_MSG_DEFINE_UGC.msz,国家/地区消息文件
 .ref,5,346,RF118:1;RF120:1;RF121:1,RF118/AI_CATCH.OBJ.REF | RF120/AI_ATTACK_VENEZIA.OBJ.REF | RF121/AI_CATCH2.OBJ.REF,AI 伴随参考文件（用途未确认）
+.nav3_wall,5,99442,RF142:1;RF147:1;RF225:1,RF142/AI_THEATER.OBJ.NAV3_WALL | RF147/AI_ZUMATOP.OBJ.NAV3_WALL | RF225/AI2_BattleShip.obj.nav3_wall,其他资源文件
 .css,5,12136,rf192:5,rf192/UI/MediaSystem/loaderstyle.CSS | rf192/UI/MediaSystem/MediaSystem.CSS | rf192/UI/MediaSystem/overlay.CSS,UI 样式
 .fx,4,19978,Shader:2;InGameUI:1;RF262:1,InGameUI/Shader/UIShader.fx | RF262/InGameUI/Shader/UIShader.FX | Shader/CustomColor.fx,Shader 源码
 .html,4,6621,rf192:4,rf192/UI/MediaSystem/MediaSystem.HTML | rf192/UI/MediaSystem/SpectatePage.HTML | rf192/UI/MediaSystem/Sub_VideoCFS.HTML,UI 页面
 .ucc,4,334572,RF266:4,RF266/UCC/ModelAssets/UCC_Preloadmap/preloadmap_1/preloadmap_1.UCC | RF266/UCC/ModelAssets/UCC_Preloadmap/preloadmap_2/preloadmap_2.UCC | RF266/UCC/ModelAssets/UCC_Preloadmap/preloadmap_3/preloadmap_3.UCC,UCC 预制/资源文件
 .dll,3,921742,(root):3,audiere.dll | CRes.dll | SRes.dll,动态库（CF(2)\rez 松散根文件）
+.asset,3,31212,RF266:3,RF266/UCC/ModelAssets/UCC_Props/Bunker.Asset | RF266/UCC/ModelAssets/UCC_Props/CheckPoint.Asset | RF266/UCC/ModelAssets/UCC_Props/Proof.Asset,其他资源文件
 .fxd,2,197633,(root):2,ClientFx.fxd | ClientFx_d.fxd,特效定义文件
 .lto,2,2042880,(root):2,Object.lto | Object_x64.lto,对象定义/布局文件
 .fire,2,0,rf030:2,rf030/FX2/AI/AI_Break/fire.FIRE | rf030/FX2/stray_bullet/fire.FIRE,特效占位文件
 .hero,2,0,rf030:2,rf030/FX2/NANO/Hero.HERO | rf030/FX2/NANO/N_Termi/hero.HERO,特效占位文件
 .nav4,2,24029,RF225:1;RF275:1,RF225/AI2_BattleShip.obj.NAV4 | RF275/AI1_PreCrater.obj.NAV4,第四代导航网格
+.nav4_wall,2,15926,RF225:1;RF275:1,RF225/AI2_BattleShip.obj.nav4_wall | RF275/AI1_PreCrater.obj.nav4_wall,其他资源文件
 .fnt,1,567105,(root):1,GOOLIM12.fnt,位图字体
 .fcf,1,86172,RF004:1,RF004/ClientFX/CLIENTFX.FCF,其他资源文件
 .fxf,1,3761443,RF004:1,RF004/ClientFX/CLIENTFX.FXF,其他资源文件
@@ -75,7 +81,10 @@
 .webm,1,700397,rf192:1,rf192/UI/MediaSystem/Resource/BG.WEBM,其他资源文件
 .flv,1,1060140,rf192:1,rf192/UI/MediaSystem/Resource/Motion_BG.FLV,其他资源文件
 .nav5,1,1692,RF275:1,RF275/AI1_PreCrater.obj.NAV5,其他资源文件
+.nav5_wall,1,98,RF275:1,RF275/AI1_PreCrater.obj.nav5_wall,其他资源文件
 .nav6,1,720,RF275:1,RF275/AI1_PreCrater.obj.NAV6,其他资源文件
+.nav6_wall,1,145,RF275:1,RF275/AI1_PreCrater.obj.nav6_wall,其他资源文件
+.nav_wall2,1,910,RF321:1,RF321/AimMaster.obj.nav_wall2,其他资源文件
 .fdp,1,190685,Snd2:1,Snd2/Mode/RunningJump/RunningJump.fdp,FMOD 工程文件
 .ini,1,1024,(root):1,tutorial.ini,其他资源文件
 (无扩展名),1,153,UI:1,UI/Scripts/WeaponPreview/Skin/.bin,其他资源文件

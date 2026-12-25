@@ -28,6 +28,7 @@ typedef void (*rf_apply_t)(P, void*);
 static P g_rfLightGos[RF_LIGHT_COUNT];
 static unsigned g_rfLightHandles[RF_LIGHT_COUNT];
 static int g_rfState;          /* 0=待检查 1=本图灯光已建 2=非本图/不处理 */
+static int g_rfThisMap;        /* 1=当前场景确实是 RF035（灯光失败不影响加速带启用） */
 static P g_rfLampMat;
 static P g_rfIconSprite;
 static unsigned g_rfIconHandle;
@@ -154,6 +155,8 @@ extern void rf035_audio_leave(void);
 /* nav_tick 主线程每次 heartbeat 调；新场景通知时先 rf035_on_scene 清状态。 */
 void rf035_on_scene(void* astar) {
   (void)astar;
+  rf035_belt_scene_reset();                                      /* 切图：释放本图加速带对象句柄 */
+  g_rfThisMap = 0;
   rf035_audio_leave();                                           /* R10: restore native footstep/jump entries before leaving */
   rf_release_lights();
   g_rfState = 0;
@@ -190,18 +193,24 @@ static void rf_tune_water(void) {
 void rf035_tick(void) {
   g_rfTicks++;
   if (g_rfState == 1) {
-    if (g_rfLightGos[0] && uobj_live(g_rfLightGos[0])) return;  /* 仍在同一张图 */
+    if (g_rfLightGos[0] && uobj_live(g_rfLightGos[0])) {       /* 仍在同一张图 */
+      if (g_rfThisMap) rf035_belt_tick(1);
+      return;
+    }
     rf035_audio_leave();
     rf_release_lights();
     g_rfState = 0;                                              /* 场景被销毁，重新检查 */
   }
-  if (g_rfState != 0) return;
+  if (g_rfState != 0) { if (g_rfThisMap) rf035_belt_tick(1); return; }
   if (g_rfTicks > 1 && (g_rfTicks % 16) != 0) return;            /* 非本图时最多约每秒扫一次 */
   if (rf_scan_scene()) {
+    g_rfThisMap = 1;
+    rf035_belt_tick(1);                                          /* R28：先铺原生加速带，灯光失败也保留 */
     rf035_audio_enter();                                         /* R10: only inside RF035 route step/jump to original Water/Metal/Stone keys */
     if (rf_spawn_lights()) g_rfState = 1;
     else g_rfState = 2;                                          /* 失败只记一次，不反复尝试 */
   } else {
+    g_rfThisMap = 0;
     elog("rf035_fx: scene is not RF035 (no knife_downtd_* material found)");
     g_rfState = 2;                                               /* 当前不是 RF035；下次换图通知重置 */
   }

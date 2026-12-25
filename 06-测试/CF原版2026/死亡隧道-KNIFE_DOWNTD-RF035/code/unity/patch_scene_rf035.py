@@ -50,6 +50,9 @@ def main():
     for nm,val in [('collision mesh',collision_pid),('water mesh',water_pid),('skybox material',sky_pid),('minimap texture',minimap_pid),('dome mesh',dome_mesh_pid),('dome material',dome_mat_pid)]:
         if val is None: raise RuntimeError('missing '+nm)
     print('groups',len(groups),'collision',collision_pid,'water mesh',water_pid,'skybox',sky_pid,'minimap',minimap_pid)
+    # R27: report the triangle count of the mesh actually referenced, instead of the old render-merged 7262 constant.
+    _cm=sfA.objects[collision_pid].read_typetree()
+    collision_tris_source=sum(int(s.get('indexCount',0)) for s in (_cm.get('m_SubMeshes') or []))//3
     # Analyze original level11 only (source is read-only)
     env=UnityPy.load(str(args.game_data/'level11')); sf=next(v for v in env.files.values() if hasattr(v,'objects')); objs=sf.objects
     ext_paths=[e.path for e in sf.externals]
@@ -192,6 +195,7 @@ def main():
     env2=UnityPy.load(str(args.out_scene)); sf2=next(v for v in env2.files.values() if hasattr(v,'objects')); objs2=sf2.objects
     expected_group_mats={pid for _,_,pid in groups}|{dome_mat_pid,water_mat_pid}; expected_group_meshes={pid for _,pid,_ in groups}|{dome_mesh_pid}
     seen_render=[]; enabled_colliders=[]; box=0; water_refs=0; bad=[]
+    if collision_tris_source!=3278: bad.append(('collision source triangles',collision_tris_source))
     for pid,o in objs2.items():
         if o.type.name=='MeshRenderer':
             t=o.read_typetree(); ms=t.get('m_Materials',[])
@@ -237,7 +241,7 @@ def main():
     if mm2 is not None:
         for i in range(n1): spawn_readback.append(struct.unpack_from('<4f',mm2,p1+i*16))
         for i in range(n2): spawn_readback.append(struct.unpack_from('<4f',mm2,p2+i*16))
-    report={'output':str(args.out_scene),'size':len(out),'objects':len(objs2),'externals':[(i,e.path) for i,e in enumerate(sf2.externals)],'render_groups':len(groups),'enabled_renderers':len(seen_render),'water_ref':external_water,'enabled_colliders':enabled_colliders,'box_enabled':box,'collision_tris_source':7262,'minimap':{'texture_pid':minimap_pid,'origin':(0,0,0),'px_per_m':MINIMAP_PX_PER_M},'spawn_readback_bl':spawn_readback[:8],'spawn_readback_gr':spawn_readback[8:],'bad':bad}
+    report={'output':str(args.out_scene),'size':len(out),'objects':len(objs2),'externals':[(i,e.path) for i,e in enumerate(sf2.externals)],'render_groups':len(groups),'enabled_renderers':len(seen_render),'water_ref':external_water,'enabled_colliders':enabled_colliders,'box_enabled':box,'collision_tris_source':collision_tris_source,'minimap':{'texture_pid':minimap_pid,'origin':(0,0,0),'px_per_m':MINIMAP_PX_PER_M},'spawn_readback_bl':spawn_readback[:8],'spawn_readback_gr':spawn_readback[8:],'bad':bad}
     if args.report is not None:
         args.report.parent.mkdir(parents=True,exist_ok=True); args.report.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     print('saved',args.out_scene,'size',len(out),'objects',len(objs2),'enabled renderers',len(seen_render),'colliders',enabled_colliders,'box',box,'bad',bad)

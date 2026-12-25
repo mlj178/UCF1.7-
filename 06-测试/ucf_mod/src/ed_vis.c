@@ -394,6 +394,9 @@ static int flush_mesh_to(const char* name, int slot, int items, P* list, int* co
 static int vis_flush_mesh(const char* name, int slot, int items) {
   return flush_mesh_to(name, slot, items, g_visObj, &g_visObjN, 80);
 }
+int vis_flush_tunnel_belt(int slot, int items) {
+  return vis_flush_mesh("vis_rf035_belt", slot, items);   /* Ctrl+V 总开关：汇入 g_visObj 一起显隐 */
+}
 
 /* 边方向箭头也按批上限分块。记录最后建成的那个箭头对象，供 edge_dir_sync 显隐。 */
 static void vis_flush_arrow(const char* name, int slot, int items, P* pgo, int* before) {
@@ -3042,6 +3045,7 @@ void vis_rebuild(void) {
     }
   }
   draw_climb_vis();
+  rf035_belt_draw_vis();   /* R28：死亡隧道加速带（只在隧道且 Ctrl+V 开时由 vis_rebuild 调） */
   vis_draw();
   vis_show(1);
   edge_dir_sync();          /* 刚重建的对象默认是 show 的，按菜单状态立刻纠正 */
