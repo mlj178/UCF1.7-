@@ -92,6 +92,8 @@ static int rf_scan_scene(void) {
 
 static int rf_spawn_lights(void) {
   int i;
+  unsigned long long lt0 = ucf_perf_us(), la, lb;
+  if (ucf_perf_enabled()) ucf_perf_log("rf.lights.begin count=%d", RF_LIGHT_COUNT);
   if (!g_rfLightCls) g_rfLightCls = find_cls("UnityEngine", "Light");
   if (g_rfLightCls && !g_rfLightType && x_class_get_type && x_type_get_object)
     g_rfLightType = x_type_get_object(x_class_get_type(g_rfLightCls));
@@ -141,11 +143,20 @@ static int rf_spawn_lights(void) {
     ((rf_lightfloat_t)RVA(0x336F00))(comp, intensity, 0); /* Light.set_intensity(float) */
     g_rfLightGos[i] = go;
     g_rfLightHandles[i] = x_gchandle_new(go, 0);
+    if (ucf_perf_enabled() && ((i + 1) % 8) == 0) {
+      lb = ucf_perf_us();
+      ucf_perf_log("rf.lights.progress made=%d ms=%.3f", i + 1, (double)(lb - lt0) / 1000.0);
+    }
     if (i == 0 || i == 9 || i == 8 || i == 26 || i == 42 || i == 66)
       elog("rf035_fx: light[%d] kind=%s color=(%.2f,%.2f,%.2f) rawBright=%.1f kindGain=%.2f finalIntensity=%.3f", i, kind, d->r, d->g, d->b, d->brightness, kindGain, intensity);
   }
   elog("rf035_fx: spawned 68 runtime point lights (source positions/colors; Unity default range 10m; base gain %.1f; R12 role gains red_fixture 1.6 / red_ambient 0.45 / red_fill 1.1 / red_rim 1.0 / cyan_dim 0.15 / warm_fill 1.15 / neutral 1.0; no shadows)", RF_LIGHT_GAIN);
+  lb = ucf_perf_us();
+  if (ucf_perf_enabled()) ucf_perf_log("rf.lights.built ms=%.3f", (double)(lb - lt0) / 1000.0);
+  la = ucf_perf_us();
   rf_tune_water();
+  lb = ucf_perf_us();
+  if (ucf_perf_enabled()) ucf_perf_log("rf.water_tune ms=%.3f", (double)(lb - la) / 1000.0);
   return 1;
 }
 
@@ -191,6 +202,7 @@ static void rf_tune_water(void) {
 }
 
 void rf035_tick(void) {
+  unsigned long long rt0 = ucf_perf_us(), ra, rb;
   g_rfTicks++;
   if (g_rfState == 1) {
     if (g_rfLightGos[0] && uobj_live(g_rfLightGos[0])) {       /* 仍在同一张图 */
@@ -203,16 +215,36 @@ void rf035_tick(void) {
   }
   if (g_rfState != 0) { if (g_rfThisMap) rf035_belt_tick(1); return; }
   if (g_rfTicks > 1 && (g_rfTicks % 16) != 0) return;            /* 非本图时最多约每秒扫一次 */
-  if (rf_scan_scene()) {
+  if (ucf_perf_enabled()) ucf_perf_log("rf.scan.begin rf_ticks=%lu", g_rfTicks);
+  { int hit;
+    hit = rf_scan_scene();
+    rb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("rf.scan ms=%.3f hit=%d", (double)(rb - rt0) / 1000.0, hit);
+    if (hit) {
     g_rfThisMap = 1;
+    ra = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("rf.belt.begin");
     rf035_belt_tick(1);                                          /* R28：先铺原生加速带，灯光失败也保留 */
+    rb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("rf.belt.end ms=%.3f", (double)(rb - ra) / 1000.0);
+    ra = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("rf.audio.begin");
     rf035_audio_enter();                                         /* R10: only inside RF035 route step/jump to original Water/Metal/Stone keys */
+    rb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("rf.audio.end ms=%.3f", (double)(rb - ra) / 1000.0);
+    ra = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("rf.spawn.begin");
     if (rf_spawn_lights()) g_rfState = 1;
     else g_rfState = 2;                                          /* 失败只记一次，不反复尝试 */
+    rb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("rf.spawn.end ms=%.3f state=%d", (double)(rb - ra) / 1000.0, g_rfState);
   } else {
     g_rfThisMap = 0;
     elog("rf035_fx: scene is not RF035 (no knife_downtd_* material found)");
     g_rfState = 2;                                               /* 当前不是 RF035；下次换图通知重置 */
+    rb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("rf.tick.nonrf total_ms=%.3f", (double)(rb - rt0) / 1000.0);
+  }
   }
 }
 

@@ -598,8 +598,8 @@ class PackMixin:
         if not fp:
             self.set_status("先在「编辑中」页选一张图")
             return
-        if fp.startswith("n0-") and lv != "level9":
-            self.set_status("0 点图只有飓风危城可以发布；胜利广场 / 死亡擂台请留在编辑中")
+        if fp.startswith("n0-") and lv not in ND.PUBLISHABLE_ZERO_FP_LEVELS:
+            self.set_status("0 点图只有飓风危城 / 沙漠灰205 / 死亡隧道035 可以发布；胜利广场 / 死亡擂台请留在编辑中")
             return
         if not self.draft_exists():
             self.set_status("这张图还没有草稿：先点「开始编辑这张图」")

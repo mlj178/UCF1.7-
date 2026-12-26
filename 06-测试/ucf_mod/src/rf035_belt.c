@@ -1,52 +1,61 @@
-/* rf035_belt.c - RF035 死亡隧道：原版风格接触式加速带（2026-12-25）
+/* rf035_belt.c - RF035 死亡隧道：UCF1.7 原生 LockVelocityArea 区域加速（2026-12-26）
  *
- * 来源：生化酒店两座滑梯的 16 段 LockVelocityArea。OnTriggerStay 每物理帧
- * 找碰撞体上的 Player，调 PlayerVelocity.SetMapDash(forward*speed, lockTime,
- * saveVelY)。原版盒子是贴着滑道面的薄板，不是贯穿整个房间的立柱。
+ * 只改场景区域：运行期 AddComponent<LockVelocityArea>() 创建原生 BoxCollider 触发器，
+ * 由游戏自己的 OnTriggerStay 找碰撞体上的 Player，调 PlayerVelocity.SetMapDash。
+ * 不枚举、不识别、不直接改任何人机或玩家的速度；谁的身体进入区域，谁自然被锁速。
  *
- * 本图的可见范围由 Ctrl+V 画出：漏斗 36 条橙色径向带 + 黄色向下箭头，竖筒
- * 12 条内侧橙色竖带 + 黄色向下箭头。触发器与这 48 条带面一一对应：
- *   1) 漏斗每段沿实际圆锥切线方向倾斜 60.64 度，厚 0.48 m、宽 0.38 m，
- *      只覆盖画出的 r=13.42..7.04 带面及其上下接触误差。SetMapDash 收到
- *      forward×15 m/s，方向沿坡向、朝轴心并向下。漏斗设 saveVelY=0，让向量
- *      的完整 x/y/z 落进角色速度；若设 1，原生代码会用当前 vy 覆盖向下分量，
- *      只剩水平朝轴心的速度，角色会离开斜面来回横弹。
- *   2) 竖筒每段是贴在内壁上的竖直薄板，宽 0.23 m、径向厚 0.48 m，高度与
- *      可视橙带同为 y=24.1..168.2。forward 向下，speed=22.5、lockTime=0.5、
- *      saveVelY=0。只有身体真正贴到某条竖带才触发，井筒中心不再有体积。
+ * 漏斗（18块贴合真实棱台面的 OBB）：
+ *   真实漏斗是18边棱台，上口外接圆 R=13.77 m、y=182.00 m；喉口外接圆 R=6.68 m、
+ *   y=169.40 m。每块板沿对应真实面的边心距方向从喉口以下0.06m铺到上缘，切向覆盖
+ *   上缘整条棱并留2%搭接。倾角由真实面斜率算得约61.007度，forward沿该面向下朝轴心。
+ *   speed=15 m/s、lockTime=1.0 s、saveVelY=0，完整写入下坡速度(向下13.120、水平7.271)。
+ *   2026-12-26 10:12/10:31 两次实机证明贴面中心下沉的薄板碰不到 Bot 胶囊；这里恢复到
+ *   原版已验证有效的包络：沿法线向外抬高0.16 m、总法向厚0.48 m，即向空气侧伸出0.40 m。
  *
- * 触发盒由游戏运行时 AddComponent<LockVelocityArea>() 创建；本文件只写序列化
- * 字段 speed@0xC / lockTime@0x10 / saveVelY@0x14，不调用 / 不修改原版脚本源码。
+ * 竖井：
+ *   1) 12条贴内壁竖直薄带保持原版轮廓，宽0.23 m、径向厚0.48 m、y=24.1..168.2，
+ *      forward向下，speed=22.5、lockTime=0.5、saveVelY=0。
+ *   2) 新增1个中心下降捕获区：轴心处 13.0×13.0 m 方截面、y=24.1..168.2、forward向下，
+ *      同样由原生 LockVelocityArea 驱动。漏斗区域把人向内送、离开内沿后飞向轴心，
+ *      身体一进入中心竖井的这一个区域，原生逻辑就清掉横向速度并匀速向下送到近底。
+ *      区域内没有按 Bot 写速度的代码；只是新增了一块原生触发体积。
+ *   共18+12+1=31个原生 LockVelocityArea。
+ *
+ * Ctrl+V 橙色层只用于说明：漏斗画18个真实受力整面（不再是36条细线），竖筒仍画12条带。
+ * 橙色与实际触发体积共用几何常数；显示不参与加速。
  */
 #include "ucf.h"
 
 #define RFB_PI 3.14159265358979f
-#define RFB_LANES 36
+#define RFB_CONE_FACETS 18
 #define RFB_SHAFT_STRIPS 12
-#define RFB_TOTAL (RFB_LANES + RFB_SHAFT_STRIPS)
+#define RFB_SHAFT_CATCH 1
+#define RFB_TOTAL (RFB_CONE_FACETS + RFB_SHAFT_STRIPS + RFB_SHAFT_CATCH)
 
-/* 物理面的真实尺寸（Unity 米，来自原版 PhysicsBSP surface 29 的 18 边锥/筒）。 */
+/* 真实漏斗 18 边棱台的外接圆与上下缘高度（Unity 米，PhysicsBSP surface 29）。 */
 #define RFB_CONE_TOP_R 13.77f
 #define RFB_CONE_TOP_Y 182.00f
 #define RFB_CONE_BOT_R 6.68f
 #define RFB_CONE_BOT_Y 169.40f
-#define RFB_CONE_SLOPE ((RFB_CONE_TOP_Y - RFB_CONE_BOT_Y) / (RFB_CONE_TOP_R - RFB_CONE_BOT_R))
 
-/* 可视带面与接触盒共用同一组边界，禁止触发器再自行外扩。 */
+/* 原版包络尺寸：薄板中心沿真实面外法线抬0.16m、总厚0.48m（向空气侧到+0.40m）。
+ * 上缘不外扩；喉口沿坡向多铺0.06m；切向按上缘整条棱宽再留2%重叠。 */
 #define RFB_VIS_OFF 0.06f
-#define RFB_LANE_R_OUT 13.42f
-#define RFB_LANE_R_IN 7.04f
-#define RFB_LANE_HALF_W 0.19f
-#define RFB_LANE_THICK 0.48f
-#define RFB_LANE_RAISE 0.16f
+#define RFB_FUNNEL_THICK 0.48f
+#define RFB_FUNNEL_FACE_RAISE 0.16f
+#define RFB_FUNNEL_EDGE_BLEED_IN 0.06f
+#define RFB_FUNNEL_WIDTH_MARGIN 1.02f
+#define RFB_FUNNEL_ARROWS_PER_FACET 2
+
 #define RFB_SHAFT_R 6.62f
 #define RFB_SHAFT_Y_TOP 168.20f
 #define RFB_SHAFT_Y_BOT 24.10f
 #define RFB_SHAFT_HALF_W 0.115f
 #define RFB_SHAFT_THICK 0.48f
+#define RFB_CATCH_HALF 6.50f           /* 中心下降区半宽；内切半径6.50 m接住所有过轴心轨迹 */
 
-#define RFB_LANE_SPEED 15.0f
-#define RFB_LANE_LOCK 1.0f
+#define RFB_FUNNEL_SPEED 15.0f
+#define RFB_FUNNEL_LOCK 1.0f
 #define RFB_SHAFT_SPEED 22.5f
 #define RFB_SHAFT_LOCK 0.5f
 
@@ -128,14 +137,25 @@ static int rfb_spawn(void) {
   char env[8];
   int i;
   P cls;
-  V3 f0, fs;
-  float slope = RFB_CONE_SLOPE;
-  float theta = atanf(slope), cth = cosf(theta), sth = sinf(theta);
+  V3 f0, fs, fcap;
+  /* 18 边棱台的真实几何：外接圆换算成各面的边心距、边斜率与倾角。 */
+  float facetHalf = RFB_PI / (float)RFB_CONE_FACETS;
+  float facetCos = cosf(facetHalf), facetTan = tanf(facetHalf);
+  float aBot = RFB_CONE_BOT_R * facetCos;
+  float aTop = RFB_CONE_TOP_R * facetCos;
+  float facetSlope = (RFB_CONE_TOP_Y - RFB_CONE_BOT_Y) / (aTop - aBot);
+  float theta = atanf(facetSlope), cth = cosf(theta), sth = sinf(theta);
   float thetaDeg = theta * 57.2957795f;
-  float lenSlope = (RFB_LANE_R_OUT - RFB_LANE_R_IN) / cth;
-  float rIn = RFB_LANE_R_IN, rOut = RFB_LANE_R_OUT;
-  float rMid = (rOut + rIn) * 0.5f;
-  float yMid = RFB_CONE_BOT_Y + (rMid - RFB_CONE_BOT_R) * slope;
+  /* 每块矩形板沿坡从喉口以下铺到上缘；上缘恰止于真实棱边，不向上越过平台底面。 */
+  float rInBox = aBot - RFB_FUNNEL_EDGE_BLEED_IN;
+  float rOutBox = aTop;
+  float lenSlope = (rOutBox - rInBox) / cth;
+  float rMid = (rOutBox + rInBox) * 0.5f;
+  float yMid = RFB_CONE_BOT_Y + (rMid - aBot) * facetSlope;
+  /* 矩形切向必须盖住上缘整条棱（半宽 aTop*tan(10°)），再留 2% 重叠。 */
+  float funnelW = 2.0f * aTop * facetTan * RFB_FUNNEL_WIDTH_MARGIN;
+  /* 恢复原版有效包络：沿真实面外法线抬0.16m，向空气侧到+0.40m，法向厚0.48m。 */
+  float seat = RFB_FUNNEL_FACE_RAISE;
   if (GetEnvironmentVariableA("UCF_RF035_BELT", env, sizeof env) > 0 && env[0] == '0') {
     g_rfb.state = 2;
     elog("rf035_belt: disabled by UCF_RF035_BELT=0");
@@ -147,21 +167,21 @@ static int rfb_spawn(void) {
   if (!g_rfbType) { elog("rf035_belt: LockVelocityArea Type object missing"); g_rfb.state = 2; return 0; }
   rfb_drop(0);
   g_rfb.n = 0;
-  /* 漏斗：每个可视径向带一个沿锥面切线倾斜的薄 OBB。法线方向抬高 RAISE，厚度向两侧各 THICK/2。 */
-  for (i = 0; i < RFB_LANES; i++) {
+  /* 漏斗：18 个真实面各一块贴面薄板，倾斜角、中心、坡向均由该面的实际斜率 m 得出。 */
+  for (i = 0; i < RFB_CONE_FACETS; i++) {
     char name[48];
-    float phi = (float)i * (2.0f * RFB_PI / (float)RFB_LANES);
+    float phi = (float)i * (2.0f * RFB_PI / (float)RFB_CONE_FACETS);
     float c = cosf(phi), s = sinf(phi);
     V3 pos, euler, scale;
-    _snprintf(name, sizeof name, "UCF_RF035_Belt_Lane_%02d", i + 1); name[sizeof name - 1] = 0;
-    pos.x = c * (rMid - sth * RFB_LANE_RAISE);
-    pos.y = yMid + cth * RFB_LANE_RAISE;
-    pos.z = s * (rMid - sth * RFB_LANE_RAISE);
+    _snprintf(name, sizeof name, "UCF_RF035_Belt_Facet_%02d", i + 1); name[sizeof name - 1] = 0;
+    pos.x = c * (rMid - sth * seat);
+    pos.y = yMid + cth * seat;
+    pos.z = s * (rMid - sth * seat);
     euler.x = thetaDeg; euler.y = -(phi * 57.2957795f + 90.0f); euler.z = 0.0f;
-    scale.x = RFB_LANE_HALF_W * 2.0f; scale.y = RFB_LANE_THICK; scale.z = lenSlope;
-    /* saveVelY=0：保留 forward.y，速度向量完整指向坡下箭头方向。 */
-    if (!rfb_add_zone(name, pos, euler, scale, RFB_LANE_SPEED, RFB_LANE_LOCK, 0, i == 0 ? &f0 : 0)) {
-      elog("rf035_belt: funnel lane %d/%d failed, rollback", i, RFB_LANES);
+    scale.x = funnelW; scale.y = RFB_FUNNEL_THICK; scale.z = lenSlope;
+    /* saveVelY=0：保留 forward.y，速度向量完整指向该面坡下。 */
+    if (!rfb_add_zone(name, pos, euler, scale, RFB_FUNNEL_SPEED, RFB_FUNNEL_LOCK, 0, i == 0 ? &f0 : 0)) {
+      elog("rf035_belt: funnel facet %d/%d failed, rollback", i + 1, RFB_CONE_FACETS);
       rfb_drop(1); g_rfb.state = 2; return 0;
     }
   }
@@ -207,13 +227,36 @@ static int rfb_spawn(void) {
     }
     fs = f2;
   }
+  /* 中心下降捕获区：纯原生触发体积，位于竖井内，从喉口下方 y=168.20 到底部 y=24.10。
+   * 正向朝下；若本机欧拉 +90 不朝下则翻 -90° 并复验。此区域不含任何按对象写速度的代码。 */
+  {
+    V3 cp, ce, cs, lf = { 0.0f, 0.0f, 1.0f };
+    cp.x = 0.0f; cp.y = (RFB_SHAFT_Y_TOP + RFB_SHAFT_Y_BOT) * 0.5f; cp.z = 0.0f;
+    ce.x = 90.0f; ce.y = -90.0f; ce.z = 0.0f;
+    cs.x = RFB_CATCH_HALF * 2.0f; cs.y = RFB_CATCH_HALF * 2.0f; cs.z = RFB_SHAFT_Y_TOP - RFB_SHAFT_Y_BOT;
+    if (!rfb_add_zone("UCF_RF035_Belt_ShaftCapture_01", cp, ce, cs, RFB_SHAFT_SPEED, RFB_SHAFT_LOCK, 0, &fcap)) {
+      elog("rf035_belt: shaft center capture AddComponent failed, rollback");
+      rfb_drop(1); g_rfb.state = 2; return 0;
+    }
+    if (fcap.y > -0.5f) {
+      ce.x = -90.0f;
+      ((set_pos_t)RVA(R_SET_EULER))(get_tr(g_rfb.go[g_rfb.n - 1]), ce, 0);
+      ((tdir_t)RVA(R_TDIR_INJ))(get_tr(g_rfb.go[g_rfb.n - 1]), &lf, &fcap, 0);
+      if (fcap.y > -0.5f) {
+        elog("rf035_belt: shaft center capture forward not downward (x=%.3f y=%.3f z=%.3f), rollback", fcap.x, fcap.y, fcap.z);
+        rfb_drop(1); g_rfb.state = 2; return 0;
+      }
+    }
+  }
   g_rfb.state = 1;
-  elog("rf035_belt: spawned %d native LockVelocityArea contact strips on RF035: funnel=%d lanes (width=%.2f thick=%.2f slope=%.2fdeg speed=%.1f lock=%.2fs saveVelY=0 r=%.2f..%.2f forward=%.3f,%.3f,%.3f velocity=%.2f,%.2f,%.2f), shaft=%d wall strips (width=%.2f thick=%.2f r=%.2f y=%.1f..%.1f speed=%.1f lock=%.2fs saveVelY=0 down=%.2f,%.2f,%.2f)",
-       g_rfb.n, RFB_LANES, RFB_LANE_HALF_W * 2.0f, RFB_LANE_THICK, thetaDeg, RFB_LANE_SPEED,
-       RFB_LANE_LOCK, RFB_LANE_R_IN, RFB_LANE_R_OUT, f0.x, f0.y, f0.z,
-       f0.x * RFB_LANE_SPEED, f0.y * RFB_LANE_SPEED, f0.z * RFB_LANE_SPEED,
+  elog("rf035_belt: spawned %d native LockVelocityArea contact strips on RF035: funnel=%d facet-aligned full slabs (faceWidth=%.3f thick=%.2f normalOffset=%.3f facetSlope=%.4f slope=%.3fdeg speed=%.1f lock=%.2fs saveVelY=0 apothem=%.3f..%.3f aBot=%.3f aTop=%.3f forward=%.3f,%.3f,%.3f velocity=%.2f,%.2f,%.2f), shaft=%d wall strips (width=%.2f thick=%.2f r=%.2f y=%.1f..%.1f speed=%.1f lock=%.2fs saveVelY=0 down=%.2f,%.2f,%.2f)",
+       g_rfb.n, RFB_CONE_FACETS, funnelW, RFB_FUNNEL_THICK, seat, facetSlope, thetaDeg, RFB_FUNNEL_SPEED,
+       RFB_FUNNEL_LOCK, rInBox, rOutBox, aBot, aTop, f0.x, f0.y, f0.z,
+       f0.x * RFB_FUNNEL_SPEED, f0.y * RFB_FUNNEL_SPEED, f0.z * RFB_FUNNEL_SPEED,
        RFB_SHAFT_STRIPS, RFB_SHAFT_HALF_W * 2.0f, RFB_SHAFT_THICK, RFB_SHAFT_R, RFB_SHAFT_Y_BOT, RFB_SHAFT_Y_TOP,
        RFB_SHAFT_SPEED, RFB_SHAFT_LOCK, fs.x, fs.y, fs.z);
+  elog("rf035_belt: native shaft center capture zone ready: half=%.2f m square x=%.1f..%.1f y=%.1f..%.1f speed=%.1f lock=%.2fs saveVelY=0 down=%.3f,%.3f,%.3f total_native=%d (area-only, no bot writes)",
+       RFB_CATCH_HALF, -RFB_CATCH_HALF, RFB_CATCH_HALF, RFB_SHAFT_Y_BOT, RFB_SHAFT_Y_TOP, RFB_SHAFT_SPEED, RFB_SHAFT_LOCK, fcap.x, fcap.y, fcap.z, g_rfb.n);
   return 1;
 }
 
@@ -224,17 +267,21 @@ void rf035_belt_tick(int map_active) {
   if (rfb_spawn() && g_visOn) g_visDirty = 1;   /* 进图时 Ctrl+V 已开着：下一拍重建，把加速带网格画出来 */
 }
 
-/* ---- Ctrl+V 可视化：橙色条带与接触式触发盒一一对应，黄色箭头标方向 ---- */
-static V3 rfb_cone_pt(float phi, float r, float tang, float off) {
+/* ---- Ctrl+V 可视化：橙色=真的有向下锁速的全部漏斗面，黄色=下坡方向 ---- */
+/* 真实 18 边漏斗的一个点：a=沿该面法线的水平距离（边心距），tang=沿棱切向，off=沿真实面外法线偏移。 */
+static V3 rfb_facet_pt(float phi, float a, float tang, float off) {
   float c = cosf(phi), s = sinf(phi);
-  float slope = RFB_CONE_SLOPE;
-  float nrm = sqrtf(1.0f + slope * slope);
-  float nr = slope / nrm;         /* 朝轴心（内上方）的法线水平分量 */
-  float ny = 1.0f / nrm;
+  float half = RFB_PI / (float)RFB_CONE_FACETS;
+  float fc = cosf(half);
+  float aBot = RFB_CONE_BOT_R * fc;
+  float aTop = RFB_CONE_TOP_R * fc;
+  float slope = (RFB_CONE_TOP_Y - RFB_CONE_BOT_Y) / (aTop - aBot);
+  float inv = 1.0f / sqrtf(1.0f + slope * slope);
+  float cth = inv, sth = slope * inv;
   V3 p;
-  p.x = c * r - s * tang - c * nr * off;
-  p.y = RFB_CONE_BOT_Y + (r - RFB_CONE_BOT_R) * slope + ny * off;
-  p.z = s * r + c * tang - s * nr * off;
+  p.x = c * a - s * tang - sth * c * off;
+  p.y = RFB_CONE_BOT_Y + (a - aBot) * slope + cth * off;
+  p.z = s * a + c * tang - sth * s * off;
   return p;
 }
 static V3 rfb_tube_pt(float phi, float y, float tang, float off) {
@@ -243,10 +290,11 @@ static V3 rfb_tube_pt(float phi, float y, float tang, float off) {
   p.x = c * r - s * tang; p.y = y; p.z = s * r + c * tang;
   return p;
 }
-static void rfb_vis_arrow_cone(float phi, float r) {
-  V3 tip = rfb_cone_pt(phi, r - 0.34f, 0.0f, 0.12f);
-  V3 l = rfb_cone_pt(phi, r + 0.20f, -0.34f, 0.12f);
-  V3 rr = rfb_cone_pt(phi, r + 0.20f, 0.34f, 0.12f);
+static void rfb_vis_arrow_facet(float phi, float a) {
+  /* 箭尖朝坡下（a 减小），两翼在上方，全部贴在同一个真实面上。 */
+  V3 tip = rfb_facet_pt(phi, a - 0.34f, 0.0f, 0.12f);
+  V3 l = rfb_facet_pt(phi, a + 0.20f, -0.34f, 0.12f);
+  V3 rr = rfb_facet_pt(phi, a + 0.20f, 0.34f, 0.12f);
   bs_line(l, tip, 0.13f); bs_line(rr, tip, 0.13f);
 }
 static void rfb_vis_arrow_tube(float phi, float y) {
@@ -258,14 +306,23 @@ static void rfb_vis_arrow_tube(float phi, float y) {
 }
 void rf035_belt_draw_vis(void) {
   int i;
+  float half, fc, ft, aBot, aTop, widen;
   if (!rf035_belt_active()) return;
-  /* 橙色带面：漏斗 36 条径向带 + 竖筒 12 条竖带，与触发薄板的边界相同。 */
+  half = RFB_PI / (float)RFB_CONE_FACETS;
+  fc = cosf(half); ft = tanf(half);
+  aBot = RFB_CONE_BOT_R * fc;
+  aTop = RFB_CONE_TOP_R * fc;
+  widen = 0.012f;                                /* 仅补相邻面共棱处的抗锯齿缝，肉眼仍是实际边界 */
+  /* 橙色层：完整 18 个真实漏斗面，从喉口 y=169.40 一直铺到上缘 y=182.00，全周无留白。 */
   bs_reset();
-  for (i = 0; i < RFB_LANES; i++) {
-    float phi = (float)i * (2.0f * RFB_PI / (float)RFB_LANES);
-    float hw = RFB_LANE_HALF_W;
-    V3 a = rfb_cone_pt(phi, RFB_LANE_R_OUT, -hw, RFB_VIS_OFF), b = rfb_cone_pt(phi, RFB_LANE_R_OUT, hw, RFB_VIS_OFF);
-    V3 c = rfb_cone_pt(phi, RFB_LANE_R_IN, hw, RFB_VIS_OFF), d = rfb_cone_pt(phi, RFB_LANE_R_IN, -hw, RFB_VIS_OFF);
+  for (i = 0; i < RFB_CONE_FACETS; i++) {
+    float phi = (float)i * (2.0f * RFB_PI / (float)RFB_CONE_FACETS);
+    float ht = aTop * ft + widen;
+    float hb = aBot * ft + widen;
+    V3 a = rfb_facet_pt(phi, aTop, -ht, RFB_VIS_OFF);
+    V3 b = rfb_facet_pt(phi, aTop,  ht, RFB_VIS_OFF);
+    V3 c = rfb_facet_pt(phi, aBot,  hb, RFB_VIS_OFF);
+    V3 d = rfb_facet_pt(phi, aBot, -hb, RFB_VIS_OFF);
     bs_face(a, b, c, d);
   }
   for (i = 0; i < RFB_SHAFT_STRIPS; i++) {
@@ -275,13 +332,13 @@ void rf035_belt_draw_vis(void) {
     V3 c = rfb_tube_pt(phi, RFB_SHAFT_Y_BOT, hw, RFB_VIS_OFF), d = rfb_tube_pt(phi, RFB_SHAFT_Y_BOT, -hw, RFB_VIS_OFF);
     bs_face(a, b, c, d);
   }
-  vis_flush_tunnel_belt(7, 1);                 /* orange: 滑带面 */
-  /* 黄色方向箭头：漏斗每条带上两个向下的尖；竖筒在少数竖带上重复向下提示。 */
+  vis_flush_tunnel_belt(7, 1);                 /* orange: 实际锁速覆盖面（18 漏斗面 + 12 竖筒带） */
+  /* 黄色方向箭头：18 个真实面每个两枚向下尖；竖筒保留原有向下提示。 */
   bs_reset();
-  for (i = 0; i < RFB_LANES; i++) {
-    float phi = (float)i * (2.0f * RFB_PI / (float)RFB_LANES);
-    rfb_vis_arrow_cone(phi, 11.35f);
-    rfb_vis_arrow_cone(phi, 8.65f);
+  for (i = 0; i < RFB_CONE_FACETS; i++) {
+    float phi = (float)i * (2.0f * RFB_PI / (float)RFB_CONE_FACETS);
+    rfb_vis_arrow_facet(phi, 11.35f);
+    rfb_vis_arrow_facet(phi, 8.65f);
   }
   for (i = 0; i < RFB_SHAFT_STRIPS; i += 2) {
     float phi = (float)i * (2.0f * RFB_PI / (float)RFB_SHAFT_STRIPS);
@@ -291,6 +348,6 @@ void rf035_belt_draw_vis(void) {
   vis_flush_tunnel_belt(4, 2);                 /* yellow: 下行箭头 */
   if (!g_rfbVisLogged) {
     g_rfbVisLogged = 1;
-    elog("rf035_belt: vis drawn (orange ribbons: funnel %d lanes + shaft %d strips; yellow downhill arrows). Ctrl+V toggles.", RFB_LANES, RFB_SHAFT_STRIPS);
+    elog("rf035_belt: vis drawn (orange = actual acceleration coverage: funnel %d full facet surfaces y=169.40..182.00 + shaft %d strips; yellow arrows %d per facet). Ctrl+V toggles.", RFB_CONE_FACETS, RFB_SHAFT_STRIPS, RFB_FUNNEL_ARROWS_PER_FACET);
   }
 }

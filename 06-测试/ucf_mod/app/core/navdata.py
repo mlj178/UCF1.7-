@@ -564,6 +564,9 @@ FINAL_PREV = os.path.join(P.ARCHIVE, "final_prev")
 #: 每张图的权威发布信息仍在 final\\_index.json（published / sha256 / from），
 #: 这里只是一条按时间排的流水账 —— 所以 log\\ 被清掉也不影响成品追溯。
 PUBLISH_LOG = os.path.join(P.LOG_DIR, "publish.log")
+#: 允许发布 0 点成品的三张图：0 点运行时指纹相同，按草稿所在图目录落 final 才不会串图。
+#: 0.3 起实际交付：飓风危城（level9）、沙漠灰205（level12）、死亡隧道035（level13）。
+PUBLISHABLE_ZERO_FP_LEVELS = ("level9", "level12", "level13")
 #: 迁移前的老位置：只用于「第一次并进 log\\」
 LEGACY_PUBLISH_LOG = os.path.join(FINAL_ROOT, "_publish.log")
 
@@ -759,7 +762,7 @@ def final_store_publish(pid, note=""):
     if not os.path.isfile(src):
         sys.exit("草稿里没有 %s（先在里面写路线）" % (fp + ".txt"))
     level = str(man.get("level") or "")
-    if fp.startswith("n0-") and level not in ("level9", "level12", "level13"):
+    if fp.startswith("n0-") and level not in PUBLISHABLE_ZERO_FP_LEVELS:
         sys.exit("0 点图只有飓风危城（level9）/ 新增 desert205（level12）/ 死亡隧道035（level13）可以发布；胜利广场 / 死亡擂台请留在编辑中")
     dst = _final_target(pdir, fp)
     if not dst:
@@ -2066,7 +2069,7 @@ def cmd_pack_promote(args):
         sys.exit("草稿里没有 %s（先在里面写改动）" % (fp + ".txt"))
     lv = str(man.get("level") or "")
     # 2026-12-19：新增 level12 沙漠灰205 走空白 grow 草稿（n0-…0205），也允许发成品。
-    if fp.startswith("n0-") and lv not in ("level9", "level12", "level13"):
+    if fp.startswith("n0-") and lv not in PUBLISHABLE_ZERO_FP_LEVELS:
         sys.exit("0 点图只有飓风危城（level9）/ 新增 desert205（level12）/ 死亡隧道035（level13）可以发布；胜利广场 / 死亡擂台请留在编辑中")
     if getattr(args, "into", "") or getattr(args, "as_name", ""):
         print("  提示：--into / --as 已废弃（成品不再有版本），本次忽略。")

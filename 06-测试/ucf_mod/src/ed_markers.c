@@ -1699,7 +1699,7 @@ void climb_tick(void) {
   P g;
   DWORD now;
   int i;
-  if (ucf_user_mode()) return;
+  unsigned long long ct0 = ucf_perf_us(), ca, cb, cscan = 0;
   g = navfix_point_graph();
   if (!g || nav_count(g) <= 0) return;
   if (!g_prBotType) {
@@ -1715,8 +1715,11 @@ void climb_tick(void) {
   for (i = 0; i < CLIMB_MAX; i++) {
     CLIMB* c = &g_climb[i];
     if (!c->refGo || !c->pending || c->tried) continue;
+    ca = ucf_perf_us();
     if (climb_build_nodes(c)) c->pending = 0;
     else c->tried = 1;
+    cb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("climb.build id=%d ok=%d ms=%.3f", c->id, c->pending ? 0 : 1, (double)(cb - ca) / 1000.0);
   }
   if (!g_climbN) return;
   now = GetTickCount();
@@ -1726,20 +1729,18 @@ void climb_tick(void) {
     g_climbScanAt = now;
     g_climbBotN = 0;
     g_climbLocal = 0;
+    ca = ucf_perf_us();
     if (g_prBotType) {
-      arr = ((find_objs_t)RVA(R_FINDOBJS))(g_prBotType, 1, 0);
-      if (arr) {
-        n = *(int*)((char*)arr + 0x0C);
-        if (n > 64) n = 64;
-        for (i = 0; i < n; i++) {
-          P b = *(P*)((char*)arr + 0x10 + i * 4);
-          P pl;
-          if (!b || !uobj_live(b)) continue;
-          pl = *(P*)((char*)b + 0x24);   /* Bot.thisPlayer */
-          if (pl && uobj_live(pl) && g_climbBotN < 64) {
-            g_climbBotObjs[g_climbBotN] = b;
-            g_climbBots[g_climbBotN++] = pl;
-          }
+      /* 2026-12-26：名单用本拍共享快照（蹲跳/蹲走若已查过就不再 FindObjects）。 */
+      P* bots = bots_shared_bots(&n);
+      for (i = 0; i < n && i < 64; i++) {
+        P b = bots[i];
+        P pl;
+        if (!b || !uobj_live(b)) continue;
+        pl = *(P*)((char*)b + 0x24);   /* Bot.thisPlayer */
+        if (pl && uobj_live(pl) && g_climbBotN < 64) {
+          g_climbBotObjs[g_climbBotN] = b;
+          g_climbBots[g_climbBotN++] = pl;
         }
       }
     }
@@ -1755,9 +1756,16 @@ void climb_tick(void) {
         }
       }
     }
+    cb = ucf_perf_us();
+    cscan = cb - ca;
+    if (ucf_perf_enabled()) ucf_perf_log("climb.scan bots=%d local=%d ms=%.3f", g_climbBotN, g_climbLocal ? 1 : 0, (double)cscan / 1000.0);
   }
+  ca = ucf_perf_us();
   for (i = 0; i < g_climbBotN; i++) climb_process_one(g_climbBots[i], g_climbBotObjs[i], 1);
   if (g_climbLocal) climb_process_one(g_climbLocal, 0, 0);
+  cb = ucf_perf_us();
+  if (ucf_perf_enabled())
+    ucf_perf_log("climb.detail ladders=%d bots=%d process_ms=%.3f total_ms=%.3f", g_climbN, g_climbBotN, (double)(cb - ca) / 1000.0, (double)(cb - ct0) / 1000.0);
 }
 
 void climb_adjust(int what, float delta) {
@@ -2172,14 +2180,40 @@ int spawn_parse_line(const char* line) {
 }
 
 int load_file(void) {
-  FILE* f;
+  FILE* f = 0;
   char line[256];
   int made = 0;
+  size_t mlen = 0;
+  const char* mem;
+  const char* mp = 0;
+  const char* mend = 0;
+  int from_mem;
   if (!g_file[0]) return 0;
-  f = fopen(g_file, "r");
-  if (!f) { elog("load: no markers file yet (%s)", g_file); return 0; }
-  while (fgets(line, sizeof(line), f)) {
+  /* 2026-12-26：后台预读成品 markers.txt；有缓存就只解析内存，省掉主线程读盘。
+   * 创建守卫区/守卫点等引擎对象仍在主线程逐条执行，不改变创建顺序。 */
+  mem = nav_precache_raw(g_file, &mlen);
+  from_mem = (mem && mlen > 0);
+  if (from_mem) { mp = mem; mend = mem + mlen; }
+  else {
+    f = fopen(g_file, "r");
+    if (!f) { elog("load: no markers file yet (%s)", g_file); return 0; }
+  }
+  for (;;) {
     float x, y, z, yaw = YAW_NONE;      /* yaw：crouch / nanopos 的可选朝向列 */
+    if (from_mem) {
+      const char* eol;
+      size_t len;
+      if (mp >= mend) break;
+      eol = mp;
+      while (eol < mend && *eol != '\n') eol++;
+      len = (size_t)(eol - mp);
+      if (len > sizeof(line) - 1) len = sizeof(line) - 1;
+      memcpy(line, mp, len);
+      line[len] = 0;
+      if (len > 0 && line[len - 1] == '\r') line[len - 1] = 0;
+      mp = (eol < mend) ? eol + 1 : eol;
+    } else if (!fgets(line, sizeof(line), f)) break;
+    if (line[0] == 0 || line[0] == '\r') continue;
     float cw, ch, cd, cstep;
     int a, b, cflags, al = 0;
     if (sscanf(line, "# nano_safety %d", &a) == 1) {
@@ -2229,8 +2263,8 @@ int load_file(void) {
       made++;
     }
   }
-  fclose(f);
-  elog("loaded %d markers from %s", made, g_file);
+  if (f) fclose(f);
+  elog("loaded %d markers from %s%s", made, g_file, from_mem ? " [preloaded text]" : "");
   overlay_refresh();
   return made;
 }

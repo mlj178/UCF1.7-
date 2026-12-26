@@ -3569,7 +3569,11 @@ void nm_load_tick(void) {
   static char done[200];
   P a = navfix_astar();
   char dir[200], path[MAX_PATH];
+  unsigned long long nt0 = ucf_perf_us(), na = 0, nb = 0;
   if (a != lastAstar) { lastAstar = a; done[0] = 0; stage = 0; graph = 0; wait = 0; g_nmReplaceBroken = 0; g_nmTileSpace = 0; navfix_navmesh_reset(); }
+  /* stage>=2：本图处理结束、失败或确认无面网。换图时上面的 a!=lastAstar 会重置为0。
+   * 2026-12-26：此前这里每拍仍继续走目录解析，现在直接返回。 */
+  if (stage >= 2) return;
   if (!a || !g_packRoot[0]) return;
   /* 2026-12-04 闪退（Player-prev.log：nm_load_tick -> GameAssembly -> UnityPlayer）：
    * 换图瞬间 AstarPath.active 还是上一张图的指针（AstarPath.OnDestroy 刚打印过
@@ -3592,12 +3596,18 @@ void nm_load_tick(void) {
       }
       return;
     }
-    if (nm_init_navmesh_nodes(graph) > 0) {
+    if (ucf_perf_enabled()) ucf_perf_log("nm.init_nodes.begin");
+    na = ucf_perf_us();
+    { int ninited = nm_init_navmesh_nodes(graph);
+    nb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("nm.init_nodes ms=%.3f count=%d", (double)(nb - na) / 1000.0, ninited);
+    if (ninited > 0) {
       elog("nm: 可走面寻路节点已初始化");
       bot_rebind_after_apply();
     } else {
       elog("nm: 面网节点初始化失败，摘回只显示");
       navfix_detach_graph(graph);
+    }
     }
     stage = 2;
     return;
@@ -3610,25 +3620,49 @@ void nm_load_tick(void) {
     unsigned char* fl = 0;
     int haveBin;
     if (!strcmp(dir, done)) return;
+    if (ucf_perf_enabled()) ucf_perf_log("nm.build.begin dir=%s", dir);
     /* 2026-12-13：先把 navedit 读进内存。空白图没有 bin 时，补块数是唯一依据；
      * 不读盘的话 g_nrN 永远是 0，退出房间再进就看不到之前画的块。 */
+    na = ucf_perf_us();
     nmrect_ensure(dir);
+    nb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("nm.rect_load ms=%.3f", (double)(nb - na) / 1000.0);
     haveBin = nm_find_in_dir(dir, path, sizeof path);
     if (!haveBin) {
       /* 2026-12-13：空白地图草稿会把 edit\navmesh.bin 收进 _archive。没有底座时，
        * 只要有补块就从 0 顶点建面；一块都没有就继续等（用户可能马上画第一块）。 */
       int nn = nmrect_count();
-      if (nn <= 0) return;
+      if (nn <= 0) {
+        if (ucf_user_mode()) {
+          /* 只读成品档的沙漠灰205/死亡隧道035没有可走面，本轮场景不会凭空出现文件。
+           * 普通用户不再每拍查文件；开发者/编辑中仍每拍重试，现场烘焙后能自动接上。 */
+          stage = 2;
+          elog("nm: user mode: no surface for %s; skip repeated probes this scene", dir);
+        }
+        return;
+      }
       elog("nm: %s 没有 navmesh.bin，用 %d 块补块从零建面", dir, nn);
       path[0] = 0;
     } else {
       elog("nm: loading %s", path);
     }
     snprintf(done, sizeof done, "%s", dir);
-    if (haveBin && !nmbin_read(path, &v, &t, &nv, &nt)) { elog("nm: mesh build failed"); stage = 2; return; }
+    if (haveBin) {
+      int rd;
+      na = ucf_perf_us();
+      rd = nmbin_read(path, &v, &t, &nv, &nt);
+      nb = ucf_perf_us();
+      if (ucf_perf_enabled()) ucf_perf_log("nm.read_bin ms=%.3f ok=%d nv=%d nt=%d", (double)(nb - na) / 1000.0, rd, nv, nt);
+      if (!rd) { elog("nm: mesh build failed"); stage = 2; return; }
+    }
     /* 2026-12-13：补块在这里焊进顶点表（add）。挖面已经是删几何，不再有 cut 记录。 */
-    if (nmrect_apply(dir, &v, &t, &nv, &nt, &fl))
-      elog("nm: 补块已合入 nv=%d nt=%d", nv, nt);
+    { int nmerged;
+      na = ucf_perf_us();
+      nmerged = nmrect_apply(dir, &v, &t, &nv, &nt, &fl);
+      nb = ucf_perf_us();
+      if (ucf_perf_enabled()) ucf_perf_log("nm.rect_apply ms=%.3f merged=%d nv=%d nt=%d", (double)(nb - na) / 1000.0, nmerged, nv, nt);
+      if (nmerged) elog("nm: 补块已合入 nv=%d nt=%d", nv, nt);
+    }
     if (!fl && nv > 0) {   /* 没有补块：整张都是底座 */
       fl = (unsigned char*)malloc((size_t)nt);
       if (fl) memset(fl, 1, (size_t)nt);
@@ -3646,7 +3680,10 @@ void nm_load_tick(void) {
     g_nmTriFlag = fl;
     g_nmVN = nv;
     g_nmTN = nt;
+    na = ucf_perf_us();
     mesh = nm_build_mesh(v, nv, t, nt);
+    nb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("nm.build_mesh ms=%.3f ok=%d nv=%d nt=%d", (double)(nb - na) / 1000.0, mesh != 0, nv, nt);
     if (!mesh) { elog("nm: mesh build failed"); stage = 2; return; }
     elog("nm: mesh ok nv=%d nt=%d", nv, nt);
     {
@@ -3665,12 +3702,23 @@ void nm_load_tick(void) {
       elog("nm: bbox %.0f..%.0f x %.0f..%.0f y %.0f..%.0f",
            g_nmBBox[0], g_nmBBox[3], g_nmBBox[2], g_nmBBox[5], g_nmBBox[1], g_nmBBox[4]);
     }
+    na = ucf_perf_us();
     graph = navfix_add_navmesh_graph(mesh);
+    nb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("nm.add_graph ms=%.3f ok=%d", (double)(nb - na) / 1000.0, graph != 0);
     g_nmReplaceBroken = 0;   /* 新图：ReplaceTile 可以再试 */
     if (!graph) { elog("nm: graph create failed"); stage = 2; return; }
     /* 2026-12-02：开关开着就让 A* 自己扫这张面图。扫出节点 = 真能寻路；
      * 扫不出来再退回只显示（点图不受影响）。 */
-    if (cfg_bool("nm_path", 1) && navfix_scan_navmesh(graph)) {
+    { int nmscanned = 0;
+      if (cfg_bool("nm_path", 1)) {
+        if (ucf_perf_enabled()) ucf_perf_log("nm.scan.begin");
+        na = ucf_perf_us();
+        nmscanned = navfix_scan_navmesh(graph);
+        nb = ucf_perf_us();
+        if (ucf_perf_enabled()) ucf_perf_log("nm.scan ms=%.3f ok=%d", (double)(nb - na) / 1000.0, nmscanned);
+      }
+    if (nmscanned) {
       /* 2026-12-13：核一下 tile 里的第一个顶点是不是世界坐标。
        * ReplaceTile 按 tile space 解释顶点，不是世界坐标的话当场生效会整张歪。 */
       {
@@ -3700,7 +3748,10 @@ void nm_load_tick(void) {
       P ai = x_array_new(g_i32Cls, (unsigned)g_nmTN * 3);
       if (av && ai && *(int*)((char*)ai + 0xC) == g_nmTN * 3) {
         memcpy((char*)ai + 0x10, g_nmTris, (size_t)g_nmTN * 12);
+        na = ucf_perf_us();
         nm_force_tile(graph, av, ai);
+        nb = ucf_perf_us();
+        if (ucf_perf_enabled()) ucf_perf_log("nm.force_tile ms=%.3f", (double)(nb - na) / 1000.0);
         nm_log_tile("after force", graph);
         /* 显示用面图已就绪：tiles/tris 打出来，进图看日志就知道面图有没有装上 */
         elog("nm: 显示用面图已就绪 tiles=%d tris=%d（只显示，寻路走点图）",
@@ -3708,6 +3759,11 @@ void nm_load_tick(void) {
       } else {
         elog("nm: arrays bad (av=%p ai=%p)", av, ai);
       }
+    }
+    }
+    if (ucf_perf_enabled()) {
+      nb = ucf_perf_us();
+      ucf_perf_log("nm.build.done total_ms=%.3f stage=%d", (double)(nb - nt0) / 1000.0, stage);
     }
     stage = 2;
     return;

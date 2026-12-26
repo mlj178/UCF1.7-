@@ -29,8 +29,9 @@ from tabs.record.tab import RecordTab
 from tabs.vis import VisTab
 from tabs.walk.tab import WalkTab
 from tabs.waypoint import WaypointTab
-from ui.consts import (APP_TITLE, APP_VERSION, FONT, FONT_B, FONT_S, GROUPS, LIVE_VIS_KEYS,
-                       TAB_GROUPS, TAB_OLD_MAP, USER_PAGES)
+from ui.about import AboutTab
+from ui.consts import (APP_TITLE, APP_VERSION, FEATURE_DEFAULTS, FONT, FONT_B, FONT_S,
+                       GROUPS, LIVE_VIS_KEYS, TAB_GROUPS, TAB_OLD_MAP, USER_PAGES)
 from ui.env import (BUILD_DLL, CFG_PATH, DEPLOY, DEV, FINAL_ROOT, GAME_EXE, HERE, LOG_DIR,
                     MARKERS, NAVSERVER, P, PACKS, PAYLOAD_DLL, RUNTIME)
 from ui.kit import Kit
@@ -40,14 +41,15 @@ from ui.packs import (
     PackMixin, final_stats, pack_manifest, pack_summary, pack_target_fp,
     prepare_final_root, write_nav_cmd,
 )
-from ui.util import _python, compact_path, game_running, game_tag, load_cfg, save_cfg
+from ui.util import (_python, compact_path, ensure_feature_defaults, game_running, game_tag,
+                     load_cfg, save_cfg)
 
 
 class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
-          RecordTab, WalkTab, DataTab, AutotestTab, DevTab, ctk.CTk):
+          RecordTab, WalkTab, DataTab, AutotestTab, DevTab, AboutTab, ctk.CTk):
     def __init__(self, role=None):
         super().__init__()
-        # 2026-11-24 用户要求：身份决定建哪些页（用户=地图/成品/部署，开发者=9 个顶层页）
+        # 2026-11-24 用户要求：身份决定建哪些页（用户=地图/成品/部署/关于，开发者=9 个顶层页）
         self.role = normalize_role(role) or ROLE_USER
         self.title("%s %s" % (APP_TITLE, APP_VERSION))
         # 高分屏 125% 缩放时 900 逻辑高会把底部按钮顶到任务栏外：
@@ -69,6 +71,13 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
             feats = {}
             self.cfg["features"] = feats
         self.feats = feats
+        # 0.3：插件和部署器只认磁盘上的 ucf_mod.json。首次启动把面板里的出厂值真正写进去，
+        # 三张地图的开关才会对新装用户生效；已有配置里用户明确关掉的键保持不动。
+        if ensure_feature_defaults(self.cfg, FEATURE_DEFAULTS):
+            try:
+                save_cfg(self.cfg)
+            except OSError:
+                pass
         # 2026-11-19：可视化改成逐类开关；HUD、文字标签都已从游戏里删除
         for _old in ("vis_lists", "vis_layer_a", "vis_layer_b", "vis_layer_c", "vis_layer_d",
                      "hud", "hud_states", "hud_keys", "hud_log", "vis_labels"):
@@ -131,8 +140,8 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
 
         if self.role == ROLE_USER:
             intro_text = ("只有从本窗口「开始游戏」才会加载 mod；直接双击 UnityCrossFire.exe 是原版。\n"
-                          "地图 / 成品 / 部署三页：成品页只读显示已经发布的路线，开始游戏时自动加载。\n"
-                          "右上角「切换身份」可切到开发者（会重启控制台）。")
+                          "地图 / 成品 / 部署 / 关于四页：成品页只读显示已发布路线，开始游戏时一次加载全部成品。\n"
+                          "飓风危城、沙漠灰205、死亡隧道035 默认可用；右上角「切换身份」可切到开发者（会重启控制台）。")
         else:
             intro_text = ("只有从本窗口「开始游戏」才会加载 mod；直接双击 UnityCrossFire.exe 是原版。\n"
                           "开关改完存进 ucf_mod.json，下次启动生效（游戏开着时要重开）。\n"
@@ -289,6 +298,8 @@ class App(Kit, PackMixin, MapTab, VisTab, WaypointTab,
             self.build_waypoint_tab(frame)              # SyPB 式现场编辑入口
         elif page == "成品":
             self.build_user_final_tab(frame)            # 用户身份：只读成品路线
+        elif page == "关于":
+            self.build_about_tab(frame)                 # 用户身份：版本 / QQ 群 / B站与源代码按钮
         elif page == "录制":
             self.build_record_tab(frame)                # 走一遍就把路线录下来（只写 ② 编辑中）
         elif page == "走图":
@@ -1309,7 +1320,7 @@ def main():
         _restart_after_setup()
         return 0
     # 2026-11-24 用户要求：别人拿到自己选身份。UCF_ROLE 环境变量 > 配置 ui.role。
-    # 0.2：首次启动默认用户，不弹选择窗；右上角「切换身份」随时切开发者。
+    # 0.2 起首次启动默认用户、不弹选择窗；0.3 用户身份加「关于」页，右上角仍可切开发者。
     role = env_role() or role_from_cfg() or ROLE_USER
     _apply_frozen_role_env(role)
     if not env_role() and not role_from_cfg():

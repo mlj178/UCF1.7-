@@ -1,9 +1,9 @@
-; UCF 控制台 0.2 Inno Setup 安装器脚本
-; 编译：iscc /DAppVersion=0.2 /DReleaseOutputDir=... /DExtraDir=... installer.iss
+; UCF 控制台 0.3.2 Inno Setup 安装器脚本
+; 编译：iscc /DAppVersion=0.3.2 /DReleaseOutputDir=... /DExtraDir=... installer.iss
 ; 默认安装路径：D→Z 第一个非系统盘 + Program Files；没有非系统盘回退 {autopf}
 
 #ifndef AppVersion
-  #define AppVersion "0.2"
+  #define AppVersion "0.3.2"
 #endif
 #ifndef BuildDistDir
   #define BuildDistDir "..\..\build_console\dist"

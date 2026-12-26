@@ -1,0 +1,10 @@
+# UCF 控制台冻结版（PyInstaller onedir）的构建期依赖。
+# 安装到仓库共享构建环境 04-正式发行版\.venv-build：
+#   .venv-build\Scripts\python.exe -m pip install -r app\packaging\requirements-build.txt
+#
+# UnityPy 不是只在开发机做数据处理时用：冻结版首次部署会调用
+# deploy_mod.build_plan -> roster_compose.compose 合成 globalgamemanagers，
+# 必须把 UnityPy、UnityPyBoost 原生扩展、Tpk 模块和 lzma.tpk 一起打进 _internal。
+# 0.3 初版安装器因构建环境漏装它，首次部署报 No module named UnityPy，故在此固定版本。
+# 0.3.2 起继续沿用同一版本，打包前预检会把关。
+UnityPy==1.25.4

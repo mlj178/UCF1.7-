@@ -169,7 +169,7 @@ def orig_src_of(item):
 # ------------------------------------------------------------------ 计划
 def _item(kind, src, game, rel, role, origin, *, sha256=None, bytes_=None,
           orig_sha256=None, orig_file=None, pack=None, enabled=True, allow_missing=True,
-          replaceable_sha256=None):
+          replaceable_sha256=None, rebuildable=False, legacy_backup=False):
     src = Path(src)
     if sha256 is None:
         if not src.is_file():
@@ -192,6 +192,9 @@ def _item(kind, src, game, rel, role, origin, *, sha256=None, bytes_=None,
         "enabled": bool(enabled),
         "allow_missing": bool(allow_missing),
         "replaceable_sha256": [str(h).lower() for h in (replaceable_sha256 or [])],
+        "legacy_backup": bool(legacy_backup),
+        # 派生文件可凭内置基线重建：遇到未知旧版时备份后自动修复，不按第三方冲突拦下。
+        "rebuildable": bool(rebuildable),
     }
 
 
@@ -213,7 +216,7 @@ def build_plan(game, include_disabled=False):
         replaceable_sha256=sorted(loader_history())))
     steps.append(_item(
         "loader", SYS_WINHTTP, game, "winhttp_orig.dll", "系统 winhttp 副本（转发目标）", "system",
-        orig_sha256=None, allow_missing=True))
+        orig_sha256=None, allow_missing=True, legacy_backup=True))
 
     # 2) 游戏本体补丁（run\gamepatch\<包>\patch.json）
     #    共享 globalgamemanagers 不再由各包各打一份；带 roster 标记的条目统一收集，
@@ -275,12 +278,16 @@ def build_plan(game, include_disabled=False):
             "公共场景名册：12 条原版 + %d 条启用地图贡献" % len(roster_active),
             "roster", sha256=want_sha, bytes_=len(desired),
             orig_sha256=orig_sha, pack="roster-compose", enabled=True,
-            allow_missing=True, replaceable_sha256=sorted(known.keys())))
+            allow_missing=True, replaceable_sha256=sorted(known.keys()), rebuildable=True))
     return steps
 
 
 def classify_item(game, item):
-    r"""一致 / 原版 / 新增 / 缺失 / 已禁用 / 冲突。"""
+    r"""一致 / 原版 / 新增 / 缺失 / 已禁用 / 可重建 / 冲突。
+
+    只有带 rebuildable 的派生文件（公共场景名册）遇到未知内容时返回「可重建」：
+    部署流程先原样备份，再用内置原始基线重新合成；其他文件仍按冲突保护。
+    """
     if not item.get("enabled", True):
         return "已禁用"
     dst = Path(game) / item["rel"]
@@ -295,6 +302,14 @@ def classify_item(game, item):
         return "原版"
     if got in (item.get("replaceable_sha256") or []):
         return "原版"
+    # winhttp_orig.dll 是 UCF 加载器保存的“系统 winhttp 旧副本”，不是游戏原文件。
+    # Windows 更新后系统 winhttp.dll 版本/哈希会变，旧副本必然和当前系统副本不同。
+    # 它由旧加载器生成，允许用当前系统副本刷新；run_deploy 覆盖前仍会原样备份，
+    # 因此卸载可回到部署前。只对这一种 loader 目标生效，其他未知文件仍判冲突。
+    if item.get("legacy_backup"):
+        return "原版"
+    if item.get("rebuildable"):
+        return "可重建"
     return "冲突"
 
 
@@ -310,7 +325,7 @@ def plan_summary(game, steps=None):
     for _s, st in rows:
         if st == "一致":
             out["ok"] += 1
-        elif st in ("原版", "新增"):
+        elif st in ("原版", "新增", "可重建"):
             out["ready"] += 1
         elif st == "缺失":
             out["missing"] += 1
@@ -518,14 +533,19 @@ def run_deploy(game, steps=None, dry_run=False, repair=False, quiet=False, force
         return 2
 
     todo = [(s, st) for s, st in rows
-            if st in ("原版", "新增") or (repair and st == "一致")]
+            if st in ("原版", "新增", "可重建") or (repair and st == "一致")]
     skipped = [(s, st) for s, st in rows if st in ("一致", "已禁用") and (s, st) not in todo]
+    repairs = [(s, st) for s, st in rows if st == "可重建"]
 
     print()
+    if repairs and not quiet:
+        for s, _st in repairs:
+            say(WARN, f"检测到旧版或非标准内容：{display_rel(s['rel'])}（{s['role']}）")
+        print("  将先把旧文件原样备份到部署备份目录，再用内置原始基线和启用地图自动重建，无需手动处理。")
     if dry_run:
         print(f"（干跑）将要写入 {len(todo)} 个文件，跳过 {len(skipped)} 个：")
         for s, st in todo:
-            act = "新增" if st == "新增" else "覆盖"
+            act = "新增" if st == "新增" else ("重建" if st == "可重建" else "覆盖")
             print(f"  {act}  {display_rel(s['rel'])}  ← {display_rel(str(s['src']))}")
         if todo:
             print(f"  备份目录：{BACKUP_ROOT / game_id(game)}")
@@ -552,7 +572,8 @@ def run_deploy(game, steps=None, dry_run=False, repair=False, quiet=False, force
             if got != s["sha256"]:
                 raise IOError(f"写入后校验失败：{dst}\n  期望 {s['sha256']}\n  实际 {got}")
             done.append((s, st))
-            say(OK, f"写入 {display_rel(s['rel'])}  sha256={got[:12]}…")
+            verb = "重建" if st == "可重建" else "写入"
+            say(OK, f"{verb} {display_rel(s['rel'])}  sha256={got[:12]}…")
     except Exception as exc:
         print(f"\n{BAD} 部署失败：{exc}")
         for s, _st in reversed(done):

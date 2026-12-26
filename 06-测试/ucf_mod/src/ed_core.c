@@ -639,20 +639,41 @@ void editor_map_name(char* out, int cap) {
 }
 
 static void editor_user_tick(void) {
+  unsigned long long p0 = ucf_perf_us(), p1, p2, p3, p4, p5, p6, p7, p8;
+  static unsigned long long perfSeq;
   if (g_sceneAge < 1000000) g_sceneAge++;
   if (g_sceneAge >= VIS_SCENE_WAIT) g_sceneReadyOnce = 1;
   nm_load_tick();             /* 离线可走面：只挂数据，不画 */
+  p1 = ucf_perf_us();
   spawn_early_tick();
+  p2 = ucf_perf_us();
   spawn_tick();
+  p3 = ucf_perf_us();
   box_tick();
+  p4 = ucf_perf_us();
   nav_edit_tick();            /* 成品 / 编辑中路线加载 */
+  p5 = ucf_perf_us();
+  climb_tick();               /* 梯子攀爬是玩法机制：用户身份也要能爬，只隐藏可视化 */
+  p6 = ucf_perf_us();
   crouch_jump_tick();
+  p7 = ucf_perf_us();
   crouch_walk_tick();
+  p8 = ucf_perf_us();
+  if (ucf_perf_enabled()) {
+    perfSeq++;
+    ucf_perf_log("user.tick n=%llu age=%d total_ms=%.3f | nm=%.3f spawnE=%.3f spawn=%.3f box=%.3f nav=%.3f climb=%.3f crouchJ=%.3f crouchW=%.3f",
+                 perfSeq, g_sceneAge, (double)(p8 - p0) / 1000.0,
+                 (double)(p1 - p0) / 1000.0, (double)(p2 - p1) / 1000.0,
+                 (double)(p3 - p2) / 1000.0, (double)(p4 - p3) / 1000.0,
+                 (double)(p5 - p4) / 1000.0, (double)(p6 - p5) / 1000.0,
+                 (double)(p7 - p6) / 1000.0, (double)(p8 - p7) / 1000.0);
+  }
 }
 
 void editor_tick(void) {
   static int ticks;
   if (!g_inited) return;
+  bots_shared_reset();            /* 每个主线程心跳只重建一次 Bot 名单，供下面三项复用 */
   if (ucf_user_mode()) { editor_user_tick(); return; }
   {                           /* 守卫区静态列表体检：2 tick 一次 = 0.5 s 一次 */
     static int w, pf = -1;
@@ -828,6 +849,7 @@ void editor_start(const char* modDir) {
   }
   pack_init();   /* UCF_PACK / UCF_FP：这次读哪个目录、只对哪张图生效 */
   mk_set_path(); /* 编辑标记按地图分文件夹：markers\<包名>\markers.txt（pack_init 之后才知道包名） */
+  { void nav_precache_start(void); nav_precache_start(); }   /* 成品路线在后台线程预读/预解析，只备纯 C 数据 */
   /* 开关全部来自 ucf_mod.json（cfg.c）：这里各取一次，日志里写清楚，
    * 关掉哪个在日志里都看得见，不用猜。 */
   g_visOn      = cfg_bool("visualizer", 0);

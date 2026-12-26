@@ -31,6 +31,9 @@ static int g_pgSynthetic;   /* 1 = 本图的 PointGraph 是插件现场补的（
 static int g_pgNmDropped;   /* 1 = 已经摘掉可走面（一张图只摘一次） */
 
 static int g_nedZeroTicks;  /* 0 节点图连续帧计数（grow 放行前要等 5 帧） */
+/* 2026-12-26：路线先安装、可走面后到时置 1。面网一就绪就补接面网与抬点，
+ * 不让一次超时把 39 条点面连接永久留在未建状态；换图 / 重装时重算。 */
+static int g_nedLateSurface;
 static unsigned g_baseSig;  /* 连接表签名：抓底图快照前要求连续若干帧不变 */
 static int g_baseSigN;
 /* grow 空白底图：把 PointGraph 的 nodes 数组整个换掉、nodeCount 归零，
@@ -43,8 +46,6 @@ static int g_growSwapped;
 static char g_nedFp[48];
 
 static int g_nedBaseN;
-
-static NAVEXP g_navExp[NAV_EXP_MAX];
 
 static int g_rmN;
 
@@ -125,10 +126,6 @@ static int g_nlGoN;
 
 /* ---- 本文件内部用的前置声明 ---- */
 static P nav_arr(P g);
-static int nav_exp_add(int a, int b, int on);
-static int nav_exp_record(const NAVED* e, int ia, int ib, int on);
-static int nav_exp_check(P g);
-static int nav_needs_apply(P g);
 static void nav_conn_bind(P nd, P nc);
 static int nav_conn_clear(P nd);
 static int edge_blocked(V3 a, V3 b);
@@ -249,20 +246,6 @@ int nav_find_any(P g, const V3* p, float maxd) {
   }
   return best;
 }
-/* 精确位置上的点（walk 指定可走状态）。0.05 m 容差：文件坐标是 3 位小数，
- * 和图上整型位置最多差 1 mm；比 nav_find 的 0.35 m 紧，免得把旁边的点算进来。 */
-static int nav_has_at(P g, const V3* p, int walk) {
-  int i, n = nav_count(g);
-  float eps = NAV_MOVE_EPS * NAV_MOVE_EPS;
-  for (i = 0; i < n; i++) {
-    P nd = nav_node(g, i);
-    V3 q;
-    if (!nd || nav_walk(nd) != walk) continue;
-    nav_pos(nd, &q);
-    if (nav_d2(&q, p) <= eps) return 1;
-  }
-  return 0;
-}
 /* 连接表签名：节点数稳定不代表连接铺完了。PointGraph.ConnectNodes 是协程，
  * 快照拍在半张连接表上，运行中 base_restore 会把原版路网写成单向 / 缺边，
  * 人机 GetNearest 全 -1（2026-12-05 运输船实测：还原后 vis edges 1391 -> 2769，
@@ -281,33 +264,6 @@ static unsigned nav_conn_sig(P g) {
     }
   }
   return h;
-}
-/* 数连接表：有向条目总数 / 双向对数 / 无向边数。
- * 健康的原生图（运输船 1391 条边）大约 conns=2782 recip=2782 pairs=1391；
- * 快照或还原如果只剩单向，recip 会接近 0、pairs 不变，vis 的边数看着翻倍。 */
-static void nav_conn_stats(P g, int n, int* total, int* recip, int* pairs) {
-  int i, j;
-  if (total) *total = 0;
-  if (recip) *recip = 0;
-  if (pairs) *pairs = 0;
-  if (!g || n <= 0) return;
-  for (i = 0; i < n; i++) {
-    P a = nav_node(g, i), c = 0;
-    int cn = nav_conn_get(a, &c);
-    for (j = 0; j < cn; j++) {
-      P b = *(P*)((char*)c + 0x10 + j * 12);
-      if (!b) continue;
-      if (total) (*total)++;
-      if (recip && nav_conn_has(b, a)) (*recip)++;
-    }
-  }
-  if (pairs) {
-    for (i = 0; i < n; i++) {
-      P a = nav_node(g, i);
-      for (j = i + 1; j < n; j++)
-        if (nav_conn_has(a, nav_node(g, j))) (*pairs)++;
-    }
-  }
 }
 /* AstarPath.isScanning（bool，0x6C）。游戏可能用协程 ScanAsync 分帧铺连接，
  * 主线程每帧只推一段；节点数稳定、isScanning 还是 1 时不能拍快照。 */
@@ -394,109 +350,6 @@ int nav_find_dead_at(P g, const V3* p) {
   return -1;
 }
 
-static int nav_exp_add(int a, int b, int on) {
-  unsigned h, k;
-  int i;
-  if (a < 0 || b < 0 || a == b) return 0;
-  h = ((unsigned)a * 73856093u) ^ ((unsigned)b * 19349663u);
-  for (k = 0; k < NAV_EXP_MAX; k++) {
-    i = (int)((h + k) & (NAV_EXP_MAX - 1));
-    if (g_navExp[i].a < 0) {
-      g_navExp[i].a = a;
-      g_navExp[i].b = b;
-      g_navExp[i].want = (unsigned char)(on ? 1 : 0);
-      return 0;
-    }
-    if (g_navExp[i].a == a && g_navExp[i].b == b) {
-      g_navExp[i].want = (unsigned char)(on ? 1 : 0);
-      return 0;
-    }
-  }
-  return -1;
-}
-static int nav_exp_record(const NAVED* e, int ia, int ib, int on) {
-  if (ia < 0 || ib < 0 || ia == ib) return 0;
-  if (e->dir == 1) return nav_exp_add(ia, ib, on);
-  if (e->dir == 2) return nav_exp_add(ib, ia, on);
-  if (nav_exp_add(ia, ib, on) < 0) return -1;
-  return nav_exp_add(ib, ia, on);
-}
-static int nav_exp_check(P g) {
-  int i;
-  for (i = 0; i < NAV_EXP_MAX; i++) {
-    int has;
-    if (g_navExp[i].a < 0) continue;
-    has = nav_conn_has(nav_node(g, g_navExp[i].a), nav_node(g, g_navExp[i].b));
-    if (has != (int)g_navExp[i].want) return 1;
-  }
-  return 0;
-}
-static int nav_needs_apply(P g) {
-  int i, ia, ib, n;
-  if (!g) return 0;
-  n = nav_count(g);
-  if (n != g_nedExpect) return 1;   /* 图被重扫/重建过：节点数不再是我们套完的样子 */
-  for (i = 0; i < NAV_EXP_MAX; i++) g_navExp[i].a = -1;
-  if (g_nedGrow && g_packName[0]) {
-    /* grow：原生点本来就永久标死，没有「原生点复活」这回事；节点数已由上面的
-     * g_nedExpect 兜住。keep 不一样：原生点没被整批标死，node del / node move
-     * 也要核对 —— 图被重扫后删掉的点会复活、挪走的点会回到原位。 */
-    int j;
-    if (!g_nedN) return 0;
-    if (g_nedKeep) {
-      for (j = 0; j < g_nedN; j++) {
-        NAVED* e = &g_ned[j];
-        if (e->kind == NDEL) {
-          /* 只在「原地又出现可走点、地下那个死点不见了」时重套。
-           * 只看 nav_find 的话，往删掉的点旁边再放一个点会每 ~1 s 重套一次。 */
-          V3 dead = e->a;
-          dead.y -= NAV_DEAD_DY;
-          if (nav_has_at(g, &e->a, 1) && !nav_has_at(g, &dead, 0)) return 1;
-        } else if (e->kind == NMOVEP) {
-          if (nav_find(g, &e->a, NAV_MOVE_EPS) >= 0 &&
-              nav_find(g, &e->b, NAV_MOVE_EPS) < 0) return 1;
-        }
-      }
-    }
-    for (j = 0; j < g_nedN; j++) {
-      NAVED* e = &g_ned[j];
-      if (e->kind != EADD && e->kind != EDEL) continue;
-      ia = nav_find(g, &e->a, 0.35f);
-      ib = nav_find(g, &e->b, 0.35f);
-      if (ia < 0 || ib < 0) return 1;
-      if (nav_exp_record(e, ia, ib, e->kind == EADD) < 0) return 1;
-    }
-    return nav_exp_check(g);
-  }
-  if (!g_nedN) return 0;
-  for (i = 0; i < g_nedN; i++) {
-    NAVED* e = &g_ned[i];
-    if (e->kind == JADD) continue;        /* 跳链建完就留着，不参与边的核对 */
-    if (e->kind == NPOPADD) continue;     /* 会话级辅助条目：只影响撤销，不进图 */
-    if (e->kind == NMOVE || e->kind == NMOVEP) {
-      /* 贴地（会话级）/ node move（落盘）：点没摆在新位置上就重套。
-       * node move 用紧半径：0.1 m 一步的移动不能按 0.35 m 去找源位置。 */
-      if (e->kind == NMOVEP) {
-        if (nav_find_any(g, &e->a, NAV_MOVE_EPS) >= 0 &&
-            nav_find_any(g, &e->b, NAV_MOVE_EPS) < 0) return 1;
-      } else if (nav_find_any(g, &e->b, 0.35f) < 0) return 1;
-      continue;
-    }
-    if (e->kind == NADD) {
-      if (nav_find_any(g, &e->a, 0.35f) < 0) return 1;
-    } else if (e->kind == NDEL) {
-      ia = nav_find_any(g, &e->a, 0.35f);
-      if (ia >= 0 && nav_walk(nav_node(g, ia))) return 1;
-    } else {
-      ia = nav_find_any(g, &e->a, 0.35f);
-      ib = nav_find_any(g, &e->b, 0.35f);
-      if (ia >= 0 && ib >= 0) {
-        if (nav_exp_record(e, ia, ib, e->kind == EADD) < 0) return 1;
-      }
-    }
-  }
-  return nav_exp_check(g);
-}
 int nav_conn_get(P nd, P* out) {
   P c;
   int n;
@@ -643,8 +496,7 @@ static int edge_blocked(V3 a, V3 b) {
 }
 
 /* 视线过滤删掉的边，同时从编辑清单里摘掉。
- * 不摘的话 nav_needs_apply 每 4 秒发现「清单里的边没了」就重套，
- * 重套又把穿墙边加回来，人机就会在窗口期沿穿墙边顶墙。 */
+ * 不摘的话保存或下次进图会把已经过滤掉的穿墙边重新写回图里。 */
 static int nav_drop_edge_edit(const V3* pa, const V3* pb) {
   int i, w = 0, dropped = 0;
   for (i = 0; i < g_nedN; i++) {
@@ -846,6 +698,8 @@ static int nav_zero_grow_ready(void) {
       /* 只补包名给 grow 链路用；g_mapDirName 留给 nav_edit_tick 的成品分支去设，
        * 那边设完会调 mk_set_path() 把 markers 路径指到 <图>\edit\ —— 这里先设了
        * 那边就会因为「图名没变」跳过，markers 不会指到这张图。 */
+      /* 2026-12-26：g_nedPath 在这里就写定，nm_load_tick 的 nav_map_dir 从它反推
+       * 成品目录，所以不用等安装阶段写 g_mapDirName。 */
       if (!g_packName[0]) snprintf(g_packName, sizeof g_packName, "%s", folder);
     }
     snprintf(path, sizeof path, "%s", g_nedPath);
@@ -863,6 +717,24 @@ static int nav_zero_grow_ready(void) {
   }
   fclose(f);
   return grow;
+}
+/* 当前成品目录是否附带了可走面文件。飓风危城有 navmesh.bin，进图后由 nm_load_tick
+ * 在主线程加载并扫描；点图路线必须等这套可走面就绪，才能建点面接面网和抬点。 */
+static int nav_final_has_navmesh(void) {
+  char dir[MAX_PATH], path[MAX_PATH + 24];
+  char* slash;
+  /* g_nedPath 已由 nav_zero_grow_ready 按当前图指纹找到，形如
+   * <根>\<图>\final\n0-....txt。同级 final 目录里找 navmesh.bin / navmesh_auto.bin。
+   * 不依赖 g_mapDirName：它要到后面的正常安装分支才写入，首拍仍为空。 */
+  if (!g_nedPath[0]) return 0;
+  snprintf(dir, sizeof dir, "%s", g_nedPath);
+  slash = strrchr(dir, '\\');
+  if (!slash) return 0;
+  *slash = 0;
+  snprintf(path, sizeof path, "%s\\navmesh.bin", dir);
+  if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) return 1;
+  snprintf(path, sizeof path, "%s\\navmesh_auto.bin", dir);
+  return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
 }
 /* 返回 1 = 写成功（含「没有点图改动 → 删掉文件」），0 = 被拒 / 失败。
  * 2026-11-25 起只由 editor_save_all（Ctrl+S）和控制台 cmd=save 调用。 */
@@ -947,19 +819,238 @@ int nav_save(void) {
        session ? "（本次会话的贴地/删自加点辅助条目不落盘）" : "");
   return 1;
 }
-static void nav_edit_load(const char* path) {
+/* ---- 成品路线后台预解析（2026-12-26）-----------------------------------
+ * 每次进图都从磁盘 fopen/fgets/sscanf 几万行，慢盘还会放大。成品文件在进程存活
+ * 期间不变：用户身份启动时由后台线程把 final\*\n*.txt 全部读好、解析成 NAVED 表。
+ * 主线程按路径命中后只做 memcpy，不再在游戏加载页/进图瞬间读盘和逐个 sscanf。
+ * 这是纯 C 数据，不碰任何 Unity/IL2CPP 对象；真正写寻路图仍由主线程执行。 */
+typedef struct NAVPRECACHE {
+  struct NAVPRECACHE* next;
+  char path[MAX_PATH];
+  int n, blank, grow, keep, overflow;
+  NAVED* ed;
+  int manualN;
+  V3 manual[NLSEEN_MAX];
+  V3 manualT[NLSEEN_MAX];
+  unsigned char manualTOn[NLSEEN_MAX];
+  char* raw;                     /* 只读文本缓存（markers.txt）；路线节点为0 */
+  size_t rawLen;
+} NAVPRECACHE;
+
+static NAVPRECACHE* volatile g_preCache;
+static const NAVPRECACHE* nav_precache_find(const char* path);
+
+static void nav_precache_free(NAVPRECACHE* p) {
+  if (!p) return;
+  free(p->ed);
+  free(p->raw);
+  free(p);
+}
+
+/* 整文件读入后台内存，给主线程 markers 加载直接用现成文本。 */
+static char* nav_precache_read_raw(const char* path, size_t* out_len) {
+  FILE* f;
+  long sz;
+  size_t got;
+  char* buf;
+  if (out_len) *out_len = 0;
+  f = fopen(path, "rb");
+  if (!f) return 0;
+  if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return 0; }
+  sz = ftell(f);
+  if (sz < 0 || sz > 8 * 1024 * 1024) { fclose(f); return 0; }
+  rewind(f);
+  buf = (char*)malloc((size_t)sz + 1);
+  if (!buf) { fclose(f); return 0; }
+  got = fread(buf, 1, (size_t)sz, f);
+  fclose(f);
+  buf[got] = 0;
+  if (out_len) *out_len = got;
+  return buf;
+}
+
+/* ed_markers.c：按完整路径取后台已读好的只读文本；没有缓存或开发模式返回 NULL。 */
+const char* nav_precache_raw(const char* path, size_t* out_len) {
+  const NAVPRECACHE* p = nav_precache_find(path);
+  if (out_len) *out_len = 0;
+  if (!p || !p->raw) return 0;
+  if (out_len) *out_len = p->rawLen;
+  return p->raw;
+}
+
+static const NAVPRECACHE* nav_precache_find(const char* path) {
+  NAVPRECACHE* p;
+  if (!path || !path[0]) return 0;
+  p = g_preCache;                          /* published once, never mutated afterwards */
+  for (; p; p = p->next)
+    if (!_stricmp(p->path, path)) return p;
+  return 0;
+}
+
+/* 与 nav_edit_load 的原始 sscanf 规则逐行一致；只写传入的独立缓冲区。 */
+static int nav_precache_parse(const char* path, NAVPRECACHE* o) {
   FILE* f = fopen(path, "r");
   char line[256];
+  if (!f) return 0;
+  o->ed = (NAVED*)calloc((size_t)NAV_ED_MAX, sizeof(NAVED));
+  if (!o->ed) { fclose(f); return 0; }
+  while (fgets(line, sizeof(line), f)) {
+    NAVED e;
+    int n = 0, ncw = 0, jdir = 0, jctb = -1;
+    float x, y, z, x2, y2, z2, jspeed = -1.0f, jacc = -1.0f, cw = 0.0f;
+    float tx = 0.0f, ty = 0.0f, tz = 0.0f;
+    float jct0 = -1.0f, jct1 = -1.0f;
+    char k1[16];
+    memset(&e, 0, sizeof e);
+    e.jspeed = -1.0f; e.jacc = -1.0f; e.jct0 = -1.0f; e.jct1 = -1.0f; e.jctb = -1;
+    if (line[0] == '#' || line[0] == '\n') continue;
+    if (nav_tok(line, "grow") || nav_tok(line, "blank")) { o->grow = 1; o->blank = 1; continue; }
+    if (nav_tok(line, "keep")) { o->keep = 1; o->grow = 1; continue; }
+    memset(&e, 0, sizeof(e));
+    if (nav_tok(line, "node move")) {
+      if (sscanf(line, "node move %f %f %f %f %f %f", &x, &y, &z, &x2, &y2, &z2) != 6) continue;
+      e.kind = NMOVEP; e.a.x = x; e.a.y = y; e.a.z = z; e.b.x = x2; e.b.y = y2; e.b.z = z2;
+    } else if ((ncw = sscanf(line, "node %15s %f %f %f %f", k1, &x, &y, &z, &cw)) >= 4) {
+      e.kind = (k1[0] == 'a') ? NADD : NDEL; e.a.x = x; e.a.y = y; e.a.z = z;
+      e.crouch = (ncw >= 5 && cw >= 0.5f) ? 1 : 0;
+    } else if (sscanf(line, "edge %15s %f %f %f %f %f %f", k1, &x, &y, &z, &x2, &y2, &z2) == 7) {
+      e.kind = (k1[0] == 'a' || k1[0] == 'o' || k1[0] == 'i') ? EADD : EDEL;
+      e.dir = (k1[0] == 'o' || !strcmp(k1, "delout")) ? 1 : ((k1[0] == 'i' || !strcmp(k1, "delin")) ? 2 : 0);
+      e.a.x = x; e.a.y = y; e.a.z = z; e.b.x = x2; e.b.y = y2; e.b.z = z2;
+    } else if ((n = sscanf(line, "jump %15s %f %f %f %f %f %f %f %f %d %f %f %d", k1, &x, &y, &z, &x2, &y2, &z2, &jspeed, &jacc, &jdir, &jct0, &jct1, &jctb)) >= 7) {
+      if (k1[0] != 'a') continue;
+      e.kind = JADD; e.a.x = x; e.a.y = y; e.a.z = z; e.b.x = x2; e.b.y = y2; e.b.z = z2;
+      e.jspeed = (n >= 8) ? jspeed : -1.0f; e.jacc = (n >= 9) ? jacc : -1.0f; e.jdir = (n >= 10) ? jdir : 0;
+      e.jct0 = (n >= 11) ? jct0 : -1.0f; e.jct1 = (n >= 12) ? jct1 : -1.0f; e.jctb = (n >= 13) ? jctb : -1;
+    } else if ((n = sscanf(line, "nodelink %15s %f %f %f %f %f %f", k1, &x, &y, &z, &tx, &ty, &tz)) >= 4) {
+      if (k1[0] == 'a' && o->manualN < NLSEEN_MAX) {
+        o->manual[o->manualN].x = x; o->manual[o->manualN].y = y; o->manual[o->manualN].z = z;
+        o->manualTOn[o->manualN] = 0;
+        if (n >= 7) { o->manualT[o->manualN].x = tx; o->manualT[o->manualN].y = ty; o->manualT[o->manualN].z = tz; o->manualTOn[o->manualN] = 1; }
+        o->manualN++;
+      }
+      continue;
+    } else continue;
+    if (o->n < NAV_ED_MAX) o->ed[o->n++] = e; else o->overflow++;
+  }
+  fclose(f);
+  if (o->keep) o->blank = 0;
+  return 1;
+}
+
+static DWORD WINAPI nav_precache_worker(LPVOID unused) {
+  unsigned long long t0 = ucf_perf_us(), ta;
+  NAVPRECACHE* head = 0;
+  char pat[MAX_PATH], sub[MAX_PATH], route[MAX_PATH];
+  WIN32_FIND_DATAA fd, fr;
+  HANDLE h, hr;
+  int files = 0, edits = 0;
+  const char* subname;
+  (void)unused;
+  if (!g_packRoot[0] || !g_navSearch || !ucf_user_mode()) return 0;
+  subname = g_navSub[0] ? g_navSub : "final";
+  if (_stricmp(subname, "final") != 0) return 0;
+  snprintf(pat, sizeof pat, "%s\\*", g_packRoot);
+  h = FindFirstFileA(pat, &fd);
+  if (h == INVALID_HANDLE_VALUE) return 0;
+  do {
+    if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
+    if (fd.cFileName[0] == '.') continue;
+    snprintf(sub, sizeof sub, "%s\\%s\\%s", g_packRoot, fd.cFileName, subname);
+    snprintf(pat, sizeof pat, "%s\\n*.txt", sub);
+    hr = FindFirstFileA(pat, &fr);
+    if (hr == INVALID_HANDLE_VALUE) continue;
+    do {
+      NAVPRECACHE* p;
+      if (fr.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+      snprintf(route, sizeof route, "%s\\%s", sub, fr.cFileName);
+      p = (NAVPRECACHE*)calloc(1, sizeof(NAVPRECACHE));
+      if (!p) continue;
+      snprintf(p->path, sizeof p->path, "%s", route);
+      ta = ucf_perf_us();
+      if (nav_precache_parse(route, p)) {
+        p->next = head;
+        head = p;
+        files++;
+        edits += p->n;
+        if (ucf_perf_enabled())
+          ucf_perf_log("precache.ready file=%s edits=%d ms=%.3f", route, p->n, (double)(ucf_perf_us() - ta) / 1000.0);
+      } else nav_precache_free(p);
+    } while (FindNextFileA(hr, &fr));
+    FindClose(hr);
+    /* markers 的 GameObject/组件创建必须在主线程，但文件内容可以提前整读；
+     * 主线程 load_file 命中后不再 fopen/fgets，直接从内存逐行解析。 */
+    {
+      size_t rawLen = 0;
+      char* raw;
+      snprintf(route, sizeof route, "%s\\markers.txt", sub);
+      raw = nav_precache_read_raw(route, &rawLen);
+      if (raw) {
+        NAVPRECACHE* mp = (NAVPRECACHE*)calloc(1, sizeof(NAVPRECACHE));
+        if (mp) {
+          snprintf(mp->path, sizeof mp->path, "%s", route);
+          mp->raw = raw;
+          mp->rawLen = rawLen;
+          mp->next = head;
+          head = mp;
+          if (ucf_perf_enabled()) ucf_perf_log("precache.raw file=%s bytes=%zu", route, rawLen);
+        } else free(raw);
+      }
+    }
+  } while (FindNextFileA(h, &fd));
+  FindClose(h);
+  InterlockedExchangePointer((PVOID volatile*)&g_preCache, (PVOID)head);
+  if (ucf_perf_enabled())
+    ucf_perf_log("precache.done files=%d edits=%d total_ms=%.3f", files, edits, (double)(ucf_perf_us() - t0) / 1000.0);
+  return 0;
+}
+
+void nav_precache_start(void) {
+  if (!g_packRoot[0] || !g_navSearch || !ucf_user_mode()) return;
+  if (_stricmp(g_navSub[0] ? g_navSub : "final", "final") != 0) return;
+  if (ucf_perf_enabled()) ucf_perf_log("precache.start root=%s sub=%s", g_packRoot, g_navSub);
+  CreateThread(0, 0, nav_precache_worker, 0, 0, 0);
+}
+
+static void nav_edit_load(const char* path) {
+  const NAVPRECACHE* pre = nav_precache_find(path);
+  FILE* f;
+  char line[256];
   int overflow = 0;
-  g_nedN = 0;
   g_redoN = 0;
   g_cjN = 0;                 /* 换图 / 重载清单：节点指针全变了，蹲跳表作废重登记 */
   g_jpN = 0;                 /* 跳链端点表同理 */
   g_nlSeenN = 0;             /* 手动接面网：换清单要重新建 */
+  if (pre) {
+    /* 后台已经解析好：只把现成记录拷进原有工作区，随后仍走同一套套用/撤销逻辑。 */
+    g_nedN = pre->n;
+    if (g_nedN > NAV_ED_MAX) g_nedN = NAV_ED_MAX;
+    if (g_nedN > 0) memcpy(g_ned, pre->ed, (size_t)g_nedN * sizeof(NAVED));
+    g_nedBlank = pre->blank;
+    g_nedGrow = pre->grow;
+    g_nedKeep = pre->keep;
+    g_manualN = pre->manualN;
+    if (g_manualN > NLSEEN_MAX) g_manualN = NLSEEN_MAX;
+    if (g_manualN > 0) {
+      memcpy(g_manual, pre->manual, (size_t)g_manualN * sizeof(V3));
+      memcpy(g_manualT, pre->manualT, (size_t)g_manualN * sizeof(V3));
+      memcpy(g_manualTOn, pre->manualTOn, (size_t)g_manualN);
+    }
+    if (ucf_perf_enabled()) ucf_perf_log("precache.hit edits=%d path=%s", g_nedN, path);
+    elog("naved: loaded %d edits from %s%s%s%s", g_nedN, path,
+         g_nedBlank ? " (blank base)" : "", g_nedKeep ? " [keep native]" : "", " [preloaded]");
+    if (pre->overflow)
+      elog("naved: WARNING 编辑清单超出容量 %d，后 %d 条没有载入（导出包与插件上限需同步）",
+           NAV_ED_MAX, pre->overflow);
+    return;
+  }
+  g_nedN = 0;
   g_manualN = 0;
   g_nedBlank = 0;
   g_nedGrow = 0;
   g_nedKeep = 0;
+  if (ucf_perf_enabled()) ucf_perf_log("precache.miss path=%s", path);
+  f = fopen(path, "r");
   if (!f) return;
   while (fgets(line, sizeof(line), f)) {
     NAVED e;
@@ -1082,9 +1173,16 @@ int nav_conn_apply(P g, const NAVED* e, int on) {
  * grow 传 0：Rebuild 会按距离重新连出一堆自动边，盖掉刚套的录制边。 */
 static int nav_apply_edges_ex(P g, int refresh) {
   int i, ok = 0, bad = 0;
+  unsigned long long et0 = ucf_perf_us(), et1 = et0;
+  int seen = 0;
   for (i = 0; i < g_nedN; i++) {
     NAVED* e = &g_ned[i];
     if (e->kind != EADD && e->kind != EDEL) continue;
+    seen++;
+    if (ucf_perf_enabled() && (seen % 512) == 0) {
+      et1 = ucf_perf_us();
+      ucf_perf_log("edges.progress seen=%d ok=%d bad=%d at_edit=%d ms=%.3f", seen, ok, bad, i, (double)(et1 - et0) / 1000.0);
+    }
     if (nav_conn_apply(g, e, e->kind == EADD)) { ok++; continue; }
     /* 2026-12-04：以前只打总数，看不出是哪一条没落上。现在逐条打，
      * 并把两端各自解析到的节点号打出来：-1 = 这个坐标在图上找不到点。
@@ -1108,9 +1206,197 @@ static int nav_apply_edges_ex(P g, int refresh) {
   }
   if (bad) elog("naved: %d 条 edge 行没产生新连接（上面逐条写了是重复行还是真没落上）", bad);
   if (ok && refresh) nav_refresh(g);
+  if (ucf_perf_enabled() && seen) {
+    et1 = ucf_perf_us();
+    ucf_perf_log("edges.scan done seen=%d ok=%d bad=%d ms=%.3f refresh=%d", seen, ok, bad, (double)(et1 - et0) / 1000.0, refresh);
+  }
   return ok;
 }
 int nav_apply_edges(P g) { return nav_apply_edges_ex(g, g_nedGrow ? 0 : 1); }
+
+/* ---- 成品 grow 地图的批量连边（2026-12-26）------------------------------
+ * 旧路径逐条调用 nav_conn_set：每条边两端都用 nav_find 线性扫全图，
+ * 每加一条又分配一个新的托管 Connection[] 并换根。沙漠灰实测 6172 行耗 284 ms。
+ * 新节点的毫米坐标和路线文件里的 node add 对齐：先建开放寻址表直接定位端点
+ * （个别坐标不匹配的边仍退回 nav_find，保持原来的 ±0.35 m 语义），
+ * 在原生堆上按节点汇总有向边，最后给每个节点只分配/挂接一次连接数组。
+ * 只用于刚由 AddNode 新建出全部节点的纯 grow 初始安装；其它图照旧。 */
+typedef struct { int* to; unsigned* cost; int n, cap; } NAVBATCHADJ;
+
+static unsigned nav_mm_mix(int x, int y, int z) {
+  unsigned h = 2166136261u;
+  h = (h ^ (unsigned)x) * 16777619u;
+  h = (h ^ (unsigned)y) * 16777619u;
+  h = (h ^ (unsigned)z) * 16777619u;
+  h ^= h >> 16;
+  return h;
+}
+
+static int nav_batch_add(NAVBATCHADJ* a, int to, unsigned cost) {
+  int i, nc;
+  int* nt;
+  unsigned* nw;
+  for (i = 0; i < a->n; i++) if (a->to[i] == to) return 0;
+  if (a->n >= a->cap) {
+    nc = a->cap ? a->cap * 2 : 4;
+    nt = (int*)realloc(a->to, (size_t)nc * sizeof(int));
+    if (!nt) return 0;
+    a->to = nt;
+    nw = (unsigned*)realloc(a->cost, (size_t)nc * sizeof(unsigned));
+    if (!nw) return 0;
+    a->cost = nw;
+    a->cap = nc;
+  }
+  a->to[a->n] = to;
+  a->cost[a->n] = cost;
+  a->n++;
+  return 1;
+}
+
+static int nav_batch_del(NAVBATCHADJ* a, int to) {
+  int i;
+  for (i = 0; i < a->n; i++) {
+    if (a->to[i] != to) continue;
+    if (i + 1 < a->n) {
+      memmove(a->to + i, a->to + i + 1, (size_t)(a->n - i - 1) * sizeof(int));
+      memmove(a->cost + i, a->cost + i + 1, (size_t)(a->n - i - 1) * sizeof(unsigned));
+    }
+    a->n--;
+    return 1;
+  }
+  return 0;
+}
+
+static int nav_apply_edges_grow_batch(P g, int n) {
+  unsigned long long bt0 = ucf_perf_us(), bt_plan = 0, bt_install = 0;
+  int* slots = 0; int* kx = 0; int* ky = 0; int* kz = 0; unsigned char* live = 0;
+  NAVBATCHADJ* adj = 0;
+  int cap = 1, mask, i, j, ok = 0, bad = 0, seen = 0, dirs = 0, installed = 0, failed = 0;
+  if (!g || n <= 0 || !g_connCls || !x_array_new) return -1;
+  while (cap < n * 2) cap <<= 1;
+  if (cap > 131072) return -1;
+  mask = cap - 1;
+  slots = (int*)calloc((size_t)cap, sizeof(int));
+  kx = (int*)calloc((size_t)n, sizeof(int));
+  ky = (int*)calloc((size_t)n, sizeof(int));
+  kz = (int*)calloc((size_t)n, sizeof(int));
+  live = (unsigned char*)calloc((size_t)n, 1);
+  adj = (NAVBATCHADJ*)calloc((size_t)n, sizeof(NAVBATCHADJ));
+  if (!slots || !kx || !ky || !kz || !live || !adj) goto fail_setup;
+  for (i = 0; i < n; i++) {
+    P nd = nav_node(g, i);
+    unsigned h;
+    if (!nd) continue;
+    kx[i] = *(int*)((char*)nd + 0x14);
+    ky[i] = *(int*)((char*)nd + 0x18);
+    kz[i] = *(int*)((char*)nd + 0x1C);
+    if (!nav_walk(nd)) continue;
+    live[i] = 1;
+    h = nav_mm_mix(kx[i], ky[i], kz[i]) & (unsigned)mask;
+    while (slots[h]) {
+      int q = slots[h] - 1;
+      if (kx[q] == kx[i] && ky[q] == ky[i] && kz[q] == kz[i]) break; /* keep lowest index */
+      h = (h + 1) & (unsigned)mask;
+    }
+    if (!slots[h]) slots[h] = i + 1;
+  }
+  for (i = 0; i < g_nedN; i++) {
+    NAVED* e = &g_ned[i];
+    int ia, ib, changed = 0;
+    unsigned cost;
+    float dx, dy, dz;
+    if (e->kind != EADD && e->kind != EDEL) continue;
+    seen++;
+    {
+      int key[2][3]; int k, t;
+      const V3* pts[2] = { &e->a, &e->b };
+      int ids[2] = { -1, -1 };
+      for (k = 0; k < 2; k++) {
+        key[k][0] = (int)lroundf(pts[k]->x * 1000.0f);
+        key[k][1] = (int)lroundf(pts[k]->y * 1000.0f);
+        key[k][2] = (int)lroundf(pts[k]->z * 1000.0f);
+        t = (int)(nav_mm_mix(key[k][0], key[k][1], key[k][2]) & (unsigned)mask);
+        for (;;) {
+          int q = slots[t];
+          if (!q) break;
+          q--;
+          if (live[q] && kx[q] == key[k][0] && ky[q] == key[k][1] && kz[q] == key[k][2]) { ids[k] = q; break; }
+          t = (t + 1) & mask;
+        }
+        if (ids[k] < 0) ids[k] = nav_find(g, pts[k], 0.35f);
+      }
+      ia = ids[0]; ib = ids[1];
+    }
+    if (ia < 0 || ib < 0 || ia == ib) {
+      if (bad < 12)
+        elog("naved: edge %s 真的没落上：A=(%.3f %.3f %.3f)->idx%d B=(%.3f %.3f %.3f)->idx%d（批量索引）",
+             e->kind == EADD ? "add" : "del", e->a.x, e->a.y, e->a.z, ia, e->b.x, e->b.y, e->b.z, ib);
+      bad++;
+      continue;
+    }
+    dx = (float)(kx[ib] - kx[ia]) * 0.001f;
+    dy = (float)(ky[ib] - ky[ia]) * 0.001f;
+    dz = (float)(kz[ib] - kz[ia]) * 0.001f;
+    cost = (unsigned)(sqrtf(dx * dx + dy * dy + dz * dz) * 1000.0f + 0.5f);
+    if (cost < 1u) cost = 1u;
+    if (e->kind == EADD) {
+      if (e->dir == 0 || e->dir == 1) changed |= nav_batch_add(&adj[ia], ib, cost);
+      if (e->dir == 0 || e->dir == 2) changed |= nav_batch_add(&adj[ib], ia, cost);
+    } else {
+      if (e->dir == 0 || e->dir == 1) changed |= nav_batch_del(&adj[ia], ib);
+      if (e->dir == 0 || e->dir == 2) changed |= nav_batch_del(&adj[ib], ia);
+    }
+    if (changed) ok++;
+    else {
+      if (bad < 12)
+        elog("naved: edge %s 是重复行（idx%d<->idx%d 已经连过/已不存在，批量索引）",
+             e->kind == EADD ? "add" : "del", ia, ib);
+      bad++;
+    }
+    if (ucf_perf_enabled() && (seen % 1024) == 0) {
+      bt_plan = ucf_perf_us();
+      ucf_perf_log("edges.batch.progress seen=%d ok=%d bad=%d ms=%.3f", seen, ok, bad, (double)(bt_plan - bt0) / 1000.0);
+    }
+  }
+  bt_plan = ucf_perf_us();
+  if (ucf_perf_enabled()) ucf_perf_log("edges.batch.plan ms=%.3f seen=%d ok=%d bad=%d", (double)(bt_plan - bt0) / 1000.0, seen, ok, bad);
+  for (i = 0; i < n; i++) {
+    P nd, nc;
+    char* dst;
+    if (!adj[i].n) continue;                 /* cleared earlier: already owns an empty Connection[] */
+    nd = nav_node(g, i);
+    if (!nd) { failed += adj[i].n; continue; }
+    nc = x_array_new(g_connCls, (unsigned)adj[i].n);
+    if (!nc || *(int*)((char*)nc + 0x0C) != adj[i].n) { failed += adj[i].n; continue; }
+    dst = (char*)nc + 0x10;
+    for (j = 0; j < adj[i].n; j++) {
+      P other = nav_node(g, adj[i].to[j]);
+      if (!other) { failed++; continue; }
+      *(P*)(dst + j * 12) = other;
+      *(unsigned*)(dst + j * 12 + 4) = adj[i].cost[j];
+      *(unsigned char*)(dst + j * 12 + 8) = 0xFF;
+      dirs++;
+    }
+    nav_conn_bind(nd, nc);
+    installed++;
+  }
+  bt_install = ucf_perf_us();
+  if (bad) elog("naved: %d 条 edge 行没产生新连接（批量安装，同上逐条说明）", bad);
+  if (failed) elog("naved: batch install incomplete: %d directed entries failed", failed);
+  if (ucf_perf_enabled()) {
+    ucf_perf_log("edges.batch.install ms=%.3f nodes=%d directed=%d failed=%d", (double)(bt_install - bt_plan) / 1000.0, installed, dirs, failed);
+    ucf_perf_log("edges.batch.done total_ms=%.3f seen=%d ok=%d bad=%d directed=%d", (double)(bt_install - bt0) / 1000.0, seen, ok, bad, dirs);
+  }
+  for (i = 0; i < n; i++) { free(adj[i].to); free(adj[i].cost); }
+  free(adj); free(slots); free(kx); free(ky); free(kz); free(live);
+  return failed ? 0 : ok;
+fail_setup:
+  if (adj) for (i = 0; i < n; i++) { free(adj[i].to); free(adj[i].cost); }
+  free(adj); free(slots); free(kx); free(ky); free(kz); free(live);
+  return -1;
+}
+
+
 
 /* ---- 原生底图快照 / 还原 ------------------------------------------------
  * 控制台在游戏运行中切包时，先把图还原成进图时的样子，再套新包。
@@ -1171,13 +1457,11 @@ static void nav_base_take(P g) {
   g_navBaseN = n;
   g_navBaseG = g;
   strcpy(g_navBaseFp, fp);
-  {
-    int total = 0, recip = 0, pairs = 0;
-    nav_conn_stats(g, n, &total, &recip, &pairs);
-    /* 健康的原生图 conns≈2*pairs、recip≈conns。快照是半张时这里就能看见。 */
-    elog("naved: base snapshot taken (%d nodes, conns=%d recip=%d pairs=%d)",
-         n, total, recip, pairs);
-  }
+  /* 2026-12-26：这里曾为一行健康统计调用 nav_conn_stats：对 786 个原生点做
+   * O(n²) 两两配对，每对又经 mem_ok 反复 VirtualQuery。运输船用户进图实测
+   * 单是这份只写日志的统计就让游戏主线程卡了 13.49 秒（ucf_perf.log）。
+   * 快照本体只线性复制每点的连接；运行时不再计算任何健康统计。 */
+  elog("naved: base snapshot taken (%d nodes)", n);
 }
 
 /* 还原成快照（原生底图）。返回 1 = 已还原。 */
@@ -1261,15 +1545,8 @@ int nav_base_restore(P g) {
   g_navDeadN = 0;
   nav_refresh(g);
   if (pp) ((void (*)(P, int, void*))RVA(R_PP_UNLOCK))(pp, lockId, 0);
-  {
-    int total = 0, recip = 0, pairs = 0;
-    nav_conn_stats(g, g_navBaseN, &total, &recip, &pairs);
-    /* 和快照那行对着看：recip 远小于 conns = 写回去的连接是单向的，
-     * 人机 GetNearest / A* 都会出问题。 */
-    elog("naved: base restored (%d native nodes%s, conns=%d recip=%d pairs=%d)",
-         g_navBaseN, (n > g_navBaseN) ? ", extra grow nodes disabled" : "",
-         total, recip, pairs);
-  }
+  elog("naved: base restored (%d native nodes%s)",
+       g_navBaseN, (n > g_navBaseN) ? ", extra grow nodes disabled" : "");
   return 1;
 }
 
@@ -2717,6 +2994,7 @@ static int nav_apply_keep_point_edits(P g, int n) {
 static int nav_apply_grow(P g) {
   P pp, nd;
   int i, n, killed = 0, made = 0, skipped = 0, ops = 0, lockId, already;
+  unsigned long long gt0 = ucf_perf_us(), ga = 0, gb = 0;
   int keep = g_nedKeep;           /* keep：原生点原样保留，只新增节点 */
   if (!g) return 0;
   /* 2026-11-27 纯面图：点图是插件现场补的、这份草稿又是空白/grow —— 把这张图的可走面摘掉。
@@ -2731,19 +3009,28 @@ static int nav_apply_grow(P g) {
   if (!keep && g_growSwapped && n != g_growMade) nav_grow_swap_free();
   /* 同一张图只新建一次：重套 / 重新应用只补点、边和新建的跳链，不再加点 */
   already = (g == g_growGraph && nav_count(g) == g_growBase + g_growMade);
+  if (ucf_perf_enabled())
+    ucf_perf_log("grow.begin native_n=%d edits=%d keep=%d already=%d swapped=%d", n, g_nedN, keep, already, g_growSwapped);
   if (!already) {
     pp = nav_pp();
     if (!pp) {                      /* AstarPath.Awake 还没跑完：下一个 tick 再来 */
       elog("naved: grow waiting: pathProcessor not ready yet");
       return -1;
     }
+    ga = ucf_perf_us();
     lockId = ((int (*)(P, int, void*))RVA(R_PP_LOCK))(pp, 1, 0);
+    gb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("grow.lock ms=%.3f", (double)(gb - ga) / 1000.0);
     /* 1) grow：把 nodes 数组整个换成空数组（O(1)），原数组用 GC 句柄存住。
      *    不再逐个禁用 786 个原生点 + 清连接，进图不会卡一下；原生连接表也没动过。
      *    换不了（没有 array_new / gchandle）才退回老的逐点禁用。
      *    keep 整段跳过：原生点一个都不碰。 */
+    ga = ucf_perf_us();
     if (!keep) killed = nav_grow_swap(g);
+    gb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("grow.swap ms=%.3f native_disabled=%d", (double)(gb - ga) / 1000.0, killed);
     if (!keep && !g_growSwapped) {
+      ga = ucf_perf_us();
       for (i = 0; i < n; i++) {
         V3 p;
         nd = nav_node(g, i);
@@ -2761,14 +3048,24 @@ static int nav_apply_grow(P g) {
         p.y -= NAV_DEAD_DY;
         nav_put_pos(nd, &p);
       }
+      gb = ucf_perf_us();
+      if (ucf_perf_enabled()) ucf_perf_log("grow.disable_loop ms=%.3f n=%d", (double)(gb - ga) / 1000.0, n);
     }
     /* 2) 新建点：AddNode 自己扩 nodes 数组、分配 nodeIndex、注册到每条 PathHandler */
+    ga = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("grow.addnodes.begin edits=%d", g_nedN);
     for (i = 0; i < g_nedN; i++) {
       NAVED* e = &g_ned[i];
       if (e->kind != NADD) continue;
       if (!nav_grow_node(g, &e->a)) { skipped++; continue; }
       made++;
+      if (ucf_perf_enabled() && (made % 256) == 0) {
+        gb = ucf_perf_us();
+        ucf_perf_log("grow.addnodes.progress made=%d skipped=%d at_edit=%d ms=%.3f", made, skipped, i, (double)(gb - ga) / 1000.0);
+      }
     }
+    gb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("grow.addnodes.done made=%d skipped=%d ms=%.3f", made, skipped, (double)(gb - ga) / 1000.0);
     if (!made && !keep) {
       elog("naved: grow WARNING: no 'node add' lines - this map now has 0 walkable nodes; "
            "bots will stand until the file has points");
@@ -2776,11 +3073,22 @@ static int nav_apply_grow(P g) {
   }
   /* 2.5) keep：删点 / 移点（2026-12-05）。放在加点之后、套边之前：
    *      同文件新增的点也能被 node move 匹配到，边仍然按最终坐标连。 */
-  if (keep) nav_apply_keep_point_edits(g, nav_count(g));
+  if (keep) {
+    ga = ucf_perf_us();
+    nav_apply_keep_point_edits(g, nav_count(g));
+    gb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("grow.keep_edits ms=%.3f", (double)(gb - ga) / 1000.0);
+  }
   if (already) {
     /* 同一张图重套：只补新加/改过的录制边；不重连，也不动 NodeLink。 */
+    ga = ucf_perf_us();
     ops = nav_apply_edges_ex(g, 0);
+    gb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("grow.reapply_edges ms=%.3f changed=%d", (double)(gb - ga) / 1000.0, ops);
+    ga = ucf_perf_us();
     ops += nav_apply_jumps(g);   /* 后加的跳链也要补建，不能只补边 */
+    gb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("grow.reapply_jumps ms=%.3f total_ops=%d", (double)(gb - ga) / 1000.0, ops);
     elog("naved: %s already applied on this graph (%d base + %d new); edges+jumps (%d)",
          keep ? "keep" : "grow", g_growBase, g_growMade, ops);
     return ops;
@@ -2788,17 +3096,49 @@ static int nav_apply_grow(P g) {
   /* 3) 查表树 + 边（边按坐标匹配，必须在点建完之后）。
    * nav_refresh 会按 maxDistance 自动连一圈；grow 只认录制边，
    * 所以先让它把查找树建好，再把自动边全部清掉，最后只套文件里的 edge add。 */
+  ga = ucf_perf_us();
+  if (ucf_perf_enabled()) ucf_perf_log("grow.refresh.begin nodes=%d", nav_count(g));
   nav_refresh(g);
+  gb = ucf_perf_us();
+  if (ucf_perf_enabled()) ucf_perf_log("grow.refresh ms=%.3f nodes=%d", (double)(gb - ga) / 1000.0, nav_count(g));
   if (!keep)
+  {
+    ga = ucf_perf_us();
     for (i = 0; i < nav_count(g); i++) nav_conn_clear(nav_node(g, i));
-  ops = nav_apply_edges_ex(g, 0);
+    gb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("grow.clear_auto_edges ms=%.3f nodes=%d", (double)(gb - ga) / 1000.0, nav_count(g));
+  }
+  ga = ucf_perf_us();
+  if (ucf_perf_enabled()) ucf_perf_log("grow.edges.begin edits=%d nodes=%d", g_nedN, nav_count(g));
+  if (!keep && g_growSwapped && made > 0 && nav_count(g) == made) {
+    int bops = nav_apply_edges_grow_batch(g, made);
+    if (bops >= 0) ops = bops;
+    else {
+      if (ucf_perf_enabled()) ucf_perf_log("edges.batch.unavailable fallback=linear");
+      ops = nav_apply_edges_ex(g, 0);
+    }
+  } else {
+    if (ucf_perf_enabled()) ucf_perf_log("edges.batch.unavailable fallback=linear reason=not_pure_grow");
+    ops = nav_apply_edges_ex(g, 0);
+  }
+  gb = ucf_perf_us();
+  if (ucf_perf_enabled()) ucf_perf_log("grow.edges.done ms=%.3f changed=%d", (double)(gb - ga) / 1000.0, ops);
+  ga = ucf_perf_us();
   ((void (*)(P, int, void*))RVA(R_PP_UNLOCK))(pp, lockId, 0);
+  gb = ucf_perf_us();
+  if (ucf_perf_enabled()) ucf_perf_log("grow.unlock ms=%.3f", (double)(gb - ga) / 1000.0);
   g_growGraph = g;
   g_growBase = (g_growSwapped && !keep) ? 0 : n;   /* grow 换数组后底图就是 0 点 */
   g_growMade = made;
   /* 跳链放在解锁之后：建 GameObject / AddComponent 会触发 Unity 的 Awake，
    * 在 Lock 窗口里做等于把寻路线程和主线程对锁。 */
-  ops += nav_apply_jumps(g);
+  ga = ucf_perf_us();
+  { int jops = nav_apply_jumps(g); ops += jops;
+    gb = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("grow.jumps ms=%.3f changed=%d", (double)(gb - ga) / 1000.0, jops);
+  }
+  if (ucf_perf_enabled())
+    ucf_perf_log("grow.done total_ms=%.3f made=%d edges_ops=%d nodes=%d", (double)(gb - gt0) / 1000.0, made, ops, nav_count(g));
   elog("naved: %s: %d native %s, %d new nodes, %d adds skipped, %d edges "
        "(graph %d -> %d nodes)", keep ? "keep" : "grow",
        keep ? n : killed, keep ? "kept" : "disabled", made, skipped, ops,
@@ -3057,6 +3397,7 @@ int cw_has(P nd) {
 /* 位置兜底：离最近一个蹲点水平 rxz、竖直 ry 以内。
  * 节点指针命中是首选（和游戏自己的判据一致），但人机走的图 / 指针变化时
  * 指针会对不上，按位置再兜一层，免得整个功能静默失效。 */
+int cw_count(void) { return g_cwN; }
 int cw_near(const V3* p, float rxz, float ry) {
   int i;
   if (!p) return 0;
@@ -3092,6 +3433,7 @@ static int nav_apply_crouch(P g) {
 /* 把清单套到活图上；返回实际生效条数 */
 static int nav_apply_all(P g) {
   int ok, i;
+  unsigned long long at0 = ucf_perf_us(), aa, ab;
   if (g_nedGrow && g_packName[0]) {
     /* 空白地图 / 原版+新增都走 AddNode。借槽位那套已经删掉，所以 UCF_NAVGROW=0
      * 只剩「整包先不套用」这一种含义（按增量套会把原生点当成活的，结果更怪）。 */
@@ -3100,15 +3442,27 @@ static int nav_apply_all(P g) {
       g_nedExpect = nav_count(g);
       return 0;
     }
+    aa = ucf_perf_us();
     ok = nav_apply_grow(g);
+    ab = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("apply.grow total_ms=%.3f ret=%d edits=%d", (double)(ab - aa) / 1000.0, ok, g_nedN);
     if (ok < 0) return ok;            /* grow 还没就绪：本帧不标记已套用 */
   } else {
+    aa = ucf_perf_us();
     ok = nav_apply_core(g);
+    ab = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("apply.core total_ms=%.3f ret=%d edits=%d native=%d grow=%d", (double)(ab - aa) / 1000.0, ok, g_nedN, nav_count(g), g_nedGrow);
     /* 正式版 / 增量包也要建 jump add：以前只有 grow 包走 nav_apply_jumps，
      * 在 ③ 正式图里加好的跳点重进图就不见了。内部按坐标去重，重套只补新建的。 */
+    aa = ucf_perf_us();
     ok += nav_apply_jumps(g);
+    ab = ucf_perf_us();
+    if (ucf_perf_enabled()) ucf_perf_log("apply.core_jumps total_ms=%.3f", (double)(ab - aa) / 1000.0);
   }
+  aa = ucf_perf_us();
   ok += nav_apply_nodelinks(g);   /* 手动接面网：放在点/边/跳链之后 */
+  ab = ucf_perf_us();
+  if (ucf_perf_enabled()) ucf_perf_log("apply.nodelinks total_ms=%.3f manual=%d", (double)(ab - aa) / 1000.0, g_manualN);
   /* node move 的目标也包含跳链 / 接面网的场景物体：它们可能比点图晚就绪，
    * 建完再补挪一次。已经挪到新位置的按旧坐标找不到，不会二次移动。 */
   for (i = 0; i < g_nedN; i++)
@@ -3116,8 +3470,12 @@ static int nav_apply_all(P g) {
       nav_move_jump_gos(&g_ned[i].a, &g_ned[i].b);
       nav_move_nodelink_gos(&g_ned[i].a, &g_ned[i].b);
     }
+  aa = ucf_perf_us();
   nav_apply_crouch(g);            /* 蹲走：点都建好了再按坐标记节点指针（2026-12-03） */
+  ab = ucf_perf_us();
+  if (ucf_perf_enabled()) ucf_perf_log("apply.crouch total_ms=%.3f", (double)(ab - aa) / 1000.0);
   g_nedExpect = nav_count(g);
+  if (ucf_perf_enabled()) ucf_perf_log("apply.all total_ms=%.3f ret=%d nodes=%d", (double)(ab - at0) / 1000.0, ok, g_nedExpect);
   return ok;
 }
 /* ---- 交互：加点 / 删点 / 连断边 / 选 A ---- */
@@ -3438,9 +3796,30 @@ void bot_rebind_after_apply(void) {
        cleared, gmFixed, gmOld);
 }
 
+/* 2026-12-26：路线因面网等待超时先装了点图时，点面连接和抬点当时都做不了。
+ * 保留一次性补做机会：面网节点扫描出来后重跑同一套 nav_apply_nodelinks /
+ * nav_lift_points_to_surface，再重算连通分量并让 Bot 重找路。正常等到面网就绪
+ * 才安装的路线不置位，后续 tick 只做一次整数判断。 */
+static void nav_surface_late_tick(P g) {
+  int links, lifted;
+  if (!g_nedLateSurface || !g || !g_nedApplied) return;
+  if (!navfix_our_navmesh_ready()) return;
+  g_nedLateSurface = 0;
+  links = nav_apply_nodelinks(g);
+  lifted = nav_lift_points_to_surface(g);
+  if (links || lifted) {
+    g_visDirty = 1;
+    nav_floodfill("late-surface");
+    area_report("late-surface");
+    bot_rebind_after_apply();
+  }
+  elog("naved: late surface sync: %d nodelink(s) built, %d point(s) lifted", links, lifted);
+}
+
 void nav_edit_tick(void) {
   P g;
   int n, ops, made = 0;
+  unsigned long long na, nb, ni0 = 0;
   if (!ed_init()) return;
   g = navfix_point_graph();
   nav_cmd_tick(g);            /* 控制台命令：运行中切包 / 重读 / 保存 */
@@ -3454,7 +3833,7 @@ void nav_edit_tick(void) {
       elog("naved: 本图没有 PointGraph，已现场补一张（0 节点，走 grow）");
     }
   }
-  if (!g) { g_nedGraph = 0; g_nedApplied = 0; g_nedWaitN = -1; g_baseSig = 0; g_baseSigN = 0; nav_grow_swap_free(); return; }
+  if (!g) { g_nedGraph = 0; g_nedApplied = 0; g_nedWaitN = -1; g_nedLateSurface = 0; g_baseSig = 0; g_baseSigN = 0; nav_grow_swap_free(); return; }
   if (g != g_nedGraph) {
     /* 换图 / 图被重建：内存里的点图改动不再对得上，直接作废（和退房间同一原则） */
     if (g_dirtyNav && g_nedN)
@@ -3488,6 +3867,7 @@ void nav_edit_tick(void) {
     g_fpGraph = 0;       /* 指纹的原生点数只对这张图有效 */
     g_fpBaseN = -1;
     g_nedZeroTicks = 0;
+    g_nedLateSurface = 0;
     g_baseSig = 0;
     g_baseSigN = 0;
   }
@@ -3499,12 +3879,44 @@ void nav_edit_tick(void) {
      * 点完按钮游戏里要过两秒才变，看着像没生效）。 */
     int forced = g_nedForceApply;
     g_nedForceApply = 0;
+    g_nedLateSurface = 0;      /* 本次安装重新决定要不要补面网；上一轮待补标记作废 */
     if (!forced) {
       /* 0 节点图只能靠 grow：它不需要原生槽位。图可能还没扫出来，所以要求
        * 「文件里有 grow + 连续 5 帧都是 0」才放行，避免空图瞬间误建点。 */
       if (n <= 0) {
+        int has_mesh, fast_ready = 0;
         if (!nav_zero_grow_ready()) { g_nedZeroTicks = 0; return; }
-        if (++g_nedZeroTicks < 5) return;
+        has_mesh = nav_final_has_navmesh();
+        /* 2026-12-26 修正：可走面是否等待，与 PointGraph 是不是插件补的无关。
+         * 飓风危城的 PointGraph 是场景原生0节点图，g_pgSynthetic=0；它的
+         * final\navmesh.bin 由 nm_load_tick 稍后在主线程读盘、扫描、注册节点。
+         * 只要最终路线目录附带面网，就必须等面网节点就绪，否则 nav_apply_nodelinks
+         * 整段跳过（实测39条全没建，人机不去守卫点），nav_lift_points_to_surface也失效。
+         * nm_path 被用户关闭或面网失败时最多等40拍（约10秒），超时后先装点图，
+         * 由 g_nedLateSurface 记下，面网真正就绪时再补接面网和抬点。 */
+        if (has_mesh && cfg_bool("nm_path", 1) && !navfix_our_navmesh_ready()) {
+          if (g_nedZeroTicks < 40) {
+            g_nedZeroTicks++;
+            if (ucf_perf_enabled()) ucf_perf_log("nav.wait_navmesh ticks=%d ready=0", g_nedZeroTicks);
+            return;
+          }
+          if (g_nedZeroTicks == 40) {
+            g_nedZeroTicks = 41;
+            elog("naved: navmesh not ready after 40 ticks; install point route now, surface links will retry when ready");
+          }
+        }
+        /* 面网已就绪，或本图没有可走面：g_pgSynthetic=1 的纯面图/空图成品路线
+         * 由用户身份直接放行。已有面网的图在就绪这一拍同时放行，不再多等五拍。 */
+        if (ucf_user_mode() && g_pgSynthetic) {
+          fast_ready = 1;
+        } else if (has_mesh && navfix_our_navmesh_ready()) {
+          fast_ready = 1;
+        }
+        if (fast_ready) {
+          g_nedZeroTicks = 5;
+          g_nedWaitN = n;
+          if (ucf_perf_enabled()) ucf_perf_log("nav.fast_ready synthetic=%d nodes=0 wait_ticks=0 navmesh_ready=%d", g_pgSynthetic, has_mesh ? 1 : 0);
+        } else if (++g_nedZeroTicks < 5) return;
       } else {
         g_nedZeroTicks = 0;
       }
@@ -3518,6 +3930,10 @@ void nav_edit_tick(void) {
       g_fpBaseN = n;
     }
     nav_fp(g_nedFp, sizeof(g_nedFp));
+    ni0 = ucf_perf_us();
+    if (ucf_perf_enabled())
+      ucf_perf_log("nav.plan n=%d fp=%s skippack=%d forced=%d search=%d growflag=%d packdir=%s",
+                   n, g_nedFp, g_packFp[0] ? 1 : 0, forced, g_navSearch, g_nedGrow, g_packName);
     /* 测试包只对一张图生效：指纹不符就整包跳过（宁可不动，也别改错图） */
     if (g_packFp[0] && strcmp(g_packFp, g_nedFp) != 0) {
       if (!g_packSkip) {
@@ -3527,7 +3943,9 @@ void nav_edit_tick(void) {
       }
       g_nedPath[0] = 0;
       g_nedBlank = 0;
-      nav_base_take(g);      /* 跳过也拍一张：之后运行中切到匹配的包还能还原 */
+      /* 跳过也拍一张：之后运行中切到匹配的包还能还原。用户身份没有切包入口，
+       * 不为永远不会改的原生图做快照。 */
+      if (!ucf_user_mode()) nav_base_take(g);
       g_nedApplied = 1;      /* 本次进图不再重试；换图时 g_nedGraph 变了会重来 */
       return;
     }
@@ -3537,36 +3955,68 @@ void nav_edit_tick(void) {
     if (g_navSearch) {
       /* 成品档：按这张图的指纹去 <packRoot>\<图>\<sub>\ 里找 */
       char folder[160] = {0};
-      if (nav_find_fp_file(g_packRoot, g_navSub, g_nedFp,
-                           g_nedPath, sizeof g_nedPath, folder, sizeof folder)) {
+      int found;
+      na = ucf_perf_us();
+      found = nav_find_fp_file(g_packRoot, g_navSub, g_nedFp,
+                               g_nedPath, sizeof g_nedPath, folder, sizeof folder);
+      nb = ucf_perf_us();
+      if (ucf_perf_enabled())
+        ucf_perf_log("nav.lookup ms=%.3f found=%d folder=%s", (double)(nb - na) / 1000.0, found, found ? folder : "");
+      if (found) {
         if (strcmp(folder, g_mapDirName) != 0) {
           /* 换图：markers.txt 也跟着这张图走，重读一次（先 reset 掉上一张图的标记） */
+          na = ucf_perf_us();
           snprintf(g_mapDirName, sizeof g_mapDirName, "%s", folder);
           reset_markers();
           mk_set_path();
           snprintf(g_mkFp, sizeof g_mkFp, "%s", g_nedFp);
           load_file();
+          nb = ucf_perf_us();
+          if (ucf_perf_enabled())
+            ucf_perf_log("nav.markers_load ms=%.3f n=%d file=%s", (double)(nb - na) / 1000.0, g_n, g_file);
           elog("markers: 成品档 -> %s", g_file);
         }
       } else {
         g_nedPath[0] = 0;      /* 这张图没有成品：什么都不套（= 原版） */
         if (g_mapDirName[0]) {
+          na = ucf_perf_us();
           g_mapDirName[0] = 0;
           reset_markers();
           mk_set_path();
           g_mkFp[0] = 0;
           load_file();
+          nb = ucf_perf_us();
+          if (ucf_perf_enabled())
+            ucf_perf_log("nav.markers_clear ms=%.3f n=%d", (double)(nb - na) / 1000.0, g_n);
         }
       }
     } else {
       sprintf(g_nedPath, "%s\\%s.txt", g_navDir, g_nedFp);
+    }
+    /* 2026-12-26：没找到本图路线，且用户身份没有测试包/编辑可套时，
+     * 这张图从头到尾都不会被插件改动。直接标记完成并返回，保留 100% 原生路网：
+     * 不拍快照、不反复算连接签名（运输船实测每跳 76~83 ms，共四跳）、不做射线过滤。
+     * 判据只看当前图有没有路线 g_nedPath；g_packName 可能还是上一张成品的名字，
+     * 不能再拿它判断（实测从死亡隧道回到运输船时，旧条件让原生图又白拍了快照）。 */
+    if (ucf_user_mode() && !g_nedPath[0]) {
+      g_nedApplied = 1;
+      if (ucf_perf_enabled()) {
+        nb = ucf_perf_us();
+        ucf_perf_log("nav.bypass reason=no_final_for_user fp=%s nodes=%d plan_ms=%.3f", g_nedFp, n, (double)(nb - ni0) / 1000.0);
+      }
+      return;
     }
     /* grow 用数组交换套底图，不需要连接快照，也不用等连接铺完：文件头是 grow/blank
      * 就直接往下走，进图后原版路网只闪最多两跳（4 Hz 约 0.5 s）。
      * keep / 增量才要等连接表稳定并拍快照（运行中还原靠它）。 */
     if (!nav_file_is_grow(g_nedPath)) {
       {
-        unsigned sig = nav_conn_sig(g);
+        unsigned sig;
+        na = ucf_perf_us();
+        sig = nav_conn_sig(g);
+        nb = ucf_perf_us();
+        if (ucf_perf_enabled())
+          ucf_perf_log("nav.snapshot_check sig_ms=%.3f nodes=%d same=%d stable=%d scanning=%d", (double)(nb - na) / 1000.0, n, sig == g_baseSig, g_baseSigN, astar_scanning());
         if (astar_scanning() || sig != g_baseSig) {
           g_baseSig = sig;
           g_baseSigN = 0;
@@ -3574,9 +4024,17 @@ void nav_edit_tick(void) {
         }
         if (++g_baseSigN < 3) return;
       }
+      na = ucf_perf_us();
       nav_base_take(g);   /* 先拍原生底图，再套文件；切包时才能还原 */
+      nb = ucf_perf_us();
+      if (ucf_perf_enabled())
+        ucf_perf_log("nav.base_snapshot ms=%.3f nodes=%d", (double)(nb - na) / 1000.0, n);
     }
+    na = ucf_perf_us();
     if (g_nedPath[0]) nav_edit_load(g_nedPath);
+    nb = ucf_perf_us();
+    if (ucf_perf_enabled())
+      ucf_perf_log("nav.edit_load ms=%.3f edits=%d path=%s", (double)(nb - na) / 1000.0, g_nedN, g_nedPath[0] ? g_nedPath : "(none)");
     /* 防御：套文件前如果内存里已经有未保存的点图编辑（进图第一秒就加点的极端情况），
      * 它们会被文件内容覆盖；清掉脏标记，别让后面 Ctrl+S 拿空清单去删文件。 */
     if (g_dirtyNav) {
@@ -3590,16 +4048,30 @@ void nav_edit_tick(void) {
       elog("naved: ignore blank/grow/keep (only a test pack may replace the base)");
     }
     g_nedBaseN = n;
+    na = ucf_perf_us();
     ops = nav_apply_all(g);
+    nb = ucf_perf_us();
+    if (ucf_perf_enabled())
+      ucf_perf_log("nav.apply_all ms=%.3f ops=%d nodes=%d", (double)(nb - na) / 1000.0, ops, nav_count(g));
     if (ops < 0) { g_nedWaitN = -1; return; }   /* grow 要等 A* 就绪：下一帧重来 */
     g_nedApplied = 1;
+    g_nedLateSurface = nav_final_has_navmesh() && cfg_bool("nm_path", 1) && !navfix_our_navmesh_ready();
+    if (g_nedLateSurface) elog("naved: route installed before navmesh ready; surface links queued for late sync");
     g_visDirty = 1;                /* 新点立刻重画，别等下一次别的事件把可视化标脏 */
     pack_stat();
+    na = ucf_perf_us();
     bot_rebind_after_apply();
+    nb = ucf_perf_us();
+    if (ucf_perf_enabled())
+      ucf_perf_log("nav.bot_rebind ms=%.3f", (double)(nb - na) / 1000.0);
     /* grow 只认录制边：xray 会按视线删掉录制边并改清单，别自动动它。
      * 原生图 / 增量包仍保留这道过滤。 */
     if (!g_nedGrow) {
+      na = ucf_perf_us();
       int rm = nav_ray_filter(g);
+      nb = ucf_perf_us();
+      if (ucf_perf_enabled())
+        ucf_perf_log("nav.ray_filter ms=%.3f removed=%d", (double)(nb - na) / 1000.0, rm);
       elog("xray: 直线被挡的边删掉 %d 条", rm);
     }
     /* 2026-12-02 21:10：图建完了，但 A* 的连通分量表还是 Scan 那一刻的旧数据。
@@ -3607,9 +4079,23 @@ void nav_edit_tick(void) {
      * 二楼的守卫点永远查不到 -> Couldn't find a node close to the end point。 */
     /* 2026-12-04：所有按坐标匹配的东西（边 / 跳链 / 接面网）都建完了，最后再把
      * 「贴在矮沿上的点」抬到人机站立面。放早了会把坐标匹配置乱。 */
-    nav_lift_points_to_surface(g);
-    nav_floodfill("cross-graph");
+    na = ucf_perf_us();
+    { int lifted = nav_lift_points_to_surface(g);
+      nb = ucf_perf_us();
+      if (ucf_perf_enabled())
+        ucf_perf_log("nav.lift_surface ms=%.3f lifted=%d nodes=%d", (double)(nb - na) / 1000.0, lifted, nav_count(g));
+    }
+    na = ucf_perf_us();
+    { int ff = nav_floodfill("cross-graph");
+      nb = ucf_perf_us();
+      if (ucf_perf_enabled())
+        ucf_perf_log("nav.floodfill ms=%.3f ret=%d", (double)(nb - na) / 1000.0, ff);
+    }
+    na = ucf_perf_us();
     area_report("after-links");
+    nb = ucf_perf_us();
+    if (ucf_perf_enabled())
+      ucf_perf_log("nav.area_report ms=%.3f", (double)(nb - na) / 1000.0);
     /* 2026-11-28：A* 的 PointGraph.Scan() 会把节点当"子对象"重建 —— 我们的点不是，
      * 一调就把图清成 0 节点（实测 NRE 6104）。射线过滤改为自己做（按边打），不调 Scan。 */
     if (ops) elog("naved: applied %d/%d edits on %s (nodes %d -> %d)%s%s",
@@ -3619,27 +4105,15 @@ void nav_edit_tick(void) {
       elog("naved: %d edits loaded, 0 effective on %s (nodes %d)%s",
            g_nedN, g_nedFp, nav_count(g), g_nedKeep ? " [keep native]" : "");
     else elog("naved: no edit file for %s (dir %s)", g_nedFp, g_navDir);
+    if (ucf_perf_enabled()) {
+      nb = ucf_perf_us();
+      ucf_perf_log("nav.install.done total_ms=%.3f nodes=%d", (double)(nb - ni0) / 1000.0, nav_count(g));
+    }
     return;
   }
-  /* 图被游戏重扫/重建过 -> 改动没了，重新套用（每 ~1 s 检查一次） */
-  if (g_nedN || (g_nedBlank && g_packName[0])) {
-    static int probe;
-    if ((++probe % 16) == 0 && nav_needs_apply(g)) {
-      ops = nav_apply_all(g);
-      if (ops < 0) return;
-      if (ops) {
-        elog("naved: graph rebuilt, re-applied %d edits", ops);
-        g_visDirty = 1;
-        /* grow 的 nav_apply_all 已经做完「Rebuild -> 清自动边 -> 只套录制边」，
-         * 这里再 Rebuild 一次会把录制边又冲掉；增量包才需要补这一次。 */
-        if (!g_nedGrow) nav_refresh(g);
-        if (!g_nedGrow) {
-          int rm2 = nav_ray_filter(g);
-          elog("xray: 重套后再滤 %d 条", rm2);
-        }
-        nav_floodfill("re-apply");   /* 重建后分量表同样要重算，否则终点又查不到 */
-        area_report("re-apply");
-      }
-    }
-  }
+  /* 每条图对象只在上面 !g_nedApplied 分支安装一次；运行期不再轮询核对整图，
+   * 也不自动重套。换图由 g != g_nedGraph 重置，编辑操作直接改图。
+   * 不要恢复定时全量核对：沙漠灰205 的 3216 点 × 6172 边在用户模式下
+   * 单次就要约 120 ms 主线程时间，会造成每约 4 秒一次的可感知卡顿。 */
+  nav_surface_late_tick(g);
 }

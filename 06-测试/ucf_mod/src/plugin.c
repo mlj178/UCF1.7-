@@ -14,13 +14,13 @@ static int gGameMode = 6;
 static int g_hiddenMap = 1;   /* cfg: features.hidden_map */
 static char gScene[128] = "Nano30_Storm";
 static char gLabel[256] = "隐藏地图 飓风危城";
-/* 新地图：默认关闭，控制台勾选 map_mexico205 后才在团队模式列表追加 */
-static int g_mapMexico205 = 0;  /* cfg: features.map_mexico205 */
+/* 新地图：默认开启，控制台关掉 map_mexico205 后才不在团队模式列表追加 */
+static int g_mapMexico205 = 1;  /* cfg: features.map_mexico205 */
 static char gScene205[128] = "Desert205";
 static char gLabel205[256] = "沙漠灰205";
 static int gGameMode205 = 0;
-/* RF035 死亡隧道：独立开关，只追加到特殊战 MapAsset（GM=2），不写任何模式规则 */
-static int g_mapKnife035 = 0;
+/* RF035 死亡隧道：独立开关（默认开），只追加到特殊战 MapAsset（GM=2），不写任何模式规则 */
+static int g_mapKnife035 = 1;
 static char gScene035[128] = "KnifeDownTD035";
 static char gLabel035[256] = "死亡隧道035";
 static int gGameMode035 = 2;
@@ -346,6 +346,8 @@ BOOL APIENTRY DllMain(HMODULE h, DWORD reason, LPVOID reserved) {
       DWORD n = GetEnvironmentVariableA("UCF_MOD_DIR", over, sizeof over);
       strcpy(gDir, (n > 0 && over[0]) ? over : path);
     }
+    ucf_perf_init(gDir);
+    ucf_perf_session("boot");
     /* 2026-11-23：日志主位置在工程端（控制台注入 UCF_LOG_DIR）；没注入就落
      * <modDir>\log\；再不行退回 <modDir> —— 三步都不许静默丢日志。 */
     ucf_log_file(gLog, sizeof gLog, gDir, "ucf_mod.log");
@@ -369,11 +371,11 @@ BOOL APIENTRY DllMain(HMODULE h, DWORD reason, LPVOID reserved) {
     cfg_str("label", "隐藏地图 飓风危城", gLabel, sizeof(gLabel));
     gGameMode = cfg_int("game_mode", 6);
     g_hiddenMap = cfg_bool("hidden_map", 1);
-    g_mapMexico205 = cfg_bool("map_mexico205", 0);
+    g_mapMexico205 = cfg_bool("map_mexico205", 1);
     cfg_str("map_mexico205_scene", "Desert205", gScene205, sizeof(gScene205));
     cfg_str("map_mexico205_label", "沙漠灰205", gLabel205, sizeof(gLabel205));
     gGameMode205 = cfg_int("map_mexico205_game_mode", 0);
-  g_mapKnife035 = cfg_bool("map_knife035", 0);
+  g_mapKnife035 = cfg_bool("map_knife035", 1);
   cfg_str("map_knife035_scene", "KnifeDownTD035", gScene035, sizeof(gScene035));
   cfg_str("map_knife035_label", "死亡隧道035", gLabel035, sizeof(gLabel035));
   gGameMode035 = cfg_int("map_knife035_game_mode", 2);

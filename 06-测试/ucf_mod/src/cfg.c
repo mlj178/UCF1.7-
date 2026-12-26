@@ -20,8 +20,8 @@ static int  g_ok;          /* 文件读进来了 */
 static const CFG_DEF g_defs[] = {
   { "enabled",        1, "总开关：关掉等于插件不动作" },
   { "hidden_map",     1, "往房间地图列表塞隐藏地图" },
-  { "map_mexico205",  0, "往房间地图列表追加新地图 沙漠灰205（团队模式）" },
-  { "map_knife035",   0, "往房间地图列表追加新地图 死亡隧道035（特殊战）" },
+  { "map_mexico205",  1, "往房间地图列表追加新地图 沙漠灰205（团队模式）" },
+  { "map_knife035",   1, "往房间地图列表追加新地图 死亡隧道035（特殊战）" },
   { "visualizer",     0, "进图就画导航网格" },
   { "vis_nodes",      1, "可视化：路点 / 连线（PointNode / Connection）" },
   { "navmesh_show",   1, "画 A* 可走面（NavMeshGraph 三角网线框）" },

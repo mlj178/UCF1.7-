@@ -253,8 +253,10 @@ class SettingsWindow(ctk.CTkToplevel):
                      font=("Microsoft YaHei", 12)).pack(pady=2)
         ctk.CTkLabel(about_frame, text="更新日期：2026年11月26日",
                      font=("Microsoft YaHei", 12)).pack(pady=2)
-        ctk.CTkLabel(about_frame, text="\nQQ群: 1095388251",
-                     font=("Microsoft YaHei", 12)).pack(pady=4)
+        ctk.CTkLabel(about_frame, text="QQ群: 1095388251",
+                     font=("Microsoft YaHei", 12)).pack(pady=(12, 2))
+        ctk.CTkLabel(about_frame, text="QQ群: 1130970312",
+                     font=("Microsoft YaHei", 12)).pack(pady=(2, 4))
 
 
         bili_frame = ctk.CTkFrame(about_frame, fg_color="transparent")

@@ -290,6 +290,35 @@ P bot_type_get(void) {
   return g_prBotType;
 }
 
+/* 2026-12-26：蹲跳、蹲走、爬梯原来各自调 FindObjectsOfType<Bot>。
+ * 主线程每拍把这一份名单重建一次，三个功能在当拍共用；每只 Bot 的对象指针
+ * 缓存在原生静态数组（不自己持有托管数组，避免给 GC 制造垃圾）。
+ * 名字带 shared 的入口只给主线程编辑器 tick 用；其他独立采样仍走自己的查询。 */
+#define BOT_SHARED_MAX 64
+static P g_botShared[BOT_SHARED_MAX];
+static int g_botSharedN;
+static int g_botSharedValid;
+void bots_shared_reset(void) { g_botSharedValid = 0; g_botSharedN = 0; }
+P* bots_shared_bots(int* out_n) {
+  P bt, arr;
+  int i, n;
+  if (out_n) *out_n = 0;
+  if (g_botSharedValid) { if (out_n) *out_n = g_botSharedN; return g_botShared; }
+  g_botSharedValid = 1;
+  g_botSharedN = 0;
+  bt = bot_type_get();
+  if (!bt) return g_botShared;
+  arr = ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0);
+  if (!arr) return g_botShared;
+  n = *(int*)((char*)arr + 0x0C);
+  if (n < 0) n = 0;
+  if (n > BOT_SHARED_MAX) n = BOT_SHARED_MAX;
+  for (i = 0; i < n; i++) g_botShared[i] = *(P*)((char*)arr + 0x10 + i * 4);
+  g_botSharedN = n;
+  if (out_n) *out_n = n;
+  return g_botShared;
+}
+
 static void diag_gn(P nd, int* idx, int* walk) {
   *idx = -1; *walk = -1;
   if (!pr_readable(nd, 0x20)) return;
@@ -302,6 +331,7 @@ void nav_diag(void) {
   P g = navfix_point_graph(), a, pp, q, phs, bt, arr;
   int i, j, n, bots = 0, withPath = 0, asks = 0, phN = 0, phSum = 0, bad = 0, gmaskFixed = 0, guardFix = 0;
   int qHead = -1, qBlk = -1, qBr = -1, qRcv = -1, shown = 0;
+  P seen[32]; int seenN = 0;   /* 本拍 FindObjects 返回的活对象；旧指针禁止解引用 */
   char b0[160];
   if (on < 0) on = cfg_bool("nav_diag", 1) ? 1 : 0;
   if (!on) return;
@@ -345,7 +375,8 @@ void nav_diag(void) {
     for (i = 0; i < n; i++) {
       P b = *(P*)((char*)arr + 0x10 + i * 4);
       float t;
-      if (!b || !uobj_live(b) || !pr_readable(b, 0xC0)) continue;
+      if (!b || !pr_readable(b, 0x10) || !uobj_live(b) || !pr_readable(b, 0xC0)) continue;
+      if (seenN < 32) seen[seenN++] = b;
       bots++;
       {
         /* 2026-12-02 19:40：rebind 之后才刷出来的人机也要修 graphMask，每秒兜一次。 */
@@ -416,8 +447,13 @@ void nav_diag(void) {
         }
       }
     }
-    for (j = 0; j < 32; j++)
-      if (dl[j].bot && !uobj_live(dl[j].bot)) { dl[j].bot = 0; dl[j].t = -1.0f; }
+    /* 2026-12-26 10:41:35 闪退：旧代码对 dl[] 里上一拍留下的 Bot* 调 uobj_live，
+     * 对象被销毁/重生后读 *(ptr+8) 直接 AV。这里只比对本拍活对象名单，不再碰旧指针。 */
+    for (j = 0; j < 32; j++) if (dl[j].bot) {
+      int k, live = 0;
+      for (k = 0; k < seenN; k++) if (seen[k] == dl[j].bot) { live = 1; break; }
+      if (!live) { dl[j].bot = 0; dl[j].t = -1.0f; }
+    }
   }
   elog("diag: bots=%d path=%d bad=%d ask=%d gm=%d gf=%d phSum=%d phN=%d qHead=%d qBlk=%d qBr=%d qRcv=%d "
        "walk=%d/%d%s", bots, withPath, bad, asks, gmaskFixed, guardFix, phSum, phN, qHead, qBlk, qBr, qRcv,

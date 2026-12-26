@@ -1405,20 +1405,17 @@ void crouch_jump_tick(void) {
   static unsigned long long lastLog, lastProbe;
   static int probeN;
   unsigned long long now = GetTickCount64();
-  P arr, bt;
+  unsigned long long ct0 = ucf_perf_us(), ct1;
+  P* bots;
   int n, i, k;
   if (!g_cjN) return;
   if (!cfg_bool("bot_crouchjump", 1)) return;
   if (now - last < 100) return;
   last = (unsigned)now;
-  bt = bot_type_get();
-  if (!bt) return;
-  arr = ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0);
-  if (!arr) return;
-  n = *(int*)((char*)arr + 0x0C);
-  if (n <= 0 || n > 32) return;
+  bots = bots_shared_bots(&n);       /* 本拍已由爬梯或蹲走枚举过就直接复用 */
+  if (!bots || n <= 0 || n > 32) return;
   for (i = 0; i < n; i++) {
-    P b = *(P*)((char*)arr + 0x10 + i * 4), pl, njs;
+    P b = bots[i], pl, njs;
     if (!b || !uobj_live(b) || !pr_readable(b, 0xF4)) continue;
     njs = *(P*)((char*)b + 0xC8);                       /* Bot.nextJumpStartNode */
     if (!njs) {
@@ -1457,6 +1454,8 @@ void crouch_jump_tick(void) {
            b, g_cj[k].ct0, g_cj[k].ct1);
     }
   }
+  ct1 = ucf_perf_us();
+  if (ucf_perf_enabled()) ucf_perf_log("crouchjump.scan bots=%d chains=%d ms=%.3f", n, g_cjN, (double)(ct1 - ct0) / 1000.0);
 }
 
 /* 蹲走：录制时蹲着走过来的路点（node add 第 5 列），人机路过时顶成蹲（2026-12-03）。
@@ -1467,22 +1466,22 @@ void crouch_jump_tick(void) {
 void crouch_walk_tick(void) {
   static unsigned last, lastLog, tick;
   unsigned long long now = GetTickCount64();
-  P arr, bt;
+  unsigned long long ct0 = ucf_perf_us(), ct1;
+  P* bots;
   int n, i;
   int probe;                                     /* 每两拍做一次位置兜底（~5 Hz） */
   if (!cfg_bool("bot_crouchwalk", 1)) return;
+  /* 2026-12-26：没有蹲走路点的图（沙漠灰205/死亡隧道035/运输船等）完全不用找 Bot。
+   * 之前无条件每拍 FindObjectsOfType 再逐只检查，实测白花约0.7 ms/拍并制造托管垃圾。 */
+  if (!cw_count()) return;
   if (now - last < 100) return;
   last = (unsigned)now;
-  bt = bot_type_get();
-  if (!bt) return;
-  arr = ((find_objs_t)RVA(R_FINDOBJS))(bt, 1, 0);
-  if (!arr) return;
-  n = *(int*)((char*)arr + 0x0C);
-  if (n <= 0 || n > 32) return;
+  bots = bots_shared_bots(&n);       /* 与爬梯、蹲跳共用本拍名单 */
+  if (!bots || n <= 0 || n > 32) return;
   tick++;
   probe = (tick & 1) == 0;
   for (i = 0; i < n; i++) {
-    P b = *(P*)((char*)arr + 0x10 + i * 4), nnd, nxt;
+    P b = bots[i], nnd, nxt;
     int byptr;
     if (!b || !uobj_live(b) || !pr_readable(b, 0xF4)) continue;
     nnd = *(P*)((char*)b + 0x88);           /* Bot.gNode_Nearset */
@@ -1504,6 +1503,8 @@ void crouch_walk_tick(void) {
            b, byptr ? "节点" : "位置", nnd, nxt);
     }
   }
+  ct1 = ucf_perf_us();
+  if (ucf_perf_enabled()) ucf_perf_log("crouchwalk.scan bots=%d probe=%d ms=%.3f", n, probe, (double)(ct1 - ct0) / 1000.0);
 }
 
 /* IL2CPP 数组取第 idx 个 Vector3：长度@0xC，元素从 0x10 起，步长 12。

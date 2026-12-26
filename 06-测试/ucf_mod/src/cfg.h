@@ -13,6 +13,14 @@ void cfg_init(const char* modDir);
 /* 用户身份：1 = 普通用户（默认），0 = 开发者。读 UCF_ROLE；只有 dev/developer/1 算开发者。 */
 int  ucf_user_mode(void);
 
+/* 性能诊断日志：默认关闭，UCF_PERF_LOG=1 或诊断构建时写独立的 ucf_perf.log。
+ * 不受 UCF_NO_LOG=1 影响；正式构建完全没有输出。 */
+void ucf_perf_init(const char* modDir);
+void ucf_perf_session(const char* tag);
+int  ucf_perf_enabled(void);
+unsigned long long ucf_perf_us(void);
+void ucf_perf_log(const char* fmt, ...);
+
 /* 开关查询。缺文件、缺字段、字段类型不对 -> 返回 def。 */
 int  cfg_bool(const char* key, int def);
 int  cfg_int(const char* key, int def);

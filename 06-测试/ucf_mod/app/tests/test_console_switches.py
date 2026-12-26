@@ -41,6 +41,9 @@ KIT = os.path.join(PROJ, "app", "ui", "kit.py")
 # 2026-11-19：用户要求删除 editor（允许游戏内编辑）；C 侧仍按默认 1 运行。
 # 2026-11-19：用户要求整个「手动」页删除，collect_only 入口一并下线（collect.flag 仍可用）。
 RETIRED = {"auto_waypoints", "auto_crouch", "ghost_areas", "editor", "collect_only"}
+# 2026-12-13：寻路测试的 GC 自检只给命令行 / 手改配置用（见 docs/record/页签拆分_2026-12-13.md），
+# 不进控制台面板；键仍有效，所以不能放 RETIRED，只在开关表对账时豁免。
+CLI_ONLY = {"vis_pathtest_gc"}
 TABS = ["地图", "可视化"]             # 「测试数据」「数据」「车测」不是开关页；「快捷键」页已删
 # 不属于 GROUPS 页 / 单独归页的开关：key -> 页名。
 # 2026-12-03：人机蹲跳 / 蹲走从「日志采集」搬到「录制」（数据就是录制产出的）。
@@ -115,14 +118,14 @@ def main():
             key, seen[key])
 
     # enabled 是窗口顶部总开关：2026-11-24 起只在开发者身份显示（用户身份不建这个控件）
-    expected = set(defs) - {"enabled"} - RETIRED
+    expected = set(defs) - {"enabled"} - RETIRED - CLI_ONLY
     missing = expected - set(seen)
     extra = set(seen) - expected
     assert not missing, "cfg.c 有、控制台没有：" + ", ".join(sorted(missing))
     assert not extra, "控制台有、cfg.c 没有：" + ", ".join(sorted(extra))
 
     for key, (default, _doc) in defs.items():
-        if key == "enabled" or key in RETIRED or key in CUSTOM:
+        if key == "enabled" or key in RETIRED or key in CUSTOM or key in CLI_ONLY:
             continue
         got = [d for _t, _h, items in groups for k, _l, _desc, d in items if k == key]
         got += [d for k, _l, _desc, d in dev_items if k == key]

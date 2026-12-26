@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""控制台 0.2 安装包数据分拣：把用户 + 开发者运行需要的文件放进 stage。
+r"""控制台 0.3.2 安装包数据分拣：把用户 + 开发者运行需要的文件放进 stage。
 
 用法：
     python app\packaging\stage_console.py
@@ -34,12 +34,10 @@ STAGE = os.path.join(ROOT, "build_console", "stage")
 MAPS = os.path.join(ROOT, "data", "maps")
 RUN = os.path.join(ROOT, "run")
 
-#: 用户包要带「当前编辑中」而不是旧成品的图。
-#: 2026-12-05：storm 的旧 final 是 268 点 / 496 边，用户当前编辑中是 12 点 / 15 边；
-#: 打包时用 edit\output\<路由>.txt + edit\output\navmesh.bin + markers.txt 覆盖 stage 里的 final 副本。
-LATEST_EDIT_AS_FINAL = {
-    "10_Nano30_Storm飓风危城": "n0-0000000000000000.txt",
-}
+#: 用户包要带「当前编辑中」而不是旧成品的图（临时覆盖，只写 stage 不动工程 final）。
+#: 0.3 起三张交付地图都先正式发布到各自 final\，再原样分拣；这里不再挂特例，
+#: 避免安装包内容取决于打包瞬间的草稿。确有临时覆盖需求时按 {图文件夹: 路由文件名} 登记。
+LATEST_EDIT_AS_FINAL = {}
 
 
 def copy_file(src, dst):

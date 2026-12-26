@@ -755,15 +755,6 @@ void make_tag(V3 p, int tag, float radius);
  * 文件里的坐标是 3 位小数，0.05 m 足够容下舍入误差。 */
 #define NAV_MOVE_EPS 0.05f
 int nav_conn_has(P nd, P other);
-/* 清单里的改动是否还在图上（用来判断图是不是被游戏重扫掉了）。
- *
- * 关键：不能逐条独立判断。菜单切边会留下 “edge del A-B … edge add A-B”
- * 这样的历史条目；如果只看第一条，运行图里明明有 A-B，EDEL 永远认为“没删掉”，
- * 于是每 ~4 秒整图重套一次，人机刚拿到路径就被重置。
- * 这里按顺序把所有 edge 条目折叠成“每个有向 pairs 的最终期望状态”，再和运行图比。
- * 方向和先后都以文件里的最后一条为准。 */
-#define NAV_EXP_MAX (NAV_ED_MAX * 2)
-typedef struct { int a, b; unsigned char want; } NAVEXP;
 /* 一个节点的连接数上限：超过就是数据坏了（A* 里最多几十条）。
  * 返回 -1 = 指针/长度不可信，0 = 没有连接，>0 = 连接数（*out 给出数组指针）。 */
 #define NAV_CONN_MAX 2048
@@ -872,6 +863,9 @@ void menu_close(void);
  * Bot.Update 每帧空指针（实测只加 1 个点也刷）。把 Bot 上那几个节点引用清空，
  * 让它们下一帧重新找路；开局时这些字段本来就是 null，Bot.Update 能处理。 */
 P bot_type_get(void);
+/* 2026-12-26：每拍共享一份 Bot 名单，蹲跳/蹲走/爬梯复用，减少重复 FindObjectsOfType。 */
+void bots_shared_reset(void);
+P*   bots_shared_bots(int* out_n);
 /* 主菜单项数（A 方案：点图 / 路线 / 标记 / 守卫区 / 可走面 / 编辑 / 关闭）。
  * 2026-12-10 A 方案迁移：页面表在 ed_menu.c，g_wpMenuSub 用 PG_*。 */
 #define WP_MENU_N 7
@@ -1259,6 +1253,7 @@ int jump_seen(const V3* a, const V3* b);
 void jump_unsee(const V3* a, const V3* b);
 int nav_apply_jumps(P g);
 int cw_has(P nd);            /* 蹲走表：这个点是不是录制里蹲着走的（ed_nav.c 建表） */
+int cw_count(void);         /* 当前图生效的蹲走路点数量；0 表示无需扫描 Bot */
 int cw_near(const V3* p, float rxz, float ry);   /* 位置兜底：离蹲点多近 */
 void crouch_walk_tick(void); /* 蹲走：人机路过蹲点就顶 crouchEndTime（ed_sample.c） */
 int nav_add_live(P g, const V3* p);
@@ -1306,6 +1301,8 @@ void nav_diag(void);
 void nav_path_probe(void);
 void nav_route_probe(void);   /* 守卫点(二楼)和脚下是不是同一块图：每 5 s 一行，判出可达就停 */
 void nm_load_tick(void);
+/* 后台预读的只读成品文本（目前给 markers.txt）；未命中返回 NULL。 */
+const char* nav_precache_raw(const char* path, size_t* out_len);
 void editor_tick(void);
 int editor_nogen(void);
 void editor_ensure_init(void);

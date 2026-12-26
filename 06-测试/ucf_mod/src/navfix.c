@@ -741,7 +741,9 @@ static P g_lastAstar;
 
 static void nav_tick(void) {
   P a;
+  unsigned long long t0, t1, t2, t3;
   if (InterlockedCompareExchange(&g_appQuit, 0, 0)) return;
+  t0 = ucf_perf_us();
   a = astar_active();
   if (a && a != g_lastAstar) {
     g_lastAstar = a;
@@ -752,13 +754,21 @@ static void nav_tick(void) {
     { void nano4t_patch(void); nano4t_patch(); }   /* 2026-12-01 多人生化：补 Terminator 控制器 */
     if (!ucf_user_mode()) navfix_diag_graphs();
   }
+  t1 = ucf_perf_us();
   { void editor_tick(void); editor_tick(); }
+  t2 = ucf_perf_us();
   { void rf035_tick(void); rf035_tick(); }   /* RF035：在本图主线程创建/清理 68 点光源，其他地图只做一次材质扫描 */
+  t3 = ucf_perf_us();
   if (!ucf_user_mode()) { void navfix_hires_kick(void); navfix_hires_kick(); }   /* 采样定时器没起来就再补一次 */
+  if (ucf_perf_enabled())
+    ucf_perf_log("tick.parts scene=%.3f editor=%.3f rf=%.3f total=%.3f astar=%p",
+                 (double)(t1 - t0) / 1000.0, (double)(t2 - t1) / 1000.0,
+                 (double)(t3 - t2) / 1000.0, (double)(t3 - t0) / 1000.0, a);
 }
 
 static WNDPROC g_oldProc;
 static HWND g_hwnd;
+static unsigned long long g_perfTickN, g_perfLastEnter;
 
 HWND navfix_hwnd(void) { return g_hwnd; }
 
@@ -859,19 +869,36 @@ static LRESULT CALLBACK NavProc(HWND h, UINT msg, WPARAM w, LPARAM l) {
 
   if (msg == WM_UCF_TICK) {
     static int warmed;
+    unsigned long long pt0 = ucf_perf_us(), pt1;
+    g_perfTickN++;
+    if (ucf_perf_enabled())
+      ucf_perf_log("hb.enter n=%llu gap_ms=%.3f", g_perfTickN,
+                   g_perfLastEnter ? (double)(pt0 - g_perfLastEnter) / 1000.0 : -1.0);
+    g_perfLastEnter = pt0;
     if (!warmed) { void editor_ensure_init(void); editor_ensure_init(); warmed = 1; }
     nav_tick();
     if (!ucf_user_mode()) { void autotest_tick(void); autotest_tick(); }   /* 只在 UCF_AUTOTEST 设了时动作 */
+    pt1 = ucf_perf_us();
+    if (ucf_perf_enabled())
+      ucf_perf_log("hb.exit n=%llu dur_ms=%.3f", g_perfTickN, (double)(pt1 - pt0) / 1000.0);
     return 0;
   }
   if (msg == WM_UCF_INJECT) {
     void plugin_tick(void);
+    unsigned long long pt0 = ucf_perf_us(), pt1;
     plugin_tick();
+    pt1 = ucf_perf_us();
+    if (ucf_perf_enabled())
+      ucf_perf_log("msg.inject dur_ms=%.3f", (double)(pt1 - pt0) / 1000.0);
     return 0;
   }
   if (msg == WM_UCF_SCENE) {
     void editor_on_scene(void*);
+    unsigned long long pt0 = ucf_perf_us(), pt1;
     editor_on_scene((void*)w);
+    pt1 = ucf_perf_us();
+    if (ucf_perf_enabled())
+      ucf_perf_log("msg.scene dur_ms=%.3f", (double)(pt1 - pt0) / 1000.0);
     return 0;
   }
   if (msg == WM_UCF_KEY) {

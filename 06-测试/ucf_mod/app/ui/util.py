@@ -163,11 +163,32 @@ def load_cfg():
 
 
 def save_cfg(cfg):
+    parent = os.path.dirname(CFG_PATH)
+    if parent:
+        os.makedirs(parent, exist_ok=True)      # 全新安装版第一次落盘时目录可能还没建
     tmp = CFG_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(cfg, f, ensure_ascii=False, indent=2)
         f.write("\n")
     os.replace(tmp, CFG_PATH)
+
+
+def ensure_feature_defaults(cfg, defaults):
+    r"""把配置里缺的开关写成出厂值，返回这次补上的键集合。
+
+    只补缺键：用户或旧配置里明确写过的 true/false 一律保留。插件和部署器读的是
+    磁盘上的 features，所以界面默认开着还不够，首次启动必须把这些键真正写进配置。
+    """
+    feats = cfg.get("features")
+    if not isinstance(feats, dict):
+        feats = {}
+        cfg["features"] = feats
+    added = set()
+    for key, value in defaults.items():
+        if key not in feats:
+            feats[key] = bool(value)
+            added.add(key)
+    return added
 
 
 _PROC_CACHE = {"t": 0.0, "v": False}

@@ -10,6 +10,7 @@
 param(
     [switch]$Payload,
     [switch]$Deploy,
+    [switch]$PerfDiag,
     [string]$Gcc = 'D:\Program Files\mingw32\bin\gcc.exe'
 )
 
@@ -25,7 +26,7 @@ $build = Join-Path $root 'run\build'
 # 2026-12-02：editor.c（13791 行）拆成 ucf_* / ed_* 共 20 个文件。
 # 顺序按依赖方向排：底层在前，功能层在后，最后是状态定义。
 $sources = @(
-    'cfg.c', 'plugin.c', 'navfix.c', 'rf035_fx.c', 'rf035_audio.c', 'rf035_belt.c', 'mexico205_icon.c', 'storm_icon.c', 'original_loading_pages.c', 'autotest.c',
+    'cfg.c', 'ucf_perf.c', 'plugin.c', 'navfix.c', 'rf035_fx.c', 'rf035_audio.c', 'rf035_belt.c', 'mexico205_icon.c', 'storm_icon.c', 'original_loading_pages.c', 'autotest.c',
     'ucf_il2cpp.c', 'ucf_guard.c', 'ucf_unity.c',
     'ed_state.c', 'ed_core.c',
     'ed_markers.c', 'ed_spawn.c', 'ed_nav.c', 'ed_nmrect.c', 'ed_undo.c',
@@ -45,7 +46,7 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
 $gitShort = ''
 try { Push-Location $root; $gitShort = (git rev-parse --short HEAD 2>$null) } catch { } finally { Pop-Location }
 if (-not $gitShort) { $gitShort = 'nogit' }
-$name = "ucf_mod-$stamp-$gitShort.dll"
+$name = if ($PerfDiag) { "ucf_mod-perf-$stamp-$gitShort.dll" } else { "ucf_mod-$stamp-$gitShort.dll" }
 $out  = Join-Path $build $name
 New-Item -ItemType Directory -Force -Path $build | Out-Null
 
@@ -57,7 +58,9 @@ try {
     # ucf_mod.json 整个文件是死的却没人发现。用它防复发。
     # -fno-omit-frame-pointer：崩溃栈里要能看到我们自己的帧。2026-11-17 那三次闪退
     # 的日志里一个 ucf_mod 帧都没有，就是因为 -O2 把 EBP 优化掉了，人工绕了一大圈。
-    & $Gcc -O2 -fno-omit-frame-pointer -shared -o $out @sources -Werror=unused-function -Werror=unused-variable -luser32 -lgdi32 -static-libgcc
+    $diagFlags = @()
+    if ($PerfDiag) { $diagFlags += '-DUCF_PERF_ALWAYS=1' }
+    & $Gcc -O2 -fno-omit-frame-pointer -shared -o $out @sources @diagFlags -Werror=unused-function -Werror=unused-variable -luser32 -lgdi32 -static-libgcc
     if ($LASTEXITCODE -ne 0) { throw "gcc 失败（exit $LASTEXITCODE）" }
 } finally { Pop-Location }
 

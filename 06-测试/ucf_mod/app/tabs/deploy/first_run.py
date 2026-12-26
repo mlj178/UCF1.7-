@@ -179,6 +179,10 @@ class Wizard(ctk.CTk):
             self._set_enabled(self.btn_finish, True)
             self._set_enabled(self.btn_deploy, True)
         else:
+            repairs = [s["rel"] for s, st in D.plan_states(self.game, self.steps) if st == "可重建"]
+            for rel in repairs:
+                self._write(f"\n[!!] 检测到旧版或非标准文件：{rel}\n"
+                            "     点「一键部署」会自动原样备份旧文件，再用内置原始基线重建，不需要手动处理。\n")
             self._write("\n[OK] 检查通过，可以一键部署。\n")
             self._set_enabled(self.btn_deploy, True)
 

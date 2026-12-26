@@ -7,9 +7,9 @@ r"""自检：身份（用户 / 开发者）与页表的对应关系。
 只读，不开窗口。查 7 件事：
   1) normalize_role 认得 user/dev/用户/开发者/大小写，认不出返回空串
   2) UCF_ROLE 环境变量优先
-  3) USER_PAGES = 地图 / 成品 / 部署，成品是用户只读页
+  3) USER_PAGES = 地图 / 成品 / 部署 / 关于，成品和关于是用户只读页
   4) 开发页 9 个、一组一个不重不漏；TAB_OLD_MAP 覆盖全部页名
-  5) 控制台入口有 on_flat_tab / switch_role / App(role=...)；0.2 启动默认用户、不弹选择
+  5) 控制台入口有 on_flat_tab / switch_role / App(role=...)；0.3 启动默认用户、不弹选择
   6) 用户页里没有开发页（防止手滑把「人机路点」塞进用户身份）
   7) 身份切换已开放（ROLE_SWITCH_OPEN=True）
 """
@@ -64,13 +64,14 @@ def main():
         else:
             os.environ["UCF_ROLE"] = old
 
-    print("== 3) 用户身份的三页")
+    print("== 3) 用户身份的四页")
     dev_pages = [p for _g, pages in TAB_GROUPS for p in pages]
-    check(tuple(USER_PAGES) == ("地图", "成品", "部署"),
-          "USER_PAGES = 地图 / 成品 / 部署（实际 %s）" % (USER_PAGES,))
-    check(set(USER_PAGES) - {"成品"} <= set(dev_pages),
-          "用户页除成品外都在开发页里")
+    check(tuple(USER_PAGES) == ("地图", "成品", "部署", "关于"),
+          "USER_PAGES = 地图 / 成品 / 部署 / 关于（实际 %s）" % (USER_PAGES,))
+    check(set(USER_PAGES) - {"成品", "关于"} <= set(dev_pages),
+          "用户页除成品 / 关于外都在开发页里")
     check("成品" not in dev_pages, "成品是用户只读页，不占开发页名额")
+    check("关于" not in dev_pages, "关于只给用户身份，不占开发页名额")
     check(not (set(USER_PAGES) & {"人机路点", "录制", "数据", "可视化",
                                   "车测", "日志采集"}),
           "用户身份里没有开发页")
@@ -101,11 +102,13 @@ def main():
           "切换身份按钮按 ROLE_SWITCH_OPEN 启用")
     check("role = env_role() or role_from_cfg() or ROLE_USER" in con
           and "role = ask_role()" not in con,
-          "0.2 首次启动默认用户，不再弹身份选择")
+          "0.3 首次启动默认用户，不再弹身份选择")
     check("def _apply_frozen_role_env(role)" in con,
           "安装版按身份设置日志 / 只读开关（用户不写日志，开发者照常写）")
     check('elif page == "成品"' in con and "build_user_final_tab(frame)" in con,
           "控制台把「成品」分派到用户只读页")
+    check('elif page == "关于"' in con and "build_about_tab(frame)" in con,
+          "控制台把「关于」分派到用户只读页")
     way = read(os.path.join("app", "tabs", "waypoint.py"))
     check("def build_user_final_tab" in way and "def refresh_user_final" in way,
           "waypoint.py 有用户「成品」页的构建与刷新")
@@ -113,7 +116,7 @@ def main():
     if FAIL:
         print("\n!! %d 项没过" % len(FAIL))
         return 1
-    print("\nOK: 身份两页 / 开发九页 / 组名 / 旧配置迁移 都对得上")
+    print("\nOK: 用户四页 / 开发九页 / 组名 / 旧配置迁移 都对得上")
     return 0
 
 

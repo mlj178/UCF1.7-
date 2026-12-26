@@ -425,7 +425,8 @@ class DeployTab:
         for w in self.rows.winfo_children():
             w.destroy()
         color = {"一致": "#2f9e44", "原版": "#d6b676", "新增": "#d6b676",
-                 "缺失": "#c92a2a", "冲突": "#c92a2a", "已禁用": "#6b7280"}
+                 "可重建": "#f59f00", "缺失": "#c92a2a", "冲突": "#c92a2a",
+                 "已禁用": "#6b7280"}
         for state, name, role in rows:
             r = ctk.CTkFrame(self.rows, fg_color="transparent")
             r.pack(fill="x", pady=1)

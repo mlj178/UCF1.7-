@@ -1,12 +1,12 @@
 # -*- mode: python ; coding: utf-8 -*-
-# 控制台 0.2 onedir 打包脚本。
+# 控制台 0.3.2 onedir 打包脚本。
 # 用法：$env:UCF_CONSOLE_STAGE=...; pyinstaller --workpath ... --distpath ... app\packaging\console_onedir.spec
-# 数据分拣在 stage_console.py，spec 只收集 stage 和 Tcl/Tk。
+# 数据分拣在 stage_console.py，spec 收集 stage、Tcl/Tk 和冻结版运行时依赖 UnityPy。
 import os
 import sys
 import shutil
 
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 current_dir = os.path.dirname(os.path.abspath(SPEC))       # app\packaging
 app_dir = os.path.dirname(current_dir)                     # app
@@ -21,7 +21,20 @@ stage = os.environ.get("UCF_CONSOLE_STAGE") or os.path.join(
 if not os.path.isdir(stage):
     raise FileNotFoundError("控制台 stage 不存在：%s（先跑 stage_console.py）" % stage)
 
-datas = collect_data_files("customtkinter")
+# 0.3 部署首次合成公共场景名册（deploy_mod.build_plan -> roster_compose.compose）必须在
+# 冻结版里 import UnityPy。它延迟导入、带原生 UnityPyBoost 扩展、Tpk 子模块和 lzma.tpk 数据，
+# 只靠自动分析曾漏打进 exe；这里显式收集整个包，缺包直接让 spec 载入失败。
+import UnityPy  # noqa: E402  构建环境没装时在这里就报错，不能等到用户首次部署
+unitypy_hidden = collect_submodules("UnityPy")
+unitypy_datas = collect_data_files("UnityPy")
+unitypy_dir = os.path.dirname(os.path.abspath(UnityPy.__file__))
+unitypy_boost = [fn for fn in os.listdir(unitypy_dir)
+                 if fn.startswith("UnityPyBoost") and fn.endswith(".pyd")]
+unitypy_tpk = [src for src, _dst in unitypy_datas if str(src).endswith("lzma.tpk")]
+if ("UnityPy" not in unitypy_hidden or "UnityPy.UnityPyBoost" not in unitypy_hidden
+        or not unitypy_boost or not unitypy_tpk):
+    raise RuntimeError("UnityPy 收集不完整：需要 UnityPy 1.25.4 的隐藏模块、UnityPyBoost 扩展和 lzma.tpk")
+datas = collect_data_files("customtkinter") + unitypy_datas
 
 
 def add_tree(source, target, excludes=()):
@@ -89,6 +102,9 @@ a = Analysis(
     hiddenimports=[
         "customtkinter",
         "PIL",
+        "ui.about",
+        # UnityPy 及全部子模块：部署阶段合成 globalgamemanagers 的运行时依赖。
+        *unitypy_hidden,
         "deploy_tab",
         "first_run",
         "gamepatch",

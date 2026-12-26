@@ -86,12 +86,12 @@ else:
     while not os.path.isfile(os.path.join(PROJ, ".ucfroot")) and os.path.dirname(PROJ) != PROJ:
         PROJ = os.path.dirname(PROJ)
 
-#: 可写运行根。源码运行 = 工程根；安装版 = %LOCALAPPDATA%\UCFConsole\0.2。
+#: 可写运行根。源码运行 = 工程根；安装版 = %LOCALAPPDATA%\UCFConsole\0.3.2。
 #: 地图 / 成品 / payload 仍只读放在 PROJ 下，只有配置、命令、部署备份写 HOME。
 _LOCALAPPDATA = os.environ.get("LOCALAPPDATA") or os.path.expanduser(r"~\AppData\Local")
 HOME = os.path.abspath(
     os.environ.get("UCF_CONSOLE_HOME", "").strip()
-    or (os.path.join(_LOCALAPPDATA, "UCFConsole", "0.2") if FROZEN else PROJ)
+    or (os.path.join(_LOCALAPPDATA, "UCFConsole", "0.3.2") if FROZEN else PROJ)
 )
 CORE = os.path.join(PROJ, "app", "core")
 TOOLS = os.path.join(PROJ, "app", "tools")

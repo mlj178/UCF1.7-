@@ -189,7 +189,7 @@ int g_growMade;      /* 上次 grow 新建的点数 */
 
 char g_nedPath[MAX_PATH];
 
-int g_nedExpect;     /* 套用后应有的节点数：用来判断图是否被游戏重扫过 */
+int g_nedExpect;     /* 进图套用后应有的节点数：只记基线，当前运行期不拿它做检测 */
 
 int g_nedApplied;
 

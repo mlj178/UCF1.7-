@@ -172,6 +172,27 @@ def main():
         check(not os.path.exists(os.path.join(game3, "winhttp.dll")),
               "卸载后没有加载器（不还原旧版）")
 
+        print("== 5b) Windows 更新后：旧 winhttp_orig.dll 是可刷新的系统副本备份 ==")
+        game4 = os.path.join(tmp, "game4")
+        os.makedirs(game4)
+        write(os.path.join(game4, "UnityCrossFire_Data", "a.bin"), b"ORIG")
+        write(os.path.join(game4, "winhttp.dll"), b"OLD_LOADER")
+        write(os.path.join(game4, "winhttp_orig.dll"), b"OLDER_MICROSOFT_WINHTTP_BACKUP")
+        steps4 = D.build_plan(game4)
+        states4 = {s["rel"]: st for s, st in D.plan_states(game4, steps4)}
+        check(states4.get("winhttp.dll") == "原版", "旧 UCF 加载器仍识别为可覆盖")
+        check(states4.get("winhttp_orig.dll") == "原版", "旧系统 winhttp 副本识别为可刷新，不再误判冲突")
+        check(D.plan_summary(game4, steps4)["conflict"] == 0, "部署计划冲突数为0")
+        rc4a = D.run_deploy(game4, steps4)
+        check(rc4a == 0, "旧系统副本存在时一键部署返回0（实际 %s）" % rc4a)
+        check(open(os.path.join(game4, "winhttp.dll"), "rb").read() == b"LOADER", "新加载器已写入")
+        check(open(os.path.join(game4, "winhttp_orig.dll"), "rb").read() == b"SYSTEM",
+              "旧 winhttp_orig.dll 已替换为当前系统 winhttp 副本")
+        backups = list(D.BACKUP_ROOT.rglob("winhttp_orig.dll"))
+        check(any(b.read_bytes() == b"OLDER_MICROSOFT_WINHTTP_BACKUP" for b in backups),
+              "被替换的旧系统副本已原样备份，可追溯")
+        check(D.all_current(game4, steps4) is True, "刷新后计划全部一致")
+
         print("== 6) 卸载还原 ==")
         rc = D.run_uninstall(game)
         check(rc == 0, "卸载返回 0")

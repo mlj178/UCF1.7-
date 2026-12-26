@@ -181,7 +181,35 @@ static int nr_cells(float len) {
 /* ---- 可走面目录 ------------------------------------------------------
  * 编辑中：g_packName（本身带 \edit\output）。
  * 成品档：<图>\<g_navSub>（控制台传 final）；这张图没发过可走面就退回 <图>\edit\output。
- * 返回 0 = 认不出这张图。 */
+ * 返回 0 = 认不出这张图。
+ *
+ * 2026-12-26：成品档的图名从当前路线路径 g_nedPath 反推，不再等 g_mapDirName。
+ * g_mapDirName 要到 nav_edit_tick 真正安装路线时才写；飓风危城的零节点路线又要
+ * 先等面网节点就绪。面网加载若拿不到图名会一直停在门口，两边互等只能超时，
+ * 超时安装后接面网与抬点已经错过。g_nedPath 由 nav_zero_grow_ready 在第一次
+ * 找到本图成品时写定，editor_on_scene 换图时清空，所以它既能先于安装使用，
+ * 也不会把上一张图的 final 目录带进新场景。 */
+static int nm_route_map_folder(char* map, size_t cap) {
+  const char* p = g_nedPath;
+  const char* root = g_packRoot;
+  const char* s;
+  const char* e;
+  size_t rl, len;
+  if (!map || cap < 2 || !p || !p[0] || !root || !root[0]) return 0;
+  rl = strlen(root);
+  while (rl > 0 && (root[rl - 1] == '\\' || root[rl - 1] == '/')) rl--;
+  if (rl == 0 || strncmp(p, root, rl) != 0) return 0;
+  if (p[rl] != '\\' && p[rl] != '/') return 0;
+  s = p + rl + 1;
+  e = s;
+  while (*e && *e != '\\' && *e != '/') e++;
+  len = (size_t)(e - s);
+  if (len == 0 || len >= cap) return 0;
+  memcpy(map, s, len);
+  map[len] = 0;
+  return 1;
+}
+
 int nav_map_dir(char* out, size_t cap) {
   char p[MAX_PATH];
   if (!out || cap < 8) return 0;
@@ -190,8 +218,7 @@ int nav_map_dir(char* out, size_t cap) {
   if (g_navSearch) {
     const char* sub = g_navSub[0] ? g_navSub : "final";
     char map[160];
-    if (!g_mapDirName[0]) return 0;
-    snprintf(map, sizeof map, "%s", g_mapDirName);
+    if (!nm_route_map_folder(map, sizeof map)) return 0;
     snprintf(out, cap, "%s\\%s", map, sub);
     snprintf(p, sizeof p, "%s\\%s\\navmesh.bin", g_packRoot, out);
     if (GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES) return 1;

@@ -19,11 +19,19 @@ class VersionMetadataStaticTests(unittest.TestCase):
         author_index = text.index('text="修改器作者: 挂呱呱呱"')
         contributor_index = text.index('text="代码贡献者：少年与狗子"')
         game_author_index = text.index('text="游戏原作者：內個_shei_鸭"')
-        date_index = text.index('text="更新日期：2026年11月7日"')
+        date_index = text.index('text="更新日期：2026年11月26日"')
 
         self.assertLess(author_index, contributor_index)
         self.assertLess(contributor_index, game_author_index)
         self.assertLess(game_author_index, date_index)
+
+    def test_about_page_lists_both_qq_groups(self):
+        text = SETTINGS_WINDOW.read_text(encoding="utf-8")
+        old_index = text.index('text="QQ群: 1095388251"')
+        new_index = text.index('text="QQ群: 1130970312"')
+        self.assertLess(old_index, new_index)
+        self.assertIn('font=("Microsoft YaHei", 12)).pack(pady=(12, 2))', text[old_index:])
+        self.assertIn('font=("Microsoft YaHei", 12)).pack(pady=(2, 4))', text[new_index:])
 
     def test_installer_default_version_is_2_8(self):
         text = INSTALLER_SCRIPT.read_text(encoding="utf-8")

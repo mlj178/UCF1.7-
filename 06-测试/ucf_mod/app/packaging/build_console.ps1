@@ -44,6 +44,15 @@ if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
     throw "未找到构建环境：$python"
 }
 
+# 冻结版首次部署要合成公共场景名册，必须在构建环境里真的 import UnityPy。
+# 这里放在清空 release / build_console 之前：缺依赖时旧产物不动，直接报出修复命令。
+$unityPyVersion = & $python -c "import UnityPy; print(UnityPy.__version__)" 2>&1
+if ($LASTEXITCODE -ne 0 -or "$unityPyVersion".Trim() -ne '1.25.4') {
+    throw "构建环境 UnityPy 不可用（需要 1.25.4）：$unityPyVersion。请先执行：$python -m pip install -r $PSScriptRoot\requirements-build.txt"
+}
+$pyVersion = & $python -c "import sys; print(sys.version.split()[0])"
+Write-Output "构建环境：Python $pyVersion / UnityPy $unityPyVersion"
+
 $iscc = $env:ISCC_PATH
 if (-not $iscc) {
     $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
@@ -88,6 +97,13 @@ if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "未找到主 exe
 if (-not (Test-Path -LiteralPath $internal -PathType Container)) { throw "未找到 _internal：$internal" }
 $finalEx = Join-Path $internal 'data\maps\10_Nano30_Storm飓风危城\final\n0-0000000000000000.txt'
 if (-not (Test-Path -LiteralPath $finalEx -PathType Leaf)) { throw "安装包缺少暴风成品：$finalEx" }
+foreach ($requiredFinal in @(
+    'data\maps\12_Desert205沙漠灰205\final\n0-0000000000000205.txt',
+    'data\maps\13_KnifeDownTD035死亡隧道035\final\n0-0000000000000350.txt'
+)) {
+    $packedFinal = Join-Path $internal $requiredFinal
+    if (-not (Test-Path -LiteralPath $packedFinal -PathType Leaf)) { throw "安装包缺少新增地图成品：$packedFinal" }
+}
 
 Write-Output '[3/6] 准备附加资源'
 New-Item -ItemType Directory -Force -Path $extraDir | Out-Null
